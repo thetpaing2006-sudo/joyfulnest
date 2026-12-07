@@ -430,6 +430,13 @@ function openUploadedMemoryAlbum(albumId){
     if(event.key==="ArrowRight"){activeIndex=(activeIndex+1)%items.length;showItem();}
     if(event.key==="ArrowLeft"){activeIndex=(activeIndex-1+items.length)%items.length;showItem();}
   }
+  gallery.addEventListener("keydown",event=>{
+    const albumCard=event.target.closest(".memory-uploaded-album-card");
+    if(albumCard&&(event.key==="Enter"||event.key===" ")){
+      event.preventDefault();
+      openUploadedMemoryAlbum(albumCard.dataset.albumId);
+    }
+  });
   gallery.addEventListener("click",event=>{
     const albumCard=event.target.closest(".memory-uploaded-album-card");
     if(albumCard){openUploadedMemoryAlbum(albumCard.dataset.albumId);return;}
