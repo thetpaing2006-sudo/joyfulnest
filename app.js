@@ -182,27 +182,58 @@ document.querySelectorAll("[data-open-family-hub]").forEach(card=>{
   card.addEventListener("click",showFamilyHub);
   card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showFamilyHub();}});
 });
+let savedFamilyName="";
+function updateFamilySaveState(){
+  const input=document.getElementById("familyNameInput");
+  const button=document.getElementById("saveFamilySettings");
+  const changed=input.value.trim()!==savedFamilyName;
+  button.disabled=!changed;
+  button.classList.toggle("is-dirty",changed);
+}
 document.getElementById("openFamilySettings").addEventListener("click",()=>{
   document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note").forEach(el=>el.hidden=true);
-  document.getElementById("familySettingsPage").hidden=false;
-  document.getElementById("familySettingsMessage").textContent="";
-  document.getElementById("familyNameInput").value=window.currentJoyfulnestUser?.familyName||"";
+  const page=document.getElementById("familySettingsPage");
+  page.hidden=false;
+  const input=document.getElementById("familyNameInput");
+  input.value=window.currentJoyfulnestUser?.familyName||"";
+  savedFamilyName=input.value.trim();
+  const message=document.getElementById("familySettingsMessage");
+  message.textContent="";
+  message.className="family-settings-message";
+  updateFamilySaveState();
+  page.scrollTop=0;
 });
 document.getElementById("backFromFamilySettings").addEventListener("click",()=>{
   document.getElementById("familySettingsPage").hidden=true;
   document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note").forEach(el=>el.hidden=false);
 });
+document.getElementById("familyNameInput").addEventListener("input",()=>{
+  document.getElementById("familySettingsMessage").textContent="";
+  document.getElementById("familySettingsMessage").className="family-settings-message";
+  updateFamilySaveState();
+});
 document.getElementById("saveFamilySettings").addEventListener("click",async()=>{
   const input=document.getElementById("familyNameInput"),message=document.getElementById("familySettingsMessage"),button=document.getElementById("saveFamilySettings"),familyName=input.value.trim();
-  if(familyName.length<2||familyName.length>80){message.textContent=language==="my"?"Family Name ကို ၂ လုံးမှ ၈၀ လုံးအတွင်း ထည့်ပါ။":"Enter a family name between 2 and 80 characters.";return;}
+  if(familyName.length<2||familyName.length>80){message.textContent=language==="my"?"Family Name ကို ၂ လုံးမှ ၈၀ လုံးအတွင်း ထည့်ပါ။":"Enter a family name between 2 and 80 characters.";message.className="family-settings-message is-error";return;}
+  if(familyName===savedFamilyName){updateFamilySaveState();return;}
   button.disabled=true;message.textContent=language==="my"?"သိမ်းဆည်းနေပါသည်...":"Saving...";
+  message.className="family-settings-message is-saving";
   try{
     const response=await fetch("/api/family/profile",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({familyName})});
-    const result=await response.json();if(!response.ok)throw new Error(result.error||"Save failed");
-    window.currentJoyfulnestUser.familyName=result.familyName;renderDashboard(window.currentJoyfulnestUser);
-    message.textContent=language==="my"?"Family Name ပြောင်းလဲပြီးပါပြီ။":"Family name updated.";
-  }catch(error){message.textContent=language==="my"?"သိမ်းဆည်း၍မရပါ။ ပြန်ကြိုးစားပါ။":"Could not save. Please try again.";}
-  finally{button.disabled=false;}
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||"Save failed");
+    savedFamilyName=result.familyName;
+    window.currentJoyfulnestUser.familyName=result.familyName;
+    document.getElementById("familyName").textContent=result.familyName;
+    document.getElementById("hubFamilyName").textContent=result.familyName;
+    message.textContent=language==="my"?"✓ Family Name ပြောင်းလဲမှုကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ။":"✓ Family name changes saved successfully.";
+    message.className="family-settings-message is-success";
+    updateFamilySaveState();
+  }catch(error){
+    message.textContent=language==="my"?"သိမ်းဆည်း၍မရပါ။ အင်တာနက်နှင့် ခွင့်ပြုချက်ကို စစ်ဆေးပြီး ပြန်ကြိုးစားပါ။":"Could not save your changes. Check your connection and permissions, then try again.";
+    message.className="family-settings-message is-error";
+    updateFamilySaveState();
+  }
 });
 document.getElementById("openPostComposer").addEventListener("click",()=>{
   const editor=document.getElementById("hubComposeEditor");
