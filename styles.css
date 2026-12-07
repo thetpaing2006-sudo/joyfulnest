@@ -880,3 +880,30 @@ html[data-theme="dark"] .home-peek{border-color:var(--line);box-shadow:0 12px 34
   #publicContent .hero{gap:15px;padding-top:19px}
   #publicContent .public-hero .brand-line{font-size:14px}
 }
+
+
+/* Final clean image treatment: crisp edges, no transparency or card effects. */
+#publicContent .hero-photo{
+  -webkit-mask-image:none!important;
+  mask-image:none!important;
+  box-shadow:none!important;
+  opacity:1!important;
+  filter:none!important;
+}
+#publicContent .hero-photo:after{display:none!important}
+@media(min-width:651px){
+  #publicContent .hero-photo{
+    inset:0!important;
+    border-radius:30px!important;
+    background-position:center 43%;
+    background-size:cover;
+  }
+}
+@media(max-width:650px){
+  #publicContent .hero-photo{
+    inset:0!important;
+    border-radius:22px!important;
+    background-position:center 43%;
+    background-size:cover;
+  }
+}
