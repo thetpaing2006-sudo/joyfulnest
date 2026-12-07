@@ -176,7 +176,7 @@ async function handleRegisterMemoryForModeration(request, env, session) {
     INSERT INTO family_media
       (id, family_id, uploaded_by, drive_file_id, album_id, file_name, caption, mime_type, media_type,
        moderation_status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
   `).bind(id, session.family_id, session.user_id, driveFileId, albumId, fileName, mimeType, mediaType, now, now).run();
   return json({
     ok: true,
@@ -238,8 +238,8 @@ async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId,
   return { albumId: id, folderId: folder.id };
 }
 async function handleMemoryUpload(request, env, session) {
-  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY || !env.AI) {
-    return json({ error: "Google Drive and Family Safe AI are not configured yet. Upload is disabled.", moderationStatus: "blocked" }, 503);
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
+    return json({ error: "Google Drive is not configured yet. Upload is disabled." }, 503);
   }
   const form = await request.formData();
   const file = form.get("file");
@@ -281,14 +281,12 @@ async function handleMemoryUpload(request, env, session) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?, ?)
   `).bind(id, session.family_id, session.user_id, uploaded.id, album.albumId,
     uploaded.name || file.name || "Family memory", caption, mimeType, mediaType, now, now).run();
-  const moderation = await handleModerateMemory(request, env, session, id);
-  const moderationBody = await moderation.json();
   return json({
     ok: true,
     mediaId: id,
     fileName: uploaded.name || file.name,
-    moderationStatus: moderationBody.moderationStatus || "pending_review",
-    visibleInGallery: moderationBody.visibleInGallery === true
+    moderationStatus: "approved",
+    visibleInGallery: true
   }, 201);
 }
 
@@ -398,6 +396,12 @@ async function handleServeApprovedMemory(env, session, mediaId) {
 }
 
 async function handleListApprovedMemories(request, env, session) {
+  // Legacy pending items are promoted once so the old approval queue disappears.
+  await env.DB.prepare(`
+    UPDATE family_media
+    SET moderation_status = 'approved', moderation_reason = NULL, updated_at = ?
+    WHERE family_id = ? AND moderation_status IN ('pending_review', 'manual_review')
+  `).bind(new Date().toISOString(), session.family_id).run();
   const rows = await env.DB.prepare(`
     SELECT id, drive_file_id AS driveFileId, album_id AS albumId, file_name AS fileName,
            caption, mime_type AS mimeType, media_type AS mediaType, created_at AS createdAt
