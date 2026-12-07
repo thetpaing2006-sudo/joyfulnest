@@ -622,6 +622,13 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleListApprovedMemories(request, env, session);
       }
+      if (url.pathname === "/api/memory-albums" && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        const rows = await env.DB.prepare("SELECT id, name FROM family_memory_albums WHERE family_id = ? ORDER BY name COLLATE NOCASE")
+          .bind(session.family_id).all();
+        return json({ albums: rows.results || [] });
+      }
       if (url.pathname === "/api/memories/moderation" && request.method === "POST") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
