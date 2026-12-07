@@ -1212,3 +1212,28 @@ html[data-theme="dark"] .login-theme-button{background:rgba(255,255,255,.07);bor
   .login-theme-button{min-height:29px;padding:5px 9px;gap:5px}
   .login-theme-button .theme-label{font-size:9px}
 }
+
+
+/* Editorial photo cards for the family dashboard */
+#dashboard .module-card{display:flex;flex-direction:column;gap:0;padding:10px;overflow:hidden;border-radius:20px}
+#dashboard .module-card-image{display:block;width:100%;height:112px;flex:0 0 112px;object-fit:cover;object-position:center;border-radius:13px;background:var(--surface-soft)}
+#dashboard .module-card-content{display:flex;flex:1 1 auto;min-height:0;flex-direction:column;align-items:flex-start;padding:12px 7px 5px}
+#dashboard .module-card-content h2{margin:0 0 6px;font-size:17px;line-height:1.25}
+#dashboard .module-card-content p{margin:0 0 9px;min-height:0;font-size:11px;line-height:1.55}
+#dashboard .module-card-content small{margin-top:auto}
+#dashboard .module-card:before,#dashboard .module-card:after{pointer-events:none}
+@media(max-width:650px){
+ #dashboard .module-card{padding:7px;border-radius:15px}
+ #dashboard .module-card-image{height:clamp(48px,7.5vh,68px);flex-basis:clamp(48px,7.5vh,68px);border-radius:10px}
+ #dashboard .module-card-content{padding:8px 4px 3px}
+ #dashboard .module-card-content h2{margin:0 0 4px;font-size:clamp(11px,3.1vw,14px);line-height:1.2}
+ #dashboard .module-card-content p{margin:0 0 4px;font-size:clamp(8px,2.25vw,9px);line-height:1.35}
+ #dashboard .module-card-content small{font-size:7px;padding:3px 6px}
+ #dashboard .module-card:after{display:none}
+}
+@media(max-width:360px){
+ #dashboard .module-card-image{height:clamp(43px,6.5vh,56px);flex-basis:clamp(43px,6.5vh,56px)}
+ #dashboard .module-card-content h2{font-size:11px}
+ #dashboard .module-card-content p{font-size:8px}
+}
+html[data-theme="dark"] #dashboard .module-card-image{filter:brightness(.88) saturate(.9)}
