@@ -1533,6 +1533,19 @@ html[data-theme="dark"] .family-setting-card{background:rgba(255,255,255,.045)}
 .memories-upload-note[hidden]{display:none!important}
 .memories-upload-note p{margin:5px 0 9px;line-height:1.6}
 .memories-upload-note button{border:0;background:transparent;color:#a85e37;font:inherit;font-weight:700;cursor:pointer}
+
+.memory-upload-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.memory-upload-controls label{font-size:10px;color:var(--muted)}
+.memory-upload-controls select,.memory-upload-controls input[type=file]{max-width:100%;min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:6px 9px;font:inherit;font-size:10px}
+.memory-upload-controls input[type=file]{max-width:240px}
+.memory-upload-controls button{min-height:34px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:10px;font-weight:700;cursor:pointer}
+.memory-upload-controls button:first-of-type{background:var(--sage-deep);border-color:var(--sage-deep);color:#fff}
+.memory-upload-controls button:disabled{opacity:.55;cursor:wait}
+#memoryUploadStatus{min-height:16px;margin-top:8px;font-size:10px}
+#approvedMemoryGallery{margin:0 0 12px}
+#approvedMemoryGallery[hidden]{display:none!important}
+#approvedMemoryGallery video{display:block;object-fit:cover;aspect-ratio:4/3;background:#111}
+
 .memories-content{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 3px 14px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .memories-content [hidden]{display:none!important}
 .memories-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
