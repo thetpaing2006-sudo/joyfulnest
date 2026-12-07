@@ -729,3 +729,63 @@ html[data-theme="dark"] .home-peek{border-color:var(--line);box-shadow:0 12px 34
   #publicContent .photo-note small{font-size:7px}
   #publicContent .note-flower{width:20px;height:20px;font-size:15px}
 }
+
+
+/* Compact glass caption for the lower-left hero note.
+   Keep the approved upper-right label unchanged. */
+#publicContent .photo-note{
+  left:18px;
+  right:auto;
+  bottom:18px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:max-content;
+  max-width:calc(100% - 36px);
+  padding:8px 13px 7px;
+  border:1px solid rgba(255,255,255,.62);
+  border-radius:12px;
+  background:rgba(255,253,248,.66);
+  box-shadow:0 7px 20px rgba(30,43,61,.12);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+#publicContent .note-flower{
+  flex:0 0 21px;
+  width:21px;
+  height:21px;
+  font-size:14px;
+  background:rgba(255,255,255,.5);
+}
+#publicContent .photo-note strong{
+  font-size:22px;
+  line-height:1;
+  text-shadow:none;
+}
+#publicContent .photo-note small{
+  margin-top:3px;
+  font-size:9px;
+  line-height:1.3;
+  text-shadow:none;
+}
+#publicContent .photo-note small span{font-size:12px}
+@media(max-width:650px){
+  #publicContent .photo-note{
+    left:10px;
+    right:auto;
+    bottom:14px;
+    max-width:calc(100% - 20px);
+    padding:6px 9px;
+    gap:6px;
+    border-radius:10px;
+    background:rgba(255,253,248,.68);
+    border-color:rgba(255,255,255,.72);
+    box-shadow:0 5px 14px rgba(30,43,61,.11);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+  }
+  #publicContent .note-flower{width:18px;height:18px;flex-basis:18px;font-size:12px}
+  #publicContent .photo-note strong{font-size:17px}
+  #publicContent .photo-note small{font-size:7px;margin-top:2px}
+  #publicContent .photo-note small span{font-size:10px}
+}
