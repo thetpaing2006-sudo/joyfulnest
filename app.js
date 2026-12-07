@@ -272,9 +272,42 @@ document.getElementById("openDriveSettings").addEventListener("click",()=>{
 document.getElementById("closeDriveSettings").addEventListener("click",()=>{driveOverlay.hidden=true;});
 driveOverlay.addEventListener("click",event=>{if(event.target===driveOverlay)driveOverlay.hidden=true;});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!driveOverlay.hidden)driveOverlay.hidden=true;});
-document.getElementById("connectGoogleDrivePreview").addEventListener("click",()=>{
-  document.getElementById("drivePreviewMessage").textContent="Preview only — Google OAuth and folder selection will be connected in the next implementation step. No account has been connected.";
+document.getElementById("connectGoogleDrivePreview").addEventListener("click",async()=>{
+  const button=document.getElementById("connectGoogleDrivePreview");
+  const message=document.getElementById("drivePreviewMessage");
+  button.disabled=true;
+  message.textContent=language==="my"?"Google Drive ချိတ်ဆက်ရန် ပြင်ဆင်နေပါသည်...":"Preparing Google Drive connection...";
+  try{
+    const response=await fetch("/api/drive/connect",{method:"GET",credentials:"same-origin"});
+    const result=await response.json();
+    if(!response.ok||!result.authorizationUrl)throw new Error(result.error||"Drive connection is not configured.");
+    window.location.href=result.authorizationUrl;
+  }catch(error){
+    message.textContent=error.message||"Unable to start Google Drive connection.";
+    button.disabled=false;
+  }
 });
+async function refreshDriveConnectionStatus(){
+  try{
+    const response=await fetch("/api/drive/status",{credentials:"same-origin"});
+    if(!response.ok)return;
+    const result=await response.json();
+    const button=document.getElementById("openDriveSettings");
+    if(button){
+      const label=result.connected?(language==="my"?"Storage · ချိတ်ဆက်ပြီး":"Storage · Connected"):(language==="my"?"Storage · မချိတ်ရသေး":"Storage · Connect");
+      button.querySelector(".drive-status-label")?.replaceChildren(document.createTextNode(label));
+    }
+    if(result.connected){
+      const message=document.getElementById("drivePreviewMessage");
+      if(message)message.textContent=(language==="my"?"ချိတ်ဆက်ထားသော Google Account: ":"Connected Google Account: ")+(result.accountEmail||"Google Drive");
+    }
+  }catch(error){}
+}
+const driveQuery=new URLSearchParams(location.search).get("drive");
+if(driveQuery){
+  history.replaceState({},document.title,location.pathname+location.hash);
+  if(driveQuery==="connected")setTimeout(()=>refreshDriveConnectionStatus(),500);
+}
 
 
 document.querySelectorAll("[data-open-family-hub]").forEach(card=>{
