@@ -579,3 +579,91 @@ html[data-theme="dark"] .home-peek{border-color:var(--line);box-shadow:0 12px 34
   #publicContent .photo-note strong{font-size:12px}
   #publicContent .photo-note small{font-size:8px}
 }
+
+
+/* Handwritten, sample-inspired hero lettering with translucent glass cards. */
+#publicContent .photo-stamp{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:0;
+  width:auto;
+  height:auto;
+  min-width:0;
+  padding:9px 18px 7px;
+  border:1px solid rgba(255,255,255,.55);
+  border-radius:18px;
+  background:rgba(255,253,248,.42);
+  color:#203e66;
+  font-family:"Caveat",cursive;
+  font-size:clamp(23px,2.3vw,32px);
+  font-weight:600;
+  line-height:.98;
+  letter-spacing:0;
+  text-align:center;
+  transform:none;
+  box-shadow:0 8px 25px rgba(30,43,61,.10);
+  backdrop-filter:blur(9px);
+  -webkit-backdrop-filter:blur(9px);
+  text-shadow:0 1px 2px rgba(255,255,255,.7);
+}
+#publicContent .photo-stamp strong{
+  display:block;
+  color:#ed9a19;
+  font:700 clamp(37px,4.1vw,57px)/.95 "Caveat",cursive;
+}
+#publicContent .photo-stamp i{
+  position:absolute;
+  right:8px;
+  top:2px;
+  color:#203e66;
+  font:600 21px/1 "Caveat",cursive;
+}
+#publicContent .photo-note{
+  background:rgba(255,253,248,.48);
+  border:1px solid rgba(255,255,255,.66);
+  box-shadow:0 10px 28px rgba(30,43,61,.12);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+#publicContent .photo-note strong{
+  color:#203e66;
+  font:600 clamp(25px,2.5vw,34px)/.98 "Caveat",cursive;
+}
+#publicContent .photo-note small{
+  color:#243448;
+  font-size:clamp(9px,.9vw,12px);
+  font-weight:600;
+  line-height:1.45;
+}
+#publicContent .photo-note small span{
+  color:#ed9a19;
+  font-size:17px;
+}
+#publicContent .note-flower{
+  color:#ed9a19;
+  background:rgba(255,255,255,.5);
+}
+@media(max-width:650px){
+  #publicContent .photo-stamp{
+    top:10px;
+    right:10px;
+    padding:6px 12px 5px;
+    border-radius:13px;
+    font-size:19px;
+  }
+  #publicContent .photo-stamp strong{font-size:34px}
+  #publicContent .photo-stamp i{font-size:16px;right:5px}
+  #publicContent .photo-note{
+    left:10px;
+    bottom:16px;
+    padding:7px 10px;
+    gap:7px;
+    max-width:calc(100% - 20px);
+    background:rgba(255,253,248,.58);
+  }
+  #publicContent .photo-note strong{font-size:23px}
+  #publicContent .photo-note small{font-size:8px}
+  #publicContent .note-flower{width:25px;height:25px;font-size:14px}
+}
