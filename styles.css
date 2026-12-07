@@ -370,3 +370,40 @@ html[lang="my"] .public-hero h1 {
     grid-template-rows:minmax(0,34%) minmax(0,1fr);
   }
 }
+
+
+/* Correct mobile framing: use wide, screen-friendly landscape image ratios. */
+@media(max-width:650px){
+  #publicContent .hero-visual{
+    width:100%;
+    max-width:420px;
+    height:auto;
+    max-height:none;
+    aspect-ratio:16 / 10;
+    justify-self:center;
+    align-self:center;
+  }
+  #publicContent .hero-photo{
+    inset:0 8px 8px;
+    border-radius:22px;
+    background-position:center 42%;
+    background-size:cover;
+  }
+  #publicContent.mobile-story-view .about-section{
+    grid-template-rows:minmax(0,34%) minmax(0,1fr);
+  }
+  #publicContent.mobile-story-view .about-image{
+    width:100%;
+    max-width:380px;
+    height:100%;
+    aspect-ratio:16 / 9;
+    justify-self:center;
+    border-radius:18px;
+    background-position:center center;
+    background-size:cover;
+  }
+}
+@media(max-width:380px){
+  #publicContent .hero-visual{width:100%;max-width:360px;aspect-ratio:16 / 10}
+  #publicContent.mobile-story-view .about-section{grid-template-rows:minmax(0,32%) minmax(0,1fr)}
+}
