@@ -93,6 +93,8 @@ function applyTheme(next){
   const resolved=next==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):next;
   root.dataset.theme=resolved;
   themeIcon.textContent=resolved==="dark"?"☀":"☾";
+  const themeLabel=themeToggle.querySelector(".theme-label");
+  if(themeLabel)themeLabel.textContent=resolved==="dark"?"Light mode":"Dark mode";
   themeToggle.setAttribute("aria-label",resolved==="dark"?"Switch to light mode":"Switch to dark mode");
 }
 languageButtons.forEach(btn=>btn.addEventListener("click",()=>applyLanguage(btn.dataset.language)));
