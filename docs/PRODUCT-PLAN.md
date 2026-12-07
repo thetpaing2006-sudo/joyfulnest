@@ -15,6 +15,9 @@ The portal opens on a login landing page. After successful authentication, a mem
 - Simple navigation; avoid making the Finance module dominate the overall portal.
 - Permission-aware UI, backed by API authorization rather than frontend-only hiding.
 - Support Light, Dark, and System appearance modes from the beginning.
+- Provide a Myanmar / English language switch from the first release, covering the login experience and all portal spaces.
+- Centralize all interface text in translation resources; avoid hardcoded user-facing strings so both languages remain consistent.
+- Remember each member's selected language across visits, with an Admin Portal option for the default language.
 - Use a centralized design system for typography, colors, spacing, and component styles so visual settings can be changed consistently.
 
 ### Brand and typography foundation
@@ -28,7 +31,8 @@ The portal opens on a login landing page. After successful authentication, a mem
 - Keep font families, weights, and typography tokens centralized rather than hardcoding them in individual pages or components.
 - Treat the initial font pairing as a preview default, not a permanent lock-in.
 - Plan an authenticated Admin Portal setting to change the portal's font configuration globally. A font change should apply consistently across the login experience and all authorized portal spaces. Consider safe, curated font choices and Myanmar-script coverage when offering options.
-- Theme and font preferences must not reduce text readability or accessibility; maintain suitable contrast, font sizing, and line height in both Light and Dark modes.
+- Theme, font, and language preferences must not reduce text readability or accessibility; maintain suitable contrast, font sizing, and line height in both Light and Dark modes.
+- Use Noto Sans Myanmar for Myanmar text and the selected Latin UI font for English, with script-aware font fallbacks.
 
 ## 3. Information architecture
 
@@ -84,6 +88,7 @@ Production should have one stable Pages production URL. Avoid unnecessary previe
 ### Phase 1 — Core platform
 - Brand foundation and responsive design system.
 - Light, Dark, and System appearance modes.
+- Myanmar / English language switching with persistent member preference and centralized translations.
 - Centralized typography tokens and initial font pairing for preview.
 - Login landing page.
 - Authentication and invite-only access foundation.
