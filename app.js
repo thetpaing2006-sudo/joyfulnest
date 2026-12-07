@@ -182,7 +182,6 @@ function showFamilyHub(){
 function showMemories(){
   if(!window.currentJoyfulnestUser)return;
   loadApprovedMemories();
-  loadMemoryReviewQueue();
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=true;
   document.getElementById("dashboard").hidden=true;
@@ -388,55 +387,6 @@ async function loadApprovedMemories(){
   });
 })();
 
-async function loadMemoryReviewQueue(){
-  const section=document.getElementById("memoryReviewSection");
-  const list=document.getElementById("memoryReviewList");
-  if(!section||!list)return;
-  try{
-    const response=await fetch("/api/memories/moderation",{credentials:"same-origin"});
-    if(response.status===403){section.hidden=true;return;}
-    if(!response.ok)return;
-    const result=await response.json();
-    const items=result.items||[];
-    section.hidden=!items.length;
-    document.getElementById("memoryReviewCount").textContent=items.length+" item"+(items.length===1?"":"s");
-    list.replaceChildren();
-    items.forEach(item=>{
-      const card=document.createElement("article");card.className="memory-review-card";
-      const preview=document.createElement("div");preview.className="memory-review-preview";
-      const source="/api/memories/"+encodeURIComponent(item.id)+"/content";
-      if(item.mediaType==="video"){
-        const video=document.createElement("video");video.src=source;video.controls=true;video.playsInline=true;video.preload="metadata";preview.append(video);
-      }else{
-        const img=document.createElement("img");img.src=source;img.alt=item.fileName||"Memory awaiting review";img.loading="lazy";preview.append(img);
-      }
-      const details=document.createElement("div");details.className="memory-review-details";
-      const name=document.createElement("strong");name.textContent=item.fileName||"Family memory";
-      const state=document.createElement("small");state.textContent=item.moderationStatus==="manual_review"?"Needs manual review":"Pending review";
-      details.append(name,state);
-      const actions=document.createElement("div");actions.className="memory-review-actions";
-      const approve=document.createElement("button");approve.type="button";approve.textContent="Approve";approve.dataset.reviewId=item.id;approve.dataset.decision="approved";
-      const reject=document.createElement("button");reject.type="button";reject.textContent="Reject";reject.dataset.reviewId=item.id;reject.dataset.decision="rejected";
-      actions.append(approve,reject);details.append(actions);card.append(preview,details);list.append(card);
-    });
-  }catch(error){}
-}
-document.getElementById("memoryReviewList")?.addEventListener("click",async event=>{
-  const button=event.target.closest("button[data-review-id]");
-  if(!button)return;
-  const status=document.getElementById("memoryReviewStatus");
-  const id=button.dataset.reviewId,decision=button.dataset.decision;
-  button.disabled=true;status.textContent=decision==="approved"?"Approving memory...":"Rejecting memory...";
-  try{
-    const response=await fetch("/api/memories/"+encodeURIComponent(id)+"/review",{
-      method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision})
-    });
-    const result=await response.json();
-    if(!response.ok)throw new Error(result.error||"Review could not be saved.");
-    status.textContent=decision==="approved"?"Memory approved and added to the gallery.":"Memory rejected.";
-    await Promise.all([loadApprovedMemories(),loadMemoryReviewQueue()]);
-  }catch(error){status.textContent=error.message||"Review could not be saved.";button.disabled=false;}
-});
 const memoryFileInput=document.getElementById("memoryFileInput");
 memoryFileInput.addEventListener("change",()=>{
   const preview=document.getElementById("memorySelectedPreview");
@@ -478,7 +428,7 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
   if(!albumName){status.textContent="Please enter a name for your new album.";return;}
   if(files.length>100){status.textContent="Please upload up to 100 files at a time.";return;}
   button.disabled=true;
-  let uploaded=0,failed=0,approved=0,pending=0;
+  let uploaded=0,failed=0,approved=0;
   const errors=[];
   for(let index=0;index<files.length;index++){
     const file=files[index];
@@ -497,13 +447,13 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
       failed++;errors.push(file.name+": "+(error.message||"Upload failed"));
     }
   }
-  status.textContent="Finished: "+uploaded+" uploaded"+(approved?", "+approved+" approved":"")+(pending?", "+pending+" awaiting review":"")+(failed?", "+failed+" failed":"")+".";
+  status.textContent="Finished: "+uploaded+" uploaded"+(failed?", "+failed+" failed":"")+". Memories are now visible in your family gallery.";
   if(errors.length)status.textContent+=" First issue: "+errors[0];
   memoryFileInput.value="";
   document.getElementById("memorySelectedPreview").replaceChildren();
   document.getElementById("memorySelectedCount").textContent="";
   if(uploaded){
-    await Promise.all([loadApprovedMemories(),loadMemoryReviewQueue(),loadMemoryAlbums()]);
+    await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
     if(albumSelect.value==="__new__")albumSelect.value=albumName;
     document.getElementById("newMemoryAlbumName").hidden=true;
   }
