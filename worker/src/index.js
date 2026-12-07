@@ -576,6 +576,25 @@ export default {
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);
       if (url.pathname === "/api/family/profile" && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateFamilyProfile(request, env, session); }
 
+      if (url.pathname === "/api/drive/callback" && request.method === "GET") {
+        return await handleDriveCallback(request, env);
+      }
+      if (url.pathname === "/api/drive/connect" && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleDriveConnect(request, env, session);
+      }
+      if (url.pathname === "/api/drive/status" && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleDriveStatus(env, session);
+      }
+      if (url.pathname === "/api/drive/disconnect" && request.method === "DELETE") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleDriveDisconnect(env, session);
+      }
+
 
       if (url.pathname === "/api/memories/upload" && request.method === "POST") {
         const session = await getSession(request, env);
