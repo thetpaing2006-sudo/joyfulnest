@@ -331,3 +331,42 @@ html[lang="my"] .public-hero h1 {
 #dashboard[hidden]{
   display:none!important;
 }
+
+
+/* Mobile image proportions: preserve portrait framing instead of stretching wide. */
+@media(max-width:650px){
+  #publicContent .hero-visual{
+    width:auto;
+    height:min(29svh,245px);
+    max-height:none;
+    aspect-ratio:3 / 4;
+    justify-self:center;
+    align-self:center;
+  }
+  #publicContent .hero-photo{
+    inset:0 8px 8px;
+    border-radius:48% 48% 15px 15px;
+    background-position:center 42%;
+    background-size:cover;
+  }
+  #publicContent .photo-note{left:-13px;bottom:18px}
+  #publicContent .photo-stamp{right:-8px;top:8px}
+  #publicContent.mobile-story-view .about-section{
+    grid-template-rows:minmax(0,36%) minmax(0,1fr);
+  }
+  #publicContent.mobile-story-view .about-image{
+    width:auto;
+    height:100%;
+    max-width:none;
+    aspect-ratio:4 / 5;
+    justify-self:center;
+    background-position:center center;
+    background-size:cover;
+  }
+}
+@media(max-width:380px){
+  #publicContent .hero-visual{height:min(27svh,205px)}
+  #publicContent.mobile-story-view .about-section{
+    grid-template-rows:minmax(0,34%) minmax(0,1fr);
+  }
+}
