@@ -1901,3 +1901,45 @@ html[data-theme="dark"] .drive-folder-selected em{background:#344535;color:#d9e8
     max-height:30dvh;
   }
 }
+
+/* Add Memory is a dedicated modal workspace, separate from the albums feed. */
+.memory-composer{
+  position:fixed;
+  z-index:10000;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  width:min(760px,calc(100vw - 40px));
+  max-width:760px;
+  max-height:calc(100dvh - 40px);
+  min-height:0;
+  flex:0 0 auto;
+  margin:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  box-sizing:border-box;
+  box-shadow:0 0 0 100vmax rgba(16,20,16,.58),0 22px 70px rgba(0,0,0,.28);
+}
+.memory-composer[hidden]{display:none!important}
+.memory-composer-heading{position:sticky;top:0;z-index:3;padding-bottom:12px;background:var(--surface)}
+.memory-selected-preview{flex:0 0 auto;max-height:26dvh;min-height:0}
+.memory-composer-footer{position:sticky;bottom:0;z-index:3;padding:12px 0 max(4px,env(safe-area-inset-bottom));background:var(--surface)}
+@media(max-width:640px){
+  .memory-composer{
+    top:max(12px,env(safe-area-inset-top));
+    left:10px;
+    transform:none;
+    width:calc(100vw - 20px);
+    max-width:none;
+    max-height:calc(100dvh - max(24px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));
+    padding:14px;
+    border-radius:16px;
+  }
+  .memory-composer-heading{position:relative;top:auto;margin-bottom:12px}
+  .memory-composer-album{grid-template-columns:1fr;gap:7px}
+  .memory-composer-album input{grid-column:1}
+  .memory-dropzone{min-height:150px}
+  .memory-selected-preview{grid-template-columns:repeat(2,minmax(0,1fr));max-height:25dvh}
+  .memory-composer-footer{position:sticky;bottom:-1px;align-items:stretch;flex-direction:column;padding:10px 0 max(8px,env(safe-area-inset-bottom))}
+  .memory-share-button{width:100%;min-height:46px}
+}
