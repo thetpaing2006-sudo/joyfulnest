@@ -366,6 +366,8 @@ async function loadApprovedMemories(){
     }
     gallery._memoryGroups=grouped;
     gallery.hidden=!gallery.children.length;
+    const albumCount=document.getElementById("memoryAlbumCount");
+    if(albumCount)albumCount.textContent=gallery.children.length+" "+(gallery.children.length===1?"album":"albums");
     document.getElementById("memoryAlbumBack").onclick=()=>{
       gallery.dataset.view="albums";
       toolbar.hidden=true;
