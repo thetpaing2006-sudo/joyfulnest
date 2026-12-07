@@ -169,8 +169,8 @@
         <section class="memories-all-view" data-memory-panel="all" aria-label="All memories">
           <div class="memories-section-title"><div><p class="card-kicker">CURATED COLLECTIONS</p><h2>Memory albums</h2></div><span>03 albums</span></div>
           <div class="memories-albums memories-featured-albums">
-            <article class="memory-album-card memory-album-featured"><img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Everyday family moments"><div><strong>Everyday moments</strong><small>48 photos · Updated recently</small></div><span aria-hidden="true">↗</span></article>
-            <article class="memory-album-card"><img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&amp;fit=crop&amp;w=700&amp;q=82" alt="Family celebrations"><div><strong>Celebrations</strong><small>32 photos</small></div><span aria-hidden="true">↗</span></article>
+            <article class="memory-album-card memory-album-featured" data-memory-album="everyday" tabindex="0" role="button" aria-label="Open Everyday moments album"><img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Everyday family moments"><div><strong>Everyday moments</strong><small>48 photos · Updated recently</small></div><span aria-hidden="true">↗</span></article>
+            <article class="memory-album-card" data-memory-album="celebrations" tabindex="0" role="button" aria-label="Open Celebrations album"><img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&amp;fit=crop&amp;w=700&amp;q=82" alt="Family celebrations"><div><strong>Celebrations</strong><small>32 photos</small></div><span aria-hidden="true">↗</span></article>
             <article class="memory-album-card"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&amp;fit=crop&amp;w=700&amp;q=82" alt="Family adventures"><div><strong>Little adventures</strong><small>27 photos</small></div><span aria-hidden="true">↗</span></article>
           </div>
           <div class="memories-section-title memories-recent-title"><div><p class="card-kicker">THE LITTLE THINGS</p><h2>Recently remembered</h2></div><span>View all moments</span></div>
@@ -193,6 +193,11 @@
           <div class="memory-video-card"><img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Celebration video preview"><span>▶</span><div><strong>A little celebration</strong><small>Sample video · 01:38</small></div></div>
         </section>
       </div>
+      <section class="memory-album-detail" id="memoryAlbumDetail" hidden aria-label="Album details">
+        <div class="memory-detail-top"><button type="button" id="backToMemoryAlbums" class="memory-detail-back">← <span>All memories</span></button><span class="memory-detail-count" id="memoryDetailCount"></span></div>
+        <header class="memory-detail-heading"><p class="card-kicker">A FAMILY CHAPTER</p><h2 id="memoryDetailTitle">Album</h2><p id="memoryDetailDescription">A collection of moments together.</p></header>
+        <div class="memory-detail-gallery" id="memoryDetailGallery"></div>
+      </section>
       <div class="memories-privacy"><span>♙</span><div><strong>Private to your family</strong><small>Only invited family members can view these memories.</small></div></div>
     </section>ion>
 
