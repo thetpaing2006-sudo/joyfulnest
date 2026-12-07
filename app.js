@@ -84,6 +84,7 @@ let theme=localStorage.getItem("joyfulnest-theme")||"system";
 function applyLanguage(next){
   language=next;localStorage.setItem("joyfulnest-language",next);
   root.lang=next;
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{const key=el.dataset.i18nPlaceholder;if(Object.prototype.hasOwnProperty.call(translations[next],key))el.placeholder=translations[next][key];});
   document.querySelectorAll("[data-i18n]").forEach(el=>{
     const key=el.dataset.i18n;
     if(Object.prototype.hasOwnProperty.call(translations[next],key))el.innerHTML=translations[next][key];
