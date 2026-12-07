@@ -100,7 +100,7 @@
 
     <section class="family-hub-page" id="familyHubPage" hidden aria-label="Family Hub">
       <div class="hub-topbar">
-        <button class="hub-back-button" id="backToDashboard" type="button"><span aria-hidden="true">←</span> <span data-i18n="hubBack">Dashboard</span></button>
+        <button class="hub-back-button" id="backToDashboard" type="button"><span aria-hidden="true">←</span> <span data-i18n="hubBack">Family Room</span></button>
         <div class="hub-top-controls">
           <button class="theme-button hub-theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">အမှောင်</span></button>
           <div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div>
@@ -116,7 +116,13 @@
           <div class="hub-sidebar-note"><strong data-i18n="hubGentleTitle">A little closer, every day.</strong><p data-i18n="hubGentleText">မိသားစုဝင်တွေအတွက်သာ သီးသန့်မျှဝေတဲ့ နေရာလေးပါ။</p></div>
         </aside>
         <main class="hub-feed-column">
-          <div class="hub-composer"><div class="hub-avatar" id="hubComposerAvatar">T</div><div class="hub-composer-copy"><strong id="hubComposerName">Share a moment</strong><span data-i18n="hubComposerHint">မိသားစုနဲ့ မျှဝေချင်တဲ့ အကြောင်းအရာလေး ရှိပါသလား။</span></div><button class="hub-compose-button" type="button" disabled aria-label="Post composer preview">＋</button></div>
+          <div class="hub-composer-wrap">
+            <div class="hub-composer"><div class="hub-avatar" id="hubComposerAvatar">T</div><div class="hub-composer-copy"><strong id="hubComposerName">Share a moment</strong><span data-i18n="hubComposerHint">မိသားစုနဲ့ မျှဝေချင်တဲ့ အကြောင်းအရာလေး ရှိပါသလား။</span></div><button class="hub-compose-button" id="openPostComposer" type="button"><span aria-hidden="true">＋</span> <span data-i18n="hubAddPost">Add Post</span></button></div>
+            <div class="hub-compose-editor" id="hubComposeEditor" hidden>
+              <textarea id="hubPostDraft" rows="3" placeholder="မိသားစုနဲ့ မျှဝေချင်တာလေး ရေးပါ..." data-i18n-placeholder="hubPostPlaceholder"></textarea>
+              <div class="hub-compose-editor-actions"><span data-i18n="hubPostPreviewNote">Post သိမ်းဆည်းခြင်းကို နောက်အဆင့်တွင် ချိတ်ဆက်ပါမည်။</span><div><button type="button" class="hub-cancel-compose" id="cancelPostComposer" data-i18n="hubCancel">Cancel</button><button type="button" class="hub-submit-post" disabled data-i18n="hubPost">Post</button></div></div>
+            </div>
+          </div>
           <div class="hub-feed-heading"><div><p class="card-kicker">THE FAMILY TIMELINE</p><h2 data-i18n="hubLatest">Latest moments</h2></div><span data-i18n="hubPreviewLabel">Preview</span></div>
           <div class="hub-feed" id="hubFeed" aria-label="Family news feed">
             <article class="hub-post"><div class="hub-post-header"><div class="hub-avatar avatar-sage">M</div><div><strong data-demo-author="May">May</strong><small data-i18n="hubToday">Today · Family member</small></div><span class="hub-post-menu">•••</span></div><p class="hub-post-text" data-i18n="hubPostOne">ဒီနေ့ အားလုံးအတူတူ နေ့လယ်စာစားခဲ့ကြတာ ပျော်စရာလေးပါ ❤️</p><div class="hub-post-actions"><span>♡ <span data-i18n="hubLike">Like</span></span><span>○ <span data-i18n="hubComment">Comment</span></span><small data-i18n="hubDemo">Sample post</small></div></article>
