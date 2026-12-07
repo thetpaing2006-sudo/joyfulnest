@@ -287,16 +287,32 @@ document.getElementById("memoryAlbumSelect").addEventListener("change",event=>{
   document.getElementById("newMemoryAlbumName").hidden=!isNew;
   if(isNew)document.getElementById("newMemoryAlbumName").focus();
 });
+const memoryComposer=document.getElementById("memoryUploadNote");
+const memoryComposerDialog=memoryComposer.querySelector(".memory-composer-dialog");
+let memoryComposerReturnFocus=null;
+function closeMemoryComposer(){
+  memoryComposer.hidden=true;
+  document.body.classList.remove("memory-composer-open");
+  if(memoryComposerReturnFocus?.isConnected)memoryComposerReturnFocus.focus();
+}
 document.getElementById("openMemoryUpload").addEventListener("click",()=>{
-  document.getElementById("memoryUploadNote").hidden=false;
+  memoryComposerReturnFocus=document.activeElement;
+  memoryComposer.hidden=false;
+  document.body.classList.add("memory-composer-open");
   document.getElementById("memoryUploadStatus").textContent="";
   document.getElementById("memoryFileInput").value="";
   document.getElementById("memorySelectedPreview").replaceChildren();
+  memoryComposerDialog.focus();
   loadMemoryAlbums();
   refreshDriveConnectionStatus();
 });
-document.getElementById("closeMemoryUpload").addEventListener("click",()=>{
-  document.getElementById("memoryUploadNote").hidden=true;
+document.getElementById("closeMemoryUpload").addEventListener("click",closeMemoryComposer);
+memoryComposer.addEventListener("click",event=>{
+  if(event.target===memoryComposer)closeMemoryComposer();
+});
+document.addEventListener("keydown",event=>{
+  if(memoryComposer.hidden)return;
+  if(event.key==="Escape"){event.preventDefault();closeMemoryComposer();}
 });
 async function loadApprovedMemories(){
   const gallery=document.getElementById("approvedMemoryGallery");
