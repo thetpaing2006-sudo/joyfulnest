@@ -245,6 +245,7 @@ async function handleMemoryUpload(request, env, session) {
   const file = form.get("file");
   const albumName = String(form.get("albumName") || "Everyday moments").trim();
   const caption = String(form.get("caption") || "").trim().slice(0, 500) || null;
+  const thumbnail = form.get("thumbnail");
   if (!(file instanceof File) || !file.size || file.size > 16 * 1024 * 1024) {
     return json({ error: "Choose an image or video up to 16 MB." }, 400);
   }
@@ -272,14 +273,22 @@ async function handleMemoryUpload(request, env, session) {
   });
   const uploaded = await uploadResponse.json();
   if (!uploadResponse.ok || !uploaded.id) return json({ error: "Google Drive could not save this file." }, 502);
+  let thumbnailDriveFileId = null;
+  if(thumbnail instanceof File && thumbnail.size>0 && thumbnail.size<=250*1024 && thumbnail.type==="image/webp"){
+   try{
+    const tf=new FormData();tf.append("metadata",new Blob([JSON.stringify({name:"thumb-"+String(file.name||"memory").slice(0,150)+".webp",mimeType:"image/webp",parents:[album.folderId]})],{type:"application/json"}));tf.append("file",thumbnail,thumbnail.name||"thumbnail.webp");
+    const tr=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+accessToken},body:tf});
+    const tj=await tr.json();if(tr.ok&&tj.id)thumbnailDriveFileId=tj.id;
+   }catch(error){console.warn("Thumbnail upload skipped",{errorName:error?.name||"Error"});}
+  }
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   await env.DB.prepare(`
     INSERT INTO family_media
-      (id, family_id, uploaded_by, drive_file_id, album_id, file_name, caption, mime_type, media_type,
+      (id, family_id, uploaded_by, drive_file_id, thumbnail_drive_file_id, album_id, file_name, caption, mime_type, media_type,
        moderation_status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
-  `).bind(id, session.family_id, session.user_id, uploaded.id, album.albumId,
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
+  `).bind(id, session.family_id, session.user_id, uploaded.id, thumbnailDriveFileId, album.albumId,
     uploaded.name || file.name || "Family memory", caption, mimeType, mediaType, now, now).run();
   return json({
     ok: true,
@@ -403,8 +412,9 @@ async function handleListApprovedMemories(request, env, session) {
     WHERE family_id = ? AND moderation_status IN ('pending_review', 'manual_review')
   `).bind(new Date().toISOString(), session.family_id).run();
   const rows = await env.DB.prepare(`
-    SELECT id, drive_file_id AS driveFileId, album_id AS albumId, file_name AS fileName,
-           caption, mime_type AS mimeType, media_type AS mediaType, created_at AS createdAt
+    SELECT id, drive_file_id AS driveFileId, thumbnail_drive_file_id AS thumbnailDriveFileId,
+           album_id AS albumId, file_name AS fileName, caption, mime_type AS mimeType,
+           media_type AS mediaType, created_at AS createdAt
     FROM family_media
     WHERE family_id = ? AND moderation_status = 'approved'
     ORDER BY created_at DESC
@@ -645,6 +655,16 @@ export default {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleModerateMemory(request, env, session, mediaModerationMatch[1]);
+      }
+      const memoryThumbnailMatch = url.pathname.match(/^\\/api\\/memories\\/([^/]+)\\/thumbnail$/);
+      if(memoryThumbnailMatch && request.method==="GET"){
+        const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
+        const media=await env.DB.prepare("SELECT thumbnail_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'").bind(memoryThumbnailMatch[1],session.family_id).first();
+        if(!media?.thumbnail_drive_file_id)return json({error:"Thumbnail not found."},404);
+        const token=await getDriveAccessToken(env,session.family_id);
+        const response=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(media.thumbnail_drive_file_id)+"?alt=media",{headers:{Authorization:"Bearer "+token}});
+        if(!response.ok)return json({error:"Thumbnail unavailable."},502);
+        return new Response(response.body,{headers:{"Content-Type":"image/webp","Cache-Control":"private, max-age=86400","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
       }
       const memoryContentMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/content$/);
       if (memoryContentMatch && request.method === "GET") {
