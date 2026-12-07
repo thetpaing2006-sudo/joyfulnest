@@ -15,7 +15,9 @@ const translations = {
     forgot:"စကားဝှက်မေ့နေပါသလား?",signIn:"ဝင်ရောက်မည်",
     invite:"Joyfulnest သည် ဖိတ်ကြားထားသော မိသားစုဝင်များအတွက်သာ ဖြစ်သည်။",
     footer:"မိသားစုအတူတကွ ပိုမိုနီးကပ်စေဖို့",theme:"အမှောင်",
-    demoMessage:"Login စနစ်ကို မချိတ်ဆက်ရသေးပါ။ Preview အတွက်သာ ဖြစ်ပါတယ်။"
+    demoMessage:"Login စနစ်ကို မချိတ်ဆက်ရသေးပါ။ Preview အတွက်သာ ဖြစ်ပါတယ်。",
+    signingIn:"ဝင်ရောက်နေပါသည်...",loginFailed:"အီးမေးလ် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။",
+    loginError:"ယခုအချိန်တွင် ဝင်ရောက်၍မရပါ။ ခဏနေမှ ထပ်ကြိုးစားပါ။",loginSuccess:"အောင်မြင်စွာ ဝင်ရောက်ပြီးပါပြီ။"
   },
   en: {
     eyebrow:"A private little space for your family",
@@ -33,7 +35,9 @@ const translations = {
     forgot:"Forgot password?",signIn:"Sign in",
     invite:"Joyfulnest is a private space for invited family members only.",
     footer:"A little closer, every day",theme:"Dark mode",
-    demoMessage:"Authentication is not connected yet. This is a visual preview."
+    demoMessage:"Authentication is not connected yet. This is a visual preview.",
+    signingIn:"Signing in...",loginFailed:"The email or password is incorrect.",
+    loginError:"Unable to sign in right now. Please try again.",loginSuccess:"Signed in successfully."
   }
 };
 const root=document.documentElement;
@@ -103,9 +107,39 @@ document.getElementById("showPassword").addEventListener("click",()=>{
   const field=document.getElementById("password");
   field.type=field.type==="password"?"text":"password";
 });
-document.getElementById("loginForm").addEventListener("submit",event=>{
+document.getElementById("loginForm").addEventListener("submit",async event=>{
   event.preventDefault();
-  document.getElementById("formMessage").textContent=translations[language].demoMessage;
+  const form=event.currentTarget;
+  const button=form.querySelector(".submit-button");
+  const message=document.getElementById("formMessage");
+  const originalLabel=translations[language].signIn;
+  const email=form.elements.email.value.trim();
+  const password=form.elements.password.value;
+  message.textContent="";
+  button.disabled=true;
+  button.querySelector("[data-i18n]").textContent=translations[language].signingIn;
+  try{
+    const response=await fetch("/api/auth/login",{
+      method:"POST",credentials:"same-origin",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({email,password})
+    });
+    if(!response.ok){
+      message.textContent=response.status===401||response.status===400
+        ?translations[language].loginFailed:translations[language].loginError;
+      message.className="form-message show error";
+      return;
+    }
+    message.textContent=translations[language].loginSuccess;
+    message.className="form-message show success";
+    window.location.assign("/");
+  }catch(error){
+    message.textContent=translations[language].loginError;
+    message.className="form-message show error";
+  }finally{
+    button.disabled=false;
+    button.querySelector("[data-i18n]").textContent=originalLabel;
+  }
 });
 document.getElementById("forgotLink").addEventListener("click",event=>event.preventDefault());
 document.getElementById("year").textContent=new Date().getFullYear();
