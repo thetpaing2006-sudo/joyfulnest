@@ -14,7 +14,7 @@ const translations = {
     emailLabel:"အီးမေးလ်",passwordLabel:"စကားဝှက်",remember:"ဒီစက်မှာ မှတ်ထားရန်",
     forgot:"စကားဝှက်မေ့နေပါသလား?",signIn:"ဝင်ရောက်မည်",
     invite:"",
-    footer:"မိသားစုအတူတကွ ပိုမိုနီးကပ်စေဖို့",navSpace:"ကျွန်ုပ်တို့၏နေရာ",navStory:"ကျွန်ုပ်တို့အကြောင်း",heroCta:"Joyfulnest ကို လေ့လာရန်",strip:"အမှတ်တရလေးတွေ၊ ထာဝရတန်ဖိုးရှိတဲ့ မိသားစုအချိန်လေးတွေ။",spacesKicker:"နေ့စဉ်အတူတကွရှိဖို့ ဖန်တီးထားသည်",spacesTitle:"မိသားစုအတွက် လိုအပ်သမျှ<br><em>တစ်နေရာတည်းမှာ။</em>",spacesIntro:"မိသားစုရဲ့ နေ့စဉ်ဘဝ၊ အစီအစဉ်နဲ့ အမှတ်တရတွေကို တစ်နေရာတည်းမှာ စုစည်းထားနိုင်ဖို့။",aboutKicker:"ပိုမိုနီးကပ်စွာ အတူရှိဖို့",aboutTitle:"နေ့စဉ်အခိုက်အတန့်တိုင်းမှာ နီးကပ်စွာ။<br><em>အရေးကြီးတဲ့အချိန်တိုင်းမှာ အတူတကွ။</em>",aboutText1:"နေ့တိုင်းပြောဖြစ်တဲ့ စကားလေးတွေကနေ အချိန်ကြာကြာ သိမ်းထားချင်တဲ့ အမှတ်တရတွေအထိ — Joyfulnest က မိသားစုအတွက် ကိုယ်ပိုင်ဒစ်ဂျစ်တယ်အိမ်လေးတစ်ခုပါ။",aboutText2:"ကိုယ်ပိုင် Account ဖြင့် ဝင်ရောက်ပြီး မိမိမိသားစုအဖွဲ့သို့ Join လုပ်နိုင်သလို Family အသစ်တစ်ခုကိုလည်း ဖန်တီးနိုင်ပါတယ်။",loginIntro:"ကိုယ်ပိုင် Account ဖြင့် ဝင်ရောက်ပြီး မိမိ Family အဖွဲ့ကို Join လုပ်ပါ၊ သို့မဟုတ် Family အသစ်တစ်ခု ဖန်တီးပါ။",theme:"အမှောင်",backHome:"ပင်မစာမျက်နှာသို့ ပြန်သွားရန်",theme:"အမှောင်",
+    footer:"မိသားစုအတူတကွ ပိုမိုနီးကပ်စေဖို့",navSpace:"ကျွန်ုပ်တို့၏နေရာ",navStory:"ကျွန်ုပ်တို့အကြောင်း",heroCta:"Joyfulnest ကို လေ့လာရန်",strip:"အမှတ်တရလေးတွေ၊ ထာဝရတန်ဖိုးရှိတဲ့ မိသားစုအချိန်လေးတွေ။",spacesKicker:"နေ့စဉ်အတူတကွရှိဖို့ ဖန်တီးထားသည်",spacesTitle:"မိသားစုအတွက် လိုအပ်သမျှ<br><em>တစ်နေရာတည်းမှာ။</em>",spacesIntro:"မိသားစုရဲ့ နေ့စဉ်ဘဝ၊ အစီအစဉ်နဲ့ အမှတ်တရတွေကို တစ်နေရာတည်းမှာ စုစည်းထားနိုင်ဖို့။",aboutKicker:"ပိုမိုနီးကပ်စွာ အတူရှိဖို့",aboutTitle:"နေ့စဉ်အခိုက်အတန့်တိုင်းမှာ နီးကပ်စွာ။<br><em>အရေးကြီးတဲ့အချိန်တိုင်းမှာ အတူတကွ။</em>",aboutText1:"နေ့တိုင်းပြောဖြစ်တဲ့ စကားလေးတွေကနေ အချိန်ကြာကြာ သိမ်းထားချင်တဲ့ အမှတ်တရတွေအထိ — Joyfulnest က မိသားစုအတွက် ကိုယ်ပိုင်ဒစ်ဂျစ်တယ်အိမ်လေးတစ်ခုပါ။",aboutText2:"ကိုယ်ပိုင် Account ဖြင့် ဝင်ရောက်ပြီး မိမိမိသားစုအဖွဲ့သို့ Join လုပ်နိုင်သလို Family အသစ်တစ်ခုကိုလည်း ဖန်တီးနိုင်ပါတယ်။",loginIntro:"ကိုယ်ပိုင် Account ဖြင့် ဝင်ရောက်ပြီး မိမိ Family အဖွဲ့ကို Join လုပ်ပါ၊ သို့မဟုတ် Family အသစ်တစ်ခု ဖန်တီးပါ။",theme:"အမှောင်",backHome:"ပင်မစာမျက်နှာသို့ ပြန်သွားရန်",theme:"အမှောင်",hubBack:"Dashboard",hubIntro:"မိသားစုရဲ့ နေ့စဉ်အကြောင်းအရာလေးတွေကို တစ်နေရာတည်းမှာ မျှဝေပါ။",hubYourSpace:"မိသားစုရဲ့ ကိုယ်ပိုင်နေရာ",hubPrivate:"ဖိတ်ကြားထားသူများသာ ကြည့်ရှုနိုင်သည်",hubGentleTitle:"နေ့တိုင်း ပိုမိုနီးကပ်စွာ။",hubGentleText:"မိသားစုဝင်တွေအတွက်သာ သီးသန့်မျှဝေတဲ့ နေရာလေးပါ။",hubComposerHint:"မိသားစုနဲ့ မျှဝေချင်တဲ့ အကြောင်းအရာလေး ရှိပါသလား။",hubLatest:"နောက်ဆုံးမျှဝေထားမှုများ",hubPreviewLabel:"အစမ်းမြင်ကွင်း",hubToday:"ယနေ့ · မိသားစုဝင်",hubYesterday:"မနေ့က · မိသားစုဝင်",hubPostOne:"ဒီနေ့ အားလုံးအတူတူ နေ့လယ်စာစားခဲ့ကြတာ ပျော်စရာလေးပါ ❤️",hubPostTwo:"အမှတ်တရလေးတွေကို ဒီနေရာမှာ အတူတူ သိမ်းထားကြရအောင်။",hubLike:"ကြိုက်နှစ်သက်သည်",hubComment:"မှတ်ချက်",hubDemo:"နမူနာ Post",hubEnd:"လောလောဆယ် ကြည့်ရှုပြီးပါပြီ။",
     demoMessage:"Login စနစ်ကို မချိတ်ဆက်ရသေးပါ။ Preview အတွက်သာ ဖြစ်ပါတယ်。",
     signingIn:"ဝင်ရောက်နေပါသည်...",loginFailed:"အီးမေးလ် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။",
     loginError:"ယခုအချိန်တွင် ဝင်ရောက်၍မရပါ။ ခဏနေမှ ထပ်ကြိုးစားပါ။",loginSuccess:"အောင်မြင်စွာ ဝင်ရောက်ပြီးပါပြီ။"
@@ -34,7 +34,7 @@ const translations = {
     emailLabel:"Email address",passwordLabel:"Password",remember:"Remember me",
     forgot:"Forgot password?",signIn:"Sign in",
     invite:"",
-    footer:"A little closer, every day",navSpace:"Our space",navStory:"Our story",heroCta:"Explore Joyfulnest",strip:"Little moments. Lasting memories.",spacesKicker:"MADE FOR EVERYDAY TOGETHERNESS",spacesTitle:"Everything your family needs,<br><em>in one lovely place.</em>",spacesIntro:"Bring family life, plans and memories together in one place.",aboutKicker:"A LITTLE MORE CONNECTED",aboutTitle:"Closer in the little things.<br><em>Together in the big ones.</em>",aboutText1:"From everyday conversations to memories worth keeping, Joyfulnest is a digital home made for your family.",aboutText2:"Sign in with your own account to join an existing family or create a new one.",loginIntro:"Sign in with your own account, then join a family or create a new one.",theme:"Dark mode",backHome:"Back to home",theme:"Dark mode",
+    footer:"A little closer, every day",navSpace:"Our space",navStory:"Our story",heroCta:"Explore Joyfulnest",strip:"Little moments. Lasting memories.",spacesKicker:"MADE FOR EVERYDAY TOGETHERNESS",spacesTitle:"Everything your family needs,<br><em>in one lovely place.</em>",spacesIntro:"Bring family life, plans and memories together in one place.",aboutKicker:"A LITTLE MORE CONNECTED",aboutTitle:"Closer in the little things.<br><em>Together in the big ones.</em>",aboutText1:"From everyday conversations to memories worth keeping, Joyfulnest is a digital home made for your family.",aboutText2:"Sign in with your own account to join an existing family or create a new one.",loginIntro:"Sign in with your own account, then join a family or create a new one.",theme:"Dark mode",backHome:"Back to home",theme:"Dark mode",hubBack:"Dashboard",hubIntro:"Share the little moments of family life, all in one place.",hubYourSpace:"Your family space",hubPrivate:"Private to invited members",hubGentleTitle:"A little closer, every day.",hubGentleText:"A private place for the people who matter most.",hubComposerHint:"Have a little something to share with your family?",hubLatest:"Latest moments",hubPreviewLabel:"Preview",hubToday:"Today · Family member",hubYesterday:"Yesterday · Family member",hubPostOne:"A lovely little family lunch together today ❤️",hubPostTwo:"Let’s keep our favourite family memories together, right here.",hubLike:"Like",hubComment:"Comment",hubDemo:"Sample post",hubEnd:"You’re all caught up for now.",
     demoMessage:"Authentication is not connected yet. This is a visual preview.",
     signingIn:"Signing in...",loginFailed:"The email or password is incorrect.",
     loginError:"Unable to sign in right now. Please try again.",loginSuccess:"Signed in successfully."
@@ -151,6 +151,9 @@ function renderDashboard(user){
   document.getElementById("dashboardTitle").textContent=(language==="my"?"မင်္ဂလာပါ၊ ":"Welcome, ")+(user.displayName||"");
   document.getElementById("dashboardSubtitle").textContent=language==="my"?"Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။":"Welcome to your Joyfulnest family space.";
   document.getElementById("familyName").textContent=user.familyName||"Family";
+  document.getElementById("hubFamilyName").textContent=user.familyName||"Family";
+  document.getElementById("hubComposerName").textContent=user.displayName||"Share a moment";
+  document.getElementById("hubComposerAvatar").textContent=(user.displayName||"J").trim().charAt(0).toUpperCase();
   document.getElementById("memberName").textContent=(user.role||"member").replace("_"," ");
   document.getElementById("logoutButton").textContent=language==="my"?"ထွက်မည်":"Sign out";
 }
@@ -158,11 +161,34 @@ function showDashboard(user){
   window.currentJoyfulnestUser=user;
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=true;
+  document.getElementById("familyHubPage").hidden=true;
   document.getElementById("dashboard").hidden=false;
   renderDashboard(user);
 }
+
+function showFamilyHub(){
+  if(!window.currentJoyfulnestUser)return;
+  document.getElementById("publicContent").hidden=true;
+  document.getElementById("loginPage").hidden=true;
+  document.getElementById("dashboard").hidden=true;
+  document.getElementById("familyHubPage").hidden=false;
+  document.getElementById("hubFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
+  document.getElementById("hubComposerName").textContent=window.currentJoyfulnestUser.displayName||"Share a moment";
+  document.getElementById("hubComposerAvatar").textContent=(window.currentJoyfulnestUser.displayName||"J").trim().charAt(0).toUpperCase();
+}
+document.querySelectorAll("[data-open-family-hub]").forEach(card=>{
+  card.addEventListener("click",showFamilyHub);
+  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showFamilyHub();}});
+});
+document.getElementById("backToDashboard").addEventListener("click",()=>{
+  document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("dashboard").hidden=false;
+});
+
 function showLoginPage(){
   document.getElementById("publicContent").hidden=true;
+  document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("dashboard").hidden=true;
   document.getElementById("loginPage").hidden=false;
   window.scrollTo({top:0,behavior:"instant"});
   // Avoid opening the on-screen keyboard automatically on phones.
@@ -172,6 +198,8 @@ function showLoginPage(){
 }
 function showLandingPage(){
   document.getElementById("loginPage").hidden=true;
+  document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("dashboard").hidden=true;
   document.getElementById("publicContent").hidden=false;
   window.scrollTo({top:0,behavior:"instant"});
 }
