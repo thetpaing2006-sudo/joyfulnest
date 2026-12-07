@@ -1192,3 +1192,23 @@ html[data-theme="dark"] .dashboard-theme-button{background:rgba(255,255,255,.07)
   #dashboard .dashboard-theme-button{min-height:29px;padding:5px 9px;gap:5px}
   #dashboard .dashboard-theme-button .theme-label{font-size:9px}
 }
+
+
+/* Consistent appearance controls on every top-level screen */
+.login-top-controls{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.login-theme-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:32px;padding:6px 11px;
+  border:1px solid var(--line);border-radius:999px;
+  background:color-mix(in srgb,var(--surface) 72%,transparent);
+  color:var(--ink);font:inherit;font-size:11px;cursor:pointer;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+.login-theme-button .theme-icon{font-size:14px;line-height:1}
+.login-theme-button .theme-label{font-size:10px}
+html[data-theme="dark"] .login-theme-button{background:rgba(255,255,255,.07);border-color:rgba(220,235,220,.16);color:var(--ink)}
+@media(max-width:650px){
+  .login-top-controls{justify-content:space-between}
+  .login-theme-button{min-height:29px;padding:5px 9px;gap:5px}
+  .login-theme-button .theme-label{font-size:9px}
+}
