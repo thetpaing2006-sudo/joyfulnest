@@ -347,7 +347,7 @@ async function loadApprovedMemories(){
       card.setAttribute("role","button");
       card.setAttribute("aria-label","Open album "+album.name);
       const cover=document.createElement("img");
-      cover.src="/api/memories/"+encodeURIComponent(items[0].id)+"/content";
+      cover.src="/api/memories/"+encodeURIComponent(items[0].id)+(items[0].thumbnailDriveFileId?"/thumbnail":"/content");
       cover.alt=album.name;
       cover.loading="lazy";
       card.append(cover);
@@ -361,7 +361,7 @@ async function loadApprovedMemories(){
     if(grouped.has("__unfiled__")){
       const items=grouped.get("__unfiled__");
       const card=document.createElement("article");card.className="memory-album-card memory-uploaded-album-card";card.dataset.albumId="__unfiled__";
-      const cover=document.createElement("img");cover.src="/api/memories/"+encodeURIComponent(items[0].id)+"/content";cover.alt="Unfiled memories";cover.loading="lazy";card.append(cover);
+      const cover=document.createElement("img");cover.src="/api/memories/"+encodeURIComponent(items[0].id)+(items[0].thumbnailDriveFileId?"/thumbnail":"/content");cover.alt="Unfiled memories";cover.loading="lazy";card.append(cover);
       const info=document.createElement("div");const title=document.createElement("strong");title.textContent="Unfiled memories";const count=document.createElement("small");count.textContent=items.length+" memories";info.append(title,count);card.append(info);gallery.append(card);
     }
     gallery._memoryGroups=grouped;
@@ -376,7 +376,7 @@ async function loadApprovedMemories(){
         const card=document.createElement("article");card.className="memory-album-card memory-uploaded-album-card";
         card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");
         card.setAttribute("aria-label","Open album "+album.name);
-        if(items.length){const cover=document.createElement("img");cover.src="/api/memories/"+encodeURIComponent(items[0].id)+"/content";cover.alt=album.name;cover.loading="lazy";card.append(cover);}
+        if(items.length){const cover=document.createElement("img");cover.src="/api/memories/"+encodeURIComponent(items[0].id)+(items[0].thumbnailDriveFileId?"/thumbnail":"/content");cover.alt=album.name;cover.loading="lazy";card.append(cover);}
         else{const cover=document.createElement("div");cover.className="memory-album-empty-cover";cover.textContent="✿";card.append(cover);}
         const info=document.createElement("div");const title=document.createElement("strong");title.textContent=album.name;
         const count=document.createElement("small");count.textContent=items.length+" "+(items.length===1?"memory":"memories");
@@ -390,10 +390,8 @@ async function loadApprovedMemories(){
       videosGallery.replaceChildren();const videos=memories.filter(item=>item.mediaType==="video");
       videos.forEach(item=>{
         const card=document.createElement("article");card.className="memory-photo-card memory-video-item";
-        const video=document.createElement("video");video.src="/api/memories/"+encodeURIComponent(item.id)+"/content";video.muted=true;video.playsInline=true;video.preload="metadata";card.append(video);
-        const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");play.textContent="▶";
-        play.addEventListener("click",async()=>{video.controls=true;video.muted=false;play.remove();try{await video.play();}catch(error){video.controls=true;}});
-        card.append(play);
+        const preview=document.createElement("img");preview.src="/api/memories/"+encodeURIComponent(item.id)+(item.thumbnailDriveFileId?"/thumbnail":"/content");preview.alt=item.fileName||"Family video";preview.loading="lazy";preview.dataset.originalSrc="/api/memories/"+encodeURIComponent(item.id)+"/content";card.append(preview);
+        const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");play.textContent="▶";play.addEventListener("click",()=>{const v=document.createElement("video");v.src=preview.dataset.originalSrc;v.controls=true;v.autoplay=true;v.playsInline=true;preview.replaceWith(v);play.remove();});card.append(play);
         if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.textContent=item.caption.trim();card.append(caption);}
         videosGallery.append(card);
       });
@@ -422,15 +420,10 @@ function openUploadedMemoryAlbum(albumId){
     const source="/api/memories/"+encodeURIComponent(item.id)+"/content";
     if(item.mediaType==="video"){
       card.classList.add("memory-video-item");
-      const video=document.createElement("video");video.src=source;video.muted=true;video.playsInline=true;video.preload="metadata";card.append(video);
-      const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");play.textContent="▶";
-      play.addEventListener("click",async()=>{
-        video.controls=true;video.muted=false;play.remove();
-        try{await video.play();}catch(error){video.controls=true;}
-      });
-      card.append(play);
+      const preview=document.createElement("img");preview.src="/api/memories/"+encodeURIComponent(item.id)+(item.thumbnailDriveFileId?"/thumbnail":"/content");preview.alt=item.fileName||"Family video";preview.loading="lazy";preview.dataset.originalSrc=source;card.append(preview);
+      const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");play.textContent="▶";play.addEventListener("click",()=>{const v=document.createElement("video");v.src=source;v.controls=true;v.autoplay=true;v.playsInline=true;preview.replaceWith(v);play.remove();});card.append(play);
     }else{
-      const img=document.createElement("img");img.src=source;img.alt=item.fileName||"Family memory";img.loading="lazy";card.append(img);
+      const img=document.createElement("img");img.src="/api/memories/"+encodeURIComponent(item.id)+(item.thumbnailDriveFileId?"/thumbnail":"/content");img.alt=item.fileName||"Family memory";img.loading="lazy";img.dataset.originalSrc=source;card.append(img);
     }
     if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.textContent=item.caption.trim();card.append(caption);}
     gallery.append(card);
@@ -452,8 +445,9 @@ function openUploadedMemoryAlbum(albumId){
     const item=items[activeIndex];if(!item)return;
     const media=viewer.querySelector(".memory-lightbox-media");
     media.replaceChildren();
-    const source=item.querySelector("img,video")?.src;
-    const isVideo=item.querySelector("video");
+    const element=item.querySelector("img,video");
+    const source=element?.dataset.originalSrc||element?.src;
+    const isVideo=item.classList.contains("memory-video-item")&&Boolean(element?.dataset.originalSrc);
     if(isVideo){
       const video=document.createElement("video");video.src=source;video.controls=true;video.autoplay=true;video.playsInline=true;media.append(video);
     }else{
@@ -502,6 +496,19 @@ function openUploadedMemoryAlbum(albumId){
   });
 })();
 
+async function createMemoryThumbnail(file){
+ const videoFile=file.type.startsWith("video/");if(!videoFile&&!file.type.startsWith("image/"))return null;
+ const url=URL.createObjectURL(file);
+ try{
+  let el;
+  if(videoFile){el=document.createElement("video");el.muted=true;el.playsInline=true;el.preload="metadata";el.src=url;await new Promise((ok,no)=>{el.onloadedmetadata=ok;el.onerror=no;});const t=Math.min(.5,(el.duration||0)/2);if(t>0)await new Promise(ok=>{el.onseeked=ok;el.currentTime=t;});}
+  else{el=new Image();el.src=url;await new Promise((ok,no)=>{el.onload=ok;el.onerror=no;});}
+  const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight;if(!w||!h)return null;
+  const scale=Math.min(1,480/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*scale);c.height=Math.round(h*scale);
+  c.getContext("2d",{alpha:false}).drawImage(el,0,0,c.width,c.height);
+  const blob=await new Promise(ok=>c.toBlob(ok,"image/webp",.76));return blob?new File([blob],"thumbnail.webp",{type:"image/webp"}):null;
+ }finally{URL.revokeObjectURL(url);}
+}
 const memoryFileInput=document.getElementById("memoryFileInput");
 memoryFileInput.addEventListener("change",()=>{
   const preview=document.getElementById("memorySelectedPreview");
@@ -551,7 +558,7 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
     const form=new FormData();form.append("file",file);form.append("albumName",albumName);
     const captionInput=document.querySelector('[data-memory-caption-index="'+index+'"]');
     form.append("caption",captionInput?captionInput.value.trim():"");
-    try{
+    try{const thumb=await createMemoryThumbnail(file);if(thumb)form.append("thumbnail",thumb,thumb.name);
       const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||"Upload failed.");
