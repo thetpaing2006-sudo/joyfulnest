@@ -313,7 +313,10 @@ async function loadApprovedMemories(){
       }else{
         const img=document.createElement("img");img.src="/api/memories/"+encodeURIComponent(item.id)+"/content";img.alt=item.fileName||"Family memory";img.loading="lazy";card.append(img);
       }
-      const caption=document.createElement("div");caption.textContent=item.fileName||"Family memory";card.append(caption);gallery.append(card);
+      if(item.caption&&item.caption.trim()){
+        const caption=document.createElement("div");caption.textContent=item.caption.trim();card.append(caption);
+      }
+      gallery.append(card);
     });
     gallery.hidden=!(result.memories||[]).length;
   }catch(error){}
@@ -373,15 +376,26 @@ memoryFileInput.addEventListener("change",()=>{
   preview.replaceChildren();
   const files=[...(memoryFileInput.files||[])];
   document.getElementById("memorySelectedCount").textContent=files.length?files.length+" selected":"";
-  files.slice(0,24).forEach(file=>{
+  files.slice(0,24).forEach((file,index)=>{
     const item=document.createElement("div");item.className="memory-selected-item";
     if(file.type.startsWith("image/")){
-      const img=document.createElement("img");img.src=URL.createObjectURL(file);img.alt=file.name;
+      const img=document.createElement("img");img.src=URL.createObjectURL(file);img.alt="Selected photo "+(index+1);
       img.onload=()=>URL.revokeObjectURL(img.src);item.append(img);
     }else{
       const icon=document.createElement("span");icon.textContent="▶";item.append(icon);
     }
-    const name=document.createElement("small");name.textContent=file.name;item.append(name);preview.append(item);
+    const name=document.createElement("small");
+    name.textContent=(file.type.startsWith("video/")?"Video ":"Photo ")+(index+1);
+    item.append(name);
+    const caption=document.createElement("textarea");
+    caption.className="memory-item-caption";
+    caption.dataset.memoryCaptionIndex=String(index);
+    caption.maxLength=500;
+    caption.rows=2;
+    caption.placeholder="Add a caption (optional)";
+    caption.setAttribute("aria-label","Optional caption for item "+(index+1));
+    item.append(caption);
+    preview.append(item);
   });
   if(files.length>24){
     const note=document.createElement("p");note.textContent="Previewing first 24 files. All "+files.length+" selected files will be uploaded.";preview.append(note);
@@ -403,6 +417,8 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
     const file=files[index];
     status.textContent="Uploading "+(index+1)+" of "+files.length+": "+file.name;
     const form=new FormData();form.append("file",file);form.append("albumName",albumName);
+    const captionInput=document.querySelector('[data-memory-caption-index="'+index+'"]');
+    form.append("caption",captionInput?captionInput.value.trim():"");
     try{
       const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
       const result=await response.json();
