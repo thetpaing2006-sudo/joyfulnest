@@ -1799,3 +1799,45 @@ html[data-theme="dark"] .drive-folder-selected em{background:#344535;color:#d9e8
 .memory-review-actions button:disabled{opacity:.55;cursor:wait}
 .memory-review-status{min-height:14px;margin:8px 0 0;color:var(--muted);font-size:10px}
 @media(max-width:640px){.memory-review-list{grid-template-columns:repeat(2,minmax(0,1fr))}.memory-review-section{padding:11px}}
+
+
+/* Social-style multi-memory composer */
+.memory-composer{margin:0 0 16px;padding:clamp(15px,2.2vw,24px);border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 10px 30px rgba(40,48,35,.07)}
+.memory-composer[hidden]{display:none!important}
+.memory-composer-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
+.memory-composer-heading .card-kicker{margin:0 0 5px;color:var(--sage-deep);font-size:8px;letter-spacing:.16em}
+.memory-composer-heading h2{margin:0;font-family:var(--font-english-heading,"DM Serif Display"),Georgia,serif;font-size:25px;font-weight:500}
+.memory-composer-heading p:last-child{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.memory-composer-close{flex:0 0 34px;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:var(--surface-soft);color:var(--ink);font-size:21px;cursor:pointer}
+.memory-composer-album{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 12px;align-items:center;margin-bottom:14px}
+.memory-composer-album label{font-size:11px;font-weight:700;color:var(--muted)}
+.memory-composer-album select,.memory-composer-album input{width:100%;min-width:0;min-height:40px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);color:var(--ink);font:inherit;font-size:11px}
+.memory-composer-album input{grid-column:2}
+.memory-composer-album input[hidden]{display:none}
+.memory-dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:155px;padding:18px;border:1.5px dashed var(--line);border-radius:14px;background:var(--surface-soft);text-align:center;cursor:pointer}
+.memory-dropzone-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--surface);color:var(--sage-deep);font-size:24px}
+.memory-dropzone strong{font-size:12px}
+.memory-dropzone small{color:var(--muted);font-size:10px}
+.memory-dropzone input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.memory-choose-button{margin-top:3px;padding:8px 15px;border-radius:9px;background:var(--sage-deep);color:#fff;font-size:10px;font-weight:700}
+.memory-selected-heading{display:flex;justify-content:space-between;gap:10px;margin:14px 0 8px;font-size:10px}
+.memory-selected-heading span{color:var(--muted)}
+.memory-selected-preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:9px;max-height:250px;overflow:auto}
+.memory-selected-item{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:var(--surface-soft)}
+.memory-selected-item img{display:block;width:100%;height:78px;object-fit:cover}
+.memory-selected-item>span{display:grid;place-items:center;height:78px;font-size:22px;color:var(--sage-deep)}
+.memory-selected-item small{display:block;padding:5px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:8px}
+.memory-composer-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.memory-composer-footer p{flex:1;min-width:0;margin:0;color:var(--muted);font-size:10px;line-height:1.5}
+.memory-share-button{flex:0 0 auto;min-height:40px;padding:0 18px;border:0;border-radius:10px;background:var(--sage-deep);color:#fff;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.memory-share-button:disabled{opacity:.55;cursor:wait}
+@media(max-width:640px){
+ .memory-composer{padding:13px;border-radius:14px}
+ .memory-composer-heading h2{font-size:22px}
+ .memory-composer-album{grid-template-columns:1fr;gap:6px}
+ .memory-composer-album input{grid-column:1}
+ .memory-dropzone{min-height:135px}
+ .memory-selected-preview{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .memory-composer-footer{align-items:stretch;flex-direction:column}
+ .memory-share-button{width:100%}
+}
