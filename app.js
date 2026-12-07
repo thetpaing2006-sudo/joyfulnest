@@ -146,18 +146,18 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
   }
 });
 function renderDashboard(user){
-  renderDashboard(user);
+  document.getElementById("dashboardTitle").textContent=(language==="my"?"မင်္ဂလာပါ၊ ":"Welcome, ")+(user.displayName||"");
+  document.getElementById("dashboardSubtitle").textContent=language==="my"?"Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။":"Welcome to your Joyfulnest family space.";
+  document.getElementById("familyName").textContent=user.familyName||"Family";
+  document.getElementById("memberName").textContent=(user.role||"member").replace("_"," ");
+  document.getElementById("logoutButton").textContent=language==="my"?"ထွက်မည်":"Sign out";
 }
 function showDashboard(user){
   window.currentJoyfulnestUser=user;
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=true;
   document.getElementById("dashboard").hidden=false;
-  document.getElementById("dashboardTitle").textContent=(language==="my"?"မင်္ဂလာပါ၊ ":"Welcome, ")+(user.displayName||"");
-  document.getElementById("dashboardSubtitle").textContent=language==="my"?"Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။":"Welcome to your Joyfulnest family space.";
-  document.getElementById("familyName").textContent=user.familyName||"Family";
-  document.getElementById("memberName").textContent=(user.role||"member").replace("_"," ");
-  document.getElementById("logoutButton").textContent=language==="my"?"ထွက်မည်":"Sign out";
+  renderDashboard(user);
 }
 function showLoginPage(){
   document.getElementById("publicContent").hidden=true;
