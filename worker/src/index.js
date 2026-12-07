@@ -214,6 +214,83 @@ async function getDriveAccessToken(env, familyId) {
   if (!response.ok || !data.access_token) throw new Error("Google Drive authorization expired. Please reconnect the Owner's Drive.");
   return data.access_token;
 }
+
+async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId, albumName) {
+  const cleanName = String(albumName || "Everyday moments").trim().slice(0, 80) || "Everyday moments";
+  const found = await env.DB.prepare("SELECT id, drive_folder_id FROM family_memory_albums WHERE family_id = ? AND name = ?")
+    .bind(familyId, cleanName).first();
+  if (found) return { albumId: found.id, folderId: found.drive_folder_id };
+  const response = await googleApi(accessToken, "/files", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: cleanName,
+      mimeType: "application/vnd.google-apps.folder",
+      parents: [rootFolderId]
+    })
+  });
+  const folder = await response.json();
+  if (!response.ok || !folder.id) throw new Error("Could not create the album folder in Google Drive.");
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(id, familyId, cleanName, folder.id, now, now).run();
+  return { albumId: id, folderId: folder.id };
+}
+async function handleMemoryUpload(request, env, session) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY || !env.AI) {
+    return json({ error: "Google Drive and Family Safe AI are not configured yet. Upload is disabled.", moderationStatus: "blocked" }, 503);
+  }
+  const form = await request.formData();
+  const file = form.get("file");
+  const albumName = String(form.get("albumName") || "Everyday moments").trim();
+  if (!(file instanceof File) || !file.size || file.size > 16 * 1024 * 1024) {
+    return json({ error: "Choose an image or video up to 16 MB." }, 400);
+  }
+  const mimeType = String(file.type || "").toLowerCase();
+  const mediaType = mimeType.startsWith("image/") ? "image" : mimeType.startsWith("video/") ? "video" : "";
+  if (!mediaType || (mediaType === "image" && file.size > 4 * 1024 * 1024)) {
+    return json({ error: "Only supported image files up to 4 MB and video files up to 16 MB are accepted." }, 400);
+  }
+  const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?")
+    .bind(session.family_id).first();
+  if (!connection) return json({ error: "Connect the Family Owner's Google Drive before uploading." }, 409);
+  const accessToken = await getDriveAccessToken(env, session.family_id);
+  const album = await findOrCreateAlbumFolder(env, accessToken, session.family_id, connection.root_folder_id, albumName);
+  const uploadForm = new FormData();
+  uploadForm.append("metadata", new Blob([JSON.stringify({
+    name: String(file.name || "family-memory").slice(0, 180),
+    mimeType,
+    parents: [album.folderId]
+  })], { type: "application/json" }));
+  uploadForm.append("file", file, String(file.name || "family-memory"));
+  const uploadResponse = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,videoMediaMetadata", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + accessToken },
+    body: uploadForm
+  });
+  const uploaded = await uploadResponse.json();
+  if (!uploadResponse.ok || !uploaded.id) return json({ error: "Google Drive could not save this file." }, 502);
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  await env.DB.prepare(`
+    INSERT INTO family_media
+      (id, family_id, uploaded_by, drive_file_id, album_id, file_name, mime_type, media_type,
+       moderation_status, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?, ?)
+  `).bind(id, session.family_id, session.user_id, uploaded.id, album.albumId,
+    uploaded.name || file.name || "Family memory", mimeType, mediaType, now, now).run();
+  const moderation = await handleModerateMemory(request, env, session, id);
+  const moderationBody = await moderation.json();
+  return json({
+    ok: true,
+    mediaId: id,
+    fileName: uploaded.name || file.name,
+    moderationStatus: moderationBody.moderationStatus || "pending_review",
+    visibleInGallery: moderationBody.visibleInGallery === true
+  }, 201);
+}
+
 async function handleModerateMemory(request, env, session, mediaId) {
   const media = await env.DB.prepare(`
     SELECT id, drive_file_id, file_name, mime_type, media_type, moderation_status
@@ -465,6 +542,12 @@ export default {
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);
       if (url.pathname === "/api/family/profile" && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateFamilyProfile(request, env, session); }
 
+
+      if (url.pathname === "/api/memories/upload" && request.method === "POST") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleMemoryUpload(request, env, session);
+      }
       if (url.pathname === "/api/memories" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
