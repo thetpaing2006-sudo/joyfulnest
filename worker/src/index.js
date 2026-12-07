@@ -228,6 +228,115 @@ async function handleReviewMemory(request, env, session, mediaId) {
   return json({ ok: true, mediaId, moderationStatus: decision });
 }
 
+
+function hexBytes(hex) {
+  if (typeof hex !== "string" || !/^[0-9a-f]{64}$/i.test(hex)) throw new Error("TOKEN_ENCRYPTION_KEY must be 64 hexadecimal characters.");
+  return new Uint8Array(hex.match(/.{2}/g).map(v => parseInt(v, 16)));
+}
+async function encryptSecret(value, env) {
+  const key = await crypto.subtle.importKey("raw", hexBytes(env.TOKEN_ENCRYPTION_KEY), "AES-GCM", false, ["encrypt"]);
+  const iv = randomBytes(12);
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+  return toHex(iv) + "." + toHex(new Uint8Array(encrypted));
+}
+async function decryptSecret(value, env) {
+  const [ivHex, dataHex] = String(value || "").split(".");
+  const key = await crypto.subtle.importKey("raw", hexBytes(env.TOKEN_ENCRYPTION_KEY), "AES-GCM", false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromHex(ivHex) }, key, fromHex(dataHex));
+  return new TextDecoder().decode(plain);
+}
+function driveRedirectUri(env) {
+  return (env.APP_ORIGIN || "").replace(/\/$/, "") + "/api/drive/callback";
+}
+async function handleDriveConnect(request, env, session) {
+  if (session.role !== "owner") return json({ error: "Only the family owner can connect Google Drive." }, 403);
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
+    return json({ error: "Google Drive is not configured yet. Add GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and TOKEN_ENCRYPTION_KEY as Worker secrets." }, 503);
+  }
+  const state = toHex(randomBytes(32));
+  const now = new Date();
+  await env.DB.prepare("DELETE FROM google_oauth_states WHERE expires_at <= ?").bind(now.toISOString()).run();
+  await env.DB.prepare("INSERT INTO google_oauth_states (state_hash, family_id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(await sha256(state), session.family_id, session.user_id, new Date(now.getTime() + 10 * 60 * 1000).toISOString(), now.toISOString()).run();
+  const params = new URLSearchParams({
+    client_id: env.GOOGLE_CLIENT_ID,
+    redirect_uri: driveRedirectUri(env),
+    response_type: "code",
+    scope: "openid email https://www.googleapis.com/auth/drive.file",
+    access_type: "offline",
+    prompt: "consent",
+    include_granted_scopes: "true",
+    state
+  });
+  return json({ ok: true, authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth?" + params.toString() });
+}
+async function googleApi(accessToken, path, options = {}) {
+  return fetch("https://www.googleapis.com/drive/v3" + path, {
+    ...options,
+    headers: { Authorization: "Bearer " + accessToken, ...(options.headers || {}) }
+  });
+}
+async function handleDriveCallback(request, env) {
+  const url = new URL(request.url);
+  const state = url.searchParams.get("state") || "";
+  const code = url.searchParams.get("code") || "";
+  const fail = (reason) => Response.redirect((env.APP_ORIGIN || "/") + "/?drive=" + encodeURIComponent(reason) + "#memories", 302);
+  if (!state || !code || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) return fail("setup_error");
+  const stateHash = await sha256(state);
+  const pending = await env.DB.prepare("SELECT family_id, user_id FROM google_oauth_states WHERE state_hash = ? AND expires_at > ?")
+    .bind(stateHash, new Date().toISOString()).first();
+  if (!pending) return fail("invalid_state");
+  await env.DB.prepare("DELETE FROM google_oauth_states WHERE state_hash = ?").bind(stateHash).run();
+  const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code,
+      client_id: env.GOOGLE_CLIENT_ID,
+      client_secret: env.GOOGLE_CLIENT_SECRET,
+      redirect_uri: driveRedirectUri(env),
+      grant_type: "authorization_code"
+    })
+  });
+  const tokens = await tokenResponse.json();
+  if (!tokenResponse.ok || !tokens.refresh_token || !tokens.access_token) return fail("token_error");
+  const profileResponse = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+    headers: { Authorization: "Bearer " + tokens.access_token }
+  });
+  const profile = profileResponse.ok ? await profileResponse.json() : {};
+  const folderResponse = await googleApi(tokens.access_token, "/files", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Joyfulnest Family", mimeType: "application/vnd.google-apps.folder" })
+  });
+  const folder = await folderResponse.json();
+  if (!folderResponse.ok || !folder.id) return fail("folder_error");
+  const encryptedRefreshToken = await encryptSecret(tokens.refresh_token, env);
+  const now = new Date().toISOString();
+  await env.DB.prepare(`
+    INSERT INTO family_drive_connections
+      (family_id, google_account_email, refresh_token_encrypted, root_folder_id, connected_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(family_id) DO UPDATE SET
+      google_account_email = excluded.google_account_email,
+      refresh_token_encrypted = excluded.refresh_token_encrypted,
+      root_folder_id = excluded.root_folder_id,
+      connected_at = excluded.connected_at,
+      updated_at = excluded.updated_at
+  `).bind(pending.family_id, profile.email || null, encryptedRefreshToken, folder.id, now, now).run();
+  return Response.redirect((env.APP_ORIGIN || "/") + "/?drive=connected#memories", 302);
+}
+async function handleDriveStatus(env, session) {
+  const row = await env.DB.prepare("SELECT google_account_email, root_folder_id, connected_at FROM family_drive_connections WHERE family_id = ?")
+    .bind(session.family_id).first();
+  return json({ connected: Boolean(row), accountEmail: row?.google_account_email || null, connectedAt: row?.connected_at || null });
+}
+async function handleDriveDisconnect(env, session) {
+  if (session.role !== "owner") return json({ error: "Only the family owner can disconnect Google Drive." }, 403);
+  await env.DB.prepare("DELETE FROM family_drive_connections WHERE family_id = ?").bind(session.family_id).run();
+  return json({ ok: true, connected: false, note: "Files remain in Google Drive; Joyfulnest access has been disconnected." });
+}
+
 async function handleLogout(request, env) {
   const token = cookieValue(request, SESSION_COOKIE);
   if (token && token.length === 64) {
