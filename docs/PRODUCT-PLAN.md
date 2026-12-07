@@ -30,7 +30,10 @@ The portal opens on a login landing page. After successful authentication, a mem
   - **Noto Sans Myanmar** for Myanmar-language text, with suitable system fallbacks.
 - Keep font families, weights, and typography tokens centralized rather than hardcoding them in individual pages or components.
 - Treat the initial font pairing as a preview default, not a permanent lock-in.
-- Plan an authenticated Admin Portal setting to change the portal's font configuration globally. A font change should apply consistently across the login experience and all authorized portal spaces. Consider safe, curated font choices and Myanmar-script coverage when offering options.
+- Provide an authenticated Admin Portal typography setting so an authorized Family Admin can select the portal fonts without editing code. The setting must include live preview, separate Myanmar body and heading font choices, separate English UI and heading font choices, a reset-to-default option, and a clear Save action. A saved change applies consistently across the login experience and all authorized portal spaces.
+- Build a curated font registry from the licensed font files stored under `assets/fonts/`. Each option must use its exact repository file path, a human-readable family label, script coverage, available weight/style metadata, and license/source attribution where known. Do not load every font file on every page; register and load only the selected fonts and preview candidates.
+- Persist the selected global typography configuration in the application settings store (D1), not browser local storage. Read the active configuration at runtime and apply it through centralized CSS custom properties / generated `@font-face` declarations. Keep a safe built-in fallback if a selected font fails to load.
+- Restrict changes to the authorized Family Admin role and enforce this permission on the server-side settings API. Ordinary family members may use the selected fonts but cannot change the global typography configuration.
 - Theme, font, and language preferences must not reduce text readability or accessibility; maintain suitable contrast, font sizing, and line height in both Light and Dark modes.
 - Use Noto Sans Myanmar for Myanmar text and the selected Latin UI font for English, with script-aware font fallbacks.
 
@@ -89,7 +92,7 @@ Production should have one stable Pages production URL. Avoid unnecessary previe
 - Brand foundation and responsive design system.
 - Light, Dark, and System appearance modes.
 - Myanmar / English language switching with persistent member preference and centralized translations.
-- Centralized typography tokens and initial font pairing for preview.
+- Centralized typography tokens, curated Myanmar font library, and Admin Portal font selection with live preview and persistent global settings.
 - Login landing page.
 - Authentication and invite-only access foundation.
 - Family dashboard and member profiles.
@@ -118,7 +121,13 @@ Production should have one stable Pages production URL. Avoid unnecessary previe
 - Custom Rooms.
 - Mini Apps.
 - Advanced sharing and permission controls.
-- Admin Portal controls for globally changing approved font families and related typography settings.
+
+### Admin foundation (introduced with the core platform)
+- Authenticated Admin Portal shell with role-protected settings.
+- Global typography settings: select Myanmar body/heading fonts and English UI/heading fonts from the curated repository font library.
+- Live sample preview in Myanmar and English before saving.
+- Save, cancel, and reset-to-default actions; persist settings in D1 and apply consistently throughout the portal.
+- Font registry metadata includes file path, family name, supported scripts, available styles/weights, and license/source attribution where known.
 
 ## 7. Security and privacy requirements
 
@@ -137,5 +146,5 @@ Production should have one stable Pages production URL. Avoid unnecessary previe
 1. Confirm the logo asset in the repository.
 2. Establish the frontend structure and design tokens from the logo, including Light and Dark palettes and centralized typography.
 3. Build the responsive login landing page and evaluate the initial font pairing in Preview.
-4. Create the authenticated dashboard shell.
+4. Create the authenticated dashboard and Admin Portal shell, including protected global typography settings.
 5. Implement and test authentication and authorization before enabling private family data.
