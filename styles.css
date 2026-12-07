@@ -196,3 +196,78 @@ html[lang="my"] .public-hero h1 {
     line-height:1.55;
   }
 }
+
+
+/* Mobile-first, screen-by-screen landing experience.
+   Desktop keeps the existing continuous landing layout. */
+@media(max-width:650px){
+  html,body{height:100%;overflow:hidden}
+  body{min-height:100svh}
+  .page-shell{height:100svh;height:100dvh;min-height:0;width:100%;padding:0 17px;overflow:hidden}
+  #publicContent{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  #publicContent .topbar{flex:0 0 auto;min-height:0;height:auto;padding:10px 0 8px;gap:8px}
+  #publicContent .brand img{width:112px}
+  #publicContent .top-actions{gap:5px}
+  #publicContent .language-button,#publicContent .theme-button{padding:7px 8px;font-size:9px}
+  #publicContent .public-nav{order:3;flex:0 0 100%;width:100%;margin:0;padding:7px 0 2px;gap:0;justify-content:space-between;border-top:1px solid var(--line)}
+  #publicContent .public-nav a{flex:1;text-align:center;padding:8px 3px;font-size:10px}
+  #publicContent .public-nav .nav-login{border:0;background:transparent;border-radius:0}
+  #publicContent .public-nav a.is-current{color:var(--terracotta)}
+  #publicContent .hero.public-hero{flex:1;min-height:0;height:auto;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:14px 0 10px;overflow:hidden}
+  #publicContent .hero-copy{align-self:start;text-align:center;padding:0}
+  #publicContent .public-hero .eyebrow{justify-content:center;margin:0 0 10px;font-size:10px}
+  #publicContent .public-hero h1{font-size:clamp(31px,8.1vw,39px);line-height:1.5;margin:0 0 9px}
+  #publicContent .public-hero .intro{max-width:360px;margin:0 auto;font-size:11px;line-height:1.75}
+  #publicContent .hero-actions{justify-content:center;gap:13px;margin-top:14px}
+  #publicContent .primary-cta{padding:10px 14px;gap:12px;font-size:10px}
+  #publicContent .primary-cta > span:last-child{font-size:15px}
+  #publicContent .text-cta{font-size:10px}
+  #publicContent .public-hero .brand-line{margin:10px 0 0;font-size:8px;letter-spacing:.1em}
+  #publicContent .hero-visual{justify-self:center;align-self:stretch;width:100%;max-width:340px;min-height:0;height:auto;max-height:245px}
+  #publicContent .hero-photo{inset:0 12px 8px 12px;border-radius:46% 46% 16px 16px}
+  #publicContent .photo-note{left:0;bottom:17px;padding:8px 10px;gap:8px;border-radius:11px}
+  #publicContent .note-flower{width:27px;height:27px;font-size:16px}
+  #publicContent .photo-note strong{font-size:12px}
+  #publicContent .photo-note small{font-size:8px}
+  #publicContent .photo-stamp{right:0;top:8px;width:61px;height:61px;padding:8px;font-size:7px}
+  #publicContent .welcome-strip,#publicContent .spaces-section,#publicContent .about-section,#publicContent .footer{display:none}
+  #publicContent.mobile-space-view .hero,
+  #publicContent.mobile-story-view .hero{display:none}
+  #publicContent.mobile-space-view .spaces-section{display:flex;flex:1;min-height:0;flex-direction:column;overflow:hidden;padding:17px 0 8px;margin:0}
+  #publicContent.mobile-space-view .section-heading{flex:0 0 auto;margin:0 auto 15px}
+  #publicContent.mobile-space-view .section-kicker{font-size:8px;margin-bottom:7px}
+  #publicContent.mobile-space-view .section-heading h2{font-size:clamp(23px,6vw,29px);line-height:1.45;margin:0 0 7px}
+  #publicContent.mobile-space-view .section-heading>p:last-child{font-size:10px;line-height:1.6}
+  #publicContent.mobile-space-view .spaces-section .feature-grid{flex:1;min-height:0;width:100%;margin:0;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:8px}
+  #publicContent.mobile-space-view .spaces-section .feature-card{min-height:0;padding:9px 8px;gap:7px;border-radius:12px}
+  #publicContent.mobile-space-view .spaces-section .feature-card-wide{grid-column:1/-1}
+  #publicContent.mobile-space-view .spaces-section .feature-card .feature-icon{width:29px;height:29px;flex-basis:29px;font-size:15px}
+  #publicContent.mobile-space-view .spaces-section .feature-card strong{font-size:9px;line-height:1.45}
+  #publicContent.mobile-space-view .spaces-section .feature-card small{font-size:8px;line-height:1.45}
+  #publicContent.mobile-story-view .about-section{display:grid;flex:1;min-height:0;grid-template-columns:1fr;grid-template-rows:minmax(130px,27%) minmax(0,1fr);gap:15px;overflow:hidden;margin:0;padding:16px 14px;border-radius:17px}
+  #publicContent.mobile-story-view .about-image{width:100%;min-height:0;height:100%;max-width:260px;margin:0 auto;border-radius:90px 90px 12px 12px}
+  #publicContent.mobile-story-view .about-image-caption{right:-7px;bottom:10px;padding:8px 10px;font-size:7px}
+  #publicContent.mobile-story-view .about-copy{min-height:0;overflow:hidden}
+  #publicContent.mobile-story-view .about-copy .section-kicker{font-size:8px;margin:0 0 7px}
+  #publicContent.mobile-story-view .about-copy h2{font-size:clamp(22px,5.8vw,28px);line-height:1.45;margin:0 0 9px}
+  #publicContent.mobile-story-view .about-copy>p:not(.section-kicker){font-size:9px;line-height:1.65;margin:0 0 8px}
+  #publicContent.mobile-story-view .about-copy .text-cta{margin-top:4px;font-size:10px}
+  #publicContent.mobile-space-view .welcome-strip,
+  #publicContent.mobile-story-view .welcome-strip{display:none}
+  .login-page{height:100%;min-height:0;overflow:auto;padding:12px 0 20px}
+  .login-page .login-section{padding:18px 0 25px;gap:18px}
+  .login-page .login-intro h2{font-size:30px;line-height:1.4}
+  .login-page .login-intro>p:not(.section-kicker){font-size:10px;line-height:1.65}
+  .login-page .login-card{padding:20px 17px 16px}
+  .login-page .login-card .card-mark{width:32px;height:32px;margin-bottom:10px}
+  .login-page .login-card h2{font-size:21px}
+  .login-page .login-card .card-subtitle{margin:5px 0 14px}
+  .login-page .login-card form>label{margin:10px 0 6px}
+  .login-page .login-card input[type=email],.login-page .login-card input[type=password]{height:42px}
+}
+@media(max-width:380px){
+  #publicContent .public-hero h1{font-size:clamp(29px,7.8vw,34px)}
+  #publicContent .hero-visual{max-height:205px}
+  #publicContent.mobile-space-view .section-heading h2{font-size:22px}
+  #publicContent.mobile-space-view .spaces-section .feature-card{padding:7px 6px}
+}
