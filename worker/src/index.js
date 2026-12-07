@@ -174,9 +174,9 @@ async function handleRegisterMemoryForModeration(request, env, session) {
   const now = new Date().toISOString();
   await env.DB.prepare(`
     INSERT INTO family_media
-      (id, family_id, uploaded_by, drive_file_id, album_id, file_name, mime_type, media_type,
+      (id, family_id, uploaded_by, drive_file_id, album_id, file_name, caption, mime_type, media_type,
        moderation_status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?, ?)
   `).bind(id, session.family_id, session.user_id, driveFileId, albumId, fileName, mimeType, mediaType, now, now).run();
   return json({
     ok: true,
@@ -244,6 +244,7 @@ async function handleMemoryUpload(request, env, session) {
   const form = await request.formData();
   const file = form.get("file");
   const albumName = String(form.get("albumName") || "Everyday moments").trim();
+  const caption = String(form.get("caption") || "").trim().slice(0, 500) || null;
   if (!(file instanceof File) || !file.size || file.size > 16 * 1024 * 1024) {
     return json({ error: "Choose an image or video up to 16 MB." }, 400);
   }
@@ -279,7 +280,7 @@ async function handleMemoryUpload(request, env, session) {
        moderation_status, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?, ?)
   `).bind(id, session.family_id, session.user_id, uploaded.id, album.albumId,
-    uploaded.name || file.name || "Family memory", mimeType, mediaType, now, now).run();
+    uploaded.name || file.name || "Family memory", caption, mimeType, mediaType, now, now).run();
   const moderation = await handleModerateMemory(request, env, session, id);
   const moderationBody = await moderation.json();
   return json({
@@ -399,7 +400,7 @@ async function handleServeApprovedMemory(env, session, mediaId) {
 async function handleListApprovedMemories(request, env, session) {
   const rows = await env.DB.prepare(`
     SELECT id, drive_file_id AS driveFileId, album_id AS albumId, file_name AS fileName,
-           mime_type AS mimeType, media_type AS mediaType, created_at AS createdAt
+           caption, mime_type AS mimeType, media_type AS mediaType, created_at AS createdAt
     FROM family_media
     WHERE family_id = ? AND moderation_status = 'approved'
     ORDER BY created_at DESC
@@ -411,7 +412,7 @@ async function handleModerationQueue(request, env, session) {
   if (session.role !== "owner") return json({ error: "Only the family owner can review pending memories." }, 403);
   const rows = await env.DB.prepare(`
     SELECT id, drive_file_id AS driveFileId, album_id AS albumId, file_name AS fileName,
-           mime_type AS mimeType, media_type AS mediaType, moderation_status AS moderationStatus,
+           caption, mime_type AS mimeType, media_type AS mediaType, moderation_status AS moderationStatus,
            created_at AS createdAt
     FROM family_media
     WHERE family_id = ? AND moderation_status IN ('pending_review', 'manual_review')
