@@ -132,7 +132,7 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
     }
     message.textContent=translations[language].loginSuccess;
     message.className="form-message show success";
-    window.location.assign("/");
+    form.reset();
   }catch(error){
     message.textContent=translations[language].loginError;
     message.className="form-message show error";
