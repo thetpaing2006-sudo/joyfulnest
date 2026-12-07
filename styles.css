@@ -1943,3 +1943,66 @@ html[data-theme="dark"] .drive-folder-selected em{background:#344535;color:#d9e8
   .memory-composer-footer{position:sticky;bottom:-1px;align-items:stretch;flex-direction:column;padding:10px 0 max(8px,env(safe-area-inset-bottom))}
   .memory-share-button{width:100%;min-height:46px}
 }
+
+
+/* True standalone Add Memory modal */
+body.memory-composer-open{overflow:hidden!important}
+.memory-composer{
+  position:fixed!important;
+  inset:0!important;
+  z-index:100000!important;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100vw;
+  height:100dvh;
+  max-height:none!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:20px!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:0!important;
+  background:rgba(12,16,13,.68)!important;
+  box-shadow:none!important;
+  transform:none!important;
+  box-sizing:border-box;
+}
+.memory-composer[hidden]{display:none!important}
+.memory-composer-dialog{
+  display:flex;
+  flex-direction:column;
+  width:min(760px,100%);
+  max-height:min(850px,calc(100dvh - 40px));
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:clamp(16px,2.4vw,26px);
+  border:1px solid var(--line);
+  border-radius:20px;
+  background:var(--surface);
+  color:var(--ink);
+  box-shadow:0 24px 80px rgba(0,0,0,.3);
+  outline:none;
+}
+.memory-composer-dialog .memory-composer-heading{position:sticky;top:0;z-index:4;padding-bottom:12px;background:var(--surface)}
+.memory-composer-dialog .memory-selected-preview{flex:0 0 auto;max-height:28dvh;overflow-y:auto}
+.memory-composer-dialog .memory-composer-footer{position:sticky;bottom:0;z-index:4;padding:12px 0 max(5px,env(safe-area-inset-bottom));background:var(--surface)}
+@media(max-width:640px){
+  .memory-composer{align-items:stretch;padding:0!important}
+  .memory-composer-dialog{
+    width:100%;
+    max-height:100dvh;
+    height:100dvh;
+    padding:max(15px,env(safe-area-inset-top)) 14px max(10px,env(safe-area-inset-bottom));
+    border:0;
+    border-radius:0;
+  }
+  .memory-composer-dialog .memory-composer-heading{position:relative;top:auto;margin-bottom:12px}
+  .memory-composer-dialog .memory-composer-album{grid-template-columns:1fr;gap:7px}
+  .memory-composer-dialog .memory-composer-album input{grid-column:1}
+  .memory-composer-dialog .memory-dropzone{min-height:145px}
+  .memory-composer-dialog .memory-selected-preview{grid-template-columns:repeat(2,minmax(0,1fr));max-height:26dvh}
+  .memory-composer-dialog .memory-composer-footer{align-items:stretch;flex-direction:column}
+  .memory-composer-dialog .memory-share-button{width:100%;min-height:46px}
+}
