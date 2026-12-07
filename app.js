@@ -321,6 +321,57 @@ async function loadApprovedMemories(){
     gallery.hidden=!(result.memories||[]).length;
   }catch(error){}
 }
+
+// Accessible full-screen memory viewer. Clicking a gallery photo opens it.
+(function(){
+  const gallery=document.getElementById("approvedMemoryGallery");
+  if(!gallery)return;
+  let items=[],activeIndex=0,viewer=null;
+  function closeViewer(){
+    if(viewer){viewer.remove();viewer=null;document.removeEventListener("keydown",onKey);}
+  }
+  function showItem(){
+    const item=items[activeIndex];if(!item)return;
+    const media=viewer.querySelector(".memory-lightbox-media");
+    media.replaceChildren();
+    const source=item.querySelector("img,video")?.src;
+    const isVideo=item.querySelector("video");
+    if(isVideo){
+      const video=document.createElement("video");video.src=source;video.controls=true;video.autoplay=true;video.playsInline=true;media.append(video);
+    }else{
+      const img=document.createElement("img");img.src=source;img.alt="Family memory "+(activeIndex+1);media.append(img);
+    }
+    viewer.querySelector(".memory-lightbox-count").textContent=(activeIndex+1)+" / "+items.length;
+    const caption=item.querySelector(":scope > div");
+    viewer.querySelector(".memory-lightbox-caption").textContent=caption?.textContent||"";
+    viewer.querySelector(".memory-lightbox-prev").disabled=items.length<2;
+    viewer.querySelector(".memory-lightbox-next").disabled=items.length<2;
+  }
+  function onKey(event){
+    if(!viewer)return;
+    if(event.key==="Escape")closeViewer();
+    if(event.key==="ArrowRight"){activeIndex=(activeIndex+1)%items.length;showItem();}
+    if(event.key==="ArrowLeft"){activeIndex=(activeIndex-1+items.length)%items.length;showItem();}
+  }
+  gallery.addEventListener("click",event=>{
+    if(event.target.closest("video"))return;
+    const card=event.target.closest(".memory-photo-card");
+    if(!card)return;
+    const media=card.querySelector("img,video");if(!media)return;
+    items=[...gallery.querySelectorAll(".memory-photo-card")].filter(x=>x.querySelector("img,video"));
+    activeIndex=items.indexOf(card);
+    if(!viewer){
+      viewer=document.createElement("div");viewer.className="memory-lightbox";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Family photo viewer");
+      viewer.innerHTML='<button class="memory-lightbox-close" type="button" aria-label="Close">×</button><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><div class="memory-lightbox-content"><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><span class="memory-lightbox-caption"></span><span class="memory-lightbox-count"></span></div></div><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button>';
+      viewer.addEventListener("click",e=>{if(e.target===viewer||e.target.closest(".memory-lightbox-close"))closeViewer();});
+      viewer.querySelector(".memory-lightbox-prev").addEventListener("click",()=>{activeIndex=(activeIndex-1+items.length)%items.length;showItem();});
+      viewer.querySelector(".memory-lightbox-next").addEventListener("click",()=>{activeIndex=(activeIndex+1)%items.length;showItem();});
+      document.body.append(viewer);document.addEventListener("keydown",onKey);
+    }
+    showItem();
+  });
+})();
+
 async function loadMemoryReviewQueue(){
   const section=document.getElementById("memoryReviewSection");
   const list=document.getElementById("memoryReviewList");
