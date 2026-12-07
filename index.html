@@ -144,19 +144,21 @@
     <section class="memories-page" id="memoriesPage" hidden aria-label="Family Memories">
       <div class="memories-topbar">
         <button class="hub-back-button" id="backFromMemories" type="button">← <span>Family Room</span></button>
-        <div class="memories-family-chip"><span>✿</span><strong id="memoriesFamilyName">Family</strong></div>
+        <div class="memories-top-actions">
+          <div class="memories-family-chip"><span>✿</span><strong id="memoriesFamilyName">Family</strong></div>
+        </div>
       </div>
-      <header class="memories-hero">
-        <div><p class="card-kicker">YOUR FAMILY · YOUR STORIES</p><h1>Family Memories</h1><p>Little moments, kept together.</p></div>
-        <span class="memories-hero-art" aria-hidden="true">♡</span>
+      <header class="memories-heading">
+        <div><p class="card-kicker">A COLLECTION OF YOUR FAMILY'S MOMENTS</p><h1>Our Memories<span>.</span></h1><p>Beautiful moments, thoughtfully kept together.</p></div>
+        <div class="memories-heading-mark" aria-hidden="true">✳</div>
       </header>
       <div class="memories-toolbar">
         <div class="memories-tabs" role="tablist" aria-label="Memory categories">
-          <button class="memories-tab is-active" type="button" data-memory-tab="all" role="tab" aria-selected="true">▧ <span>All memories</span></button>
-          <button class="memories-tab" type="button" data-memory-tab="albums" role="tab" aria-selected="false">▰ <span>Albums</span></button>
-          <button class="memories-tab" type="button" data-memory-tab="videos" role="tab" aria-selected="false">▶ <span>Videos</span></button>
+          <button class="memories-tab is-active" type="button" data-memory-tab="all" role="tab" aria-selected="true">All</button>
+          <button class="memories-tab" type="button" data-memory-tab="albums" role="tab" aria-selected="false">Albums</button>
+          <button class="memories-tab" type="button" data-memory-tab="videos" role="tab" aria-selected="false">Videos</button>
         </div>
-        <button class="memories-add-button" id="openMemoryUpload" type="button">＋ <span>Add memory</span></button>
+        <button class="memories-add-button" id="openMemoryUpload" type="button"><span aria-hidden="true">＋</span> Add memory</button>
       </div>
       <div class="memories-upload-note" id="memoryUploadNote" hidden role="status">
         <strong>Memory uploads are coming next.</strong>
@@ -164,28 +166,35 @@
         <button type="button" id="closeMemoryUpload">Got it</button>
       </div>
       <div class="memories-content" id="memoriesContent">
-        <section class="memories-gallery" data-memory-panel="all" aria-label="All memories">
-          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Family spending time together"><div><span>▧</span> Nov 30, 2026</div></div>
-          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Family walking together at sunset"><div><span>▧</span> Nov 22, 2026</div></div>
-          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Child playing outdoors"><div><span>▧</span> Nov 15, 2026</div></div>
-          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Couple enjoying a day together"><div><span>▧</span> Nov 08, 2026</div></div>
-          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Family dog in the garden"><div><span>▧</span> Nov 02, 2026</div></div>
-          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Birthday cake with candles"><div><span>▧</span> Oct 20, 2026</div></div>
-          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="A peaceful garden in morning light"><div><span>▧</span> Oct 12, 2026</div></div>
-          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="A scenic family trip"><div><span>▧</span> Oct 05, 2026</div></div>
+        <section class="memories-all-view" data-memory-panel="all" aria-label="All memories">
+          <div class="memories-section-title"><div><p class="card-kicker">CURATED COLLECTIONS</p><h2>Memory albums</h2></div><span>03 albums</span></div>
+          <div class="memories-albums memories-featured-albums">
+            <article class="memory-album-card memory-album-featured"><img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Everyday family moments"><div><strong>Everyday moments</strong><small>48 photos · Updated recently</small></div><span aria-hidden="true">↗</span></article>
+            <article class="memory-album-card"><img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&amp;fit=crop&amp;w=700&amp;q=82" alt="Family celebrations"><div><strong>Celebrations</strong><small>32 photos</small></div><span aria-hidden="true">↗</span></article>
+            <article class="memory-album-card"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&amp;fit=crop&amp;w=700&amp;q=82" alt="Family adventures"><div><strong>Little adventures</strong><small>27 photos</small></div><span aria-hidden="true">↗</span></article>
+          </div>
+          <div class="memories-section-title memories-recent-title"><div><p class="card-kicker">THE LITTLE THINGS</p><h2>Recently remembered</h2></div><span>View all moments</span></div>
+          <div class="memories-gallery">
+            <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Family walking together at sunset"><div>November 22, 2026</div></div>
+            <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Child playing outdoors"><div>November 15, 2026</div></div>
+            <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="A couple enjoying a day together"><div>November 08, 2026</div></div>
+            <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Family dog in the garden"><div>November 02, 2026</div></div>
+          </div>
         </section>
-        <section class="memories-albums" data-memory-panel="albums" hidden aria-label="Memory albums">
-          <div class="memory-album-card"><img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=700&amp;q=82" alt="Everyday family moments"><div><strong>Everyday</strong><small>48 photos</small></div><span>→</span></div>
-          <div class="memory-album-card"><img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&amp;fit=crop&amp;w=700&amp;q=82" alt="Family celebrations"><div><strong>Celebrations</strong><small>32 photos</small></div><span>→</span></div>
-          <div class="memory-album-card"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&amp;fit=crop&amp;w=700&amp;q=82" alt="Family adventures"><div><strong>Little Adventures</strong><small>27 photos</small></div><span>→</span></div>
+        <section class="memories-albums memories-albums-view" data-memory-panel="albums" hidden aria-label="Memory albums">
+          <div class="memories-section-title"><div><p class="card-kicker">YOUR FAMILY, IN CHAPTERS</p><h2>All albums</h2></div></div>
+          <article class="memory-album-card"><img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=700&amp;q=82" alt="Everyday family moments"><div><strong>Everyday moments</strong><small>48 photos</small></div><span aria-hidden="true">↗</span></article>
+          <article class="memory-album-card"><img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&amp;fit=crop&amp;w=700&amp;q=82" alt="Family celebrations"><div><strong>Celebrations</strong><small>32 photos</small></div><span aria-hidden="true">↗</span></article>
+          <article class="memory-album-card"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&amp;fit=crop&amp;w=700&amp;q=82" alt="Family adventures"><div><strong>Little adventures</strong><small>27 photos</small></div><span aria-hidden="true">↗</span></article>
         </section>
         <section class="memories-videos" data-memory-panel="videos" hidden aria-label="Family videos">
+          <div class="memories-section-title"><div><p class="card-kicker">MOVING MOMENTS</p><h2>Family videos</h2></div></div>
           <div class="memory-video-card"><img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Family video preview"><span>▶</span><div><strong>Sunday together</strong><small>Sample video · 02:14</small></div></div>
           <div class="memory-video-card"><img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Celebration video preview"><span>▶</span><div><strong>A little celebration</strong><small>Sample video · 01:38</small></div></div>
         </section>
       </div>
       <div class="memories-privacy"><span>♙</span><div><strong>Private to your family</strong><small>Only invited family members can view these memories.</small></div></div>
-    </section>
+    </section>ion>
 
   </main>
   <script src="./app.js"></script>
