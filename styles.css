@@ -407,3 +407,73 @@ html[lang="my"] .public-hero h1 {
   #publicContent .hero-visual{width:100%;max-width:360px;aspect-ratio:16 / 10}
   #publicContent.mobile-story-view .about-section{grid-template-rows:minmax(0,32%) minmax(0,1fr)}
 }
+
+
+/* Editorial hero accents: separate the brand promise from the photo caption. */
+@media(min-width:651px){
+  #publicContent .photo-stamp{
+    top:22px;
+    right:-13px;
+    width:auto;
+    height:auto;
+    min-width:0;
+    padding:10px 16px;
+    border-radius:999px;
+    transform:none;
+    font-size:9px;
+    line-height:1.2;
+    letter-spacing:.14em;
+    box-shadow:0 8px 22px rgba(75,65,48,.13);
+  }
+  #publicContent .photo-note{
+    left:22px;
+    right:auto;
+    bottom:-13px;
+    padding:13px 18px;
+    border-radius:14px;
+  }
+}
+
+/* A quiet floating Home card that peeks in from the right on desktop. */
+.home-peek{
+  position:fixed;
+  z-index:1000;
+  top:22px;
+  right:20px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:48px;
+  padding:8px 15px 8px 11px;
+  border:1px solid rgba(230,230,220,.9);
+  border-radius:15px;
+  background:var(--surface);
+  color:var(--sage-deep);
+  box-shadow:0 12px 34px rgba(54,70,58,.16);
+  font:600 12px Inter,sans-serif;
+  opacity:0;
+  pointer-events:none;
+  transform:translateX(calc(100% + 30px));
+  transition:transform .42s cubic-bezier(.2,.75,.25,1),opacity .25s ease;
+}
+.home-peek.is-visible{
+  opacity:1;
+  pointer-events:auto;
+  transform:translateX(0);
+}
+.home-peek-icon{
+  display:grid;
+  place-items:center;
+  width:29px;
+  height:29px;
+  border-radius:10px;
+  background:var(--surface-soft);
+  color:var(--terracotta);
+  font-size:19px;
+  line-height:1;
+}
+.home-peek-arrow{font-size:15px;color:var(--terracotta);margin-left:2px}
+.home-peek:hover{box-shadow:0 15px 38px rgba(54,70,58,.22);transform:translateX(0) translateY(-2px)}
+html[data-theme="dark"] .home-peek{border-color:var(--line);box-shadow:0 12px 34px rgba(0,0,0,.28)}
+@media(max-width:650px){.home-peek{display:none!important}}
+@media(prefers-reduced-motion:reduce){.home-peek{transition:none}}
