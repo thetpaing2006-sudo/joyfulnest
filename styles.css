@@ -1847,6 +1847,13 @@ html[data-theme="dark"] .drive-folder-selected em{background:#344535;color:#d9e8
  .memory-share-button{width:100%}
 }
 
+/* Live memory tab collections */
+.memory-video-library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start}
+.memory-video-item video{display:block;width:100%;height:clamp(150px,20vw,240px);object-fit:contain;background:#111}
+.memory-album-empty-cover{display:grid;place-items:center;width:100%;height:clamp(125px,15vw,185px);background:var(--surface-soft);color:var(--sage-deep);font-size:34px}
+.memory-empty-state{grid-column:1/-1;padding:24px 16px;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:650px){.memory-video-library{grid-template-columns:1fr;gap:9px}.memory-video-item video{height:190px}.memory-album-empty-cover{height:clamp(105px,32vw,145px)}}
+
 /* Full-screen family memory viewer */
 .memory-photo-card img{cursor:zoom-in}
 .memory-lightbox{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,24px);padding:58px 18px 24px;background:rgba(8,10,12,.96);color:#fff}
