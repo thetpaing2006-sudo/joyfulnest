@@ -656,7 +656,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleModerateMemory(request, env, session, mediaModerationMatch[1]);
       }
-      const memoryThumbnailMatch = url.pathname.match(/^\\/api\\/memories\\/([^/]+)\\/thumbnail$/);
+      const memoryThumbnailMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/thumbnail$/);
       if(memoryThumbnailMatch && request.method==="GET"){
         const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
         const media=await env.DB.prepare("SELECT thumbnail_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'").bind(memoryThumbnailMatch[1],session.family_id).first();
