@@ -144,8 +144,7 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
   }
 });
 function showDashboard(user){
-  document.querySelector(".hero").hidden=true;
-  document.querySelector(".footer").hidden=true;
+  document.getElementById("publicContent").hidden=true;
   document.getElementById("dashboard").hidden=false;
   document.getElementById("dashboardTitle").textContent=(language==="my"?"မင်္ဂလာပါ၊ ":"Welcome, ")+(user.displayName||"");
   document.getElementById("dashboardSubtitle").textContent=language==="my"?"Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။":"Welcome to your Joyfulnest family space.";
