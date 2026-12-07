@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f0">
+  <meta name="description" content="Joyfulnest — one warm space for your family.">
+  <title>Joyfulnest — Your Family, Together</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Joyfulnest home">
+        <img src="./assets/brand/joyfulnest-logo.png" alt="Joyfulnest">
+      </a>
+      <div class="top-actions">
+        <div class="language-switch" role="group" aria-label="Language">
+          <button class="language-button active" type="button" data-language="my">မြန်မာ</button>
+          <button class="language-button" type="button" data-language="en">English</button>
+        </div>
+        <button class="theme-button" id="themeToggle" type="button" aria-label="Toggle appearance">
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span class="theme-label" data-i18n="theme">အမှောင်</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="eyebrow">မိသားစုအတွက် နွေးထွေးတဲ့ နေရာလေး</span></div>
+        <h1 data-i18n="headline">မိသားစုရဲ့ နေ့စဉ်ဘဝတွေကို<br><em>တစ်နေရာတည်းမှာ</em></h1>
+        <p class="intro" data-i18n="intro">အမှတ်တရတွေ၊ အစီအစဉ်တွေ၊ နေ့စဉ်လုပ်စရာတွေနဲ့ မိသားစုဘဝကို ပိုမိုနီးကပ်စေမယ့် ကိုယ်ပိုင်နေရာလေး။</p>
+        <div class="feature-row">
+          <div class="feature"><span class="feature-icon">♡</span><span data-i18n="feature1">အမှတ်တရများ</span></div>
+          <div class="feature"><span class="feature-icon">⌂</span><span data-i18n="feature2">မိသားစုအခန်းများ</span></div>
+          <div class="feature"><span class="feature-icon">✳</span><span data-i18n="feature3">နေ့စဉ်အစီအစဉ်များ</span></div>
+        </div>
+      </div>
+
+      <div class="login-card">
+        <div class="card-mark" aria-hidden="true">✿</div>
+        <p class="card-kicker" data-i18n="welcome">ပြန်လည်ကြိုဆိုပါတယ်</p>
+        <h2 data-i18n="loginTitle">သင့်မိသားစုအိမ်သို့ ဝင်ပါ</h2>
+        <p class="card-subtitle" data-i18n="loginSubtitle">သင့်မိသားစုက ဖိတ်ကြားထားသော အကောင့်ဖြင့် ဝင်ရောက်ပါ။</p>
+        <form id="loginForm">
+          <label for="email" data-i18n="emailLabel">အီးမေးလ်</label>
+          <input id="email" name="email" type="email" autocomplete="username" placeholder="name@example.com" required>
+          <label for="password" data-i18n="passwordLabel">စကားဝှက်</label>
+          <div class="password-wrap">
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+            <button class="show-password" id="showPassword" type="button" aria-label="Show password">◉</button>
+          </div>
+          <div class="form-meta"><label class="remember"><input type="checkbox" name="remember"> <span data-i18n="remember">ဒီစက်မှာ မှတ်ထားရန်</span></label><a href="#" id="forgotLink" data-i18n="forgot">စကားဝှက်မေ့နေပါသလား?</a></div>
+          <button class="submit-button" type="submit"><span data-i18n="signIn">ဝင်ရောက်မည်</span><span aria-hidden="true">→</span></button>
+          <p class="form-message" id="formMessage" role="status" aria-live="polite"></p>
+        </form>
+        <div class="invite-note"><span>✧</span><span data-i18n="invite">Joyfulnest သည် ဖိတ်ကြားထားသော မိသားစုဝင်များအတွက်သာ ဖြစ်သည်။</span></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>© <span id="year"></span> Joyfulnest</span>
+      <span data-i18n="footer">မိသားစုအတူတကွ ပိုမိုနီးကပ်စေဖို့</span>
+    </footer>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>
