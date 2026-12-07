@@ -731,8 +731,7 @@ html[data-theme="dark"] .home-peek{border-color:var(--line);box-shadow:0 12px 34
 }
 
 
-/* Compact glass caption for the lower-left hero note.
-   Keep the approved upper-right label unchanged. */
+/* Lower-left caption: transparent glass with the same corner shape as the hero frame. */
 #publicContent .photo-note{
   left:18px;
   right:auto;
@@ -743,30 +742,30 @@ html[data-theme="dark"] .home-peek{border-color:var(--line);box-shadow:0 12px 34
   width:max-content;
   max-width:calc(100% - 36px);
   padding:8px 13px 7px;
-  border:1px solid rgba(255,255,255,.62);
-  border-radius:12px;
-  background:rgba(255,253,248,.66);
-  box-shadow:0 7px 20px rgba(30,43,61,.12);
-  backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.48);
+  border-radius:24px;
+  background:rgba(255,253,248,.40);
+  box-shadow:0 7px 20px rgba(30,43,61,.10);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
 }
 #publicContent .note-flower{
   flex:0 0 21px;
   width:21px;
   height:21px;
   font-size:14px;
-  background:rgba(255,255,255,.5);
+  background:rgba(255,255,255,.34);
 }
 #publicContent .photo-note strong{
   font-size:22px;
   line-height:1;
-  text-shadow:none;
+  text-shadow:0 1px 3px rgba(255,255,255,.38);
 }
 #publicContent .photo-note small{
   margin-top:3px;
   font-size:9px;
   line-height:1.3;
-  text-shadow:none;
+  text-shadow:0 1px 3px rgba(255,255,255,.38);
 }
 #publicContent .photo-note small span{font-size:12px}
 @media(max-width:650px){
@@ -777,12 +776,12 @@ html[data-theme="dark"] .home-peek{border-color:var(--line);box-shadow:0 12px 34
     max-width:calc(100% - 20px);
     padding:6px 9px;
     gap:6px;
-    border-radius:10px;
-    background:rgba(255,253,248,.68);
-    border-color:rgba(255,255,255,.72);
-    box-shadow:0 5px 14px rgba(30,43,61,.11);
-    backdrop-filter:blur(8px);
-    -webkit-backdrop-filter:blur(8px);
+    border-radius:20px;
+    background:rgba(255,253,248,.42);
+    border-color:rgba(255,255,255,.5);
+    box-shadow:0 5px 14px rgba(30,43,61,.09);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
   }
   #publicContent .note-flower{width:18px;height:18px;flex-basis:18px;font-size:12px}
   #publicContent .photo-note strong{font-size:17px}
