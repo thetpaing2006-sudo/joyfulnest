@@ -593,7 +593,7 @@ export default {
         return await handleRegisterMemoryForModeration(request, env, session);
       }
 
-      const mediaModerationMatch = url.pathname.match(/^\\/api\\/memories\\/([^/]+)\\/moderate$/);
+      const mediaModerationMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/moderate$/);
       if (mediaModerationMatch && request.method === "POST") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
@@ -604,7 +604,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleModerationQueue(request, env, session);
       }
-      const moderationReviewMatch = url.pathname.match(/^\\/api\\/memories\\/([^/]+)\\/review$/);
+      const moderationReviewMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/review$/);
       if (moderationReviewMatch && request.method === "PATCH") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
