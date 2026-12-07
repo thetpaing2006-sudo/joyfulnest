@@ -181,6 +181,7 @@ function showFamilyHub(){
 }
 function showMemories(){
   if(!window.currentJoyfulnestUser)return;
+  loadApprovedMemories();
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=true;
   document.getElementById("dashboard").hidden=true;
@@ -258,9 +259,50 @@ document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
 });
 document.getElementById("openMemoryUpload").addEventListener("click",()=>{
   document.getElementById("memoryUploadNote").hidden=false;
+  document.getElementById("memoryUploadStatus").textContent="";
+  refreshDriveConnectionStatus();
 });
 document.getElementById("closeMemoryUpload").addEventListener("click",()=>{
   document.getElementById("memoryUploadNote").hidden=true;
+});
+async function loadApprovedMemories(){
+  const gallery=document.getElementById("approvedMemoryGallery");
+  if(!gallery)return;
+  try{
+    const response=await fetch("/api/memories",{credentials:"same-origin"});
+    if(!response.ok)return;
+    const result=await response.json();
+    gallery.replaceChildren();
+    (result.memories||[]).forEach(item=>{
+      const card=document.createElement("article");card.className="memory-photo-card";
+      if(item.mediaType==="video"){
+        const video=document.createElement("video");video.src="/api/memories/"+encodeURIComponent(item.id)+"/content";video.controls=true;video.playsInline=true;video.preload="metadata";video.style.width="100%";video.style.maxHeight="220px";card.append(video);
+      }else{
+        const img=document.createElement("img");img.src="/api/memories/"+encodeURIComponent(item.id)+"/content";img.alt=item.fileName||"Family memory";img.loading="lazy";card.append(img);
+      }
+      const caption=document.createElement("div");caption.textContent=item.fileName||"Family memory";card.append(caption);gallery.append(card);
+    });
+    gallery.hidden=!(result.memories||[]).length;
+  }catch(error){}
+}
+document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
+  const input=document.getElementById("memoryFileInput");
+  const file=input.files&&input.files[0];
+  const status=document.getElementById("memoryUploadStatus");
+  const button=document.getElementById("uploadMemoryNow");
+  if(!file){status.textContent="Please choose a photo or video first.";return;}
+  const form=new FormData();form.append("file",file);form.append("albumName",document.getElementById("memoryAlbumSelect").value);
+  button.disabled=true;status.textContent="Uploading to your family's private Google Drive and checking content...";
+  try{
+    const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||"Upload failed.");
+    if(result.moderationStatus==="approved"){status.textContent="✓ Family Safe check passed. Your memory is now in the gallery.";await loadApprovedMemories();}
+    else if(result.moderationStatus==="rejected"||result.moderationStatus==="blocked"){status.textContent="This file did not pass Family Safe Mode and will not appear in the gallery.";}
+    else{status.textContent="Your file is safely stored but hidden while it waits for Owner review.";}
+    input.value="";
+  }catch(error){status.textContent=error.message||"Upload could not be completed.";}
+  finally{button.disabled=false;}
 });
 
 /* Google Drive connection UI preview — OAuth is intentionally not enabled yet. */
