@@ -788,3 +788,47 @@ html[data-theme="dark"] .home-peek{border-color:var(--line);box-shadow:0 12px 34
   #publicContent .photo-note small{font-size:7px;margin-top:2px}
   #publicContent .photo-note small span{font-size:10px}
 }
+
+
+/* Final hero typography pass: load and keep the same handwritten face on
+   both glass captions, with proportional sizing on small screens. */
+#publicContent .photo-stamp,
+#publicContent .photo-stamp strong,
+#publicContent .photo-stamp i,
+#publicContent .photo-note strong{
+  font-family:"Caveat",cursive!important;
+  font-synthesis:none;
+}
+#publicContent .photo-stamp{
+  font-size:clamp(20px,2.1vw,29px);
+  line-height:1;
+}
+#publicContent .photo-stamp strong{
+  font-size:clamp(36px,3.7vw,51px);
+  line-height:.92;
+}
+#publicContent .photo-stamp i{font-size:19px}
+#publicContent .photo-note strong{
+  font-size:clamp(23px,2.2vw,30px);
+  line-height:1;
+}
+#publicContent .photo-note small{
+  font-family:Inter,"MyanmarSansPro",sans-serif;
+  font-size:clamp(9px,.8vw,11px);
+}
+@media(max-width:650px){
+  #publicContent .photo-stamp{
+    font-size:19px;
+    line-height:1;
+  }
+  #publicContent .photo-stamp strong{font-size:34px;line-height:.92}
+  #publicContent .photo-stamp i{font-size:17px}
+  #publicContent .photo-note{
+    padding:7px 10px;
+    gap:7px;
+    border-radius:14px;
+  }
+  #publicContent .photo-note strong{font-size:22px;line-height:1}
+  #publicContent .photo-note small{font-size:8px;line-height:1.35}
+  #publicContent .note-flower{width:20px;height:20px;flex-basis:20px;font-size:13px}
+}
