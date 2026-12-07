@@ -158,11 +158,11 @@
           <button class="memories-tab" type="button" data-memory-tab="albums" role="tab" aria-selected="false">Albums</button>
           <button class="memories-tab" type="button" data-memory-tab="videos" role="tab" aria-selected="false">Videos</button>
         </div>
-        <div class="memories-toolbar-actions"><button class="drive-status-button" id="openDriveSettings" type="button" aria-label="Manage family storage"><span class="drive-status-dot"></span><span>Storage · Connect</span></button><button class="memories-add-button" id="openMemoryUpload" type="button"><span aria-hidden="true">＋</span> Add memory</button></div>
+        <div class="memories-toolbar-actions"><button class="drive-status-button" id="openDriveSettings" type="button" aria-label="Manage family storage"><span class="drive-status-dot"></span><span class="drive-status-label">Storage · Connect</span></button><button class="memories-add-button" id="openMemoryUpload" type="button"><span aria-hidden="true">＋</span> Add memory</button></div>
       </div>
       <div class="memories-upload-note" id="memoryUploadNote" hidden role="status">
         <strong>Memory uploads are coming next.</strong>
-        <p>ဓာတ်ပုံနဲ့ Video upload ကို R2 ချိတ်ဆက်ပြီးမှ ဖွင့်ပေးပါမယ်။ လက်ရှိပုံတွေက Design Preview အတွက် Sample များသာ ဖြစ်ပါတယ်။</p>
+        <p>ဓာတ်ပုံနဲ့ Video Upload ကို Google Drive ချိတ်ဆက်ပြီး AI Family Safe စစ်ဆေးမှု ပြီးမှ Gallery မှာ ပြသပါမယ်။</p>
         <button type="button" id="closeMemoryUpload">Got it</button>
       </div>
       <div class="memories-content" id="memoriesContent">
@@ -210,11 +210,11 @@
           <div class="drive-folder-preview">
             <div class="drive-folder-row"><span>▰</span><strong>Google Drive</strong><small>Private</small></div>
             <div class="drive-folder-selected"><span>▰</span><div><strong>Joyfulnest Family</strong><small>This folder will be used for Family Memories</small></div><em>Folder only</em></div>
-            <div class="drive-folder-placeholder"><span>＋</span><div><strong>Choose an existing folder</strong><small>Or let Joyfulnest create one for you</small></div></div>
+            <div class="drive-folder-placeholder"><span>＋</span><div><strong>Created automatically</strong><small>Joyfulnest creates and manages its own Family folder</small></div></div>
           </div>
           <div class="drive-permission-note"><span>♧</span><p><strong>Limited folder access</strong><br>Joyfulnest is designed to work only with the folder you select and its album folders — not your entire Drive.</p></div>
           <button class="drive-connect-cta" id="connectGoogleDrivePreview" type="button"><span>G</span> Continue with Google</button>
-          <p class="drive-preview-message" id="drivePreviewMessage" role="status" aria-live="polite">Connection setup preview. Google sign-in will be enabled in the next step.</p>
+          <p class="drive-preview-message" id="drivePreviewMessage" role="status" aria-live="polite">Google Drive ကို ချိတ်ဆက်ပြီး Family Folder အသစ်တစ်ခုကို Joyfulnest က အလိုအလျောက် ဖန်တီးပေးပါမယ်။</p>
         </div>
       </section>
       <div class="memories-privacy"><span>♙</span><div><strong>Private to your family</strong><small>Only invited family members can view these memories.</small></div></div>
