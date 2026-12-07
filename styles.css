@@ -832,3 +832,51 @@ html[data-theme="dark"] .home-peek{border-color:var(--line);box-shadow:0 12px 34
   #publicContent .photo-note small{font-size:8px;line-height:1.35}
   #publicContent .note-flower{width:20px;height:20px;flex-basis:20px;font-size:13px}
 }
+
+
+/* Soft Editorial Hero: let the photograph belong to the page, not float as a card. */
+@media(min-width:651px){
+  #publicContent .hero{grid-template-columns:1.02fr .98fr;gap:clamp(42px,6vw,82px)}
+  #publicContent .hero-visual{width:100%;max-width:570px;min-height:0;height:auto;aspect-ratio:1 / 1.04;align-self:center}
+  #publicContent .hero-photo{
+    inset:0;
+    border-radius:34px 34px 34px 112px;
+    box-shadow:none;
+    background-position:center 43%;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.22) 5%,#000 18%);
+    mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.22) 5%,#000 18%);
+  }
+  #publicContent .hero-photo:after{display:none}
+}
+#publicContent .public-hero .brand-line{
+  margin-top:22px;
+  color:var(--sage-deep);
+  font-family:"DM Serif Display",serif;
+  font-size:clamp(17px,1.65vw,21px);
+  font-weight:400;
+  letter-spacing:.025em;
+  text-transform:none;
+}
+#publicContent .welcome-strip{
+  background:transparent;
+  border-top:1px solid rgba(113,139,120,.18);
+  border-bottom:1px solid rgba(113,139,120,.18);
+  padding:19px 12px;
+}
+#publicContent .welcome-strip p{
+  color:var(--sage-deep);
+  font-size:clamp(17px,1.6vw,20px);
+  letter-spacing:.015em;
+}
+@media(max-width:650px){
+  #publicContent .hero{grid-template-columns:1fr;gap:20px;padding:25px 0 28px}
+  #publicContent .hero-copy{padding:0 2px}
+  #publicContent .public-hero .brand-line{margin-top:12px;font-size:16px;line-height:1.2}
+  #publicContent .hero-visual{width:100%;max-width:420px;height:auto;min-height:0;max-height:none;aspect-ratio:16 / 10;justify-self:center}
+  #publicContent .hero-photo{inset:0;border-radius:22px 22px 22px 64px;box-shadow:none;background-position:center 43%}
+  #publicContent .hero-photo:after{display:none}
+}
+@media(max-width:380px){
+  #publicContent .hero{gap:15px;padding-top:19px}
+  #publicContent .public-hero .brand-line{font-size:14px}
+}
