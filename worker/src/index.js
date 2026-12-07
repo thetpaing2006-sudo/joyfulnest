@@ -371,6 +371,28 @@ async function handleModerateMemory(request, env, session, mediaId) {
   }
 }
 
+
+async function handleServeApprovedMemory(env, session, mediaId) {
+  const media = await env.DB.prepare("SELECT drive_file_id, mime_type, file_name FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
+    .bind(mediaId, session.family_id).first();
+  if (!media) return json({ error: "Memory not found or not approved." }, 404);
+  const accessToken = await getDriveAccessToken(env, session.family_id);
+  const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?alt=media", {
+    headers: { Authorization: "Bearer " + accessToken }
+  });
+  if (!response.ok) return json({ error: "The private media file could not be loaded." }, 502);
+  return new Response(response.body, {
+    status: 200,
+    headers: {
+      "Content-Type": media.mime_type,
+      "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(media.file_name),
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Cross-Origin-Resource-Policy": "same-origin"
+    }
+  });
+}
+
 async function handleListApprovedMemories(request, env, session) {
   const rows = await env.DB.prepare(`
     SELECT id, drive_file_id AS driveFileId, album_id AS albumId, file_name AS fileName,
