@@ -506,19 +506,31 @@ async function handleDriveCallback(request, env) {
     })
   });
   const tokens = await tokenResponse.json();
-  if (!tokenResponse.ok || !tokens.refresh_token || !tokens.access_token) return fail("token_error");
+  if (!tokenResponse.ok || !tokens.access_token) return fail("token_error");
   const profileResponse = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
     headers: { Authorization: "Bearer " + tokens.access_token }
   });
   const profile = profileResponse.ok ? await profileResponse.json() : {};
-  const folderResponse = await googleApi(tokens.access_token, "/files", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: "Joyfulnest Family", mimeType: "application/vnd.google-apps.folder" })
-  });
-  const folder = await folderResponse.json();
-  if (!folderResponse.ok || !folder.id) return fail("folder_error");
-  const encryptedRefreshToken = await encryptSecret(tokens.refresh_token, env);
+  const existing = await env.DB.prepare("SELECT google_account_email, refresh_token_encrypted, root_folder_id FROM family_drive_connections WHERE family_id = ?")
+    .bind(pending.family_id).first();
+  let refreshToken = tokens.refresh_token || null;
+  let rootFolderId = null;
+  if (existing && existing.google_account_email && profile.email === existing.google_account_email) {
+    refreshToken = refreshToken || await decryptSecret(existing.refresh_token_encrypted, env);
+    rootFolderId = existing.root_folder_id;
+  }
+  if (!refreshToken) return fail("token_error");
+  if (!rootFolderId) {
+    const folderResponse = await googleApi(tokens.access_token, "/files", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Joyfulnest Family", mimeType: "application/vnd.google-apps.folder" })
+    });
+    const folder = await folderResponse.json();
+    if (!folderResponse.ok || !folder.id) return fail("folder_error");
+    rootFolderId = folder.id;
+  }
+  const encryptedRefreshToken = await encryptSecret(refreshToken, env);
   const now = new Date().toISOString();
   await env.DB.prepare(`
     INSERT INTO family_drive_connections
@@ -530,7 +542,7 @@ async function handleDriveCallback(request, env) {
       root_folder_id = excluded.root_folder_id,
       connected_at = excluded.connected_at,
       updated_at = excluded.updated_at
-  `).bind(pending.family_id, profile.email || null, encryptedRefreshToken, folder.id, now, now).run();
+  `).bind(pending.family_id, profile.email || null, encryptedRefreshToken, rootFolderId, now, now).run();
   return Response.redirect((env.APP_ORIGIN || "/") + "/?drive=connected#memories", 302);
 }
 async function handleDriveStatus(env, session) {
