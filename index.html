@@ -97,6 +97,36 @@
       </div>
       <p class="dashboard-note">Joyfulnest · YOUR FAMILY · YOUR SPACE · YOUR MEMORIES</p>
     </section>
+
+    <section class="family-hub-page" id="familyHubPage" hidden aria-label="Family Hub">
+      <div class="hub-topbar">
+        <button class="hub-back-button" id="backToDashboard" type="button"><span aria-hidden="true">←</span> <span data-i18n="hubBack">Dashboard</span></button>
+        <div class="hub-top-controls">
+          <button class="theme-button hub-theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">အမှောင်</span></button>
+          <div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div>
+        </div>
+      </div>
+      <header class="hub-heading">
+        <div><p class="card-kicker">YOUR FAMILY · TOGETHER</p><h1>Family Hub</h1><p data-i18n="hubIntro">မိသားစုရဲ့ နေ့စဉ်အကြောင်းအရာလေးတွေကို တစ်နေရာတည်းမှာ မျှဝေပါ။</p></div>
+        <div class="hub-family-chip"><span>✿</span><strong id="hubFamilyName">Family</strong></div>
+      </header>
+      <div class="hub-layout">
+        <aside class="hub-sidebar">
+          <div class="hub-sidebar-card"><span class="hub-sidebar-icon">⌂</span><div><strong data-i18n="hubYourSpace">Your family space</strong><small data-i18n="hubPrivate">Private to invited members</small></div></div>
+          <div class="hub-sidebar-note"><strong data-i18n="hubGentleTitle">A little closer, every day.</strong><p data-i18n="hubGentleText">မိသားစုဝင်တွေအတွက်သာ သီးသန့်မျှဝေတဲ့ နေရာလေးပါ။</p></div>
+        </aside>
+        <main class="hub-feed-column">
+          <div class="hub-composer"><div class="hub-avatar" id="hubComposerAvatar">T</div><div class="hub-composer-copy"><strong id="hubComposerName">Share a moment</strong><span data-i18n="hubComposerHint">မိသားစုနဲ့ မျှဝေချင်တဲ့ အကြောင်းအရာလေး ရှိပါသလား။</span></div><button class="hub-compose-button" type="button" disabled aria-label="Post composer preview">＋</button></div>
+          <div class="hub-feed-heading"><div><p class="card-kicker">THE FAMILY TIMELINE</p><h2 data-i18n="hubLatest">Latest moments</h2></div><span data-i18n="hubPreviewLabel">Preview</span></div>
+          <div class="hub-feed" id="hubFeed" aria-label="Family news feed">
+            <article class="hub-post"><div class="hub-post-header"><div class="hub-avatar avatar-sage">M</div><div><strong data-demo-author="May">May</strong><small data-i18n="hubToday">Today · Family member</small></div><span class="hub-post-menu">•••</span></div><p class="hub-post-text" data-i18n="hubPostOne">ဒီနေ့ အားလုံးအတူတူ နေ့လယ်စာစားခဲ့ကြတာ ပျော်စရာလေးပါ ❤️</p><img class="hub-post-image" src="https://images.unsplash.com/photo- family-table" alt="" hidden><div class="hub-post-actions"><span>♡ <span data-i18n="hubLike">Like</span></span><span>○ <span data-i18n="hubComment">Comment</span></span><small data-i18n="hubDemo">Sample post</small></div></article>
+            <article class="hub-post"><div class="hub-post-header"><div class="hub-avatar avatar-peach">A</div><div><strong>Aung</strong><small data-i18n="hubYesterday">Yesterday · Family member</small></div><span class="hub-post-menu">•••</span></div><p class="hub-post-text" data-i18n="hubPostTwo">အမှတ်တရလေးတွေကို ဒီနေရာမှာ အတူတူ သိမ်းထားကြရအောင်။</p><div class="hub-post-actions"><span>♡ <span data-i18n="hubLike">Like</span></span><span>○ <span data-i18n="hubComment">Comment</span></span><small data-i18n="hubDemo">Sample post</small></div></article>
+            <div class="hub-feed-end" data-i18n="hubEnd">You’re all caught up for now.</div>
+          </div>
+        </main>
+      </div>
+    </section>
+
   </main>
   <script src="./app.js"></script>
 </body>
