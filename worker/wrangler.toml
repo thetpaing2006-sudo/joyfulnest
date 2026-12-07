@@ -22,3 +22,6 @@ database_id = "8573369a-b980-4b08-b68f-b1b5d726324e"
 directory = "../"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
+
+[ai]
+binding = "AI"
