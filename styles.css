@@ -2006,3 +2006,21 @@ body.memory-composer-open{overflow:hidden!important}
   .memory-composer-dialog .memory-composer-footer{align-items:stretch;flex-direction:column}
   .memory-composer-dialog .memory-share-button{width:100%;min-height:46px}
 }
+
+
+/* Uploaded memories are presented as albums first, never as a flat photo stream. */
+.memory-album-library{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-content:start}
+.memory-album-library .memory-uploaded-album-card{display:block;min-width:0;cursor:pointer}
+.memory-album-library .memory-uploaded-album-card img{width:100%;height:clamp(125px,15vw,185px);object-fit:cover}
+.memory-album-library .memory-uploaded-album-card>div{padding:11px 13px 14px}
+.memory-album-detail-toolbar{display:flex;align-items:center;gap:14px;margin:0 0 14px}
+.memory-album-back{border:1px solid var(--line);border-radius:999px;padding:8px 13px;background:var(--surface);color:var(--sage-deep);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.memory-album-detail-toolbar>strong{font-family:var(--font-english-heading,"DM Serif Display"),Georgia,serif;font-size:19px;font-weight:500}
+@media(max-width:650px){
+  .memory-album-library{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .memory-album-library .memory-uploaded-album-card img{height:clamp(105px,32vw,145px)}
+  .memory-album-library .memory-uploaded-album-card>div{padding:8px 9px 11px}
+  .memory-album-library .memory-uploaded-album-card strong{font-size:12px}
+  .memory-album-library .memory-uploaded-album-card small{font-size:8px}
+  .memory-album-detail-toolbar>strong{font-size:16px}
+}
