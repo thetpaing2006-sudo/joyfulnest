@@ -18,6 +18,9 @@ binding = "DB"
 database_name = "joyfulnest-db"
 database_id = "8573369a-b980-4b08-b68f-b1b5d726324e"
 
+[triggers]
+crons = ["*/5 * * * *"]
+
 [assets]
 directory = "../"
 binding = "ASSETS"
