@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f6f0">
-  <meta name="description" content="Joyfulnest — one warm space for your family.">
+  <meta name="theme-color" content="#f7f3e9">
+  <meta name="description" content="Joyfulnest — a warm, private space for your family to share memories and everyday life.">
   <title>Joyfulnest — Your Family, Together</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,63 +13,75 @@
 </head>
 <body>
   <main class="page-shell">
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="Joyfulnest home">
-        <img src="./assets/brand/joyfulnest-logo.png?v=20261207-2" alt="Joyfulnest">
-      </a>
-      <div class="top-actions">
-        <div class="language-switch" role="group" aria-label="Language">
-          <button class="language-button active" type="button" data-language="my">မြန်မာ</button>
-          <button class="language-button" type="button" data-language="en">English</button>
-        </div>
-        <button class="theme-button" id="themeToggle" type="button" aria-label="Toggle appearance">
-          <span class="theme-icon" aria-hidden="true">☾</span>
-          <span class="theme-label" data-i18n="theme">အမှောင်</span>
-        </button>
-      </div>
-    </header>
-
-    <section class="hero">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="eyebrow">သင့်မိသားစုအတွက် ကိုယ်ပိုင်နေရာလေး</span></div>
-        <h1 data-i18n="headline">သင့်မိသားစုအတွက်<br><em>ကိုယ်ပိုင်ကမ္ဘာလေးတစ်ခု။</em></h1>
-        <p class="intro" data-i18n="intro">မိသားစုရဲ့ နေ့စဉ်ဘဝကို ပိုမိုစည်းလုံးပြီး အမှတ်တရတွေကို အတူတူဖန်တီးလိုက်ပါ။</p>
-        <div class="feature-grid">
-          <div class="feature-card"><span class="feature-icon">♡</span><div><strong data-i18n="feature1">မိသားစုအမှတ်တရများ</strong><small data-i18n="feature1Desc">ဓာတ်ပုံ၊ ဗီဒီယိုနှင့် မျှဝေမှုများ</small></div></div>
-          <div class="feature-card"><span class="feature-icon">▦</span><div><strong data-i18n="feature2">နေ့စဉ်အစီအစဉ်များ</strong><small data-i18n="feature2Desc">Calendar နှင့် လုပ်စရာများ</small></div></div>
-          <div class="feature-card"><span class="feature-icon">✿</span><div><strong data-i18n="feature3">စားသောက်ရေး</strong><small data-i18n="feature3Desc">Menu၊ Recipe နှင့် Grocery List</small></div></div>
-          <div class="feature-card"><span class="feature-icon">⌂</span><div><strong data-i18n="feature4">မိသားစုငွေကြေး</strong><small data-i18n="feature4Desc">ဝင်ငွေ၊ ထွက်ငွေနှင့် Saving</small></div></div>
-          <div class="feature-card feature-card-wide"><span class="feature-icon">♡</span><div><strong data-i18n="feature5">တစ်ဦးချင်းကိုယ်ပိုင်နေရာများ</strong><small data-i18n="feature5Desc">မိသားစုဝင်တိုင်းအတွက် ကိုယ်ပိုင်အခန်းနှင့် လုပ်ဆောင်စရာများ</small></div></div>
-        </div>
-        <p class="brand-line" data-i18n="brandLine">YOUR FAMILY · YOUR SPACE · YOUR MEMORIES</p>
-      </div>
-
-      <div class="login-card">
-        <div class="card-mark" aria-hidden="true">✿</div>
-        <p class="card-kicker" data-i18n="welcome">ပြန်လည်ကြိုဆိုပါတယ်</p>
-        <h2 data-i18n="loginTitle">သင့်မိသားစုအိမ်သို့ ဝင်ပါ</h2>
-        <p class="card-subtitle" data-i18n="loginSubtitle">သင့်မိသားစုက ဖိတ်ကြားထားသော အကောင့်ဖြင့် ဝင်ရောက်ပါ။</p>
-        <form id="loginForm">
-          <label for="email" data-i18n="emailLabel">အီးမေးလ်</label>
-          <input id="email" name="email" type="email" autocomplete="username" placeholder="name@example.com" required>
-          <label for="password" data-i18n="passwordLabel">စကားဝှက်</label>
-          <div class="password-wrap">
-            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
-            <button class="show-password" id="showPassword" type="button" aria-label="Show password">◉</button>
+    <div id="publicContent">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Joyfulnest home"><img src="./assets/brand/joyfulnest-logo.png?v=20261207-2" alt="Joyfulnest"></a>
+        <nav class="public-nav" aria-label="Main navigation">
+          <a href="#our-space">Our space</a><a href="#about">Our story</a><a class="nav-login" href="#login">Member login <span>↗</span></a>
+        </nav>
+        <div class="top-actions">
+          <div class="language-switch" role="group" aria-label="Language">
+            <button class="language-button active" type="button" data-language="my">မြန်မာ</button>
+            <button class="language-button" type="button" data-language="en">English</button>
           </div>
-          <div class="form-meta"><label class="remember"><input type="checkbox" name="remember"> <span data-i18n="remember">ဒီစက်မှာ မှတ်ထားရန်</span></label><a href="#" id="forgotLink" data-i18n="forgot">စကားဝှက်မေ့နေပါသလား?</a></div>
-          <button class="submit-button" type="submit"><span data-i18n="signIn">ဝင်ရောက်မည်</span><span aria-hidden="true">→</span></button>
-          <p class="form-message" id="formMessage" role="status" aria-live="polite"></p>
-        </form>
-        <div class="invite-note"><span>✧</span><span data-i18n="invite">Joyfulnest သည် ဖိတ်ကြားထားသော မိသားစုဝင်များအတွက်သာ ဖြစ်သည်။</span></div>
-      </div>
-    </section>
+          <button class="theme-button" id="themeToggle" type="button" aria-label="Toggle appearance"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label" data-i18n="theme">အမှောင်</span></button>
+        </div>
+      </header>
+
+      <section class="hero public-hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="eyebrow">သင့်မိသားစုအတွက် ကိုယ်ပိုင်နေရာလေး</span></div>
+          <h1 data-i18n="headline">သင့်မိသားစုအတွက်<br><em>ကိုယ်ပိုင်ကမ္ဘာလေးတစ်ခု။</em></h1>
+          <p class="intro" data-i18n="intro">မိသားစုရဲ့ နေ့စဉ်ဘဝကို ပိုမိုစည်းလုံးပြီး အမှတ်တရတွေကို အတူတူဖန်တီးလိုက်ပါ။</p>
+          <div class="hero-actions"><a class="primary-cta" href="#our-space">Joyfulnest ကို လေ့လာရန် <span>→</span></a><a class="text-cta" href="#login">မိသားစုဝင် Login <span>↗</span></a></div>
+          <p class="brand-line" data-i18n="brandLine">YOUR FAMILY · YOUR SPACE · YOUR MEMORIES</p>
+        </div>
+        <div class="hero-visual" aria-label="A family sharing a happy moment">
+          <div class="hero-photo"></div>
+          <div class="photo-note"><span class="note-flower">✿</span><div><strong>Little moments,</strong><small>beautifully kept together.</small></div></div>
+          <div class="photo-stamp">A PLACE<br>TO BELONG</div>
+        </div>
+      </section>
+
+      <section class="welcome-strip">
+        <span class="strip-ornament">✳</span><p>A thoughtful home for the moments that make a family.</p><span class="strip-ornament">✳</span>
+      </section>
+
+      <section class="spaces-section" id="our-space">
+        <div class="section-heading"><p class="section-kicker">MADE FOR EVERYDAY TOGETHERNESS</p><h2>Everything your family needs,<br><em>in one lovely place.</em></h2><p>မိသားစုရဲ့ နေ့စဉ်ဘဝ၊ အစီအစဉ်နဲ့ အမှတ်တရတွေကို တစ်နေရာတည်းမှာ အတူတကွ စုစည်းထားနိုင်ဖို့။</p></div>
+        <div class="feature-grid">
+          <article class="feature-card"><span class="feature-icon">♡</span><div><strong data-i18n="feature1">မိသားစုအမှတ်တရများ</strong><small data-i18n="feature1Desc">ဓာတ်ပုံ၊ ဗီဒီယိုနှင့် မျှဝေမှုများ</small></div></article>
+          <article class="feature-card"><span class="feature-icon">▦</span><div><strong data-i18n="feature2">နေ့စဉ်အစီအစဉ်များ</strong><small data-i18n="feature2Desc">Calendar နှင့် လုပ်စရာများ</small></div></article>
+          <article class="feature-card"><span class="feature-icon">✿</span><div><strong data-i18n="feature3">စားသောက်ရေး</strong><small data-i18n="feature3Desc">Menu၊ Recipe နှင့် Grocery List</small></div></article>
+          <article class="feature-card"><span class="feature-icon">⌂</span><div><strong data-i18n="feature4">မိသားစုငွေကြေး</strong><small data-i18n="feature4Desc">ဝင်ငွေ၊ ထွက်ငွေနှင့် Saving</small></div></article>
+          <article class="feature-card feature-card-wide"><span class="feature-icon">♧</span><div><strong data-i18n="feature5">တစ်ဦးချင်းကိုယ်ပိုင်နေရာများ</strong><small data-i18n="feature5Desc">မိသားစုဝင်တိုင်းအတွက် ကိုယ်ပိုင်အခန်းနှင့် လုပ်ဆောင်စရာများ</small></div></article>
+        </div>
+      </section>
+
+      <section class="about-section" id="about">
+        <div class="about-image"><div class="about-image-caption">TOGETHER IS<br>A BEAUTIFUL PLACE</div></div>
+        <div class="about-copy"><p class="section-kicker">A LITTLE MORE CONNECTED</p><h2>Closer in the little things.<br><em>Together in the big ones.</em></h2><p>နေ့တိုင်းပြောဖြစ်တဲ့ စကားလေးတွေကနေ အချိန်ကြာကြာ သိမ်းထားချင်တဲ့ အမှတ်တရတွေအထိ — Joyfulnest က မိသားစုအတွက် ကိုယ်ပိုင်ဒစ်ဂျစ်တယ်အိမ်လေးတစ်ခုပါ။</p><p>ဖိတ်ကြားထားတဲ့ မိသားစုဝင်တွေအတွက်သာ ဖွင့်ထားတဲ့ သီးသန့်နေရာတစ်ခုအဖြစ် တည်ဆောက်ထားပါတယ်။</p><a class="text-cta" href="#login">မိသားစုအိမ်သို့ ဝင်ရန် <span>→</span></a></div>
+      </section>
+
+      <section class="login-section" id="login">
+        <div class="login-intro"><p class="section-kicker">YOUR FAMILY SPACE AWAITS</p><h2>Welcome<br><em>back home.</em></h2><p>သင့်မိသားစုရဲ့ ကိုယ်ပိုင်နေရာလေးကို ပြန်လည်ဝင်ရောက်လိုက်ပါ။</p><div class="login-privacy"><span>✧</span> Joyfulnest သည် ဖိတ်ကြားထားသော မိသားစုဝင်များအတွက်သာ ဖြစ်သည်။</div></div>
+        <div class="login-card">
+          <div class="card-mark" aria-hidden="true">✿</div><p class="card-kicker" data-i18n="welcome">ပြန်လည်ကြိုဆိုပါတယ်</p><h2 data-i18n="loginTitle">သင့်မိသားစုအိမ်သို့ ဝင်ပါ</h2><p class="card-subtitle" data-i18n="loginSubtitle">သင့်မိသားစုက ဖိတ်ကြားထားသော အကောင့်ဖြင့် ဝင်ရောက်ပါ။</p>
+          <form id="loginForm">
+            <label for="email" data-i18n="emailLabel">အီးမေးလ်</label><input id="email" name="email" type="email" autocomplete="username" placeholder="name@example.com" required>
+            <label for="password" data-i18n="passwordLabel">စကားဝှက်</label><div class="password-wrap"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required><button class="show-password" id="showPassword" type="button" aria-label="Show password">◉</button></div>
+            <div class="form-meta"><label class="remember"><input type="checkbox" name="remember"> <span data-i18n="remember">ဒီစက်မှာ မှတ်ထားရန်</span></label><a href="#" id="forgotLink" data-i18n="forgot">စကားဝှက်မေ့နေပါသလား?</a></div>
+            <button class="submit-button" type="submit"><span data-i18n="signIn">ဝင်ရောက်မည်</span><span aria-hidden="true">→</span></button><p class="form-message" id="formMessage" role="status" aria-live="polite"></p>
+          </form>
+          <div class="invite-note"><span>✧</span><span data-i18n="invite">Joyfulnest သည် ဖိတ်ကြားထားသော မိသားစုဝင်များအတွက်သာ ဖြစ်သည်။</span></div>
+        </div>
+      </section>
+
+      <footer class="footer"><span>© <span id="year"></span> Joyfulnest</span><span data-i18n="footer">မိသားစုအတူတကွ ပိုမိုနီးကပ်စေဖို့</span><a href="#login">Member login ↑</a></footer>
+    </div>
 
     <section class="dashboard" id="dashboard" hidden>
-      <div class="dashboard-heading">
-        <div><p class="card-kicker">YOUR FAMILY SPACE</p><h1 id="dashboardTitle">မင်္ဂလာပါ</h1><p class="intro" id="dashboardSubtitle">Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။</p></div>
-        <button class="logout-button" id="logoutButton" type="button">ထွက်မည်</button>
-      </div>
+      <div class="dashboard-heading"><div><p class="card-kicker">YOUR FAMILY SPACE</p><h1 id="dashboardTitle">မင်္ဂလာပါ</h1><p class="intro" id="dashboardSubtitle">Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။</p></div><button class="logout-button" id="logoutButton" type="button">ထွက်မည်</button></div>
       <div class="dashboard-family"><span class="family-symbol">✿</span><div><small>FAMILY SPACE</small><strong id="familyName">Family</strong><span id="memberName">Owner</span></div></div>
       <div class="dashboard-grid">
         <article class="module-card"><span>♡</span><h2>Family Memories</h2><p>ဓာတ်ပုံ၊ ဗီဒီယိုနှင့် မိသားစုအမှတ်တရများ</p><small>Coming soon</small></article>
@@ -80,10 +92,6 @@
       </div>
       <p class="dashboard-note">Joyfulnest · YOUR FAMILY · YOUR SPACE · YOUR MEMORIES</p>
     </section>
-    <footer class="footer">
-      <span>© <span id="year"></span> Joyfulnest</span>
-      <span data-i18n="footer">မိသားစုအတူတကွ ပိုမိုနီးကပ်စေဖို့</span>
-    </footer>
   </main>
   <script src="./app.js"></script>
 </body>
