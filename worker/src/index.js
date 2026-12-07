@@ -147,6 +147,14 @@ async function handleMe(request, env) {
     familyId: session.family_id, familyName: session.family_name, role: session.role
   } });
 }
+async function handleUpdateFamilyProfile(request, env, session) {
+  if (session.role !== "owner") return json({ error: "Only the family owner can change family settings." }, 403);
+  const body = await readJson(request);
+  const familyName = String(body.familyName || "").trim();
+  if (familyName.length < 2 || familyName.length > 80) return json({ error: "Family name must be between 2 and 80 characters." }, 400);
+  await env.DB.prepare("UPDATE families SET name = ? WHERE id = ?").bind(familyName, session.family_id).run();
+  return json({ ok: true, familyName });
+}
 async function handleLogout(request, env) {
   const token = cookieValue(request, SESSION_COOKIE);
   if (token && token.length === 64) {
@@ -165,6 +173,7 @@ export default {
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);
+      if (url.pathname === "/api/family/profile" && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateFamilyProfile(request, env, session); }
       if (url.pathname === "/api/auth/logout" && request.method === "POST") return await handleLogout(request, env);
       return json({ error: "Not found." }, 404);
     } catch (error) {
