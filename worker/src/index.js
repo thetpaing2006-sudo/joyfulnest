@@ -498,7 +498,9 @@ async function processMemoryDeleteJobs(env) {
           for (const fileId of [media.drive_file_id, media.thumbnail_drive_file_id].filter(Boolean)) {
             const duplicate = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND id <> ? AND (drive_file_id = ? OR thumbnail_drive_file_id = ?) AND moderation_status <> 'deleting'")
               .bind(job.family_id, job.media_id, fileId, fileId).first();
-            if (Number(duplicate?.total || 0) > 0) continue;
+            const referenced = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media_references WHERE family_id = ? AND drive_file_id = ?")
+              .bind(job.family_id, fileId).first();
+            if (Number(duplicate?.total || 0) > 0 || Number(referenced?.total || 0) > 0) continue;
             const del = await googleApi(token, "/files/" + encodeURIComponent(fileId), { method: "DELETE" });
             if (!del.ok && del.status !== 404) throw new Error("Google Drive permanent deletion failed (" + del.status + ").");
           }
@@ -508,7 +510,9 @@ async function processMemoryDeleteJobs(env) {
       } else if (job.job_type === "album") {
         const remaining = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND album_id = ?")
           .bind(job.family_id, job.album_id).first();
-        if (Number(remaining?.total || 0) > 0) throw new Error("Album still contains media awaiting deletion.");
+        const referenced = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media_references WHERE family_id = ? AND album_id = ?")
+          .bind(job.family_id, job.album_id).first();
+        if (Number(remaining?.total || 0) > 0 || Number(referenced?.total || 0) > 0) throw new Error("Album still contains media or shared references; its folder was retained.");
         const album = await env.DB.prepare("SELECT drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ?")
           .bind(job.album_id, job.family_id).first();
         if (album?.drive_folder_id) {
