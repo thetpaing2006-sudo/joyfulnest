@@ -97,7 +97,7 @@
       <div class="dashboard-section-heading"><div><p class="card-kicker">MADE FOR YOUR FAMILY</p><h2>Your Family Space</h2><p>Everything your family needs, gathered in one place.</p></div></div>
       <div class="dashboard-grid">
         <article class="module-card" data-open-family-hub tabindex="0" role="button" aria-label="Open Family Hub"><img class="module-card-image" src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Family spending time together"><div class="module-card-content"><h2>Family Hub</h2><p>မိသားစုဝင်များနှင့် Post၊ ဓာတ်ပုံ၊ ဗီဒီယိုများ မျှဝေရန်</p><small>Coming soon</small></div></article>
-        <article class="module-card"><img class="module-card-image" src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Friends sharing a happy memory"><div class="module-card-content"><h2>Memories</h2><p>မိသားစုရဲ့ ဓာတ်ပုံ၊ ဗီဒီယိုနှင့် အမှတ်တရ Album များ</p><small>Coming soon</small></div></article>
+        <article class="module-card" data-open-memories tabindex="0" role="button" aria-label="Open Family Memories"><img class="module-card-image" src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Friends sharing a happy memory"><div class="module-card-content"><h2>Memories</h2><p>မိသားစုရဲ့ ဓာတ်ပုံ၊ ဗီဒီယိုနှင့် အမှတ်တရ Album များ</p><small>Coming soon</small></div></article>
         <article class="module-card"><img class="module-card-image" src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Financial planning and calculator"><div class="module-card-content"><h2>Family Finance</h2><p>မိသားစုဝင်ငွေ၊ ထွက်ငွေနှင့် စုဆောင်းငွေများ</p><small>Coming soon</small></div></article>
         <article class="module-card"><img class="module-card-image" src="https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Calendar and daily planning"><div class="module-card-content"><h2>Family Calendar</h2><p>မိသားစု၏ နေ့စဉ်အစီအစဉ်များနှင့် သတိပေးချက်များ</p><small>Coming soon</small></div></article>
         <article class="module-card"><img class="module-card-image" src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Fresh food prepared for a family meal"><div class="module-card-content"><h2>Dining & Kitchen</h2><p>Menu၊ Recipe နှင့် Grocery List</p><small>Coming soon</small></div></article>
@@ -139,6 +139,52 @@
           </div>
         </main>
       </div>
+    </section>
+
+    <section class="memories-page" id="memoriesPage" hidden aria-label="Family Memories">
+      <div class="memories-topbar">
+        <button class="hub-back-button" id="backFromMemories" type="button">← <span>Family Room</span></button>
+        <div class="memories-family-chip"><span>✿</span><strong id="memoriesFamilyName">Family</strong></div>
+      </div>
+      <header class="memories-hero">
+        <div><p class="card-kicker">YOUR FAMILY · YOUR STORIES</p><h1>Family Memories</h1><p>Little moments, kept together.</p></div>
+        <span class="memories-hero-art" aria-hidden="true">♡</span>
+      </header>
+      <div class="memories-toolbar">
+        <div class="memories-tabs" role="tablist" aria-label="Memory categories">
+          <button class="memories-tab is-active" type="button" data-memory-tab="all" role="tab" aria-selected="true">▧ <span>All memories</span></button>
+          <button class="memories-tab" type="button" data-memory-tab="albums" role="tab" aria-selected="false">▰ <span>Albums</span></button>
+          <button class="memories-tab" type="button" data-memory-tab="videos" role="tab" aria-selected="false">▶ <span>Videos</span></button>
+        </div>
+        <button class="memories-add-button" id="openMemoryUpload" type="button">＋ <span>Add memory</span></button>
+      </div>
+      <div class="memories-upload-note" id="memoryUploadNote" hidden role="status">
+        <strong>Memory uploads are coming next.</strong>
+        <p>ဓာတ်ပုံနဲ့ Video upload ကို R2 ချိတ်ဆက်ပြီးမှ ဖွင့်ပေးပါမယ်။ လက်ရှိပုံတွေက Design Preview အတွက် Sample များသာ ဖြစ်ပါတယ်။</p>
+        <button type="button" id="closeMemoryUpload">Got it</button>
+      </div>
+      <div class="memories-content" id="memoriesContent">
+        <section class="memories-gallery" data-memory-panel="all" aria-label="All memories">
+          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Family spending time together"><div><span>▧</span> Nov 30, 2026</div></div>
+          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Family walking together at sunset"><div><span>▧</span> Nov 22, 2026</div></div>
+          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Child playing outdoors"><div><span>▧</span> Nov 15, 2026</div></div>
+          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Couple enjoying a day together"><div><span>▧</span> Nov 08, 2026</div></div>
+          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Family dog in the garden"><div><span>▧</span> Nov 02, 2026</div></div>
+          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Birthday cake with candles"><div><span>▧</span> Oct 20, 2026</div></div>
+          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="A peaceful garden in morning light"><div><span>▧</span> Oct 12, 2026</div></div>
+          <div class="memory-photo-card"><img src="https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="A scenic family trip"><div><span>▧</span> Oct 05, 2026</div></div>
+        </section>
+        <section class="memories-albums" data-memory-panel="albums" hidden aria-label="Memory albums">
+          <div class="memory-album-card"><img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=700&amp;q=82" alt="Everyday family moments"><div><strong>Everyday</strong><small>48 photos</small></div><span>→</span></div>
+          <div class="memory-album-card"><img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&amp;fit=crop&amp;w=700&amp;q=82" alt="Family celebrations"><div><strong>Celebrations</strong><small>32 photos</small></div><span>→</span></div>
+          <div class="memory-album-card"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&amp;fit=crop&amp;w=700&amp;q=82" alt="Family adventures"><div><strong>Little Adventures</strong><small>27 photos</small></div><span>→</span></div>
+        </section>
+        <section class="memories-videos" data-memory-panel="videos" hidden aria-label="Family videos">
+          <div class="memory-video-card"><img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Family video preview"><span>▶</span><div><strong>Sunday together</strong><small>Sample video · 02:14</small></div></div>
+          <div class="memory-video-card"><img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Celebration video preview"><span>▶</span><div><strong>A little celebration</strong><small>Sample video · 01:38</small></div></div>
+        </section>
+      </div>
+      <div class="memories-privacy"><span>♙</span><div><strong>Private to your family</strong><small>Only invited family members can view these memories.</small></div></div>
     </section>
 
   </main>
