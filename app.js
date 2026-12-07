@@ -78,8 +78,7 @@ function applyTypography(){
 }
 
 const languageButtons=[...document.querySelectorAll("[data-language]")];
-const themeToggle=document.getElementById("themeToggle");
-const themeIcon=document.querySelector(".theme-icon");
+const themeToggles=[...document.querySelectorAll(".theme-button")];
 let language=localStorage.getItem("joyfulnest-language")||"my";
 let theme=localStorage.getItem("joyfulnest-theme")||"system";
 function applyLanguage(next){
@@ -98,13 +97,16 @@ function applyTheme(next){
   theme=next;localStorage.setItem("joyfulnest-theme",next);
   const resolved=next==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):next;
   root.dataset.theme=resolved;
-  themeIcon.textContent=resolved==="dark"?"☀":"☾";
-  const themeLabel=themeToggle.querySelector(".theme-label");
-  if(themeLabel)themeLabel.textContent=language==="my"?(resolved==="dark"?"အလင်း":"အမှောင်"):(resolved==="dark"?"Light mode":"Dark mode");
-  themeToggle.setAttribute("aria-label",language==="my"?(resolved==="dark"?"အလင်းရောင်သို့ ပြောင်းရန်":"အမှောင်သို့ ပြောင်းရန်"):(resolved==="dark"?"Switch to light mode":"Switch to dark mode"));
+  themeToggles.forEach(toggle=>{
+    const icon=toggle.querySelector(".theme-icon");
+    const label=toggle.querySelector(".theme-label");
+    if(icon)icon.textContent=resolved==="dark"?"☀":"☾";
+    if(label)label.textContent=language==="my"?(resolved==="dark"?"အလင်း":"အမှောင်"):(resolved==="dark"?"Light mode":"Dark mode");
+    toggle.setAttribute("aria-label",language==="my"?(resolved==="dark"?"အလင်းရောင်သို့ ပြောင်းရန်":"အမှောင်သို့ ပြောင်းရန်"):(resolved==="dark"?"Switch to light mode":"Switch to dark mode"));
+  });
 }
 languageButtons.forEach(btn=>btn.addEventListener("click",()=>applyLanguage(btn.dataset.language)));
-themeToggle.addEventListener("click",()=>applyTheme((root.dataset.theme||"light")==="dark"?"light":"dark"));
+themeToggles.forEach(toggle=>toggle.addEventListener("click",()=>applyTheme((root.dataset.theme||"light")==="dark"?"light":"dark")));
 document.getElementById("showPassword").addEventListener("click",()=>{
   const field=document.getElementById("password");
   field.type=field.type==="password"?"text":"password";
