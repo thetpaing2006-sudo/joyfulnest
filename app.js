@@ -163,7 +163,10 @@ function showLoginPage(){
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=false;
   window.scrollTo({top:0,behavior:"instant"});
-  document.getElementById("email").focus({preventScroll:true});
+  // Avoid opening the on-screen keyboard automatically on phones.
+  if(!window.matchMedia("(max-width:650px)").matches){
+    document.getElementById("email").focus({preventScroll:true});
+  }
 }
 function showLandingPage(){
   document.getElementById("loginPage").hidden=true;
