@@ -161,8 +161,9 @@
         <div class="memories-toolbar-actions"><button class="drive-status-button" id="openDriveSettings" type="button" aria-label="Manage family storage"><span class="drive-status-dot"></span><span class="drive-status-label">Storage · Connect</span></button><button class="memories-add-button" id="openMemoryUpload" type="button"><span aria-hidden="true">＋</span> Add memory</button></div>
       </div>
       <section class="memory-composer" id="memoryUploadNote" hidden aria-label="Add family memories">
+        <div class="memory-composer-dialog" role="dialog" aria-modal="true" aria-labelledby="memoryComposerTitle" tabindex="-1">
         <div class="memory-composer-heading">
-          <div><p class="card-kicker">SHARE YOUR MOMENTS</p><h2>Add memory</h2><p>Choose multiple photos or videos and keep them together in an album.</p></div>
+          <div><p class="card-kicker">SHARE YOUR MOMENTS</p><h2 id="memoryComposerTitle">Add memory</h2><p>Choose multiple photos or videos and keep them together in an album.</p></div>
           <button type="button" id="closeMemoryUpload" class="memory-composer-close" aria-label="Close">×</button>
         </div>
         <div class="memory-composer-album">
@@ -182,6 +183,7 @@
         <div class="memory-composer-footer">
           <p id="memoryUploadStatus" aria-live="polite"></p>
           <button type="button" id="uploadMemoryNow" class="memory-share-button">Share memory</button>
+        </div>
         </div>
       </section>
       <div class="memories-content" id="memoriesContent">
