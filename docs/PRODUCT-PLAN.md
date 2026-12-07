@@ -9,11 +9,26 @@ The portal opens on a login landing page. After successful authentication, a mem
 ## 2. Experience principles
 
 - Warm, welcoming, clean, and premium visual language.
-- Brand colors should be derived from the approved Joyfulnest logo once that asset is available in this repository.
+- Brand colors should be derived from the approved Joyfulnest logo in `assets/brand/joyfulnest-logo.png`.
 - Responsive desktop and mobile layouts.
 - Clear separation between shared spaces and personal spaces.
 - Simple navigation; avoid making the Finance module dominate the overall portal.
 - Permission-aware UI, backed by API authorization rather than frontend-only hiding.
+- Support Light, Dark, and System appearance modes from the beginning.
+- Use a centralized design system for typography, colors, spacing, and component styles so visual settings can be changed consistently.
+
+### Brand and typography foundation
+
+- Preserve the approved Joyfulnest logo artwork and its original lettering; do not recreate or auto-remove parts of the logo.
+- Initial palette direction: sage green, terracotta, and warm gold, refined from the actual logo asset.
+- Initial font pairing for preview and evaluation:
+  - **DM Serif Display** for selected brand/editorial headings.
+  - **Inter** for interface text, navigation, forms, buttons, and numeric/finance data.
+  - **Noto Sans Myanmar** for Myanmar-language text, with suitable system fallbacks.
+- Keep font families, weights, and typography tokens centralized rather than hardcoding them in individual pages or components.
+- Treat the initial font pairing as a preview default, not a permanent lock-in.
+- Plan an authenticated Admin Portal setting to change the portal's font configuration globally. A font change should apply consistently across the login experience and all authorized portal spaces. Consider safe, curated font choices and Myanmar-script coverage when offering options.
+- Theme and font preferences must not reduce text readability or accessibility; maintain suitable contrast, font sizing, and line height in both Light and Dark modes.
 
 ## 3. Information architecture
 
@@ -68,6 +83,8 @@ Production should have one stable Pages production URL. Avoid unnecessary previe
 
 ### Phase 1 — Core platform
 - Brand foundation and responsive design system.
+- Light, Dark, and System appearance modes.
+- Centralized typography tokens and initial font pairing for preview.
 - Login landing page.
 - Authentication and invite-only access foundation.
 - Family dashboard and member profiles.
@@ -96,6 +113,7 @@ Production should have one stable Pages production URL. Avoid unnecessary previe
 - Custom Rooms.
 - Mini Apps.
 - Advanced sharing and permission controls.
+- Admin Portal controls for globally changing approved font families and related typography settings.
 
 ## 7. Security and privacy requirements
 
@@ -111,8 +129,8 @@ Production should have one stable Pages production URL. Avoid unnecessary previe
 
 ## 8. Immediate next steps
 
-1. Add the Joyfulnest logo asset to this repository when available.
-2. Establish the frontend structure and design tokens from the logo.
-3. Build the responsive login landing page.
+1. Confirm the logo asset in the repository.
+2. Establish the frontend structure and design tokens from the logo, including Light and Dark palettes and centralized typography.
+3. Build the responsive login landing page and evaluate the initial font pairing in Preview.
 4. Create the authenticated dashboard shell.
 5. Implement and test authentication and authorization before enabling private family data.
