@@ -2038,3 +2038,15 @@ body.memory-composer-open{overflow:hidden!important}
   .memory-album-library .memory-uploaded-album-card small{font-size:8px}
   .memory-album-detail-toolbar>strong{font-size:16px}
 }
+
+/* Memory library management actions */
+.memory-item-actions{display:flex!important;flex-wrap:wrap;gap:6px!important;padding:8px 9px!important;border-top:1px solid var(--line);background:var(--surface)!important}
+.memory-item-actions button{border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:var(--surface-soft);color:var(--text);font:inherit;font-size:10px;cursor:pointer}
+.memory-item-actions button:hover{border-color:var(--sage-deep)}
+.memory-item-actions .memory-delete-action{color:#a33b36;border-color:rgba(163,59,54,.28)}
+.memory-item-caption-display{display:block!important;padding:8px 10px!important;color:var(--text)!important;font-size:11px!important;white-space:pre-wrap}
+.memory-album-actions{position:relative;z-index:2}
+.memory-album-card .memory-album-actions{display:flex;flex-direction:row;flex-wrap:wrap;padding:8px 9px}
+.memory-album-card .memory-album-actions button{font-size:10px}
+.memory-photo-card video{display:block;width:100%;height:clamp(120px,18vw,210px);object-fit:contain;background:#111}
+@media(max-width:650px){.memory-photo-card video{height:clamp(112px,36vw,165px)}.memory-item-actions button{padding:7px 8px}}
