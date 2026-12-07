@@ -404,6 +404,129 @@ async function handleServeApprovedMemory(env, session, mediaId) {
   });
 }
 
+
+async function handleUpdateMemory(request, env, session, mediaId) {
+  const body = await readJson(request);
+  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, album_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
+    .bind(mediaId, session.family_id).first();
+  if (!media) return json({ error: "Memory not found." }, 404);
+  const now = new Date().toISOString();
+  if (Object.prototype.hasOwnProperty.call(body, "caption")) {
+    const caption = String(body.caption || "").trim().slice(0, 500) || null;
+    await env.DB.prepare("UPDATE family_media SET caption = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+      .bind(caption, now, mediaId, session.family_id).run();
+  }
+  if (Object.prototype.hasOwnProperty.call(body, "albumId")) {
+    const albumId = body.albumId === null || body.albumId === "" ? null : String(body.albumId);
+    if (!albumId) return json({ error: "Choose a destination album." }, 400);
+    const destination = await env.DB.prepare("SELECT id, drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ?")
+      .bind(albumId, session.family_id).first();
+    if (!destination) return json({ error: "Destination album not found." }, 404);
+    if (albumId !== media.album_id) {
+      const token = await getDriveAccessToken(env, session.family_id);
+      for (const fileId of [media.drive_file_id, media.thumbnail_drive_file_id].filter(Boolean)) {
+        const metaResponse = await googleApi(token, "/files/" + encodeURIComponent(fileId) + "?fields=id,parents");
+        const meta = await metaResponse.json();
+        if (!metaResponse.ok) throw new Error("Could not read Drive file location.");
+        const oldParents = (meta.parents || []).join(",");
+        const moveResponse = await googleApi(token, "/files/" + encodeURIComponent(fileId) + "?addParents=" + encodeURIComponent(destination.drive_folder_id) + (oldParents ? "&removeParents=" + encodeURIComponent(oldParents) : ""), { method: "PATCH" });
+        if (!moveResponse.ok) throw new Error("Could not move media into the selected Drive album.");
+      }
+      await env.DB.prepare("UPDATE family_media SET album_id = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+        .bind(albumId, now, mediaId, session.family_id).run();
+    }
+  }
+  return json({ ok: true });
+}
+async function handleRenameMemoryAlbum(request, env, session, albumId) {
+  const body = await readJson(request);
+  const name = String(body.name || "").trim().slice(0, 80);
+  if (name.length < 2) return json({ error: "Album name must be 2–80 characters." }, 400);
+  const album = await env.DB.prepare("SELECT id, drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ?")
+    .bind(albumId, session.family_id).first();
+  if (!album) return json({ error: "Album not found." }, 404);
+  const token = await getDriveAccessToken(env, session.family_id);
+  const response = await googleApi(token, "/files/" + encodeURIComponent(album.drive_folder_id), {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name })
+  });
+  if (!response.ok) return json({ error: "Google Drive could not rename this album." }, 502);
+  await env.DB.prepare("UPDATE family_memory_albums SET name = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+    .bind(name, new Date().toISOString(), albumId, session.family_id).run();
+  return json({ ok: true, name });
+}
+async function handleDeleteMemory(request, env, session, mediaId) {
+  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
+    .bind(mediaId, session.family_id).first();
+  if (!media) return json({ error: "Memory not found." }, 404);
+  const now = new Date().toISOString();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE family_media SET moderation_status = 'deleting', updated_at = ? WHERE id = ? AND family_id = ?").bind(now, mediaId, session.family_id),
+    env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, media_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'media', ?, 'pending', 0, ?, ?, ?)")
+      .bind(crypto.randomUUID(), session.family_id, mediaId, now, now, now)
+  ]);
+  return json({ ok: true, queued: true }, 202);
+}
+async function handleDeleteMemoryAlbum(request, env, session, albumId) {
+  const album = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id = ? AND family_id = ?")
+    .bind(albumId, session.family_id).first();
+  if (!album) return json({ error: "Album not found." }, 404);
+  const rows = await env.DB.prepare("SELECT id FROM family_media WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'")
+    .bind(session.family_id, albumId).all();
+  const now = new Date().toISOString();
+  const statements = [];
+  for (const row of rows.results || []) {
+    statements.push(env.DB.prepare("UPDATE family_media SET moderation_status = 'deleting', updated_at = ? WHERE id = ? AND family_id = ?").bind(now, row.id, session.family_id));
+    statements.push(env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, media_id, album_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'media', ?, ?, 'pending', 0, ?, ?, ?)")
+      .bind(crypto.randomUUID(), session.family_id, row.id, albumId, now, now, now));
+  }
+  statements.push(env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, album_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'album', ?, 'pending', 0, ?, ?, ?)")
+    .bind(crypto.randomUUID(), session.family_id, albumId, now, now, now));
+  await env.DB.batch(statements);
+  return json({ ok: true, queued: true, mediaQueued: (rows.results || []).length }, 202);
+}
+async function processMemoryDeleteJobs(env) {
+  const now = new Date().toISOString();
+  const jobs = await env.DB.prepare("SELECT id, family_id, job_type, media_id, album_id, attempts FROM memory_delete_jobs WHERE status IN ('pending','retry') AND next_attempt_at <= ? ORDER BY created_at LIMIT 5")
+    .bind(now).all();
+  for (const job of jobs.results || []) {
+    try {
+      const token = await getDriveAccessToken(env, job.family_id);
+      if (job.job_type === "media") {
+        const media = await env.DB.prepare("SELECT drive_file_id, thumbnail_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'")
+          .bind(job.media_id, job.family_id).first();
+        if (media) {
+          for (const fileId of [media.drive_file_id, media.thumbnail_drive_file_id].filter(Boolean)) {
+            const duplicate = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND id <> ? AND (drive_file_id = ? OR thumbnail_drive_file_id = ?) AND moderation_status <> 'deleting'")
+              .bind(job.family_id, job.media_id, fileId, fileId).first();
+            if (Number(duplicate?.total || 0) > 0) continue;
+            const del = await googleApi(token, "/files/" + encodeURIComponent(fileId), { method: "DELETE" });
+            if (!del.ok && del.status !== 404) throw new Error("Google Drive permanent deletion failed (" + del.status + ").");
+          }
+          await env.DB.prepare("DELETE FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'")
+            .bind(job.media_id, job.family_id).run();
+        }
+      } else if (job.job_type === "album") {
+        const remaining = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND album_id = ?")
+          .bind(job.family_id, job.album_id).first();
+        if (Number(remaining?.total || 0) > 0) throw new Error("Album still contains media awaiting deletion.");
+        const album = await env.DB.prepare("SELECT drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ?")
+          .bind(job.album_id, job.family_id).first();
+        if (album?.drive_folder_id) {
+          const del = await googleApi(token, "/files/" + encodeURIComponent(album.drive_folder_id), { method: "DELETE" });
+          if (!del.ok && del.status !== 404) throw new Error("Google Drive album folder deletion failed (" + del.status + ").");
+        }
+        await env.DB.prepare("DELETE FROM family_memory_albums WHERE id = ? AND family_id = ?").bind(job.album_id, job.family_id).run();
+      }
+      await env.DB.prepare("DELETE FROM memory_delete_jobs WHERE id = ?").bind(job.id).run();
+    } catch (error) {
+      const attempts = Number(job.attempts || 0) + 1;
+      const delayMinutes = Math.min(1440, Math.pow(2, Math.min(attempts, 10)));
+      await env.DB.prepare("UPDATE memory_delete_jobs SET status = 'retry', attempts = ?, last_error = ?, next_attempt_at = ?, updated_at = ? WHERE id = ?")
+        .bind(attempts, String(error?.message || error).slice(0, 500), new Date(Date.now() + delayMinutes * 60000).toISOString(), new Date().toISOString(), job.id).run();
+    }
+  }
+}
+
 async function handleListApprovedMemories(request, env, session) {
   // Legacy pending items are promoted once so the old approval queue disappears.
   await env.DB.prepare(`
@@ -595,6 +718,7 @@ async function handleLogout(request, env) {
   return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
 }
 export default {
+  async scheduled(controller, env, ctx) { await processMemoryDeleteJobs(env); },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Allow": "GET, POST, OPTIONS" } });
@@ -637,6 +761,13 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleListApprovedMemories(request, env, session);
       }
+
+      const mediaEditMatch = url.pathname.match(/^\/api\/memories\/([^/]+)$/);
+      if (mediaEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemory(request, env, session, mediaEditMatch[1]); }
+      if (mediaEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemory(request, env, session, mediaEditMatch[1]); }
+      const albumEditMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)$/);
+      if (albumEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleRenameMemoryAlbum(request, env, session, albumEditMatch[1]); }
+      if (albumEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemoryAlbum(request, env, session, albumEditMatch[1]); }
       if (url.pathname === "/api/memory-albums" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
