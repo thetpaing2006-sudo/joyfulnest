@@ -14,7 +14,7 @@ const translations = {
     emailLabel:"အီးမေးလ်",passwordLabel:"စကားဝှက်",remember:"ဒီစက်မှာ မှတ်ထားရန်",
     forgot:"စကားဝှက်မေ့နေပါသလား?",signIn:"ဝင်ရောက်မည်",
     invite:"Joyfulnest သည် ဖိတ်ကြားထားသော မိသားစုဝင်များအတွက်သာ ဖြစ်သည်။",
-    footer:"မိသားစုအတူတကွ ပိုမိုနီးကပ်စေဖို့",theme:"အမှောင်",
+    footer:"မိသားစုအတူတကွ ပိုမိုနီးကပ်စေဖို့",backHome:"ပင်မစာမျက်နှာသို့ ပြန်သွားရန်",theme:"အမှောင်",
     demoMessage:"Login စနစ်ကို မချိတ်ဆက်ရသေးပါ။ Preview အတွက်သာ ဖြစ်ပါတယ်。",
     signingIn:"ဝင်ရောက်နေပါသည်...",loginFailed:"အီးမေးလ် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။",
     loginError:"ယခုအချိန်တွင် ဝင်ရောက်၍မရပါ။ ခဏနေမှ ထပ်ကြိုးစားပါ။",loginSuccess:"အောင်မြင်စွာ ဝင်ရောက်ပြီးပါပြီ။"
@@ -34,7 +34,7 @@ const translations = {
     emailLabel:"Email address",passwordLabel:"Password",remember:"Remember me",
     forgot:"Forgot password?",signIn:"Sign in",
     invite:"Joyfulnest is a private space for invited family members only.",
-    footer:"A little closer, every day",theme:"Dark mode",
+    footer:"A little closer, every day",backHome:"Back to home",theme:"Dark mode",
     demoMessage:"Authentication is not connected yet. This is a visual preview.",
     signingIn:"Signing in...",loginFailed:"The email or password is incorrect.",
     loginError:"Unable to sign in right now. Please try again.",loginSuccess:"Signed in successfully."
@@ -145,6 +145,7 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
 });
 function showDashboard(user){
   document.getElementById("publicContent").hidden=true;
+  document.getElementById("loginPage").hidden=true;
   document.getElementById("dashboard").hidden=false;
   document.getElementById("dashboardTitle").textContent=(language==="my"?"မင်္ဂလာပါ၊ ":"Welcome, ")+(user.displayName||"");
   document.getElementById("dashboardSubtitle").textContent=language==="my"?"Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။":"Welcome to your Joyfulnest family space.";
@@ -152,6 +153,25 @@ function showDashboard(user){
   document.getElementById("memberName").textContent=(user.role||"member").replace("_"," ");
   document.getElementById("logoutButton").textContent=language==="my"?"ထွက်မည်":"Sign out";
 }
+function showLoginPage(){
+  document.getElementById("publicContent").hidden=true;
+  document.getElementById("loginPage").hidden=false;
+  window.scrollTo({top:0,behavior:"instant"});
+  document.getElementById("email").focus({preventScroll:true});
+}
+function showLandingPage(){
+  document.getElementById("loginPage").hidden=true;
+  document.getElementById("publicContent").hidden=false;
+  window.scrollTo({top:0,behavior:"instant"});
+}
+document.querySelectorAll("[data-open-login]").forEach(link=>link.addEventListener("click",event=>{
+  event.preventDefault();
+  showLoginPage();
+}));
+document.getElementById("backToSite").addEventListener("click",event=>{
+  event.preventDefault();
+  showLandingPage();
+});
 async function checkExistingSession(){
   try{const response=await fetch("/api/auth/me",{credentials:"same-origin"});if(response.ok){const data=await response.json();if(data.authenticated)showDashboard(data.user);}}catch(error){}
 }
