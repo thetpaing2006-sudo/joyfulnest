@@ -26,3 +26,36 @@ CREATE INDEX IF NOT EXISTS idx_family_media_gallery
 
 CREATE INDEX IF NOT EXISTS idx_family_media_review_queue
   ON family_media (family_id, moderation_status, created_at ASC);
+
+-- Per-family Google Drive OAuth connection. Tokens are encrypted by the Worker before storage.
+CREATE TABLE IF NOT EXISTS family_drive_connections (
+  family_id TEXT PRIMARY KEY,
+  google_account_email TEXT,
+  refresh_token_encrypted TEXT NOT NULL,
+  root_folder_id TEXT NOT NULL,
+  connected_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS google_oauth_states (
+  state_hash TEXT PRIMARY KEY,
+  family_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS family_memory_albums (
+  id TEXT PRIMARY KEY,
+  family_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  drive_folder_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (family_id, name),
+  UNIQUE (family_id, drive_folder_id),
+  FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE
+);
