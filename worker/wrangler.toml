@@ -3,7 +3,7 @@ main = "src/index.js"
 compatibility_date = "2026-12-07"
 
 [vars]
-APP_ORIGIN = "https://joyfulnest-portal.pages.dev"
+APP_ORIGIN = "https://joyfulnest.thetpaing2006.workers.dev"
 
 [observability]
 enabled = true
@@ -17,3 +17,8 @@ invocation_logs = true
 binding = "DB"
 database_name = "joyfulnest-db"
 database_id = "8573369a-b980-4b08-b68f-b1b5d726324e"
+
+[assets]
+directory = "../"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
