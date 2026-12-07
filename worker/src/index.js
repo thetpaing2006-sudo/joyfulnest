@@ -440,7 +440,20 @@ async function handleReviewMemory(request, env, session, mediaId) {
 
 
 function hexBytes(hex) {
-  if (typeof hex !== "string" || !/^[0-9a-f]{64}$/i.test(hex)) throw new Error("TOKEN_ENCRYPTION_KEY must be 64 hexadecimal characters.");
+  const isString = typeof hex === "string";
+  const isHex64 = isString && /^[0-9a-f]{64}$/i.test(hex);
+  if (!isHex64) {
+    // Safe diagnostic: never log or expose the secret value itself.
+    console.error("TOKEN_ENCRYPTION_KEY format diagnostic", {
+      present: isString && hex.length > 0,
+      valueType: typeof hex,
+      length: isString ? hex.length : null,
+      trimmedLength: isString ? hex.trim().length : null,
+      hasOuterWhitespace: isString ? hex !== hex.trim() : null,
+      isHex64
+    });
+    throw new Error("TOKEN_ENCRYPTION_KEY must be 64 hexadecimal characters.");
+  }
   return new Uint8Array(hex.match(/.{2}/g).map(v => parseInt(v, 16)));
 }
 async function encryptSecret(value, env) {
