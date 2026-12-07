@@ -26,8 +26,8 @@ This Worker is the first backend foundation for the private Joyfulnest family po
 3. Copy the D1 database ID into `wrangler.toml`.
 4. Set the Worker secret `BOOTSTRAP_TOKEN` to a long random value. Do not commit it.
 5. Confirm `APP_ORIGIN` exactly matches the deployed Pages origin (scheme + host, no trailing slash).
-6. Deploy the Worker and bind it to the Pages origin using a same-origin `/api/*` route or Pages Functions/Worker routing. Do not enable wildcard CORS.
-7. Test bootstrap once, then remove/rotate the `BOOTSTRAP_TOKEN` secret immediately after the first Owner is created.
+6. Deploy the Worker, then configure a Cloudflare Pages Service Binding named `API` pointing to the `joyfulnest-api` Worker. The repository includes `functions/api/[[path]].js` as a same-origin proxy, so browser requests remain under the Pages origin. Do not enable wildcard CORS.
+7. Set `APP_ORIGIN` to the exact Pages production origin. Test bootstrap once, then remove/rotate the `BOOTSTRAP_TOKEN` secret immediately after the first Owner is created.
 8. Test login, `/api/auth/me`, logout, expired sessions, and unauthorized requests before connecting the frontend.
 
 ## Important
