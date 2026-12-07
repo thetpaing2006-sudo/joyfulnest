@@ -907,3 +907,17 @@ html[data-theme="dark"] .home-peek{border-color:var(--line);box-shadow:0 12px 34
     background-size:cover;
   }
 }
+
+
+/* Family Home dashboard refinement */
+.dashboard-section-heading{display:flex;align-items:flex-end;justify-content:space-between;margin:34px 0 16px}
+.dashboard-section-heading .card-kicker{margin:0 0 7px;font-size:9px;letter-spacing:.14em;color:var(--sage-deep);font-weight:700}
+.dashboard-section-heading h2{margin:0;color:var(--ink);font-family:var(--font-english-heading,"DM Serif Display"),serif;font-size:clamp(23px,2.8vw,30px);font-weight:400}
+.dashboard-section-heading p:last-child{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.7}
+.dashboard-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.module-card{min-height:178px;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.module-card h2{font-size:17px}
+.module-card p{font-size:12px;min-height:42px}
+@media(hover:hover){.module-card:hover{transform:translateY(-3px);border-color:rgba(113,139,120,.45);box-shadow:0 16px 36px rgba(54,70,58,.08)}}
+@media(max-width:820px){.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.dashboard-section-heading{margin-top:28px}.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.module-card{min-height:170px;padding:15px}.module-card h2{font-size:14px;margin-top:13px}.module-card p{font-size:10px;min-height:54px}.module-card small{font-size:8px}}
