@@ -189,3 +189,39 @@ document.getElementById("forgotLink").addEventListener("click",event=>event.prev
 document.getElementById("year").textContent=new Date().getFullYear();
 applyLanguage(language);applyTheme(theme);applyTypography();checkExistingSession();
 if(theme==="system")matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyTheme("system"));
+
+
+/* Mobile landing navigation: each section is a separate screen, not a scroll target. */
+(function setupMobileLandingScreens(){
+  const publicContent=document.getElementById("publicContent");
+  const mobileQuery=window.matchMedia("(max-width:650px)");
+  const navSpace=document.querySelector('.public-nav a[href="#our-space"]');
+  const navStory=document.querySelector('.public-nav a[href="#about"]');
+  function setView(view){
+    publicContent.classList.remove("mobile-home-view","mobile-space-view","mobile-story-view");
+    if(mobileQuery.matches){
+      publicContent.classList.add(view==="space"?"mobile-space-view":view==="story"?"mobile-story-view":"mobile-home-view");
+    }
+    if(navSpace)navSpace.classList.toggle("is-current",mobileQuery.matches&&view==="space");
+    if(navStory)navStory.classList.toggle("is-current",mobileQuery.matches&&view==="story");
+  }
+  document.querySelectorAll('#publicContent a[href="#our-space"],#publicContent a[href="#about"]').forEach(link=>{
+    link.addEventListener("click",event=>{
+      if(!mobileQuery.matches)return;
+      event.preventDefault();
+      setView(link.getAttribute("href")==="#our-space"?"space":"story");
+    });
+  });
+  document.querySelector("#publicContent .brand").addEventListener("click",event=>{
+    if(!mobileQuery.matches)return;
+    event.preventDefault();
+    setView("home");
+  });
+  document.getElementById("backToSite").addEventListener("click",()=>{
+    if(mobileQuery.matches)setView("home");
+  });
+  const handleViewportChange=()=>setView("home");
+  if(mobileQuery.addEventListener)mobileQuery.addEventListener("change",handleViewportChange);
+  else mobileQuery.addListener(handleViewportChange);
+  setView("home");
+})();
