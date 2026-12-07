@@ -1861,3 +1861,43 @@ html[data-theme="dark"] .drive-folder-selected em{background:#344535;color:#d9e8
 .memory-lightbox-prev,.memory-lightbox-next{flex:0 0 auto;width:46px;height:54px;font-size:38px;line-height:1}
 .memory-lightbox button:disabled{opacity:.35;cursor:default}
 @media(max-width:600px){.memory-lightbox{gap:5px;padding:58px 7px 16px}.memory-lightbox-content{width:calc(100vw - 94px)}.memory-lightbox-prev,.memory-lightbox-next{width:36px;height:46px;font-size:30px}.memory-lightbox-close{right:10px;top:10px}}
+
+
+/* Add memory composer: detached, scrollable modal */
+#memoryUploadNote:not([hidden]){
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  z-index:10000;
+  box-sizing:border-box;
+  width:min(900px,calc(100vw - 36px));
+  max-height:min(90dvh,900px);
+  min-height:0;
+  margin:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  box-shadow:0 18px 55px rgba(25,35,25,.22),0 0 0 100vmax rgba(18,25,19,.58);
+}
+#memoryUploadNote .memory-selected-preview{
+  flex:0 1 auto;
+  min-height:0;
+  max-height:32dvh;
+}
+#memoryUploadNote .memory-composer-footer{
+  position:sticky;
+  bottom:0;
+}
+@media(max-width:640px){
+  #memoryUploadNote:not([hidden]){
+    top:50%;
+    left:50%;
+    width:calc(100vw - 20px);
+    max-height:calc(100dvh - 24px);
+    padding:13px;
+    border-radius:16px;
+  }
+  #memoryUploadNote .memory-selected-preview{
+    max-height:30dvh;
+  }
+}
