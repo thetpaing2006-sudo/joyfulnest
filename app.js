@@ -37,6 +37,42 @@ const translations = {
   }
 };
 const root=document.documentElement;
+/* Apply typography saved from the Admin Preview on this browser. */
+const typographyDefaults={
+  bodyFont:"MyanmarSansPro/MyanmarSansPro.ttf",
+  headingFont:"MasterpieceUniRound/MasterpieceUniRound.ttf",
+  englishBody:"Inter",
+  englishHeading:"DM Serif Display"
+};
+const typographyFontCache=new Map();
+function loadMyanmarFont(path,role){
+  if(!path)return role==="body"?"MyanmarSansPro":"MasterpieceUniRound";
+  if(typographyFontCache.has(path))return typographyFontCache.get(path);
+  const family="Joyfulnest_"+path.split("/").pop().replace(/[^a-z0-9]/gi,"_")+"_"+role;
+  const style=document.createElement("style");
+  style.textContent='@font-face{font-family:"'+family+'";src:url("./assets/fonts/'+path.replace(/"/g,"%22")+'") format("truetype");font-style:normal;font-weight:100 900;font-display:swap}';
+  document.head.appendChild(style);typographyFontCache.set(path,family);return family;
+}
+const loadedEnglishFonts=new Set(["Inter","DM Serif Display"]);
+function loadEnglishFont(name){
+  if(!name||["Arial","system-ui","Georgia"].includes(name)||loadedEnglishFonts.has(name))return;
+  const link=document.createElement("link");link.rel="stylesheet";
+  link.href="https://fonts.googleapis.com/css2?family="+encodeURIComponent(name).replace(/%20/g,"+")+"&display=swap";
+  document.head.appendChild(link);loadedEnglishFonts.add(name);
+}
+function applyTypography(){
+  let saved={};
+  try{saved=JSON.parse(localStorage.getItem("joyfulnest-font-preview")||"{}")||{};}catch(error){}
+  const settings={...typographyDefaults,...saved};
+  const mmBody=loadMyanmarFont(settings.bodyFont,"body");
+  const mmHeading=loadMyanmarFont(settings.headingFont,"heading");
+  loadEnglishFont(settings.englishBody);loadEnglishFont(settings.englishHeading);
+  root.style.setProperty("--font-myanmar-body",'"'+mmBody+'"');
+  root.style.setProperty("--font-myanmar-heading",'"'+mmHeading+'"');
+  root.style.setProperty("--font-english-ui",'"'+settings.englishBody+'"');
+  root.style.setProperty("--font-english-heading",'"'+settings.englishHeading+'"');
+}
+
 const languageButtons=[...document.querySelectorAll("[data-language]")];
 const themeToggle=document.getElementById("themeToggle");
 const themeIcon=document.querySelector(".theme-icon");
@@ -71,5 +107,5 @@ document.getElementById("loginForm").addEventListener("submit",event=>{
 });
 document.getElementById("forgotLink").addEventListener("click",event=>event.preventDefault());
 document.getElementById("year").textContent=new Date().getFullYear();
-applyLanguage(language);applyTheme(theme);
+applyLanguage(language);applyTheme(theme);applyTypography();
 if(theme==="system")matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyTheme("system"));
