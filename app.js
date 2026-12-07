@@ -558,7 +558,7 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
     const form=new FormData();form.append("file",file);form.append("albumName",albumName);
     const captionInput=document.querySelector('[data-memory-caption-index="'+index+'"]');
     form.append("caption",captionInput?captionInput.value.trim():"");
-    try{const thumb=await createMemoryThumbnail(file);if(thumb)form.append("thumbnail",thumb,thumb.name);
+    try{let thumb=null;try{thumb=await createMemoryThumbnail(file);}catch(thumbnailError){}if(thumb)form.append("thumbnail",thumb,thumb.name);
       const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||"Upload failed.");
