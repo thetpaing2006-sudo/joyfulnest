@@ -151,3 +151,35 @@ html[data-theme="dark"] .photo-note{background:var(--surface);border-color:var(-
 .back-to-site{display:inline-flex;align-items:center;gap:9px;color:var(--sage-deep);font-size:12px;font-weight:600;padding:10px 0}
 .login-page .login-section{padding-top:45px;padding-bottom:55px}
 html[data-theme="dark"] .back-to-site{color:var(--sage)}
+
+
+/* Typography and spacing corrections after bilingual landing update */
+html[lang="my"] .public-hero h1,
+html[lang="my"] .section-heading h2,
+html[lang="my"] .about-copy h2,
+html[lang="my"] .login-intro h2,
+html[lang="my"] .login-card h2 {
+  font-family:var(--font-myanmar-heading,"MasterpieceUniRound"),"MyanmarSansPro","Noto Serif Myanmar",serif;
+  letter-spacing:0;
+  line-height:1.65;
+}
+html[lang="my"] .welcome-strip p,
+html[lang="my"] .photo-note strong {
+  font-family:var(--font-myanmar-body,"MyanmarSansPro"),"Noto Sans Myanmar",sans-serif;
+  line-height:1.9;
+}
+html[lang="my"] .section-heading,
+html[lang="my"] .about-copy,
+html[lang="my"] .login-intro {
+  font-family:var(--font-myanmar-body,"MyanmarSansPro"),"Noto Sans Myanmar",sans-serif;
+}
+.primary-cta [data-i18n="heroCta"] {font-size:inherit;line-height:1.5}
+.primary-cta > span:last-child {font-size:18px;line-height:1}
+.spaces-section {position:relative;display:flow-root;margin-bottom:54px}
+.about-section {position:relative;clear:both;isolation:isolate;margin-top:0;margin-bottom:54px;min-width:0}
+.about-section > * {min-width:0}
+.section-heading h2 {overflow-wrap:anywhere}
+@media(max-width:650px){
+  .spaces-section {margin-bottom:32px;padding-bottom:56px}
+  .about-section {margin-top:0;margin-bottom:34px}
+}
