@@ -428,7 +428,7 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
   if(!albumName){status.textContent="Please enter a name for your new album.";return;}
   if(files.length>100){status.textContent="Please upload up to 100 files at a time.";return;}
   button.disabled=true;
-  let uploaded=0,failed=0,approved=0;
+  let uploaded=0,failed=0;
   const errors=[];
   for(let index=0;index<files.length;index++){
     const file=files[index];
@@ -441,8 +441,7 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||"Upload failed.");
       uploaded++;
-      if(result.moderationStatus==="approved")approved++;
-      else if(result.moderationStatus==="pending_review"||result.moderationStatus==="manual_review")pending++;
+      // Uploads are published immediately; no approval step is required.
     }catch(error){
       failed++;errors.push(file.name+": "+(error.message||"Upload failed"));
     }
