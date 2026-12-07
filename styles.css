@@ -323,3 +323,11 @@ html[lang="my"] .public-hero h1 {
   .login-page .login-card .card-mark{width:28px;height:28px}
   .login-page .login-card h2{font-size:18px}
 }
+
+
+/* Critical visibility fix: author display rules must not override hidden views. */
+#publicContent[hidden],
+#loginPage[hidden],
+#dashboard[hidden]{
+  display:none!important;
+}
