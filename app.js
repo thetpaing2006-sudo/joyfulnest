@@ -267,6 +267,7 @@ document.getElementById("closeMemoryUpload").addEventListener("click",()=>{
 const driveOverlay=document.getElementById("driveConnectOverlay");
 document.getElementById("openDriveSettings").addEventListener("click",()=>{
   driveOverlay.hidden=false;
+  refreshDriveConnectionStatus();
   document.getElementById("closeDriveSettings").focus({preventScroll:true});
 });
 document.getElementById("closeDriveSettings").addEventListener("click",()=>{driveOverlay.hidden=true;});
@@ -304,6 +305,7 @@ async function refreshDriveConnectionStatus(){
   }catch(error){}
 }
 const driveQuery=new URLSearchParams(location.search).get("drive");
+window.joyfulnestDriveCallback=driveQuery;
 if(driveQuery){
   history.replaceState({},document.title,location.pathname+location.hash);
   if(driveQuery==="connected")setTimeout(()=>refreshDriveConnectionStatus(),500);
@@ -410,7 +412,7 @@ document.getElementById("backToSite").addEventListener("click",event=>{
   showLandingPage();
 });
 async function checkExistingSession(){
-  try{const response=await fetch("/api/auth/me",{credentials:"same-origin"});if(response.ok){const data=await response.json();if(data.authenticated)showDashboard(data.user);}}catch(error){}
+  try{const response=await fetch("/api/auth/me",{credentials:"same-origin"});if(response.ok){const data=await response.json();if(data.authenticated){showDashboard(data.user);if(window.joyfulnestDriveCallback==="connected"){showMemories();refreshDriveConnectionStatus();}else if(window.joyfulnestDriveCallback){showMemories();document.getElementById("drivePreviewMessage").textContent="Google Drive connection could not be completed. Please check the setup and try again.";driveOverlay.hidden=false;}}}}catch(error){}
 }
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   const button=document.getElementById("logoutButton");button.disabled=true;
