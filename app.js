@@ -390,7 +390,10 @@ async function loadApprovedMemories(){
       videosGallery.replaceChildren();const videos=memories.filter(item=>item.mediaType==="video");
       videos.forEach(item=>{
         const card=document.createElement("article");card.className="memory-photo-card memory-video-item";
-        const video=document.createElement("video");video.src="/api/memories/"+encodeURIComponent(item.id)+"/content";video.controls=true;video.playsInline=true;video.preload="metadata";card.append(video);
+        const video=document.createElement("video");video.src="/api/memories/"+encodeURIComponent(item.id)+"/content";video.muted=true;video.playsInline=true;video.preload="metadata";card.append(video);
+        const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");play.textContent="▶";
+        play.addEventListener("click",async()=>{video.controls=true;video.muted=false;play.remove();try{await video.play();}catch(error){video.controls=true;}});
+        card.append(play);
         if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.textContent=item.caption.trim();card.append(caption);}
         videosGallery.append(card);
       });
@@ -418,7 +421,14 @@ function openUploadedMemoryAlbum(albumId){
     const card=document.createElement("article");card.className="memory-photo-card";
     const source="/api/memories/"+encodeURIComponent(item.id)+"/content";
     if(item.mediaType==="video"){
-      const video=document.createElement("video");video.src=source;video.controls=true;video.playsInline=true;video.preload="metadata";video.style.width="100%";video.style.maxHeight="220px";card.append(video);
+      card.classList.add("memory-video-item");
+      const video=document.createElement("video");video.src=source;video.muted=true;video.playsInline=true;video.preload="metadata";card.append(video);
+      const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");play.textContent="▶";
+      play.addEventListener("click",async()=>{
+        video.controls=true;video.muted=false;play.remove();
+        try{await video.play();}catch(error){video.controls=true;}
+      });
+      card.append(play);
     }else{
       const img=document.createElement("img");img.src=source;img.alt=item.fileName||"Family memory";img.loading="lazy";card.append(img);
     }
@@ -474,7 +484,7 @@ function openUploadedMemoryAlbum(albumId){
   gallery.addEventListener("click",event=>{
     const albumCard=event.target.closest(".memory-uploaded-album-card");
     if(albumCard){activateAlbumCard(event);return;}
-    if(event.target.closest("video"))return;
+    if(event.target.closest("video,.memory-video-play"))return;
     const card=event.target.closest(".memory-photo-card");
     if(!card)return;
     const media=card.querySelector("img,video");if(!media)return;
