@@ -1473,3 +1473,37 @@ html[data-theme="dark"] .hub-sidebar-card,html[data-theme="dark"] .hub-sidebar-n
 .family-settings-open{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:10px;cursor:pointer}
 @media(max-width:650px){.family-settings-grid{grid-template-columns:1fr;gap:9px}.family-setting-card{padding:13px;border-radius:14px}.family-settings-top{gap:10px;margin-bottom:13px}.family-settings-top h2{font-size:21px}.family-card-photos{grid-column:auto}.family-card-photo-list{grid-template-columns:1fr;gap:6px}.family-card-photo-list>div{padding:7px 9px}.family-settings-open{padding:6px 9px;font-size:8px}.family-profile-placeholder{width:48px;height:48px;flex-basis:48px;font-size:20px}}
 html[data-theme="dark"] .family-setting-card{background:rgba(255,255,255,.045)}
+
+/* Family settings: independent scroll area and clear save feedback */
+.family-settings-page{
+  box-sizing:border-box;
+  height:calc(100dvh - 150px);
+  min-height:220px;
+  max-height:calc(100dvh - 120px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  scrollbar-color:var(--line) transparent;
+  padding:8px 8px 28px 2px;
+}
+.family-settings-page:focus{outline:none}
+.family-settings-grid{padding-bottom:18px}
+.family-settings-message{display:block;min-height:18px;line-height:1.5}
+.family-settings-message.is-success{color:#3f8155;font-weight:700}
+.family-settings-message.is-error{color:#b34c45;font-weight:700}
+.family-settings-message.is-saving{color:var(--muted)}
+.family-setting-actions .family-save-button:disabled{
+  opacity:.48;
+  cursor:not-allowed;
+  filter:saturate(.55);
+}
+.family-setting-actions .family-save-button.is-dirty:not(:disabled){box-shadow:0 4px 12px rgba(80,115,83,.18)}
+@media(max-width:650px){
+ .family-settings-page{height:calc(100dvh - 108px);max-height:calc(100dvh - 92px);min-height:0;padding:6px 3px 22px 1px}
+ .family-settings-top{position:sticky;top:0;z-index:2;padding:5px 0 10px;background:var(--page-bg, var(--surface))}
+ .family-settings-grid{padding-bottom:24px}
+ .family-setting-actions{align-items:flex-start;flex-wrap:wrap}
+ .family-settings-message{flex:1 1 100%;order:0}
+ .family-setting-actions .family-save-button{order:1;margin-left:auto}
+}
