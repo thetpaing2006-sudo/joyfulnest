@@ -1714,3 +1714,45 @@ html[data-theme="dark"] .memories-privacy{background:var(--surface-soft);color:v
  .memory-detail-photo img{height:clamp(115px,37vw,160px);border-radius:8px}
  .memory-detail-photo figcaption{font-size:8px;padding:5px 1px}
 }
+
+
+/* Google Drive connection preview */
+.drive-status-button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:9px;font-weight:700;white-space:nowrap;cursor:pointer}
+.drive-status-dot{width:7px;height:7px;border-radius:50%;background:#c58a4b;box-shadow:0 0 0 3px rgba(197,138,75,.12)}
+.drive-connect-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(25,31,25,.48);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.drive-connect-overlay[hidden]{display:none!important}
+.drive-connect-dialog{box-sizing:border-box;width:min(100%,470px);max-height:min(90dvh,720px);overflow:auto;padding:27px;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);box-shadow:0 24px 80px rgba(0,0,0,.22)}
+.drive-dialog-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.drive-dialog-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:#e9f0e5;color:#47734b;font-size:25px}
+.drive-dialog-close{width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:var(--surface-soft);color:var(--ink);font-size:21px;cursor:pointer}
+.drive-connect-dialog>.card-kicker{margin:0 0 7px;color:var(--sage-deep);font-size:8px;letter-spacing:.15em}
+.drive-connect-dialog h2{margin:0;font-family:var(--font-english-heading,"DM Serif Display"),Georgia,serif;font-size:30px;font-weight:500}
+.drive-dialog-intro{margin:9px 0 18px;color:var(--muted);font-size:11px;line-height:1.7}
+.drive-folder-preview{padding:13px;border:1px solid var(--line);border-radius:15px;background:var(--surface-soft)}
+.drive-folder-row,.drive-folder-selected,.drive-folder-placeholder{display:flex;align-items:center;gap:10px;min-width:0}
+.drive-folder-row{padding:2px 2px 11px;color:var(--muted);font-size:10px}
+.drive-folder-row>span,.drive-folder-selected>span,.drive-folder-placeholder>span{color:#c5964b;font-size:18px}
+.drive-folder-row small{margin-left:auto;color:var(--muted);font-size:8px}
+.drive-folder-selected{padding:11px;border:1px solid rgba(89,133,83,.4);border-radius:11px;background:var(--surface)}
+.drive-folder-selected>div,.drive-folder-placeholder>div{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+.drive-folder-selected strong,.drive-folder-placeholder strong{font-size:10px}
+.drive-folder-selected small,.drive-folder-placeholder small{color:var(--muted);font-size:8px;line-height:1.5}
+.drive-folder-selected em{padding:5px 7px;border-radius:999px;background:#e8efe4;color:#52734d;font-size:7px;font-style:normal;font-weight:700;white-space:nowrap}
+.drive-folder-placeholder{padding:12px 10px 2px;color:var(--muted)}
+.drive-folder-placeholder>span{display:grid;place-items:center;width:27px;height:27px;border:1px dashed var(--line);border-radius:8px;font-size:14px}
+.drive-permission-note{display:flex;gap:10px;margin:14px 0;padding:11px 12px;border-radius:12px;background:var(--surface-soft);color:var(--muted)}
+.drive-permission-note>span{color:var(--sage-deep);font-size:18px}
+.drive-permission-note p{margin:0;font-size:9px;line-height:1.65}
+.drive-permission-note strong{color:var(--ink);font-size:10px}
+.drive-connect-cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:44px;border:0;border-radius:999px;background:var(--sage-deep);color:white;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.drive-connect-cta>span{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:white;color:#4285f4;font-size:13px;font-weight:800}
+.drive-preview-message{margin:10px 2px 0;color:var(--muted);font-size:8px;line-height:1.6;text-align:center}
+html[data-theme="dark"] .drive-dialog-icon{background:#344535;color:#d9e8d1}
+html[data-theme="dark"] .drive-folder-selected em{background:#344535;color:#d9e8d1}
+@media(max-width:650px){
+ .memories-top-actions{gap:6px}
+ .drive-status-button{min-height:31px;padding:0 9px;font-size:8px}
+ .drive-connect-dialog{padding:20px 17px;border-radius:18px}
+ .drive-connect-dialog h2{font-size:26px}
+ .drive-dialog-intro{font-size:10px}
+}
