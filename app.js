@@ -132,6 +132,8 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
     }
     message.textContent=translations[language].loginSuccess;
     message.className="form-message show success";
+    const result=await response.json();
+    setTimeout(()=>showDashboard(result.user),450);
     form.reset();
   }catch(error){
     message.textContent=translations[language].loginError;
@@ -141,7 +143,24 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
     button.querySelector("[data-i18n]").textContent=originalLabel;
   }
 });
+function showDashboard(user){
+  document.querySelector(".hero").hidden=true;
+  document.querySelector(".footer").hidden=true;
+  document.getElementById("dashboard").hidden=false;
+  document.getElementById("dashboardTitle").textContent=(language==="my"?"မင်္ဂလာပါ၊ ":"Welcome, ")+(user.displayName||"");
+  document.getElementById("dashboardSubtitle").textContent=language==="my"?"Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။":"Welcome to your Joyfulnest family space.";
+  document.getElementById("familyName").textContent=user.familyName||"Family";
+  document.getElementById("memberName").textContent=(user.role||"member").replace("_"," ");
+  document.getElementById("logoutButton").textContent=language==="my"?"ထွက်မည်":"Sign out";
+}
+async function checkExistingSession(){
+  try{const response=await fetch("/api/auth/me",{credentials:"same-origin"});if(response.ok){const data=await response.json();if(data.authenticated)showDashboard(data.user);}}catch(error){}
+}
+document.getElementById("logoutButton").addEventListener("click",async()=>{
+  const button=document.getElementById("logoutButton");button.disabled=true;
+  try{await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});}finally{window.location.reload();}
+});
 document.getElementById("forgotLink").addEventListener("click",event=>event.preventDefault());
 document.getElementById("year").textContent=new Date().getFullYear();
-applyLanguage(language);applyTheme(theme);applyTypography();
+applyLanguage(language);applyTheme(theme);applyTypography();checkExistingSession();
 if(theme==="system")matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyTheme("system"));
