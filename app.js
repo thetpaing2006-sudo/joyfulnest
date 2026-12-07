@@ -368,6 +368,35 @@ async function loadApprovedMemories(){
     gallery.hidden=!gallery.children.length;
     const albumCount=document.getElementById("memoryAlbumCount");
     if(albumCount)albumCount.textContent=gallery.children.length+" "+(gallery.children.length===1?"album":"albums");
+    const albumsGallery=document.getElementById("memoryAlbumsGallery");
+    if(albumsGallery){
+      albumsGallery.replaceChildren();
+      albums.forEach(album=>{
+        const items=grouped.get(album.id)||[];
+        const card=document.createElement("article");card.className="memory-album-card memory-uploaded-album-card";
+        card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");
+        card.setAttribute("aria-label","Open album "+album.name);
+        if(items.length){const cover=document.createElement("img");cover.src="/api/memories/"+encodeURIComponent(items[0].id)+"/content";cover.alt=album.name;cover.loading="lazy";card.append(cover);}
+        else{const cover=document.createElement("div");cover.className="memory-album-empty-cover";cover.textContent="✿";card.append(cover);}
+        const info=document.createElement("div");const title=document.createElement("strong");title.textContent=album.name;
+        const count=document.createElement("small");count.textContent=items.length+" "+(items.length===1?"memory":"memories");
+        info.append(title,count);card.append(info);const arrow=document.createElement("span");arrow.textContent="↗";arrow.setAttribute("aria-hidden","true");card.append(arrow);albumsGallery.append(card);
+      });
+      if(!albums.length){const empty=document.createElement("p");empty.className="memory-empty-state";empty.textContent="No albums yet. Create your first album when you add a memory.";albumsGallery.append(empty);}
+      const tabCount=document.getElementById("memoryAlbumTabCount");if(tabCount)tabCount.textContent=albums.length+" "+(albums.length===1?"album":"albums");
+    }
+    const videosGallery=document.getElementById("memoryVideosGallery");
+    if(videosGallery){
+      videosGallery.replaceChildren();const videos=memories.filter(item=>item.mediaType==="video");
+      videos.forEach(item=>{
+        const card=document.createElement("article");card.className="memory-photo-card memory-video-item";
+        const video=document.createElement("video");video.src="/api/memories/"+encodeURIComponent(item.id)+"/content";video.controls=true;video.playsInline=true;video.preload="metadata";card.append(video);
+        if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.textContent=item.caption.trim();card.append(caption);}
+        videosGallery.append(card);
+      });
+      if(!videos.length){const empty=document.createElement("p");empty.className="memory-empty-state";empty.textContent="No videos uploaded yet.";videosGallery.append(empty);}
+      const videoCount=document.getElementById("memoryVideoCount");if(videoCount)videoCount.textContent=videos.length+" "+(videos.length===1?"video":"videos");
+    }
     document.getElementById("memoryAlbumBack").onclick=()=>{
       gallery.dataset.view="albums";
       toolbar.hidden=true;
@@ -432,16 +461,19 @@ function openUploadedMemoryAlbum(albumId){
     if(event.key==="ArrowRight"){activeIndex=(activeIndex+1)%items.length;showItem();}
     if(event.key==="ArrowLeft"){activeIndex=(activeIndex-1+items.length)%items.length;showItem();}
   }
-  gallery.addEventListener("keydown",event=>{
-    const albumCard=event.target.closest(".memory-uploaded-album-card");
-    if(albumCard&&(event.key==="Enter"||event.key===" ")){
-      event.preventDefault();
-      openUploadedMemoryAlbum(albumCard.dataset.albumId);
-    }
-  });
+  function activateAlbumCard(event){
+    const albumCard=event.target.closest(".memory-uploaded-album-card");if(!albumCard)return false;
+    if(event.type==="keydown"&&event.key!=="Enter"&&event.key!==" ")return false;
+    if(event.type==="keydown")event.preventDefault();
+    document.querySelector('[data-memory-tab="all"]')?.click();
+    openUploadedMemoryAlbum(albumCard.dataset.albumId);return true;
+  }
+  gallery.addEventListener("keydown",event=>activateAlbumCard(event));
+  const albumsGallery=document.getElementById("memoryAlbumsGallery");
+  if(albumsGallery){albumsGallery.addEventListener("click",event=>activateAlbumCard(event));albumsGallery.addEventListener("keydown",event=>activateAlbumCard(event));}
   gallery.addEventListener("click",event=>{
     const albumCard=event.target.closest(".memory-uploaded-album-card");
-    if(albumCard){openUploadedMemoryAlbum(albumCard.dataset.albumId);return;}
+    if(albumCard){activateAlbumCard(event);return;}
     if(event.target.closest("video"))return;
     const card=event.target.closest(".memory-photo-card");
     if(!card)return;
