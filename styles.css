@@ -1854,6 +1854,13 @@ html[data-theme="dark"] .drive-folder-selected em{background:#344535;color:#d9e8
 .memory-empty-state{grid-column:1/-1;padding:24px 16px;text-align:center;color:var(--muted);font-size:12px}
 @media(max-width:650px){.memory-video-library{grid-template-columns:1fr;gap:9px}.memory-video-item video{height:190px}.memory-album-empty-cover{height:clamp(105px,32vw,145px)}}
 
+/* Video cards stay as thumbnails until the user presses play */
+.memory-video-item{position:relative;min-width:0}
+.memory-video-item video{display:block;width:100%;height:clamp(120px,18vw,210px);object-fit:cover;background:#171a18;border-radius:9px}
+.memory-video-play{position:absolute;left:50%;top:calc(clamp(120px,18vw,210px)/2);transform:translate(-50%,-50%);display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(255,255,255,.7);border-radius:50%;background:rgba(18,24,20,.62);color:#fff;font-size:19px;cursor:pointer;backdrop-filter:blur(5px)}
+.memory-video-play:focus-visible{outline:3px solid var(--sage-deep);outline-offset:3px}
+.memory-video-item video[controls]{object-fit:contain;background:#111}
+@media(max-width:650px){.memory-video-item video{height:clamp(112px,36vw,165px)}.memory-video-play{top:calc(clamp(112px,36vw,165px)/2);width:42px;height:42px}}
 /* Full-screen family memory viewer */
 .memory-photo-card img{cursor:zoom-in}
 .memory-lightbox{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,24px);padding:58px 18px 24px;background:rgba(8,10,12,.96);color:#fff}
