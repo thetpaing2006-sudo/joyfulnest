@@ -1781,3 +1781,21 @@ html[data-theme="dark"] .drive-folder-selected em{background:#344535;color:#d9e8
   .memories-toolbar-actions .drive-status-button{min-height:32px;padding:0 9px;font-size:8px}
   .memories-toolbar-actions .memories-add-button{min-height:32px;padding:0 10px;font-size:9px}
 }
+
+
+/* Family Safe owner review queue */
+.memory-review-section{margin:0 0 18px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft)}
+.memory-review-help{margin:0 0 12px;color:var(--muted);font-size:11px;line-height:1.55}
+.memory-review-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.memory-review-card{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.memory-review-preview{aspect-ratio:4/3;background:var(--surface-soft)}
+.memory-review-preview img,.memory-review-preview video{display:block;width:100%;height:100%;object-fit:cover}
+.memory-review-details{display:flex;flex-direction:column;gap:6px;padding:10px}
+.memory-review-details strong{overflow-wrap:anywhere;font-size:11px}
+.memory-review-details small{color:var(--muted);font-size:10px}
+.memory-review-actions{display:flex;gap:8px;margin-top:4px}
+.memory-review-actions button{flex:1;min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--surface-soft);color:var(--ink);font:inherit;font-size:10px;font-weight:700;cursor:pointer}
+.memory-review-actions button[data-decision="approved"]{background:var(--sage-deep);border-color:var(--sage-deep);color:#fff}
+.memory-review-actions button:disabled{opacity:.55;cursor:wait}
+.memory-review-status{min-height:14px;margin:8px 0 0;color:var(--muted);font-size:10px}
+@media(max-width:640px){.memory-review-list{grid-template-columns:repeat(2,minmax(0,1fr))}.memory-review-section{padding:11px}}
