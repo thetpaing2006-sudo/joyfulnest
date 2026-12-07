@@ -373,9 +373,12 @@ async function handleModerateMemory(request, env, session, mediaId) {
 
 
 async function handleServeApprovedMemory(env, session, mediaId) {
-  const media = await env.DB.prepare("SELECT drive_file_id, mime_type, file_name FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
+  const media = await env.DB.prepare("SELECT drive_file_id, mime_type, file_name, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
-  if (!media) return json({ error: "Memory not found or not approved." }, 404);
+  const canPreviewPending = session.role === "owner" && ["pending_review", "manual_review"].includes(media?.moderation_status);
+  if (!media || (media.moderation_status !== "approved" && !canPreviewPending)) {
+    return json({ error: "Memory not found or not available." }, 404);
+  }
   const accessToken = await getDriveAccessToken(env, session.family_id);
   const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?alt=media", {
     headers: { Authorization: "Bearer " + accessToken }
@@ -617,6 +620,12 @@ export default {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleModerateMemory(request, env, session, mediaModerationMatch[1]);
+      }
+      const memoryContentMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/content$/);
+      if (memoryContentMatch && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleServeApprovedMemory(env, session, memoryContentMatch[1]);
       }
       if (url.pathname === "/api/memories/moderation" && request.method === "GET") {
         const session = await getSession(request, env);
