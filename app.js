@@ -263,6 +263,20 @@ document.getElementById("closeMemoryUpload").addEventListener("click",()=>{
   document.getElementById("memoryUploadNote").hidden=true;
 });
 
+/* Google Drive connection UI preview — OAuth is intentionally not enabled yet. */
+const driveOverlay=document.getElementById("driveConnectOverlay");
+document.getElementById("openDriveSettings").addEventListener("click",()=>{
+  driveOverlay.hidden=false;
+  document.getElementById("closeDriveSettings").focus({preventScroll:true});
+});
+document.getElementById("closeDriveSettings").addEventListener("click",()=>{driveOverlay.hidden=true;});
+driveOverlay.addEventListener("click",event=>{if(event.target===driveOverlay)driveOverlay.hidden=true;});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!driveOverlay.hidden)driveOverlay.hidden=true;});
+document.getElementById("connectGoogleDrivePreview").addEventListener("click",()=>{
+  document.getElementById("drivePreviewMessage").textContent="Preview only — Google OAuth and folder selection will be connected in the next implementation step. No account has been connected.";
+});
+
+
 document.querySelectorAll("[data-open-family-hub]").forEach(card=>{
   card.addEventListener("click",showFamilyHub);
   card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showFamilyHub();}});
