@@ -392,7 +392,8 @@ function openUploadedMemoryAlbum(albumId){
     }else{
       const img=document.createElement("img");img.src="/api/memories/"+encodeURIComponent(item.id)+(item.thumbnailDriveFileId?"/thumbnail":"/content");img.alt=item.fileName||"Family memory";img.loading="lazy";img.dataset.originalSrc=source;card.append(img);
     }
-    if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.textContent=item.caption.trim();card.append(caption);}
+    if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display";caption.textContent=item.caption.trim();card.append(caption);}
+    addMemoryActions(card,item,albums);
     gallery.append(card);
   });
   document.getElementById("memoryAlbumDetailTitle").textContent=albumName;
