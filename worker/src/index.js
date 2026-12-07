@@ -186,6 +186,114 @@ async function handleRegisterMemoryForModeration(request, env, session) {
     message: "This memory is hidden until it passes the Family Safe review."
   }, 202);
 }
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+async function getDriveAccessToken(env, familyId) {
+  const connection = await env.DB.prepare("SELECT refresh_token_encrypted FROM family_drive_connections WHERE family_id = ?")
+    .bind(familyId).first();
+  if (!connection) throw new Error("Google Drive is not connected for this family.");
+  const refreshToken = await decryptSecret(connection.refresh_token_encrypted, env);
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: env.GOOGLE_CLIENT_ID,
+      client_secret: env.GOOGLE_CLIENT_SECRET,
+      refresh_token: refreshToken,
+      grant_type: "refresh_token"
+    })
+  });
+  const data = await response.json();
+  if (!response.ok || !data.access_token) throw new Error("Google Drive authorization expired. Please reconnect the Owner's Drive.");
+  return data.access_token;
+}
+async function handleModerateMemory(request, env, session, mediaId) {
+  const media = await env.DB.prepare(`
+    SELECT id, drive_file_id, file_name, mime_type, media_type, moderation_status
+    FROM family_media WHERE id = ? AND family_id = ?
+  `).bind(mediaId, session.family_id).first();
+  if (!media) return json({ error: "Memory not found." }, 404);
+  if (media.moderation_status === "approved" || media.moderation_status === "rejected" || media.moderation_status === "blocked") {
+    return json({ error: "This memory has already been reviewed.", moderationStatus: media.moderation_status }, 409);
+  }
+  if (!env.AI || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
+    return json({ error: "AI moderation or Google Drive is not configured. The file remains hidden.", moderationStatus: media.moderation_status }, 503);
+  }
+  try {
+    const accessToken = await getDriveAccessToken(env, session.family_id);
+    const metadataResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?fields=id,name,mimeType,size", {
+      headers: { Authorization: "Bearer " + accessToken }
+    });
+    if (!metadataResponse.ok) throw new Error("Could not read the file from the connected Drive.");
+    const metadata = await metadataResponse.json();
+    const maxBytes = media.media_type === "image" ? 4 * 1024 * 1024 : 16 * 1024 * 1024;
+    if (Number(metadata.size || 0) > maxBytes) {
+      await env.DB.prepare("UPDATE family_media SET moderation_status = 'manual_review', moderation_reason = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+        .bind("File exceeds the automated moderation size limit.", new Date().toISOString(), mediaId, session.family_id).run();
+      return json({ ok: true, moderationStatus: "manual_review", reason: "File exceeds automated moderation size limit." }, 202);
+    }
+    const downloadResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?alt=media", {
+      headers: { Authorization: "Bearer " + accessToken }
+    });
+    if (!downloadResponse.ok) throw new Error("Could not download the file for moderation.");
+    const buffer = await downloadResponse.arrayBuffer();
+    if (buffer.byteLength > maxBytes) throw new Error("File exceeds the moderation size limit.");
+    const dataUrl = "data:" + media.mime_type + ";base64," + bytesToBase64(new Uint8Array(buffer));
+    const prompt = "You are reviewing a private family photo/video sharing service. Identify explicit pornography or clearly explicit sexual activity/nudity intended to be sexual. Ordinary family photos, babies in ordinary non-sexual contexts, swimwear, beachwear, breastfeeding, medical contexts, and non-explicit affectionate family moments are not automatically disallowed. If there is any uncertainty, choose manual_review. Do not infer age or identity. Never describe or reproduce explicit details.";
+    const aiInput = {
+      model: "clef-omni",
+      state: prompt,
+      questions: {
+        content_safety: {
+          type: "choice",
+          instructions: "Choose the single best moderation outcome for this media. Do not treat ordinary non-explicit family content or swimwear as explicit.",
+          criteria: {
+            safe: "Clearly non-explicit content suitable for a private family gallery.",
+            explicit_sexual: "Clearly pornographic, sexually explicit, or explicit sexual activity.",
+            manual_review: "Ambiguous, borderline, unclear, low quality, or otherwise uncertain content."
+          }
+        }
+      }
+    };
+    if (media.media_type === "image") aiInput.images = [dataUrl];
+    else aiInput.videos = [dataUrl];
+    const verdict = await env.AI.run("@cf/cloudflare/clef-omni", aiInput);
+    const answer = verdict?.answers?.content_safety || {};
+    const probabilities = answer.probabilities || {};
+    const selected = answer.choice || answer.value || answer.selected || "";
+    const confidence = Number(answer.confidence || 0);
+    const safeProbability = Number(probabilities.safe || 0);
+    const explicitProbability = Number(probabilities.explicit_sexual || 0);
+    let status = "manual_review";
+    let reason = "AI could not reach a sufficiently certain decision.";
+    if (selected === "safe" && confidence >= 0.82 && safeProbability >= 0.82) {
+      status = "approved";
+      reason = "AI review passed; family-safe content.";
+    } else if (selected === "explicit_sexual" && confidence >= 0.82 && explicitProbability >= 0.82) {
+      status = "rejected";
+      reason = "AI detected explicit sexual content.";
+    } else if (selected === "manual_review") {
+      status = "manual_review";
+      reason = "AI marked the content for Owner review.";
+    }
+    await env.DB.prepare("UPDATE family_media SET moderation_status = ?, moderation_reason = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+      .bind(status, reason, new Date().toISOString(), mediaId, session.family_id).run();
+    return json({ ok: true, mediaId, moderationStatus: status, visibleInGallery: status === "approved" });
+  } catch (error) {
+    console.error("Family Safe moderation failed", { errorName: error?.name || "Error", message: error?.message || String(error) });
+    await env.DB.prepare("UPDATE family_media SET moderation_status = 'manual_review', moderation_reason = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+      .bind("Automated moderation could not complete; Owner review is required.", new Date().toISOString(), mediaId, session.family_id).run();
+    return json({ error: "Automated moderation could not complete. The file remains hidden for Owner review.", moderationStatus: "manual_review" }, 202);
+  }
+}
+
 async function handleListApprovedMemories(request, env, session) {
   const rows = await env.DB.prepare(`
     SELECT id, drive_file_id AS driveFileId, album_id AS albumId, file_name AS fileName,
@@ -366,6 +474,13 @@ export default {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleRegisterMemoryForModeration(request, env, session);
+      }
+
+      const mediaModerationMatch = url.pathname.match(/^\\/api\\/memories\\/([^/]+)\\/moderate$/);
+      if (mediaModerationMatch && request.method === "POST") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleModerateMemory(request, env, session, mediaModerationMatch[1]);
       }
       if (url.pathname === "/api/memories/moderation" && request.method === "GET") {
         const session = await getSession(request, env);
