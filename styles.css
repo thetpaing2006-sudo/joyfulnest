@@ -1687,3 +1687,30 @@ html[data-theme="dark"] .memories-privacy{background:var(--surface-soft);color:v
  .memories-privacy strong{font-size:8px}
  .memories-privacy small{font-size:7px}
 }
+
+/* Album detail view */
+.memory-album-card[role="button"]{cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+.memory-album-card[role="button"]:hover{transform:translateY(-2px);box-shadow:0 9px 24px rgba(40,48,35,.12)}
+.memory-album-card[role="button"]:focus-visible,.memory-detail-back:focus-visible{outline:2px solid var(--sage-deep);outline-offset:3px}
+.memory-album-detail{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 18px}
+.memory-album-detail[hidden]{display:none!important}
+.memory-detail-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}
+.memory-detail-back{border:0;background:transparent;color:var(--sage-deep);font:inherit;font-size:11px;font-weight:700;cursor:pointer;padding:8px 0}
+.memory-detail-count{font-size:9px;color:var(--muted)}
+.memory-detail-heading{margin-bottom:17px}
+.memory-detail-heading .card-kicker{margin:0 0 4px;color:var(--sage-deep);font-size:8px;letter-spacing:.15em}
+.memory-detail-heading h2{margin:0;font-family:var(--font-english-heading,"DM Serif Display"),Georgia,serif;font-size:30px;font-weight:500}
+.memory-detail-heading>p:last-child{margin:5px 0 0;color:var(--muted);font-size:10px}
+.memory-detail-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.memory-detail-photo{margin:0;min-width:0}
+.memory-detail-photo img{display:block;width:100%;height:clamp(130px,17vw,205px);object-fit:cover;border-radius:10px}
+.memory-detail-photo figcaption{padding:7px 2px;color:var(--muted);font-size:9px}
+@media(max-width:650px){
+ .memory-album-detail{padding:0 1px 14px}
+ .memory-detail-top{margin-bottom:12px}
+ .memory-detail-heading{margin-bottom:12px}
+ .memory-detail-heading h2{font-size:25px}
+ .memory-detail-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .memory-detail-photo img{height:clamp(115px,37vw,160px);border-radius:8px}
+ .memory-detail-photo figcaption{font-size:8px;padding:5px 1px}
+}
