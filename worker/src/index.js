@@ -470,7 +470,7 @@ async function handleDeleteMemoryAlbum(request, env, session, albumId) {
   const album = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id = ? AND family_id = ?")
     .bind(albumId, session.family_id).first();
   if (!album) return json({ error: "Album not found." }, 404);
-  const rows = await env.DB.prepare("SELECT id FROM family_media WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'")
+  const rows = await env.DB.prepare("SELECT id FROM family_media WHERE family_id = ? AND album_id = ? AND moderation_status <> 'deleting'")
     .bind(session.family_id, albumId).all();
   const now = new Date().toISOString();
   const statements = [];
