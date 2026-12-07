@@ -168,7 +168,14 @@ export default {
       if (url.pathname === "/api/auth/logout" && request.method === "POST") return await handleLogout(request, env);
       return json({ error: "Not found." }, 404);
     } catch (error) {
-      return json({ error: "The request could not be completed." }, 500);
+      // Log the server-side cause for diagnosis; never log request bodies, tokens, or passwords.
+      console.error("Joyfulnest API request failed", {
+        method: request.method,
+        path: url.pathname,
+        errorName: error?.name || "Error",
+        errorMessage: error?.message || String(error)
+      });
+      return json({ error: "The request could not be completed.", requestId: crypto.randomUUID() }, 500);
     }
   }
 };
