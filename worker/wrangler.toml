@@ -8,4 +8,4 @@ APP_ORIGIN = "https://joyfulnest-portal.pages.dev"
 [[d1_databases]]
 binding = "DB"
 database_name = "joyfulnest-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "8573369a-b980-4b08-b68f-b1b5d726324e"
