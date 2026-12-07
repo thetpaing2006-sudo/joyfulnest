@@ -164,6 +164,7 @@ function showDashboard(user){
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=true;
   document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("memoriesPage").hidden=true;
   document.getElementById("dashboard").hidden=false;
   renderDashboard(user);
 }
@@ -178,6 +179,47 @@ function showFamilyHub(){
   document.getElementById("hubComposerName").textContent=window.currentJoyfulnestUser.displayName||"Share a moment";
   document.getElementById("hubComposerAvatar").textContent=(window.currentJoyfulnestUser.displayName||"J").trim().charAt(0).toUpperCase();
 }
+function showMemories(){
+  if(!window.currentJoyfulnestUser)return;
+  document.getElementById("publicContent").hidden=true;
+  document.getElementById("loginPage").hidden=true;
+  document.getElementById("dashboard").hidden=true;
+  document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("memoriesPage").hidden=false;
+  document.getElementById("memoriesFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
+  document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
+    const active=tab.dataset.memoryTab==="all";
+    tab.classList.toggle("is-active",active);
+    tab.setAttribute("aria-selected",String(active));
+  });
+  document.querySelectorAll("[data-memory-panel]").forEach(panel=>panel.hidden=panel.dataset.memoryPanel!=="all");
+}
+document.querySelectorAll("[data-open-memories]").forEach(card=>{
+  card.addEventListener("click",showMemories);
+  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showMemories();}});
+});
+document.getElementById("backFromMemories").addEventListener("click",()=>{
+  document.getElementById("memoriesPage").hidden=true;
+  document.getElementById("dashboard").hidden=false;
+});
+document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
+  tab.addEventListener("click",()=>{
+    const selected=tab.dataset.memoryTab;
+    document.querySelectorAll("[data-memory-tab]").forEach(item=>{
+      const active=item===tab;
+      item.classList.toggle("is-active",active);
+      item.setAttribute("aria-selected",String(active));
+    });
+    document.querySelectorAll("[data-memory-panel]").forEach(panel=>panel.hidden=panel.dataset.memoryPanel!==selected);
+  });
+});
+document.getElementById("openMemoryUpload").addEventListener("click",()=>{
+  document.getElementById("memoryUploadNote").hidden=false;
+});
+document.getElementById("closeMemoryUpload").addEventListener("click",()=>{
+  document.getElementById("memoryUploadNote").hidden=true;
+});
+
 document.querySelectorAll("[data-open-family-hub]").forEach(card=>{
   card.addEventListener("click",showFamilyHub);
   card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showFamilyHub();}});
@@ -252,6 +294,7 @@ document.getElementById("backToDashboard").addEventListener("click",()=>{
 function showLoginPage(){
   document.getElementById("publicContent").hidden=true;
   document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("memoriesPage").hidden=true;
   document.getElementById("dashboard").hidden=true;
   document.getElementById("loginPage").hidden=false;
   window.scrollTo({top:0,behavior:"instant"});
@@ -263,6 +306,7 @@ function showLoginPage(){
 function showLandingPage(){
   document.getElementById("loginPage").hidden=true;
   document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("memoriesPage").hidden=true;
   document.getElementById("dashboard").hidden=true;
   document.getElementById("publicContent").hidden=false;
   window.scrollTo({top:0,behavior:"instant"});
