@@ -258,9 +258,41 @@ document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
     document.querySelectorAll("[data-memory-panel]").forEach(panel=>panel.hidden=panel.dataset.memoryPanel!==selected);
   });
 });
+async function loadMemoryAlbums(){
+  const select=document.getElementById("memoryAlbumSelect");
+  if(!select)return;
+  try{
+    const response=await fetch("/api/memory-albums",{credentials:"same-origin"});
+    if(!response.ok)throw new Error("Albums could not be loaded.");
+    const result=await response.json();
+    const current=select.value;
+    select.replaceChildren();
+    const createOption=document.createElement("option");
+    createOption.value="__new__";createOption.textContent="+ Create a new album";
+    select.append(createOption);
+    (result.albums||[]).forEach(album=>{
+      const option=document.createElement("option");option.value=album.name;option.textContent=album.name;select.append(option);
+    });
+    if(current&&[...select.options].some(option=>option.value===current))select.value=current;
+    else if((result.albums||[]).length)select.value=result.albums[0].name;
+    else select.value="__new__";
+    document.getElementById("newMemoryAlbumName").hidden=select.value!=="__new__";
+  }catch(error){
+    const status=document.getElementById("memoryUploadStatus");
+    status.textContent=error.message||"Albums could not be loaded.";
+  }
+}
+document.getElementById("memoryAlbumSelect").addEventListener("change",event=>{
+  const isNew=event.target.value==="__new__";
+  document.getElementById("newMemoryAlbumName").hidden=!isNew;
+  if(isNew)document.getElementById("newMemoryAlbumName").focus();
+});
 document.getElementById("openMemoryUpload").addEventListener("click",()=>{
   document.getElementById("memoryUploadNote").hidden=false;
   document.getElementById("memoryUploadStatus").textContent="";
+  document.getElementById("memoryFileInput").value="";
+  document.getElementById("memorySelectedPreview").replaceChildren();
+  loadMemoryAlbums();
   refreshDriveConnectionStatus();
 });
 document.getElementById("closeMemoryUpload").addEventListener("click",()=>{
@@ -335,24 +367,64 @@ document.getElementById("memoryReviewList")?.addEventListener("click",async even
     await Promise.all([loadApprovedMemories(),loadMemoryReviewQueue()]);
   }catch(error){status.textContent=error.message||"Review could not be saved.";button.disabled=false;}
 });
+const memoryFileInput=document.getElementById("memoryFileInput");
+memoryFileInput.addEventListener("change",()=>{
+  const preview=document.getElementById("memorySelectedPreview");
+  preview.replaceChildren();
+  const files=[...(memoryFileInput.files||[])];
+  document.getElementById("memorySelectedCount").textContent=files.length?files.length+" selected":"";
+  files.slice(0,24).forEach(file=>{
+    const item=document.createElement("div");item.className="memory-selected-item";
+    if(file.type.startsWith("image/")){
+      const img=document.createElement("img");img.src=URL.createObjectURL(file);img.alt=file.name;
+      img.onload=()=>URL.revokeObjectURL(img.src);item.append(img);
+    }else{
+      const icon=document.createElement("span");icon.textContent="▶";item.append(icon);
+    }
+    const name=document.createElement("small");name.textContent=file.name;item.append(name);preview.append(item);
+  });
+  if(files.length>24){
+    const note=document.createElement("p");note.textContent="Previewing first 24 files. All "+files.length+" selected files will be uploaded.";preview.append(note);
+  }
+});
 document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
-  const input=document.getElementById("memoryFileInput");
-  const file=input.files&&input.files[0];
+  const files=[...(memoryFileInput.files||[])];
   const status=document.getElementById("memoryUploadStatus");
   const button=document.getElementById("uploadMemoryNow");
-  if(!file){status.textContent="Please choose a photo or video first.";return;}
-  const form=new FormData();form.append("file",file);form.append("albumName",document.getElementById("memoryAlbumSelect").value);
-  button.disabled=true;status.textContent="Uploading to your family's private Google Drive and checking content...";
-  try{
-    const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
-    const result=await response.json();
-    if(!response.ok)throw new Error(result.error||"Upload failed.");
-    if(result.moderationStatus==="approved"){status.textContent="✓ Family Safe check passed. Your memory is now in the gallery.";await loadApprovedMemories();}
-    else if(result.moderationStatus==="rejected"||result.moderationStatus==="blocked"){status.textContent="This file did not pass Family Safe Mode and will not appear in the gallery.";}
-    else{status.textContent="Your file is safely stored but hidden while it waits for Owner review.";}
-    input.value="";
-  }catch(error){status.textContent=error.message||"Upload could not be completed.";}
-  finally{button.disabled=false;}
+  const albumSelect=document.getElementById("memoryAlbumSelect");
+  const albumName=albumSelect.value==="__new__"?document.getElementById("newMemoryAlbumName").value.trim():albumSelect.value;
+  if(!files.length){status.textContent="Please choose one or more photos or videos first.";return;}
+  if(!albumName){status.textContent="Please enter a name for your new album.";return;}
+  if(files.length>100){status.textContent="Please upload up to 100 files at a time.";return;}
+  button.disabled=true;
+  let uploaded=0,failed=0,approved=0,pending=0;
+  const errors=[];
+  for(let index=0;index<files.length;index++){
+    const file=files[index];
+    status.textContent="Uploading "+(index+1)+" of "+files.length+": "+file.name;
+    const form=new FormData();form.append("file",file);form.append("albumName",albumName);
+    try{
+      const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||"Upload failed.");
+      uploaded++;
+      if(result.moderationStatus==="approved")approved++;
+      else if(result.moderationStatus==="pending_review"||result.moderationStatus==="manual_review")pending++;
+    }catch(error){
+      failed++;errors.push(file.name+": "+(error.message||"Upload failed"));
+    }
+  }
+  status.textContent="Finished: "+uploaded+" uploaded"+(approved?", "+approved+" approved":"")+(pending?", "+pending+" awaiting review":"")+(failed?", "+failed+" failed":"")+".";
+  if(errors.length)status.textContent+=" First issue: "+errors[0];
+  memoryFileInput.value="";
+  document.getElementById("memorySelectedPreview").replaceChildren();
+  document.getElementById("memorySelectedCount").textContent="";
+  if(uploaded){
+    await Promise.all([loadApprovedMemories(),loadMemoryReviewQueue(),loadMemoryAlbums()]);
+    if(albumSelect.value==="__new__")albumSelect.value=albumName;
+    document.getElementById("newMemoryAlbumName").hidden=true;
+  }
+  button.disabled=false;
 });
 
 /* Google Drive connection UI preview — OAuth is intentionally not enabled yet. */
