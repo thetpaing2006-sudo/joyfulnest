@@ -276,9 +276,9 @@ async function handleMemoryUpload(request, env, session) {
   const now = new Date().toISOString();
   await env.DB.prepare(`
     INSERT INTO family_media
-      (id, family_id, uploaded_by, drive_file_id, album_id, file_name, mime_type, media_type,
+      (id, family_id, uploaded_by, drive_file_id, album_id, file_name, caption, mime_type, media_type,
        moderation_status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?, ?)
   `).bind(id, session.family_id, session.user_id, uploaded.id, album.albumId,
     uploaded.name || file.name || "Family memory", caption, mimeType, mediaType, now, now).run();
   const moderation = await handleModerateMemory(request, env, session, id);
