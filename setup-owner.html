@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Joyfulnest · Owner Setup</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f5f4ef;color:#25342d;font:16px/1.5 system-ui,-apple-system,sans-serif}
+    main{width:min(100%,480px);background:#fff;border:1px solid #e6e7df;border-radius:22px;padding:30px;box-shadow:0 16px 48px #26382b12}
+    h1{margin:0 0 6px;font-size:26px}p{margin:0 0 22px;color:#657269}.field{margin:16px 0}label{display:block;margin-bottom:6px;font-size:14px;font-weight:650}
+    input{width:100%;padding:12px 13px;border:1px solid #d8ddd6;border-radius:10px;font:inherit;background:#fff;color:#25342d}input:focus{outline:3px solid #dcebdc;border-color:#668d70}
+    button{width:100%;margin-top:10px;padding:13px;border:0;border-radius:11px;background:#315b43;color:white;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+    #message{margin-top:16px;padding:12px;border-radius:10px;display:none;overflow-wrap:anywhere}#message.show{display:block}#message.error{background:#fff0ed;color:#9b3528}#message.success{background:#eaf5ec;color:#285c38}
+    .note{font-size:13px;color:#7a857d;margin-top:18px}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Set up your family</h1>
+    <p>Create the first Joyfulnest owner account. This setup can only be completed once.</p>
+    <form id="setupForm">
+      <div class="field"><label for="familyName">Family name</label><input id="familyName" name="familyName" required minlength="2" maxlength="100" autocomplete="organization" placeholder="e.g. The Paing Family"></div>
+      <div class="field"><label for="displayName">Owner display name</label><input id="displayName" name="displayName" required minlength="2" maxlength="100" value="Thet Paing Soe" autocomplete="name"></div>
+      <div class="field"><label for="email">Owner email</label><input id="email" name="email" type="email" required maxlength="254" value="thetpaing2006@gmail.com" autocomplete="email"></div>
+      <div class="field"><label for="bootstrapToken">Bootstrap token</label><input id="bootstrapToken" name="bootstrapToken" type="password" required autocomplete="off"></div>
+      <div class="field"><label for="password">Create owner password (12–128 characters)</label><input id="password" name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></div>
+      <div class="field"><label for="confirmPassword">Confirm owner password</label><input id="confirmPassword" name="confirmPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></div>
+      <button id="submitButton" type="submit">Create owner account</button>
+    </form>
+    <div id="message" role="status" aria-live="polite"></div>
+    <div class="note">Your token and password are sent directly to this Joyfulnest Worker over HTTPS. They are not saved in this page.</div>
+  </main>
+  <script>
+    const form = document.getElementById("setupForm");
+    const button = document.getElementById("submitButton");
+    const message = document.getElementById("message");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      message.className = "";
+      message.textContent = "";
+      const data = new FormData(form);
+      const password = String(data.get("password") || "");
+      if (password !== String(data.get("confirmPassword") || "")) {
+        message.textContent = "The passwords do not match.";
+        message.className = "show error";
+        return;
+      }
+      button.disabled = true;
+      button.textContent = "Creating owner account…";
+      try {
+        const response = await fetch("/api/auth/bootstrap", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Bootstrap-Token": String(data.get("bootstrapToken") || "")
+          },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            familyName: data.get("familyName"),
+            displayName: data.get("displayName"),
+            email: data.get("email"),
+            password
+          })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const messages = {
+            401: "Bootstrap token was not accepted. Check the token in Cloudflare and try again.",
+            403: "The request origin was rejected. Please reload this page from the Joyfulnest Worker address.",
+            409: "Initial setup has already been completed. Do not submit again.",
+            503: "Bootstrap is not configured on the Worker. Check its BOOTSTRAP_TOKEN secret."
+          };
+          throw new Error(messages[response.status] || result.error || ("Setup failed (HTTP " + response.status + ")."));
+        }
+        form.reset();
+        message.textContent = "Owner account created successfully. Your browser session is now signed in. You can return to the Joyfulnest home page.";
+        message.className = "show success";
+        button.textContent = "Setup complete";
+      } catch (error) {
+        message.textContent = error.message || "Could not complete setup. Please try again.";
+        message.className = "show error";
+        button.disabled = false;
+        button.textContent = "Create owner account";
+      }
+    });
+  </script>
+</body>
+</html>
