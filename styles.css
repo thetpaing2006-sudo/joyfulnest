@@ -183,3 +183,16 @@ html[lang="my"] .login-intro {
   .spaces-section {margin-bottom:32px;padding-bottom:56px}
   .about-section {margin-top:0;margin-bottom:34px}
 }
+
+
+/* Refined Myanmar hero headline sizing for desktop and mobile */
+html[lang="my"] .public-hero h1 {
+  font-size:clamp(41px,4.7vw,62px);
+  line-height:1.55;
+}
+@media(max-width:650px){
+  html[lang="my"] .public-hero h1 {
+    font-size:clamp(35px,8.8vw,46px);
+    line-height:1.55;
+  }
+}
