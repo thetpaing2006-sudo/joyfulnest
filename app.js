@@ -226,5 +226,25 @@ if(theme==="system")matchMedia("(prefers-color-scheme: dark)").addEventListener(
   const handleViewportChange=()=>setView("home");
   if(mobileQuery.addEventListener)mobileQuery.addEventListener("change",handleViewportChange);
   else mobileQuery.addListener(handleViewportChange);
+
   setView("home");
+})();
+
+/* Desktop Home peek: slides in after the visitor scrolls down. */
+(function setupDesktopHomePeek(){
+  const homePeek=document.getElementById("homePeek");
+  const publicContent=document.getElementById("publicContent");
+  const loginPage=document.getElementById("loginPage");
+  const dashboard=document.getElementById("dashboard");
+  const desktopQuery=window.matchMedia("(min-width:651px)");
+  function update(){
+    const visible=desktopQuery.matches&&!publicContent.hidden&&loginPage.hidden&&dashboard.hidden&&window.scrollY>320;
+    homePeek.classList.toggle("is-visible",visible);
+    homePeek.setAttribute("aria-hidden",String(!visible));
+    homePeek.tabIndex=visible?0:-1;
+  }
+  homePeek.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
+  window.addEventListener("scroll",update,{passive:true});
+  window.addEventListener("resize",update);
+  update();
 })();
