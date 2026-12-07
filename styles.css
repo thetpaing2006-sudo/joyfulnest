@@ -1756,3 +1756,15 @@ html[data-theme="dark"] .drive-folder-selected em{background:#344535;color:#d9e8
  .drive-connect-dialog h2{font-size:26px}
  .drive-dialog-intro{font-size:10px}
 }
+
+
+/* Keep Drive storage access beside the memory action, not in the page header. */
+.memories-toolbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
+.memories-toolbar-actions .drive-status-button{min-height:34px;padding:0 11px;border-color:var(--line);background:transparent;color:var(--muted);font-size:9px;letter-spacing:.01em}
+.memories-toolbar-actions .drive-status-button:hover{border-color:var(--sage-deep);color:var(--ink);background:var(--surface-soft)}
+.memories-toolbar-actions .drive-status-dot{width:6px;height:6px;box-shadow:none}
+@media(max-width:650px){
+  .memories-toolbar-actions{gap:6px}
+  .memories-toolbar-actions .drive-status-button{min-height:32px;padding:0 9px;font-size:8px}
+  .memories-toolbar-actions .memories-add-button{min-height:32px;padding:0 10px;font-size:9px}
+}
