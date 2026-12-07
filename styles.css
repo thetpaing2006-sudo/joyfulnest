@@ -1445,3 +1445,31 @@ html[data-theme="dark"] .hub-sidebar-card,html[data-theme="dark"] .hub-sidebar-n
   .hub-compose-editor-actions>span{font-size:8px;max-width:55%}
   .hub-cancel-compose,.hub-submit-post{padding:6px 9px;font-size:9px}
 }
+
+/* Family profile settings */
+.family-settings-page{width:100%;padding:8px 0 24px;color:var(--ink)}
+.family-settings-page[hidden]{display:none!important}
+.family-settings-top{display:flex;align-items:center;gap:18px;margin:0 0 20px}
+.family-settings-top h2{margin:0;font-family:var(--font-english-heading,"DM Serif Display"),Georgia,serif;font-size:clamp(22px,3vw,30px);font-weight:500}
+.family-settings-top .card-kicker{margin:0 0 4px;color:var(--sage-deep);font-size:9px;letter-spacing:.14em}
+.family-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:900px}
+.family-setting-card{padding:18px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--surface) 76%,transparent);box-shadow:0 8px 24px rgba(30,45,35,.04)}
+.family-profile-preview{display:flex;align-items:center;gap:14px}
+.family-profile-placeholder{display:grid;place-items:center;width:64px;height:64px;flex:0 0 64px;border:1px dashed var(--line);border-radius:50%;background:var(--surface-soft);color:var(--sage-deep);font-size:26px}
+.family-profile-preview strong,.family-card-photos strong{font-size:13px}
+.family-profile-preview p,.family-card-photos p,.family-setting-help{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+.family-setting-card label{display:block;margin-bottom:8px;font-size:12px;font-weight:700}
+.family-setting-card input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);color:var(--ink);font:inherit;font-size:13px}
+.family-setting-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.family-setting-actions button,.family-card-photo-list button{padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface-soft);color:var(--muted);font:inherit;font-size:9px}
+.family-setting-actions button:disabled,.family-card-photo-list button:disabled{opacity:.6}
+.family-setting-actions .family-save-button{border-color:var(--sage-deep);background:var(--sage-deep);color:#fff;cursor:pointer}
+.family-settings-message{color:var(--sage-deep);font-size:9px}
+.family-card-photos{grid-column:1/-1}
+.family-card-photo-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.family-card-photo-list>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border:1px solid var(--line);border-radius:11px}
+.family-card-photo-list span{font-size:10px;font-weight:600}
+.dashboard-family{display:flex;align-items:center;gap:12px}
+.family-settings-open{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:10px;cursor:pointer}
+@media(max-width:650px){.family-settings-grid{grid-template-columns:1fr;gap:9px}.family-setting-card{padding:13px;border-radius:14px}.family-settings-top{gap:10px;margin-bottom:13px}.family-settings-top h2{font-size:21px}.family-card-photos{grid-column:auto}.family-card-photo-list{grid-template-columns:1fr;gap:6px}.family-card-photo-list>div{padding:7px 9px}.family-settings-open{padding:6px 9px;font-size:8px}.family-profile-placeholder{width:48px;height:48px;flex-basis:48px;font-size:20px}}
+html[data-theme="dark"] .family-setting-card{background:rgba(255,255,255,.045)}
