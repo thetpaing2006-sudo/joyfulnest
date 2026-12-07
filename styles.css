@@ -1136,3 +1136,59 @@ html[data-theme="dark"] .home-peek{border-color:var(--line);box-shadow:0 12px 34
   #dashboard .module-card h2{font-size:11px}
   #dashboard .module-card p{font-size:8px}
 }
+
+
+/* Joyfulnest glass module cards — preserve the existing light/dark palette */
+#dashboard .module-card{
+  background:color-mix(in srgb,var(--surface) 66%,transparent);
+  border:1px solid color-mix(in srgb,var(--line) 72%,transparent);
+  box-shadow:0 10px 28px rgba(35,45,38,.075),inset 0 1px 0 rgba(255,255,255,.42);
+  -webkit-backdrop-filter:blur(16px) saturate(135%);
+  backdrop-filter:blur(16px) saturate(135%);
+}
+#dashboard .module-card:before{
+  background:radial-gradient(circle,color-mix(in srgb,var(--sage) 18%,transparent),transparent 72%);
+}
+#dashboard .module-card:after{background:linear-gradient(180deg,var(--sage),var(--gold));opacity:.62}
+#dashboard .module-card>span{
+  background:color-mix(in srgb,var(--surface-soft) 74%,transparent);
+  border:1px solid color-mix(in srgb,var(--line) 70%,transparent);
+  color:var(--sage-deep);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.36),0 4px 12px rgba(20,30,22,.045);
+}
+#dashboard .module-card h2{color:var(--ink)}
+#dashboard .module-card p{color:var(--muted)}
+#dashboard .module-card small{
+  color:var(--sage-deep);
+  background:color-mix(in srgb,var(--surface-soft) 55%,transparent);
+  border-color:color-mix(in srgb,var(--line) 70%,transparent);
+}
+#dashboard .module-card small:before{background:var(--sage)}
+html[data-theme="dark"] #dashboard .module-card{
+  background:rgba(255,255,255,.055);
+  border-color:rgba(220,235,220,.14);
+  box-shadow:0 12px 30px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.08);
+}
+html[data-theme="dark"] #dashboard .module-card>span{
+  background:rgba(255,255,255,.075);
+  border-color:rgba(220,235,220,.13);
+  color:var(--sage);
+}
+html[data-theme="dark"] #dashboard .module-card small{background:rgba(255,255,255,.06)}
+.dashboard-top-controls{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.dashboard-theme-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:32px;padding:6px 11px;
+  border:1px solid var(--line);border-radius:999px;
+  background:color-mix(in srgb,var(--surface) 72%,transparent);
+  color:var(--ink);font:inherit;font-size:11px;cursor:pointer;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+.dashboard-theme-button .theme-icon{font-size:14px;line-height:1}
+.dashboard-theme-button .theme-label{font-size:10px}
+html[data-theme="dark"] .dashboard-theme-button{background:rgba(255,255,255,.07);border-color:rgba(220,235,220,.16);color:var(--ink)}
+@media(max-width:650px){
+  #dashboard .dashboard-top-controls{justify-content:space-between}
+  #dashboard .dashboard-theme-button{min-height:29px;padding:5px 9px;gap:5px}
+  #dashboard .dashboard-theme-button .theme-label{font-size:9px}
+}
