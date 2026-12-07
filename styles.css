@@ -144,3 +144,10 @@ html[data-theme="dark"] .photo-note{background:var(--surface);border-color:var(-
  .footer{flex-wrap:wrap;justify-content:space-between;gap:10px}
 }
 @media(max-width:380px){.public-nav{gap:15px}.public-nav a{font-size:9px}.hero-actions{gap:15px}.primary-cta{padding:13px 16px}.hero-visual{min-height:330px}}
+
+/* Dedicated member login screen, separate from public landing */
+.login-page[hidden]{display:none!important}
+.login-page{min-height:75vh;padding:28px 0 70px}
+.back-to-site{display:inline-flex;align-items:center;gap:9px;color:var(--sage-deep);font-size:12px;font-weight:600;padding:10px 0}
+.login-page .login-section{padding-top:45px;padding-bottom:55px}
+html[data-theme="dark"] .back-to-site{color:var(--sage)}
