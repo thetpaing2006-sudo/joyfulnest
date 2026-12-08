@@ -188,6 +188,7 @@ function showMemories(){
   document.getElementById("familyHubPage").hidden=true;
   document.getElementById("memoriesPage").hidden=false;
   document.getElementById("memoriesFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
+  refreshDriveConnectionStatus();
   document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
     const active=tab.dataset.memoryTab==="all";
     tab.classList.toggle("is-active",active);
@@ -457,12 +458,13 @@ function openUploadedMemoryAlbum(albumId){
  const detail=document.getElementById("memoryAlbumDetailInline");
  const detailGallery=document.getElementById("memoryAlbumDetailGallery");
  const items=sourceGallery?._memoryGroups?.get(albumId)||[];
- if(!detail||!detailGallery||!items.length)return;
+ if(!detail||!detailGallery)return;
  const albums=sourceGallery._memoryAlbums||[];
  const albumName=albums.find(album=>album.id===albumId)?.name||(albumId==="__unfiled__"?"Unfiled memories":"Family memories");
  detailGallery._memoryAlbums=albums;detailGallery.dataset.albumId=albumId;
  detailGallery.replaceChildren();
  items.forEach(item=>detailGallery.append(createMemoryMediaCard(item,albums)));
+ if(!items.length){const empty=document.createElement("p");empty.className="memory-empty-state";empty.textContent="This album is empty. Add a memory to start filling it.";detailGallery.append(empty);}
  document.getElementById("memoryAlbumDetailInlineTitle").textContent=albumName;
  document.getElementById("memoryAlbumDetailInlineCount").textContent=items.length+" memories";
  document.getElementById("memoryAlbumsOverview").hidden=true;
@@ -700,6 +702,9 @@ async function refreshDriveConnectionStatus(){
     const button=document.getElementById("openDriveSettings");
     if(button){
       const label=result.connected?(language==="my"?"Storage · ချိတ်ဆက်ပြီး":"Storage · Connected"):(language==="my"?"Storage · မချိတ်ရသေး":"Storage · Connect");
+      button.classList.toggle("is-connected",Boolean(result.connected));
+      button.classList.toggle("is-disconnected",!result.connected);
+      button.setAttribute("aria-label",result.connected?"Google Drive connected. Manage storage":"Google Drive not connected. Connect storage");
       button.querySelector(".drive-status-label")?.replaceChildren(document.createTextNode(label));
     }
     if(result.connected){
