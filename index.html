@@ -146,19 +146,20 @@
         <button class="hub-back-button" id="backFromMemories" type="button">← <span>Family Room</span></button>
         <div class="memories-top-actions">
           <div class="memories-family-chip"><span>✿</span><strong id="memoriesFamilyName">Family</strong></div>
+          <button class="drive-status-button memory-storage-top" id="openDriveSettings" type="button" aria-label="Manage family storage"><span class="drive-status-dot"></span><span class="drive-status-label">Storage · Checking…</span></button>
         </div>
       </div>
       <header class="memories-heading">
         <div><p class="card-kicker">A COLLECTION OF YOUR FAMILY'S MOMENTS</p><h1>Our Memories<span>.</span></h1><p>Beautiful moments, thoughtfully kept together.</p></div>
         <div class="memories-heading-mark" aria-hidden="true">✳</div>
       </header>
-      <div class="memories-toolbar">
+      <div class="memories-toolbar memory-navigation">
         <div class="memories-tabs" role="tablist" aria-label="Memory categories">
           <button class="memories-tab is-active" type="button" data-memory-tab="all" role="tab" aria-selected="true">All</button>
           <button class="memories-tab" type="button" data-memory-tab="albums" role="tab" aria-selected="false">Albums</button>
           <button class="memories-tab" type="button" data-memory-tab="videos" role="tab" aria-selected="false">Videos</button>
         </div>
-        <div class="memories-toolbar-actions"><button class="drive-status-button" id="openDriveSettings" type="button" aria-label="Manage family storage"><span class="drive-status-dot"></span><span class="drive-status-label">Storage · Connect</span></button><button class="memories-add-button" id="openMemoryUpload" type="button"><span aria-hidden="true">＋</span> Add memory</button></div>
+        <button class="memories-add-button" id="openMemoryUpload" type="button"><span aria-hidden="true">＋</span> Add memories</button>
       </div>
       <section class="memory-composer" id="memoryUploadNote" hidden aria-label="Add family memories">
         <div class="memory-composer-dialog" role="dialog" aria-modal="true" aria-labelledby="memoryComposerTitle" tabindex="-1">
