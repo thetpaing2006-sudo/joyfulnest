@@ -1026,6 +1026,15 @@ async function beginMemoryAlbumPreparation(env, familyId, albumId) {
   await writeMemoryAlbumPreparation(env, familyId, albumId, next);
   return next;
 }
+function memoryBookLayoutHash(value) {
+  const source = String(value || "");
+  let hash = 2166136261;
+  for (let index = 0; index < source.length; index++) {
+    hash ^= source.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
 async function handleMemoryAlbumPreparation(request, env, session, albumId) {
   const album = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id = ? AND family_id = ?")
     .bind(albumId, session.family_id).first();
@@ -1044,6 +1053,56 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
   const preparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
   if (!preparation || preparation.status !== "preparing" || !preparation.pendingVersion) {
     return json({ error: "There is no active album preparation to complete." }, 409);
+  }
+  if (action === "prepare") {
+    if (Number(body.version) !== Number(preparation.pendingVersion)) {
+      return json({ error: "A newer album preparation has already started. Please use the latest version." }, 409);
+    }
+    const albumDetails = await env.DB.prepare("SELECT book_style FROM family_memory_albums WHERE id = ? AND family_id = ?")
+      .bind(albumId, session.family_id).first();
+    const mediaRows = await env.DB.prepare(`SELECT id FROM family_media
+      WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'
+      ORDER BY created_at DESC`).bind(session.family_id, albumId).all();
+    const items = mediaRows.results || [];
+    const pages = [];
+    for (let startIndex = 0; startIndex < items.length; startIndex += 2) {
+      const pageItems = items.slice(startIndex, startIndex + 2);
+      const pageKey = [albumId, startIndex, "page"].join("|");
+      const heroIndex = pageItems.length > 1 ? (memoryBookLayoutHash(pageKey + "|hero") % 2) : 0;
+      const notePositions = {};
+      for (const item of pageItems) {
+        notePositions[item.id] = (memoryBookLayoutHash(pageKey + "|" + item.id + "|note") % 5) + 1;
+      }
+      pages.push({
+        startIndex,
+        mediaIds: pageItems.map(item => item.id),
+        layout: (memoryBookLayoutHash(pageKey) % 6) + 1,
+        heroId: pageItems[heroIndex]?.id || null,
+        notePositions
+      });
+    }
+    if (pages.length > 1000) return json({ error: "This album has too many pages to prepare at once." }, 413);
+    const manifest = {
+      schemaVersion: 1,
+      version: preparation.pendingVersion,
+      albumId,
+      style: albumDetails?.book_style || "classic",
+      preparedAt: new Date().toISOString(),
+      memoryCount: items.length,
+      pages
+    };
+    const next = {
+      status: "ready",
+      activeVersion: preparation.pendingVersion,
+      activeManifest: manifest,
+      pendingVersion: null,
+      startedAt: preparation.startedAt || null,
+      updatedAt: new Date().toISOString(),
+      error: null
+    };
+    await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
+    await clearFamilyMemoryListCaches(request, session.family_id);
+    return json({ ok: true, preparation: next });
   }
   if (action === "complete") {
     if (Number(body.version) !== Number(preparation.pendingVersion)) {
