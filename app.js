@@ -838,12 +838,13 @@ function createMemoryBookFlipPages(){
  const album=activeMemoryAlbum;
  const items=activeMemoryAlbumItems;
  const pages=[createMemoryBookCoverPage(album,false)];
- const pageCount=Math.max(1,Math.ceil(items.length/2));
+ // One photograph per physical leaf gives every memory a generous, print-like page.
+ const pageCount=Math.max(1,items.length);
  for(let pageIndex=0;pageIndex<pageCount;pageIndex++){
   const element=document.createElement("article");
   element.className="memory-book-page memory-book-flip-page";
   element.dataset.density="soft";
-  renderMemoryBookPage(element,items.slice(pageIndex*2,pageIndex*2+2),pageIndex*2,pageIndex%2?"left":"right");
+  renderMemoryBookPage(element,items.slice(pageIndex,pageIndex+1),pageIndex,pageIndex%2?"left":"right");
   pages.push(element);
  }
  // A physical book needs an even number of inside pages between its hard covers.
@@ -868,8 +869,8 @@ function updateMemoryBookPageFlipNavigation(){
   if(count)count.textContent=document.documentElement.lang==="my"?"နောက်ဖုံး":"Back cover";
   activeBookSpreadIndex=total;
  }else{
-  const start=Math.max(0,(pageIndex-1)*2);
-  const visible=orientation==="portrait"?2:4;
+  const start=Math.max(0,pageIndex-1);
+  const visible=orientation==="portrait"?1:2;
   const end=Math.min(start+visible,total);
   activeBookSpreadIndex=start;
   if(count)count.textContent=total?(start+1+"–"+end+" of "+total+" memories"):"No photos yet";
@@ -943,7 +944,8 @@ function isMemoryBookSinglePage(){
  return window.matchMedia("(max-width:700px), (pointer:coarse) and (max-width:900px)").matches;
 }
 function memoryBookImagesPerPageTurn(){
- return isMemoryBookSinglePage()?2:4;
+ // A single page is the unit of navigation; desktop shows a two-page spread.
+ return isMemoryBookSinglePage()?1:2;
 }
 function memoryBookImageSource(item){
  // Prefer the 1920px / <=1MB optimized JPEG derivative for crisp printed pages.
@@ -1167,10 +1169,13 @@ document.getElementById("memoryAlbumBindButton")?.addEventListener("click",()=>{
 });
 
 function renderMemoryBookPage(pageElement,items,startIndex,sideLabel){
- const pageItems=(Array.isArray(items)?items:[items]).filter(Boolean).slice(0,2);
+ const pageItems=(Array.isArray(items)?items:[items]).filter(Boolean).slice(0,1);
  pageElement.replaceChildren();
  pageElement.dataset.empty=pageItems.length?"false":"true";
- const preparedPage=activeMemoryAlbum?.preparation?.activeManifest?.pages?.find(page=>page.startIndex===startIndex);
+ const preparedPage=activeMemoryAlbum?.preparation?.activeManifest?.pages?.find(page=>{
+  const pageStart=Number(page.startIndex)||0;
+  return startIndex>=pageStart&&startIndex<pageStart+2;
+ });
  const pageKey=[activeMemoryAlbum?.id||"family",startIndex,"page"].join("|");
  const pageLayout=preparedPage?.layout||((memoryBookLayoutHash([activeMemoryAlbum?.id||"family",startIndex,sideLabel].join("|"))%6)+1);
  const content=document.createElement("div");
@@ -1224,10 +1229,10 @@ function renderMemoryBookSpreadFallback(){
  if(spine)spine.hidden=singlePage;
  right.hidden=false;
  if(singlePage){
-  renderMemoryBookPage(right,activeMemoryAlbumItems.slice(activeBookSpreadIndex,activeBookSpreadIndex+2),activeBookSpreadIndex,"right");
+  renderMemoryBookPage(right,activeMemoryAlbumItems.slice(activeBookSpreadIndex,activeBookSpreadIndex+1),activeBookSpreadIndex,"right");
  }else{
-  renderMemoryBookPage(left,activeMemoryAlbumItems.slice(activeBookSpreadIndex,activeBookSpreadIndex+2),activeBookSpreadIndex,"left");
-  renderMemoryBookPage(right,activeMemoryAlbumItems.slice(activeBookSpreadIndex+2,activeBookSpreadIndex+4),activeBookSpreadIndex+2,"right");
+  renderMemoryBookPage(left,activeMemoryAlbumItems.slice(activeBookSpreadIndex,activeBookSpreadIndex+1),activeBookSpreadIndex,"left");
+  renderMemoryBookPage(right,activeMemoryAlbumItems.slice(activeBookSpreadIndex+1,activeBookSpreadIndex+2),activeBookSpreadIndex+1,"right");
  }
  spread.dataset.style=memoryAlbumStyle(activeMemoryAlbum?.preparation?.activeManifest?.style||activeMemoryAlbum?.bookStyle);
  const total=activeMemoryAlbumItems.length;
@@ -1285,20 +1290,20 @@ async function animateMemoryBookTurn(direction){
  // already printed on the page as it moves, rather than appearing afterward.
  let frontItems,frontStart,frontSide,backItems,backStart,backSide;
  if(singlePage){
-  frontItems=activeMemoryAlbumItems.slice(current,current+2);
+  frontItems=activeMemoryAlbumItems.slice(current,current+1);
   frontStart=current;frontSide="right";
-  backItems=activeMemoryAlbumItems.slice(target,target+2);
+  backItems=activeMemoryAlbumItems.slice(target,target+1);
   backStart=target;backSide="right";
  }else if(direction==="next"){
-  frontItems=activeMemoryAlbumItems.slice(current+2,current+4);
-  frontStart=current+2;frontSide="right";
-  backItems=activeMemoryAlbumItems.slice(target,target+2);
+  frontItems=activeMemoryAlbumItems.slice(current+1,current+2);
+  frontStart=current+1;frontSide="right";
+  backItems=activeMemoryAlbumItems.slice(target,target+1);
   backStart=target;backSide="left";
  }else{
-  frontItems=activeMemoryAlbumItems.slice(current,current+2);
+  frontItems=activeMemoryAlbumItems.slice(current,current+1);
   frontStart=current;frontSide="left";
-  backItems=activeMemoryAlbumItems.slice(target+2,target+4);
-  backStart=target+2;backSide="right";
+  backItems=activeMemoryAlbumItems.slice(target+1,target+2);
+  backStart=target+1;backSide="right";
  }
  const frontSource=(!singlePage&&direction==="prev")?left:right;
  const front=createMemoryBookFlipFront(frontSource,frontSide);
@@ -1308,8 +1313,8 @@ async function animateMemoryBookTurn(direction){
  const nextImages=singlePage
   ?backItems
   :direction==="next"
-   ?activeMemoryAlbumItems.slice(target+2,target+4)
-   :activeMemoryAlbumItems.slice(target,target+2);
+   ?activeMemoryAlbumItems.slice(target+1,target+2)
+   :activeMemoryAlbumItems.slice(target,target+1);
  await Promise.all([...backItems,...nextImages].map(item=>preloadMemoryBookItem(item,"high")));
  if(document.getElementById("memoryAlbumBook").hidden){
   memoryBookTurning=false;
