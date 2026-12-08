@@ -301,16 +301,21 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     thumbnailMimeType = String(response.headers.get("Content-Type") || "image/jpeg").split(";")[0];
     if (!thumbnailMimeType.startsWith("image/")) return json({ error: "Google Drive returned an unsupported video preview." }, 502);
   } else {
+    if (kind === "thumbnail") {
+      const thumbnailMetadataResponse = await googleApi(token, "/files/" + encodeURIComponent(driveFileId) + "?fields=mimeType");
+      const thumbnailMetadata = await thumbnailMetadataResponse.json().catch(() => ({}));
+      const storedThumbnailMime = String(thumbnailMetadata.mimeType || "").toLowerCase();
+      if (!thumbnailMetadataResponse.ok || !storedThumbnailMime.startsWith("image/")) {
+        return json({ error: "The stored memory thumbnail is not a supported image." }, 502);
+      }
+      thumbnailMimeType = storedThumbnailMime;
+    }
     if (range) driveHeaders.Range = range;
     response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(driveFileId) + "?alt=media", {
       headers: driveHeaders
     });
   }
   if (!response.ok && response.status !== 206) return json({ error: "The private media file could not be loaded." }, 502);
-  if (kind === "thumbnail" && !isDriveGeneratedThumbnail) {
-    const storedThumbnailMime = String(response.headers.get("Content-Type") || "").split(";")[0].toLowerCase();
-    if (storedThumbnailMime.startsWith("image/")) thumbnailMimeType = storedThumbnailMime;
-  }
   const remaining = expiry - now - 30;
   const ttl = range || kind === "video" ? 0 : Math.max(0, Math.min(240, remaining));
   const headers = new Headers({
@@ -1300,10 +1305,13 @@ export default {
         const media=await env.DB.prepare("SELECT thumbnail_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'").bind(memoryThumbnailMatch[1],session.family_id).first();
         if(!media?.thumbnail_drive_file_id)return json({error:"Thumbnail not found."},404);
         const token=await getDriveAccessToken(env,session.family_id);
+        const thumbMetaResponse=await googleApi(token,"/files/"+encodeURIComponent(media.thumbnail_drive_file_id)+"?fields=mimeType");
+        const thumbMeta=await thumbMetaResponse.json().catch(()=>({}));
+        const thumbnailMimeType=String(thumbMeta.mimeType||"").toLowerCase();
+        if(!thumbMetaResponse.ok||!thumbnailMimeType.startsWith("image/"))return json({error:"Thumbnail metadata unavailable."},502);
         const response=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(media.thumbnail_drive_file_id)+"?alt=media",{headers:{Authorization:"Bearer "+token}});
         if(!response.ok)return json({error:"Thumbnail unavailable."},502);
-        const thumbnailMimeType=String(response.headers.get("Content-Type")||"image/webp").split(";")[0].toLowerCase();
-        const result=new Response(response.body,{headers:{"Content-Type":thumbnailMimeType.startsWith("image/")?thumbnailMimeType:"image/webp","Cache-Control":"private, max-age=3600","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
+        const result=new Response(response.body,{headers:{"Content-Type":thumbnailMimeType,"Cache-Control":"private, max-age=3600","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
         await writeFamilyMediaCache(request,session.family_id,memoryThumbnailMatch[1],"thumbnail",result);
         return result;
       }
