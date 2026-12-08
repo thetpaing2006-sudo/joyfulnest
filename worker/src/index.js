@@ -1153,7 +1153,7 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
   const body = await readJson(request);
   const action = String(body.action || "");
   if (action === "start") {
-    const preparation = await markMemoryAlbumNeedsBinding(env, session.family_id, albumId, "Album settings changed");
+    const preparation = await beginMemoryAlbumPreparation(env, session.family_id, albumId);
     await clearFamilyMemoryListCaches(request, session.family_id);
     return json({ ok: true, preparation }, 202);
   }
