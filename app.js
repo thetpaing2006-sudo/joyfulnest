@@ -254,7 +254,7 @@ async function loadMemoryAlbums(){
  const apply=()=>{
   gallery.dataset.gridColumns=String(columns);
   /* Inline important declaration wins over the legacy one-column mobile rule. */
-  gallery.style.setProperty("grid-template-columns","repeat("+columns+",minmax(0,1fr))","important");
+  gallery.style.setProperty("grid-template-columns","repeat("+columns+",minmax(0,1fr))");
   controls.forEach(button=>{const active=Number(button.dataset.memoryGrid)===columns;button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));});
   requestAnimationFrame(()=>setupMobileMemoryScrollFocus(gallery));
  };
