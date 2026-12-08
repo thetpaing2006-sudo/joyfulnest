@@ -776,6 +776,8 @@ function bindMemoryBookControls(){
 }
 function openMemoryAlbumBook(){
  if(!activeMemoryAlbum)return;
+ document.querySelector("#memoryBookSpread .memory-book-flip-leaf")?.remove();
+ memoryBookTurning=false;
  activeBookSpreadIndex=0;
  document.getElementById("memoryAlbumDetailInline").hidden=true;
  const book=document.getElementById("memoryAlbumBook");
