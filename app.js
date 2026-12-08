@@ -450,6 +450,7 @@ async function loadApprovedMemories(){
  const gallery=document.getElementById("approvedMemoryGallery");if(!gallery)return;
  try{
   const [mr,ar]=await Promise.all([fetch("/api/memories",{credentials:"same-origin"}),fetch("/api/memory-albums",{credentials:"same-origin"})]);
+  if(mr.status===401||ar.status===401){window.location.reload();return;}
   if(!mr.ok||!ar.ok)return;const memories=(await mr.json()).memories||[],albums=(await ar.json()).albums||[];
   const grouped=new Map();memories.forEach(item=>{const k=item.albumId||"__unfiled__";if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(item);});
   gallery._memoryAlbums=albums;gallery._memoryGroups=grouped;gallery.replaceChildren();gallery.dataset.view="feed";
