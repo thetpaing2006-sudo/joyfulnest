@@ -6554,3 +6554,46 @@ html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-dat
   .memory-book-page .memory-book-page-content > .memory-book-photo-unit .memory-book-photo-date{font-size:clamp(8px,2.2vw,10px)!important}
   html[lang="my"] .memory-book-page .memory-book-page-content > .memory-book-photo-unit .memory-book-photo-caption{font-size:clamp(10px,2.7vw,13px)!important;line-height:1.45!important}
 }
+
+/* Explicit album binding workflow and differential-render progress. */
+.memory-album-bind-panel{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px 22px;
+  margin:20px 0 6px;padding:18px 20px;border:1px solid rgba(155,139,106,.28);
+  border-radius:16px;background:
+    radial-gradient(ellipse at 8% 50%,rgba(214,194,151,.18),transparent 48%),
+    linear-gradient(135deg,rgba(255,254,249,.96),rgba(244,240,228,.96));
+  box-shadow:0 12px 30px rgba(65,65,48,.06),inset 0 1px 0 rgba(255,255,255,.9);
+}
+.memory-album-bind-panel[hidden]{display:none!important}
+.memory-album-bind-copy{display:flex;align-items:flex-start;gap:13px;min-width:0}
+.memory-album-bind-symbol{
+  flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;
+  border:1px solid rgba(171,145,97,.3);background:rgba(220,203,166,.24);
+  color:#a1814e;font-size:21px;
+}
+.memory-album-bind-copy strong{display:block;color:#455447;font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:19px;line-height:1.25}
+.memory-album-bind-copy p{margin:5px 0 0;color:#788176;font-size:12px;line-height:1.65}
+.memory-album-bind-button{
+  min-width:148px;min-height:43px;padding:10px 17px;border:1px solid rgba(73,97,75,.22);
+  border-radius:999px;color:#fff;background:linear-gradient(135deg,#738d77,#526e5b);
+  box-shadow:0 7px 18px rgba(68,96,73,.18);font:inherit;font-size:12px;font-weight:700;
+  letter-spacing:.035em;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease,opacity .2s ease;
+}
+.memory-album-bind-button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 22px rgba(68,96,73,.22)}
+.memory-album-bind-button:disabled{cursor:progress;opacity:.68}
+.memory-album-bind-progress{grid-column:1/-1;display:grid;gap:9px;padding-top:4px}
+.memory-album-bind-progress[hidden]{display:none!important}
+.memory-album-bind-progress-top{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#697568;font-size:11px}
+.memory-album-bind-progress-top strong{color:#526e5b;font-variant-numeric:tabular-nums;font-size:12px}
+.memory-album-bind-progress-track{height:7px;overflow:hidden;border-radius:999px;background:rgba(106,121,101,.14);box-shadow:inset 0 1px 2px rgba(43,52,41,.08)}
+.memory-album-bind-progress-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8fa78b,#5c7e64);box-shadow:0 0 12px rgba(92,126,100,.25);transition:width .28s cubic-bezier(.2,.75,.2,1)}
+.memory-album-bind-progress small{color:#8a9085;font-size:10px;line-height:1.5}
+.memory-album-preparation-badge.is-dirty{border-color:rgba(176,145,88,.42);background:rgba(91,77,52,.78)}
+.memory-album-preparation-badge.is-working{background:rgba(76,102,79,.82)}
+@media(max-width:700px){
+  .memory-album-bind-panel{grid-template-columns:minmax(0,1fr);gap:13px;margin:15px 0 5px;padding:15px;border-radius:14px}
+  .memory-album-bind-button{width:100%;min-height:44px}
+  .memory-album-bind-copy strong{font-size:17px}
+  .memory-album-bind-copy p{font-size:11px}
+  .memory-album-bind-progress-top{font-size:10px}
+}
