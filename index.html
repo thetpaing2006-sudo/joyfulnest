@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Serif+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261208-memory-album-book-v21">
+  <link rel="stylesheet" href="./styles.css?v=20261208-memory-album-book-v22">
 </head>
 <body class="app-auth-pending">\n  <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
   <main class="page-shell">
@@ -234,7 +234,7 @@
               <button type="button" class="memory-album-bind-button" id="memoryAlbumBindButton">Bind the Album</button>
               <div class="memory-album-bind-progress" id="memoryAlbumBindProgress" hidden>
                 <div class="memory-album-bind-progress-top"><span id="memoryAlbumBindProgressLabel">Preparing pages…</span><strong id="memoryAlbumBindProgressValue">0%</strong></div>
-                <div class="memory-album-bind-progress-track"><span id="memoryAlbumBindProgressBar"></span></div>
+                <div class="memory-album-bind-progress-track" role="progressbar" aria-label="Album binding progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="memoryAlbumBindProgressBar"></span></div>
                 <small id="memoryAlbumBindDiff">Checking which pages need updating…</small>
               </div>
             </div>
@@ -288,6 +288,6 @@
     </section>ion>
 
   </main>
-  <script src="./app.js?v=20261208-memory-album-book-v21"></script>
+  <script src="./app.js?v=20261208-memory-album-book-v22"></script>
 </body>
 </html>
