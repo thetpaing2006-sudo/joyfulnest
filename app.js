@@ -627,12 +627,20 @@ function renderMemoryBookPage(pageElement,item,itemIndex,sideLabel){
  photo.append(image);
  if(isMemoryVideo(item)){
   const videoLabel=document.createElement("span");videoLabel.className="memory-book-video-label";videoLabel.textContent="VIDEO";photo.append(videoLabel);
+  const playVideo=document.createElement("button");playVideo.type="button";playVideo.className="memory-book-play-video";playVideo.textContent="▶ Play video";
+  playVideo.addEventListener("click",()=>{
+   const video=document.createElement("video");video.controls=true;video.playsInline=true;video.preload="metadata";
+   video.src=item.contentUrl||item.legacyContentUrl||"";
+   video.onerror=()=>{if(item.legacyContentUrl&&video.src!==item.legacyContentUrl)video.src=item.legacyContentUrl;};
+   photo.replaceChildren(video);video.play().catch(()=>{});
+  });
+  photo.append(playVideo);
  }
  const metadata=document.createElement("div");metadata.className="memory-book-page-metadata";
  const caption=document.createElement("p");caption.className="memory-book-photo-caption";
  caption.textContent=item.caption||item.fileName||"A family moment";
  const date=document.createElement("time");date.className="memory-book-photo-date";
- date.dateTime=memoryPhotoDateValue(item);date.textContent=formatAlbumDate(memoryPhotoDateValue(item));
+ date.dateTime=memoryPhotoDateValue(item);date.textContent=memoryPhotoDateDisplay(item);
  const edit=document.createElement("button");edit.type="button";edit.className="memory-book-edit-photo";edit.textContent="Edit caption & date";
  metadata.append(caption,date,edit);
  const editor=document.createElement("form");editor.className="memory-book-page-editor";editor.hidden=true;
