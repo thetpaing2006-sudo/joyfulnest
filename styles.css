@@ -2779,3 +2779,88 @@ html[data-theme="dark"] #memoriesPage .memory-photo-card{
 @media(prefers-reduced-motion:reduce){
   #memoriesPage .memory-photo-card{transition:none !important;transform:none !important}
 }
+
+
+/* Album detail must span the full albums-view grid, not sit in one of its two columns. */
+@media(max-width:650px){
+  #memoriesPage .memories-albums-view #memoryAlbumsHeading,
+  #memoriesPage .memories-albums-view #memoryAlbumsOverview,
+  #memoriesPage .memories-albums-view #memoryAlbumDetailInline{
+    grid-column:1 / -1 !important;
+    width:100% !important;
+    min-width:0 !important;
+  }
+  #memoriesPage .memories-albums-view #memoryAlbumDetailInline{
+    display:block !important;
+  }
+  #memoriesPage #memoryAlbumDetailGallery{
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    width:100% !important;
+    max-width:none !important;
+    margin:0 !important;
+    padding:0 0 24px !important;
+    gap:22px !important;
+  }
+  #memoriesPage #memoryAlbumDetailGallery .memory-photo-card{
+    display:block !important;
+    width:100% !important;
+    max-width:none !important;
+    min-width:0 !important;
+    margin:0 !important;
+    padding:0 !important;
+  }
+  #memoriesPage #memoryAlbumDetailGallery .memory-media-preview{
+    display:block !important;
+    width:100% !important;
+    aspect-ratio:1.06 / 1 !important;
+    min-height:0 !important;
+    max-height:none !important;
+  }
+}
+
+/* Scroll focus: keep every photo full-size; highlight the one nearest the reading line. */
+@media(max-width:650px) and (hover:none){
+  #memoriesPage #approvedMemoryGallery .memory-photo-card,
+  #memoriesPage #memoryVideosGallery .memory-photo-card,
+  #memoriesPage #memoryAlbumDetailGallery .memory-photo-card{
+    opacity:1 !important;
+    transform:none !important;
+    filter:none !important;
+    transition:box-shadow .42s cubic-bezier(.2,.8,.2,1),background-color .42s ease !important;
+    will-change:box-shadow;
+  }
+  #memoriesPage #approvedMemoryGallery .memory-photo-card .memory-media-preview>img,
+  #memoriesPage #memoryVideosGallery .memory-photo-card .memory-media-preview>img,
+  #memoriesPage #memoryAlbumDetailGallery .memory-photo-card .memory-media-preview>img{
+    transform:scale(1) !important;
+    transition:transform .65s cubic-bezier(.2,.8,.2,1),filter .5s ease !important;
+  }
+  #memoriesPage #approvedMemoryGallery .memory-photo-card.is-scroll-active,
+  #memoriesPage #memoryVideosGallery .memory-photo-card.is-scroll-active,
+  #memoriesPage #memoryAlbumDetailGallery .memory-photo-card.is-scroll-active{
+    opacity:1 !important;
+    transform:none !important;
+    filter:none !important;
+    box-shadow:0 15px 38px rgba(38,48,35,.16) !important;
+  }
+  #memoriesPage #approvedMemoryGallery .memory-photo-card.is-scroll-active .memory-media-preview>img,
+  #memoriesPage #memoryVideosGallery .memory-photo-card.is-scroll-active .memory-media-preview>img,
+  #memoriesPage #memoryAlbumDetailGallery .memory-photo-card.is-scroll-active .memory-media-preview>img{
+    transform:scale(1.025) !important;
+    filter:saturate(1.06) contrast(1.015) !important;
+  }
+  #memoriesPage #approvedMemoryGallery .memory-photo-card.is-scroll-inactive,
+  #memoriesPage #memoryVideosGallery .memory-photo-card.is-scroll-inactive,
+  #memoriesPage #memoryAlbumDetailGallery .memory-photo-card.is-scroll-inactive{
+    opacity:1 !important;
+    transform:none !important;
+    filter:none !important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #memoriesPage #approvedMemoryGallery .memory-photo-card,
+  #memoriesPage #memoryVideosGallery .memory-photo-card,
+  #memoriesPage #memoryAlbumDetailGallery .memory-photo-card,
+  #memoriesPage .memory-media-preview>img{transition:none !important}
+}
