@@ -4252,3 +4252,115 @@ html[data-theme="dark"] #memoriesPage .memories-add-button{
     max-width:none!important;
   }
 }
+
+
+/* Hard-center the lightbox stage independently from navigation controls.
+   Use viewport-anchored positioning rather than flex/grid distribution. */
+.memory-lightbox{
+  position:fixed!important;
+  inset:0!important;
+  width:auto!important;
+  height:100vh!important;
+  height:100dvh!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  display:block!important;
+  overflow:hidden!important;
+}
+.memory-lightbox>.memory-lightbox-content{
+  position:absolute!important;
+  top:64px!important;
+  right:0!important;
+  bottom:24px!important;
+  left:0!important;
+  width:min(calc(100vw - 190px),1200px)!important;
+  max-width:1200px!important;
+  height:auto!important;
+  max-height:none!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:0 auto!important;
+  padding:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:center!important;
+  gap:8px!important;
+  flex:none!important;
+  transform:none!important;
+  animation:none!important;
+}
+.memory-lightbox>.memory-lightbox-content>.memory-lightbox-media{
+  position:relative!important;
+  display:grid!important;
+  place-items:center!important;
+  width:100%!important;
+  height:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  flex:1 1 0!important;
+  margin:0!important;
+}
+.memory-lightbox>.memory-lightbox-prev,
+.memory-lightbox>.memory-lightbox-next{
+  position:absolute!important;
+  top:50%!important;
+  bottom:auto!important;
+  z-index:6!important;
+  margin:0!important;
+  transform:translateY(-50%)!important;
+}
+.memory-lightbox>.memory-lightbox-prev{
+  left:20px!important;
+  right:auto!important;
+}
+.memory-lightbox>.memory-lightbox-next{
+  right:20px!important;
+  left:auto!important;
+}
+.memory-lightbox .memory-lightbox-media img.memory-viewer-frame{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  margin:0!important;
+  object-fit:contain!important;
+  object-position:center center!important;
+}
+.memory-lightbox>.memory-lightbox-close{
+  position:absolute!important;
+  top:12px!important;
+  right:16px!important;
+  left:auto!important;
+  z-index:8!important;
+}
+@media(max-width:650px){
+  .memory-lightbox>.memory-lightbox-content{
+    top:max(56px,env(safe-area-inset-top))!important;
+    right:0!important;
+    bottom:max(12px,env(safe-area-inset-bottom))!important;
+    left:0!important;
+    width:calc(100vw - 92px)!important;
+    max-width:none!important;
+  }
+  .memory-lightbox>.memory-lightbox-prev{
+    left:5px!important;
+  }
+  .memory-lightbox>.memory-lightbox-next{
+    right:5px!important;
+  }
+  .memory-lightbox>.memory-lightbox-prev,
+  .memory-lightbox>.memory-lightbox-next{
+    width:36px!important;
+    min-width:36px!important;
+    max-width:36px!important;
+  }
+  .memory-lightbox>.memory-lightbox-close{
+    top:max(8px,env(safe-area-inset-top))!important;
+    right:8px!important;
+  }
+}
