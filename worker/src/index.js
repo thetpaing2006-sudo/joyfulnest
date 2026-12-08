@@ -18,6 +18,14 @@ async function readFamilyMediaCache(request, familyId, mediaId, kind) {
   try { return await caches.default.match(familyMediaCacheKey(request, familyId, mediaId, kind)); }
   catch (_) { return null; }
 }
+async function clearFamilyMediaCache(request, familyId, mediaId) {
+  try {
+    await Promise.all([
+      caches.default.delete(familyMediaCacheKey(request, familyId, mediaId, "content")),
+      caches.default.delete(familyMediaCacheKey(request, familyId, mediaId, "thumbnail"))
+    ]);
+  } catch (_) {}
+}
 async function writeFamilyMediaCache(request, familyId, mediaId, kind, response, ttlSeconds = 86400) {
   try {
     const key = familyMediaCacheKey(request, familyId, mediaId, kind);
@@ -490,6 +498,7 @@ async function handleDeleteMemory(request, env, session, mediaId) {
     env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, media_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'media', ?, 'pending', 0, ?, ?, ?)")
       .bind(crypto.randomUUID(), session.family_id, mediaId, now, now, now)
   ]);
+  await clearFamilyMediaCache(request, session.family_id, mediaId);
   return json({ ok: true, queued: true }, 202);
 }
 async function handleDeleteMemoryAlbum(request, env, session, albumId) {
@@ -508,6 +517,7 @@ async function handleDeleteMemoryAlbum(request, env, session, albumId) {
   statements.push(env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, album_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'album', ?, 'pending', 0, ?, ?, ?)")
     .bind(crypto.randomUUID(), session.family_id, albumId, now, now, now));
   await env.DB.batch(statements);
+  await Promise.all((rows.results || []).map(row => clearFamilyMediaCache(request, session.family_id, row.id)));
   return json({ ok: true, queued: true, mediaQueued: (rows.results || []).length }, 202);
 }
 async function processMemoryDeleteJobs(env) {
