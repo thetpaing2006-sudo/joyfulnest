@@ -573,27 +573,40 @@ function openUploadedMemoryAlbum(albumId){
       fullImage.onload=()=>{
         if(viewer.dataset.mediaRequest!==requestId)return;
         const previous=media.querySelector("img");
-        if(!previous){media.replaceChildren(fullImage);return;}
-        if(previous.src===fullImage.src)return;
-        fullImage.classList.add("memory-image-entering");
+        if(!previous||previous.src===fullImage.src){
+          media.replaceChildren(fullImage);
+          viewer.dataset.hasShownMedia="1";
+          return;
+        }
+        const direction=viewer.dataset.navigationDirection||"next";
+        const isFirstReveal=viewer.dataset.hasShownMedia!=="1";
+        if(isFirstReveal){
+          media.replaceChildren(fullImage);
+          viewer.dataset.hasShownMedia="1";
+          return;
+        }
+        fullImage.style.setProperty("--memory-enter-x",direction==="prev"?"-30px":"30px");
+        previous.style.setProperty("--memory-exit-x",direction==="prev"?"30px":"-30px");
+        fullImage.classList.add("memory-slide-entering");
         media.append(fullImage);
         let finished=false;
         const finish=()=>{
           if(finished||viewer.dataset.mediaRequest!==requestId)return;
           finished=true;
           previous.remove();
-          fullImage.classList.remove("memory-image-entering");
-          previous.classList.remove("memory-image-leaving");
+          fullImage.classList.remove("memory-slide-entering");
+          previous.classList.remove("memory-slide-leaving");
+          viewer.dataset.hasShownMedia="1";
         };
         requestAnimationFrame(()=>{
           if(viewer.dataset.mediaRequest!==requestId){fullImage.remove();return;}
-          previous.classList.add("memory-image-leaving");
-          fullImage.classList.remove("memory-image-entering");
+          previous.classList.add("memory-slide-leaving");
+          fullImage.classList.remove("memory-slide-entering");
         });
         fullImage.addEventListener("transitionend",event=>{
-          if(event.target===fullImage&&event.propertyName==="opacity")finish();
+          if(event.target===fullImage&&event.propertyName==="transform")finish();
         });
-        window.setTimeout(finish,620);
+        window.setTimeout(finish,480);
       };
       fullImage.onerror=()=>{
         if(record?.legacyContentUrl&&source!==record.legacyContentUrl){
@@ -622,8 +635,8 @@ function openUploadedMemoryAlbum(albumId){
   function onKey(event){
     if(!viewer)return;
     if(event.key==="Escape")closeViewer();
-    if(event.key==="ArrowRight"){activeIndex=(activeIndex+1)%items.length;showItem();}
-    if(event.key==="ArrowLeft"){activeIndex=(activeIndex-1+items.length)%items.length;showItem();}
+    if(event.key==="ArrowRight"){viewer.dataset.navigationDirection="next";activeIndex=(activeIndex+1)%items.length;showItem();}
+    if(event.key==="ArrowLeft"){viewer.dataset.navigationDirection="prev";activeIndex=(activeIndex-1+items.length)%items.length;showItem();}
   }
   function activateAlbumCard(event){
     const albumCard=event.target.closest(".memory-uploaded-album-card");if(!albumCard)return false;
@@ -655,8 +668,8 @@ function openUploadedMemoryAlbum(albumId){
       viewer=document.createElement("div");viewer.className="memory-lightbox";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Family photo viewer");
       viewer.innerHTML='<button class="memory-lightbox-close" type="button" aria-label="Close">×</button><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><div class="memory-lightbox-content"><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><span class="memory-lightbox-caption"></span><span class="memory-lightbox-count"></span></div><div class="memory-lightbox-actions"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button>';
       viewer.addEventListener("click",e=>{if(e.target===viewer||e.target.closest(".memory-lightbox-close"))closeViewer();});
-      viewer.querySelector(".memory-lightbox-prev").addEventListener("click",()=>{activeIndex=(activeIndex-1+items.length)%items.length;showItem();});
-      viewer.querySelector(".memory-lightbox-next").addEventListener("click",()=>{activeIndex=(activeIndex+1)%items.length;showItem();});
+      viewer.querySelector(".memory-lightbox-prev").addEventListener("click",()=>{viewer.dataset.navigationDirection="prev";activeIndex=(activeIndex-1+items.length)%items.length;showItem();});
+      viewer.querySelector(".memory-lightbox-next").addEventListener("click",()=>{viewer.dataset.navigationDirection="next";activeIndex=(activeIndex+1)%items.length;showItem();});
       viewer.querySelector(".memory-update-dismiss").addEventListener("click",closeUpdateForm);
       viewer.querySelector(".memory-update-cancel").addEventListener("click",closeUpdateForm);
       viewer.querySelector(".memory-update-panel").addEventListener("click",e=>{if(e.target.classList.contains("memory-update-panel"))closeUpdateForm();});
