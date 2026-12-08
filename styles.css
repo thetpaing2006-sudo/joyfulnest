@@ -3387,3 +3387,125 @@ html[data-theme="dark"] #memoriesPage .memory-album-stack-photo{border-color:#20
 @media(prefers-reduced-motion:reduce){
  #memoriesPage .memory-photo-card.memory-reveal{opacity:1;transform:none;transition:none!important}
 }
+
+
+/* FINAL MEMORIES LAYOUT CORRECTION — remove legacy grid/padding conflicts */
+#memoriesPage .memories-albums-view{
+  display:block!important;width:100%!important;min-width:0!important;
+  grid-template-columns:minmax(0,1fr)!important;
+}
+#memoriesPage .memories-albums-view>#memoryAlbumsHeading,
+#memoriesPage .memories-albums-view>#memoryAlbumsOverview,
+#memoriesPage .memories-albums-view>#memoryAlbumDetailInline{
+  display:block;width:100%!important;max-width:none!important;min-width:0!important;
+  grid-column:1/-1!important;
+}
+#memoriesPage #memoryAlbumDetailGallery,
+#memoriesPage #approvedMemoryGallery,
+#memoriesPage #memoryVideosGallery{
+  width:100%!important;max-width:none!important;min-width:0!important;
+  align-items:start!important;
+}
+#memoriesPage .memory-photo-card{
+  box-sizing:border-box!important;padding:0!important;margin:0!important;
+  overflow:hidden!important;border:1px solid rgba(221,235,222,.24)!important;
+  border-radius:20px!important;background:rgba(226,239,226,.075)!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.22)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(155%)!important;
+  backdrop-filter:blur(22px) saturate(155%)!important;
+}
+#memoriesPage .memory-photo-card>.memory-media-preview{
+  position:relative!important;display:block!important;width:100%!important;
+  height:auto!important;aspect-ratio:4/3!important;margin:0!important;padding:0!important;
+  overflow:hidden!important;border:0!important;border-radius:19px!important;
+  background:rgba(255,255,255,.025)!important;box-shadow:none!important;
+}
+#memoriesPage .memory-photo-card>.memory-media-preview>img{
+  display:block!important;width:100%!important;height:100%!important;
+  aspect-ratio:4/3!important;object-fit:cover!important;margin:0!important;
+  padding:0!important;border:0!important;border-radius:inherit!important;
+}
+#memoriesPage .memory-photo-card>.memory-media-preview:after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(180deg,rgba(255,255,255,.10),transparent 22%,transparent 62%,rgba(8,18,13,.34));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(255,255,255,.16);
+}
+#memoriesPage .memory-photo-card>.memory-media-preview.is-missing{
+  aspect-ratio:4/3!important;
+}
+#memoriesPage .memory-photo-card>.memory-item-caption-display,
+#memoriesPage .memory-photo-card .memory-caption-overlay{
+  position:absolute!important;z-index:2!important;left:10px!important;right:10px!important;bottom:10px!important;
+  width:auto!important;margin:0!important;padding:10px 13px!important;
+  border:1px solid rgba(255,255,255,.28)!important;border-radius:14px!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.23),rgba(255,255,255,.075))!important;
+  color:#fff!important;font-size:11px!important;line-height:1.45!important;
+  text-shadow:0 1px 8px rgba(0,0,0,.45);
+  -webkit-backdrop-filter:blur(18px) saturate(160%)!important;
+  backdrop-filter:blur(18px) saturate(160%)!important;
+  box-shadow:0 6px 18px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.26)!important;
+}
+#memoriesPage .memory-photo-card>div:not(.memory-media-preview):not(.memory-item-actions){
+  box-sizing:border-box!important;padding:10px 13px!important;
+  background:transparent!important;color:rgba(245,248,239,.82)!important;
+}
+#memoriesPage .memory-photo-card video{
+  display:block!important;width:100%!important;height:auto!important;aspect-ratio:4/3!important;
+  object-fit:cover!important;margin:0!important;padding:0!important;border:0!important;
+  border-radius:19px!important;background:#101713!important;
+}
+#memoriesPage .memory-photo-card .memory-video-play{
+  position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:48px;height:48px;border:1px solid rgba(255,255,255,.48);
+  border-radius:50%;background:rgba(255,255,255,.20);color:#fff;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+#memoriesPage .memory-album-detail-toolbar{
+  width:100%!important;box-sizing:border-box!important;
+}
+@media(min-width:651px){
+ #memoriesPage #memoryAlbumDetailGallery{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:clamp(16px,1.6vw,25px)!important}
+ #memoriesPage #approvedMemoryGallery{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:clamp(16px,1.6vw,25px)!important}
+ #memoriesPage #approvedMemoryGallery[data-grid-columns="1"]{grid-template-columns:1fr!important}
+ #memoriesPage #approvedMemoryGallery[data-grid-columns="2"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #memoriesPage #approvedMemoryGallery[data-grid-columns="3"]{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:650px){
+ #memoriesPage{
+   display:flex!important;flex-direction:column!important;
+   width:100%!important;max-width:100vw!important;
+   height:auto!important;min-height:100dvh!important;max-height:none!important;
+   overflow:visible!important;padding:12px 14px 40px!important;
+ }
+ #memoriesPage .memories-topbar{margin-bottom:18px!important}
+ #memoriesPage .memories-heading{margin-bottom:22px!important}
+ #memoriesPage .memories-toolbar{margin-bottom:18px!important}
+ #memoriesPage .memories-content{
+   display:block!important;flex:0 0 auto!important;
+   width:100%!important;max-width:none!important;min-width:0!important;
+   height:auto!important;max-height:none!important;min-height:0!important;
+   overflow:visible!important;padding:0!important;
+   overscroll-behavior:auto!important;
+ }
+ #memoriesPage .memories-all-view,
+ #memoriesPage .memories-albums-view,
+ #memoriesPage .memories-videos{width:100%!important;max-width:none!important;min-width:0!important}
+ #memoriesPage #memoryAlbumDetailGallery{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+ #memoriesPage #approvedMemoryGallery[data-grid-columns="1"]{grid-template-columns:1fr!important}
+ #memoriesPage #approvedMemoryGallery[data-grid-columns="2"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #memoriesPage #approvedMemoryGallery[data-grid-columns="3"]{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #memoriesPage #memoryVideosGallery{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+ #memoriesPage .memory-photo-card{border-radius:17px!important}
+ #memoriesPage .memory-photo-card>.memory-media-preview,
+ #memoriesPage .memory-photo-card>.memory-media-preview>img,
+ #memoriesPage .memory-photo-card video{aspect-ratio:4/3!important;border-radius:16px!important}
+ #memoriesPage #memoryAlbumDetailGallery .memory-caption-overlay{font-size:9px!important;padding:8px 9px!important}
+}
+@media(max-width:380px){
+ #memoriesPage #memoryAlbumDetailGallery,
+ #memoriesPage #memoryVideosGallery{grid-template-columns:1fr!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #memoriesPage .memory-photo-card,
+ #memoriesPage .memory-photo-card *{transition:none!important;animation:none!important}
+}
