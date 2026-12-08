@@ -747,23 +747,24 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
   const uploadOne=async(file,index)=>{
     try{
       const thumbnailPromise=createMemoryThumbnail(file).catch(()=>null);
+      let uploadSession=null;
       try{
-        const session=await createDriveUploadSession(file,albumName,captions[index]);
-        const driveFileId=await uploadDirectToDrive(file,session,(loaded)=>updateProgress(index,loaded));
+        uploadSession=await createDriveUploadSession(file,albumName,captions[index]);
+      }catch(startError){
         const thumbnail=await thumbnailPromise;
-        if(driveFileId){
-          try{await finalizeDriveUpload(session.sessionId,driveFileId,thumbnail);}
-          catch(finalizeError){
-            const state=await getDriveUploadStatus(session.sessionId);
-            if(!state.complete||!state.mediaId)throw finalizeError;
-          }
-        }else{
-          await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail);
-          progress[index]=file.size;
-        }
-      }catch(directError){
-        // Keep a same-origin fallback for browsers or networks that block direct Drive uploads.
-        const thumbnail=await thumbnailPromise;
+        await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail);
+        progress[index]=file.size;
+        uploaded++;
+        return;
+      }
+      const driveFileId=await uploadDirectToDrive(file,uploadSession,(loaded)=>updateProgress(index,loaded));
+      const thumbnail=await thumbnailPromise;
+      if(driveFileId){
+        // Do not upload a second copy if the original is already in Drive.
+        // The finalize endpoint is idempotent and can be retried safely.
+        await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail);
+      }else{
+        // A blocked Drive CORS request or an interrupted upload falls back to the Worker proxy.
         await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail);
         progress[index]=file.size;
       }
