@@ -12,7 +12,7 @@ This Worker is the first backend foundation for the private Joyfulnest family po
 
 ## Security characteristics
 
-- Passwords are derived with PBKDF2-HMAC-SHA-256 (310,000 iterations) and per-user random salts.
+- Passwords are derived with PBKDF2-HMAC-SHA-256 (100,000 iterations, the maximum the Workers WebCrypto API allows) and per-user random salts.
 - Session tokens are random, stored only as SHA-256 hashes in D1, and delivered in Secure, HttpOnly, SameSite=Strict cookies.
 - Mutating requests require the exact configured `APP_ORIGIN`.
 - Login errors do not disclose whether an email exists.
