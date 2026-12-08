@@ -2442,3 +2442,78 @@ body.memory-composer-open{overflow:hidden!important}
   font-size:9px !important;
  }
 }
+
+
+/* Final mobile memory journal layout: remove white panels and show one photo at a time */
+@media(max-width:650px){
+  #memoriesPage{
+    background:linear-gradient(180deg,#f1f2e9 0%,#e9eee3 48%,#f0eade 100%) !important;
+  }
+  #memoriesPage .memories-content{
+    background:transparent !important;
+    border:0 !important;
+    border-radius:0 !important;
+    box-shadow:none !important;
+    padding:0 0 22px !important;
+  }
+  #memoriesPage .memories-content::before{display:none !important}
+  #memoriesPage .memories-all-view,
+  #memoriesPage .memories-albums-view,
+  #memoriesPage .memories-videos,
+  #memoriesPage .memory-album-detail-inline,
+  #memoriesPage #memoryAlbumsOverview{
+    background:transparent !important;
+  }
+  #memoriesPage .memories-gallery,
+  #memoriesPage #approvedMemoryGallery,
+  #memoriesPage #memoryAlbumDetailGallery,
+  #memoriesPage #memoryVideosGallery,
+  #memoriesPage .memory-video-library{
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:19px !important;
+    width:100% !important;
+    background:transparent !important;
+  }
+  #memoriesPage .memory-photo-card,
+  #memoriesPage .memories-gallery .memory-photo-card,
+  #memoriesPage #approvedMemoryGallery .memory-photo-card,
+  #memoriesPage #memoryAlbumDetailGallery .memory-photo-card,
+  #memoriesPage #memoryVideosGallery .memory-photo-card{
+    width:100% !important;
+    min-width:0 !important;
+    margin:0 !important;
+    padding:0 !important;
+    border:0 !important;
+    border-radius:20px !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    opacity:1 !important;
+    transform:none !important;
+    filter:none !important;
+    transition:none !important;
+  }
+  #memoriesPage .memory-media-preview{
+    width:100% !important;
+    aspect-ratio:1.08 / 1 !important;
+    border-radius:20px !important;
+    background:#dce4d5 !important;
+    box-shadow:0 8px 22px rgba(47,61,42,.13) !important;
+  }
+  #memoriesPage .memory-media-preview>img,
+  #memoriesPage .memory-media-preview>video{
+    width:100% !important;
+    height:100% !important;
+    object-fit:cover !important;
+    border-radius:inherit !important;
+  }
+  #memoriesPage .memory-photo-card .memory-caption-overlay{
+    padding:34px 14px 13px !important;
+    font-size:12px !important;
+    line-height:1.45 !important;
+    border-radius:0 0 20px 20px !important;
+  }
+  #memoriesPage .memory-video-play{
+    z-index:3;
+  }
+}
