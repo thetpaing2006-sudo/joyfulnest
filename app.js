@@ -593,16 +593,33 @@ function clearMemoryLoadError(){
 async function loadApprovedMemories(){
  const gallery=document.getElementById("approvedMemoryGallery");if(!gallery)return;
  try{
-  const [mr,ar]=await Promise.all([fetch("/api/memories",{credentials:"same-origin"}),fetch("/api/memory-albums",{credentials:"same-origin"})]);
-  if(!mr.ok||!ar.ok){
-   const failed=[];if(!mr.ok)failed.push("Memories API: "+mr.status);if(!ar.ok)failed.push("Albums API: "+ar.status);
-   showMemoryLoadError("Family memories could not be loaded ("+failed.join(" · ")+"). Refresh the page. Your uploaded files have not been deleted by this display error.");
-   console.error("Family memories API response failed",{memoriesStatus:mr.status,albumsStatus:ar.status});
+  // Keep the main Memories feed independent from the Albums endpoint.
+  // An Albums API failure must not hide successfully loaded photos/videos.
+  const [mr,ar]=await Promise.allSettled([
+   fetch("/api/memories",{credentials:"same-origin"}),
+   fetch("/api/memory-albums",{credentials:"same-origin"})
+  ]);
+  if(mr.status!=="fulfilled"||!mr.value.ok){
+   const status=mr.status==="fulfilled"?mr.value.status:"network error";
+   showMemoryLoadError("Family memories could not be loaded (Memories API: "+status+"). Refresh the page. Your uploaded files have not been deleted by this display error.");
+   console.error("Memories API response failed",{status});
    return;
   }
-  const memoriesResult=await mr.json(),albumsResult=await ar.json();
-  const memories=memoriesResult.memories||[],albums=albumsResult.albums||[];
-  clearMemoryLoadError();
+  const memoriesResult=await mr.value.json();
+  const memories=memoriesResult.memories||[];
+  let albums=[];
+  let albumsError="";
+  if(ar.status==="fulfilled"&&ar.value.ok){
+   try{const albumsResult=await ar.value.json();albums=albumsResult.albums||[];}
+   catch(error){albumsError="Albums API: invalid response";}
+  }else{
+   const status=ar.status==="fulfilled"?ar.value.status:"network error";
+   albumsError="Albums API: "+status;
+  }
+  if(albumsError){
+   showMemoryLoadError("Photos and videos loaded, but albums are temporarily unavailable ("+albumsError+"). Your uploaded files have not been deleted.");
+   console.error("Albums API response failed",{status:ar.status==="fulfilled"?ar.value.status:"network error"});
+  }else clearMemoryLoadError();
   const grouped=new Map();memories.forEach(item=>{const k=item.albumId||"__unfiled__";if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(item);});
   gallery._memoryAlbums=albums;gallery._memoryGroups=grouped;gallery._memoryItemsById=new Map(memories.map(item=>[item.id,item]));gallery.replaceChildren();gallery.dataset.view="feed";
   memories.forEach(item=>gallery.append(createMemoryMediaCard(item,albums)));
