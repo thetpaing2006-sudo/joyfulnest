@@ -5343,3 +5343,187 @@ html[lang="my"] .memory-book-spread[data-style] .memory-book-photo-date{
   font-family:"Caveat",var(--font-myanmar-body,"MyanmarSansPro"),"Noto Sans Myanmar",sans-serif!important;
   letter-spacing:0!important;
 }
+
+
+/* Staggered scrapbook collage composition — larger, overlapping photo prints. */
+.memory-book-page{
+  overflow:hidden;
+}
+.memory-book-page-content{
+  position:relative;
+  display:block!important;
+  width:100%;
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+.memory-book-photo-unit{
+  position:absolute;
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  gap:clamp(5px,.8vw,9px);
+  min-width:0;
+  min-height:0;
+  padding:7px 7px 8px;
+  overflow:visible;
+  border:1px solid rgba(135,126,102,.15);
+  border-radius:3px;
+  background:linear-gradient(145deg,#fffefb,#f7f4eb);
+  box-shadow:0 9px 24px rgba(42,44,35,.17),0 2px 5px rgba(42,44,35,.08);
+  transform-origin:center center;
+}
+.memory-book-photo-unit.is-hero{
+  z-index:1;
+  top:2%;
+  left:1%;
+  width:82%;
+  height:76%;
+  transform:rotate(-2.8deg);
+}
+.memory-book-photo-unit.is-accent{
+  z-index:3;
+  right:0;
+  bottom:1%;
+  width:61%;
+  height:58%;
+  transform:rotate(4.4deg);
+  box-shadow:0 12px 27px rgba(42,44,35,.22),0 2px 5px rgba(42,44,35,.1);
+}
+.memory-book-page-right .memory-book-photo-unit.is-hero{
+  left:auto;
+  right:1%;
+  transform:rotate(2.4deg);
+}
+.memory-book-page-right .memory-book-photo-unit.is-accent{
+  right:auto;
+  left:0;
+  transform:rotate(-4.1deg);
+}
+.memory-book-photo-unit.is-single{
+  z-index:2;
+  top:2%;
+  left:3%;
+  right:3%;
+  bottom:2%;
+  width:auto;
+  height:auto;
+  transform:rotate(-.7deg);
+}
+.memory-book-page-right .memory-book-photo-unit.is-single{
+  left:3%;
+  right:3%;
+  transform:rotate(.7deg);
+}
+.memory-book-photo-unit .memory-book-photo{
+  width:100%;
+  height:100%;
+  min-height:0;
+  border:4px solid rgba(255,255,255,.98);
+  border-radius:2px;
+  background:#eeede6;
+  box-shadow:inset 0 0 0 1px rgba(125,123,104,.1);
+}
+.memory-book-photo-unit .memory-book-photo img{
+  width:100%;
+  height:100%;
+  padding:0;
+  object-fit:cover;
+  background:#e9e8df;
+}
+.memory-book-photo-unit .memory-book-page-metadata{
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:1px 5px;
+  align-items:end;
+  min-height:clamp(28px,3.2vw,42px);
+  padding:0 3px;
+}
+.memory-book-photo-unit .memory-book-photo-caption{
+  max-width:100%;
+  font-size:clamp(16px,1.75vw,22px);
+  line-height:1.02;
+  white-space:normal;
+}
+.memory-book-photo-unit .memory-book-photo-date{
+  margin-top:1px;
+  font-size:clamp(12px,1.25vw,16px);
+  line-height:1.05;
+}
+.memory-book-photo-unit .memory-book-edit-photo{
+  min-height:20px;
+  padding:1px 6px;
+  font-size:7px;
+}
+.memory-book-photo-unit .memory-book-page-editor{
+  z-index:10;
+  inset:auto 3px 3px;
+  max-height:82%;
+}
+.memory-book-page-empty{
+  width:100%;
+  height:100%;
+}
+@media(max-width:850px){
+  .memory-book-photo-unit.is-hero{width:88%;height:75%}
+  .memory-book-photo-unit.is-accent{width:66%;height:59%}
+}
+@media(max-width:650px){
+  .memory-book-page-content{overflow:hidden}
+  .memory-book-photo-unit{padding:4px 4px 5px;gap:3px}
+  .memory-book-photo-unit.is-hero{
+    top:2%;
+    left:0;
+    width:91%;
+    height:76%;
+    transform:rotate(-2.2deg);
+  }
+  .memory-book-photo-unit.is-accent{
+    right:-1%;
+    bottom:1%;
+    width:67%;
+    height:57%;
+    transform:rotate(3.6deg);
+  }
+  .memory-book-page-right .memory-book-photo-unit.is-hero{
+    left:auto;right:0;transform:rotate(2.1deg);
+  }
+  .memory-book-page-right .memory-book-photo-unit.is-accent{
+    right:auto;left:-1%;transform:rotate(-3.5deg);
+  }
+  .memory-book-photo-unit.is-single{
+    top:1%;left:1%;right:1%;bottom:1%;width:auto;height:auto;
+    transform:rotate(-.5deg);
+  }
+  .memory-book-page-right .memory-book-photo-unit.is-single{transform:rotate(.5deg)}
+  .memory-book-photo-unit .memory-book-photo{border-width:2px}
+  .memory-book-photo-unit .memory-book-page-metadata{
+    min-height:24px;
+    gap:0 2px;
+    padding:0 1px;
+  }
+  .memory-book-photo-unit .memory-book-photo-caption{
+    font-size:clamp(10px,2.8vw,14px);
+    line-height:1.1;
+  }
+  .memory-book-photo-unit .memory-book-photo-date{
+    font-size:clamp(8px,2.2vw,11px);
+  }
+  html[lang="my"] .memory-book-photo-unit .memory-book-photo-caption{
+    font-size:clamp(8px,2vw,10px);
+    line-height:1.4;
+  }
+  html[lang="my"] .memory-book-photo-unit .memory-book-photo-date{
+    font-size:clamp(7px,1.8vw,9px);
+  }
+  .memory-book-photo-unit .memory-book-edit-photo{
+    min-height:16px;
+    padding:0 3px;
+    font-size:6px;
+  }
+}
+@media(max-width:380px){
+  .memory-book-photo-unit.is-hero{width:94%;height:77%}
+  .memory-book-photo-unit.is-accent{width:70%;height:59%}
+  .memory-book-photo-unit{padding:3px 3px 4px}
+  .memory-book-photo-unit .memory-book-photo{border-width:2px}
+  .memory-book-photo-unit .memory-book-page-metadata{min-height:20px}
+}
