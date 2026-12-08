@@ -190,12 +190,22 @@
         <section class="memories-all-view" data-memory-panel="all" aria-label="All memories">
           <div class="memories-section-title"><div><p class="card-kicker">EVERY MOMENT, IN ORDER</p><h2>All memories</h2></div><span id="memoryAlbumCount">0 memories</span></div>
           <div class="memory-album-detail-toolbar" id="memoryAlbumDetailToolbar" hidden><button type="button" id="memoryAlbumBack" class="memory-album-back">← All albums</button><strong id="memoryAlbumDetailTitle"></strong></div>
-          <div class="memories-gallery memory-album-library" id="approvedMemoryGallery" hidden></div>
+          <div class="memories-gallery" id="approvedMemoryGallery" hidden></div>
 
         </section>
         <section class="memories-albums memories-albums-view" data-memory-panel="albums" hidden aria-label="Memory albums">
           <div class="memories-section-title"><div><p class="card-kicker">YOUR FAMILY, IN CHAPTERS</p><h2>All albums</h2></div><span id="memoryAlbumTabCount">0 albums</span></div>
-          <div class="memory-album-library" id="memoryAlbumsGallery"></div>
+          <div id="memoryAlbumsOverview">
+            <div class="memory-album-library" id="memoryAlbumsGallery"></div>
+          </div>
+          <section class="memory-album-detail-inline" id="memoryAlbumDetailInline" hidden aria-label="Album contents">
+            <div class="memory-album-detail-toolbar">
+              <button type="button" id="memoryAlbumDetailInlineBack" class="memory-album-back">← All albums</button>
+              <strong id="memoryAlbumDetailInlineTitle"></strong>
+              <span id="memoryAlbumDetailInlineCount"></span>
+            </div>
+            <div class="memories-gallery" id="memoryAlbumDetailGallery"></div>
+          </section>
         </section>
         <section class="memories-videos" data-memory-panel="videos" hidden aria-label="Family videos">
           <div class="memories-section-title"><div><p class="card-kicker">MOVING MOMENTS</p><h2>Family videos</h2></div><span id="memoryVideoCount">0 videos</span></div>
