@@ -18,11 +18,11 @@ async function readFamilyMediaCache(request, familyId, mediaId, kind) {
   try { return await caches.default.match(familyMediaCacheKey(request, familyId, mediaId, kind)); }
   catch (_) { return null; }
 }
-async function writeFamilyMediaCache(request, familyId, mediaId, kind, response) {
+async function writeFamilyMediaCache(request, familyId, mediaId, kind, response, ttlSeconds = 86400) {
   try {
     const key = familyMediaCacheKey(request, familyId, mediaId, kind);
     const headers = new Headers(response.headers);
-    headers.set("Cache-Control", "public, max-age=86400");
+    headers.set("Cache-Control", "public, max-age=" + ttlSeconds);
     await caches.default.put(key, new Response(response.clone().body, { status: response.status, headers }));
   } catch (_) {}
 }
@@ -789,7 +789,11 @@ export default {
       if (url.pathname === "/api/memories" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
-        return await handleListApprovedMemories(request, env, session);
+        const cached = await readFamilyMediaCache(request, session.family_id, "all", "gallery-list");
+        if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
+        const result = await handleListApprovedMemories(request, env, session);
+        if (result.ok) await writeFamilyMediaCache(request, session.family_id, "all", "gallery-list", result, 15);
+        return result;
       }
 
       const mediaEditMatch = url.pathname.match(/^\/api\/memories\/([^/]+)$/);
@@ -801,9 +805,13 @@ export default {
       if (url.pathname === "/api/memory-albums" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
+        const cached = await readFamilyMediaCache(request, session.family_id, "all", "album-list");
+        if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
         const rows = await env.DB.prepare("SELECT id, name FROM family_memory_albums WHERE family_id = ? ORDER BY name COLLATE NOCASE")
           .bind(session.family_id).all();
-        return json({ albums: rows.results || [] });
+        const result = json({ albums: rows.results || [] });
+        await writeFamilyMediaCache(request, session.family_id, "all", "album-list", result, 15);
+        return result;
       }
       if (url.pathname === "/api/memories/moderation" && request.method === "POST") {
         const session = await getSession(request, env);
