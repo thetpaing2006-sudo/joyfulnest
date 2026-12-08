@@ -546,14 +546,15 @@ function openUploadedMemoryAlbum(albumId){
   });
   const albumsGallery=document.getElementById("memoryAlbumsGallery");
   if(albumsGallery){albumsGallery.addEventListener("click",event=>activateAlbumCard(event));albumsGallery.addEventListener("keydown",event=>activateAlbumCard(event));}
-  gallery.addEventListener("click",event=>{
+  function handleMemoryGalleryClick(event){
+    const sourceGallery=event.currentTarget;
     const albumCard=event.target.closest(".memory-uploaded-album-card");
     if(albumCard){activateAlbumCard(event);return;}
     if(event.target.closest("video,.memory-video-play,.memory-item-actions"))return;
     const card=event.target.closest(".memory-photo-card");
     if(!card)return;
     const media=card.querySelector("img,video");if(!media)return;
-    items=[...gallery.querySelectorAll(".memory-photo-card")].filter(x=>x.querySelector("img,video"));
+    items=[...sourceGallery.querySelectorAll(".memory-photo-card")].filter(x=>x.querySelector("img,video"));
     activeIndex=items.indexOf(card);
     if(!viewer){
       viewer=document.createElement("div");viewer.className="memory-lightbox";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Family photo viewer");
@@ -567,7 +568,9 @@ function openUploadedMemoryAlbum(albumId){
       document.body.append(viewer);document.addEventListener("keydown",onKey);
     }
     showItem();
-  });
+  }
+  gallery.addEventListener("click",handleMemoryGalleryClick);
+  document.getElementById("memoryAlbumDetailGallery")?.addEventListener("click",handleMemoryGalleryClick);
 })();
 
 async function createMemoryThumbnail(file){
