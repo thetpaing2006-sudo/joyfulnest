@@ -319,10 +319,12 @@ function memoryMediaPreview(item,alt){
  const wrap=document.createElement("div");
  wrap.className="memory-media-preview"+(item.mediaType==="video"?" is-video":"");
  const url="/api/memories/"+encodeURIComponent(item.id);
+ const contentUrl=item.contentUrl||url+"/content";
+ const thumbnailUrl=item.thumbnailUrl||(item.thumbnailDriveFileId?url+"/thumbnail":contentUrl);
  const makeVideoPoster=()=>{
   if(wrap.dataset.posterStarted||item.mediaType!=="video")return;
   wrap.dataset.posterStarted="1";
-  const video=document.createElement("video");video.hidden=true;video.muted=true;video.playsInline=true;video.preload="metadata";video.src=url+"/content";wrap.append(video);
+  const video=document.createElement("video");video.hidden=true;video.muted=true;video.playsInline=true;video.preload="metadata";video.src=contentUrl;video.addEventListener("error",()=>{if(item.legacyContentUrl){video.src=item.legacyContentUrl;}},{once:true});wrap.append(video);
   video.addEventListener("loadedmetadata",()=>{try{video.currentTime=Math.min(.6,Math.max(0,(video.duration||1)*.08));}catch(error){}},{once:true});
   video.addEventListener("seeked",()=>{
    try{
@@ -350,8 +352,8 @@ function memoryMediaPreview(item,alt){
   video.addEventListener("error",()=>wrap.classList.add("is-missing"),{once:true});
  };
  if(item.thumbnailDriveFileId||item.mediaType!=="video"){
-  const img=document.createElement("img");img.src=url+(item.thumbnailDriveFileId?"/thumbnail":"/content");img.dataset.originalSrc=url+"/content";img.alt=alt||item.fileName||"Family memory";img.loading="lazy";img.decoding="async";img.fetchPriority="low";
-  img.onerror=()=>{if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}if(img.dataset.fallbackTried)return;img.dataset.fallbackTried="1";img.src=url+"/content";};
+  const img=document.createElement("img");img.src=thumbnailUrl;img.dataset.originalSrc=contentUrl;img.alt=alt||item.fileName||"Family memory";img.loading="lazy";img.decoding="async";img.fetchPriority="low";
+  img.onerror=()=>{if(item.legacyContentUrl&&img.src!==item.legacyContentUrl){img.src=item.legacyContentUrl;return;}if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}if(img.dataset.fallbackTried)return;img.dataset.fallbackTried="1";img.src=url+"/content";};
   wrap.append(img);
  }else{
   wrap.classList.add("is-missing");wrap.innerHTML='<span class="memory-preview-symbol">▶</span><small>Video</small>';
@@ -367,12 +369,13 @@ function isMemoryVideo(item){
 function createMemoryMediaCard(item,albums){
  const isVideo=isMemoryVideo(item);
  const card=document.createElement("article");card.className="memory-photo-card"+(isVideo?" memory-video-item":"");card.dataset.mediaId=item.id;
- const source="/api/memories/"+encodeURIComponent(item.id)+"/content";
+ const legacySource="/api/memories/"+encodeURIComponent(item.id)+"/content";
+ const source=item.contentUrl||legacySource;
  const preview=memoryMediaPreview({...item,mediaType:isVideo?"video":"image"},item.fileName||"Family memory");
- preview.dataset.originalSrc=source;card.append(preview);
+ preview.dataset.originalSrc=source;preview.dataset.fallbackSrc=item.legacyContentUrl||legacySource;card.append(preview);
  if(isVideo){
   const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");
-  play.addEventListener("click",e=>{e.stopPropagation();const v=document.createElement("video");v.src=source;v.controls=true;v.autoplay=true;v.playsInline=true;v.preload="metadata";preview.replaceWith(v);v.play().catch(()=>{});});
+  play.addEventListener("click",e=>{e.stopPropagation();const v=document.createElement("video");v.src=source;v.onerror=()=>{if(item.legacyContentUrl){v.src=item.legacyContentUrl;v.play().catch(()=>{});}};v.controls=true;v.autoplay=true;v.playsInline=true;v.preload="metadata";preview.replaceWith(v);v.play().catch(()=>{});});
   preview.append(play);
  }
  if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display memory-caption-overlay";caption.textContent=item.caption.trim();caption.setAttribute("aria-label",item.caption.trim());preview.append(caption);}
@@ -585,7 +588,7 @@ function openUploadedMemoryAlbum(albumId){
 })();
 
 async function createMemoryThumbnail(file){
- const videoFile=file.type.startsWith("video/");if(!videoFile&&!file.type.startsWith("image/"))return null;
+ const fileMime=memoryFileMime(file),videoFile=fileMime.startsWith("video/");if(!videoFile&&!fileMime.startsWith("image/"))return null;
  const url=URL.createObjectURL(file);
  try{
   let el;
@@ -597,6 +600,96 @@ async function createMemoryThumbnail(file){
   const blob=await new Promise(ok=>c.toBlob(ok,"image/webp",.62));return blob?new File([blob],"thumbnail.webp",{type:"image/webp"}):null;
  }finally{URL.revokeObjectURL(url);}
 }
+
+function memoryFileMime(file){
+ const supplied=String(file?.type||"").toLowerCase();
+ if(supplied.startsWith("image/")||supplied.startsWith("video/"))return supplied;
+ const name=String(file?.name||"").toLowerCase();
+ const ext=name.includes(".")?name.slice(name.lastIndexOf(".")+1):"";
+ const types={mov:"video/quicktime",mp4:"video/mp4",m4v:"video/x-m4v",webm:"video/webm",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",avif:"image/avif",heic:"image/heic",heif:"image/heif"};
+ return types[ext]||supplied;
+}
+async function createDriveUploadSession(file,albumName,caption){
+ const response=await fetch("/api/memories/upload-sessions",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({fileName:file.name,mimeType:memoryFileMime(file),size:file.size,albumName,caption})});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||"Could not start Drive upload.");
+ return result;
+}
+function putDriveUploadChunk(uploadUrl,file,start,chunkSize,onProgress){
+ const end=Math.min(start+chunkSize,file.size);
+ const chunk=file.slice(start,end);
+ return new Promise((resolve,reject)=>{
+  const xhr=new XMLHttpRequest();
+  xhr.open("PUT",uploadUrl,true);
+  xhr.setRequestHeader("Content-Range","bytes "+start+"-"+(end-1)+"/"+file.size);
+  xhr.upload.onprogress=event=>{if(event.lengthComputable)onProgress(start+event.loaded,file.size);};
+  xhr.onload=()=>{
+   if(xhr.status===200||xhr.status===201){
+    let result={};try{result=JSON.parse(xhr.responseText||"{}");}catch(error){}
+    if(result.id){resolve({complete:true,driveFileId:result.id});return;}
+    reject(new Error("Google Drive completed the upload but did not return a file ID."));
+    return;
+   }
+   if(xhr.status===308){resolve({complete:false});return;}
+   reject(new Error(xhr.status?("Google Drive upload failed ("+xhr.status+")."):"Network or CORS error while uploading to Google Drive."));
+  };
+  xhr.onerror=()=>reject(new Error("Network or CORS error while uploading to Google Drive."));
+  xhr.ontimeout=()=>reject(new Error("Google Drive upload timed out."));
+  xhr.timeout=120000;
+  xhr.send(chunk);
+ });
+}
+async function getDriveUploadStatus(sessionId){
+ const response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(sessionId)+"/status",{credentials:"same-origin"});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||"Could not check Drive upload status.");
+ return result;
+}
+async function uploadDirectToDrive(file,uploadSession,onProgress){
+ let offset=0,stalled=0;
+ const chunkSize=Number(uploadSession.chunkSize)||4*1024*1024;
+ while(offset<file.size){
+  try{
+   const sent=await putDriveUploadChunk(uploadSession.uploadUrl,file,offset,chunkSize,onProgress);
+   if(sent.complete)return sent.driveFileId;
+   const state=await getDriveUploadStatus(uploadSession.sessionId);
+   if(state.complete&&state.driveFileId)return state.driveFileId;
+   const next=Number(state.nextOffset||0);
+   if(next<=offset){stalled++;if(stalled>=2)return null;}
+   else{offset=next;stalled=0;}
+  }catch(error){
+   let state;
+   try{state=await getDriveUploadStatus(uploadSession.sessionId);}catch(statusError){return null;}
+   if(state.complete&&state.driveFileId)return state.driveFileId;
+   const next=Number(state.nextOffset||0);
+   if(next>offset){offset=next;stalled=0;continue;}
+   stalled++;
+   if(stalled>=2)return null;
+  }
+ }
+ try{
+  const state=await getDriveUploadStatus(uploadSession.sessionId);
+  if(state.complete&&state.driveFileId)return state.driveFileId;
+ }catch(error){}
+ return null;
+}
+async function finalizeDriveUpload(sessionId,driveFileId,thumbnail){
+ const form=new FormData();form.append("driveFileId",driveFileId);
+ if(thumbnail)form.append("thumbnail",thumbnail,"thumbnail.webp");
+ const response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(sessionId)+"/complete",{method:"POST",credentials:"same-origin",body:form});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||"Drive upload could not be finalized.");
+ return result;
+}
+async function uploadMemoryViaWorker(file,albumName,caption,thumbnail){
+ const form=new FormData();form.append("file",file,file.name);form.append("albumName",albumName);form.append("caption",caption);
+ if(thumbnail)form.append("thumbnail",thumbnail,thumbnail.name);
+ const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||"Upload failed.");
+ return result;
+}
+
 const memoryFileInput=document.getElementById("memoryFileInput");
 memoryFileInput.addEventListener("change",()=>{
   const preview=document.getElementById("memorySelectedPreview");
@@ -605,14 +698,14 @@ memoryFileInput.addEventListener("change",()=>{
   document.getElementById("memorySelectedCount").textContent=files.length?files.length+" selected":"";
   files.slice(0,24).forEach((file,index)=>{
     const item=document.createElement("div");item.className="memory-selected-item";
-    if(file.type.startsWith("image/")){
+    if(memoryFileMime(file).startsWith("image/")){
       const img=document.createElement("img");img.src=URL.createObjectURL(file);img.alt="Selected photo "+(index+1);
       img.onload=()=>URL.revokeObjectURL(img.src);item.append(img);
     }else{
       const icon=document.createElement("span");icon.textContent="▶";item.append(icon);
     }
     const name=document.createElement("small");
-    name.textContent=(file.type.startsWith("video/")?"Video ":"Photo ")+(index+1);
+    name.textContent=(memoryFileMime(file).startsWith("video/")?"Video ":"Photo ")+(index+1);
     item.append(name);
     const caption=document.createElement("textarea");
     caption.className="memory-item-caption";
@@ -637,46 +730,69 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
   if(!files.length){status.textContent="Please choose one or more photos or videos first.";return;}
   if(!albumName){status.textContent="Please enter a name for your new album.";return;}
   if(files.length>100){status.textContent="Please upload up to 100 files at a time.";return;}
+  const invalid=files.find(file=>{
+    const mime=memoryFileMime(file),video=mime.startsWith("video/"),image=mime.startsWith("image/");
+    return (!video&&!image)||(video&&file.size>16*1024*1024)||(image&&file.size>4*1024*1024)||!file.size;
+  });
+  if(invalid){status.textContent=invalid.name+" is not supported or exceeds the file size limit (photos 4 MB, videos 16 MB).";return;}
   button.disabled=true;
   let uploaded=0,failed=0,completed=0;
-  const errors=[];
+  const errors=[],progress=files.map(()=>0),totalBytes=files.reduce((sum,file)=>sum+file.size,0);
   const captions=files.map((file,index)=>document.querySelector('[data-memory-caption-index="'+index+'"]')?.value.trim()||"");
+  const updateProgress=(index,loaded)=>{
+    progress[index]=Math.min(files[index].size,Math.max(progress[index],loaded));
+    const sent=progress.reduce((sum,value)=>sum+value,0);
+    status.textContent="Uploading… "+completed+" of "+files.length+" files processed · "+Math.round(sent/totalBytes*100)+"% transferred · "+uploaded+" saved"+(failed?" · "+failed+" failed":"");
+  };
   const uploadOne=async(file,index)=>{
-    const form=new FormData();
-    form.append("file",file,file.name);
-    form.append("albumName",albumName);
-    form.append("caption",captions[index]);
     try{
-      let thumb=null;
-      try{thumb=await createMemoryThumbnail(file);}catch(thumbnailError){}
-      if(thumb)form.append("thumbnail",thumb,thumb.name);
-      const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
-      const result=await response.json();
-      if(!response.ok)throw new Error(result.error||"Upload failed.");
+      const thumbnailPromise=createMemoryThumbnail(file).catch(()=>null);
+      try{
+        const session=await createDriveUploadSession(file,albumName,captions[index]);
+        const driveFileId=await uploadDirectToDrive(file,session,(loaded)=>updateProgress(index,loaded));
+        const thumbnail=await thumbnailPromise;
+        if(driveFileId){
+          try{await finalizeDriveUpload(session.sessionId,driveFileId,thumbnail);}
+          catch(finalizeError){
+            const state=await getDriveUploadStatus(session.sessionId);
+            if(!state.complete||!state.mediaId)throw finalizeError;
+          }
+        }else{
+          await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail);
+          progress[index]=file.size;
+        }
+      }catch(directError){
+        // Keep a same-origin fallback for browsers or networks that block direct Drive uploads.
+        const thumbnail=await thumbnailPromise;
+        await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail);
+        progress[index]=file.size;
+      }
       uploaded++;
     }catch(error){
       failed++;
       errors.push(file.name+": "+(error.message||"Upload failed"));
     }finally{
       completed++;
-      status.textContent="Uploading… "+completed+" of "+files.length+" processed · "+uploaded+" saved"+(failed?" · "+failed+" failed":"");
+      updateProgress(index,progress[index]);
+      status.textContent="Uploading… "+completed+" of "+files.length+" files processed · "+Math.round(progress.reduce((sum,value)=>sum+value,0)/totalBytes*100)+"% transferred · "+uploaded+" saved"+(failed?" · "+failed+" failed":"");
     }
   };
-  // Three concurrent uploads balance speed with mobile memory/network limits.
-  for(let start=0;start<files.length;start+=3){
-    await Promise.all(files.slice(start,start+3).map((file,offset)=>uploadOne(file,start+offset)));
-  }
-  status.textContent="Finished: "+uploaded+" uploaded"+(failed?", "+failed+" failed":"")+". Memories are now visible in your family gallery.";
-  if(errors.length)status.textContent+=" First issue: "+errors[0];
-  memoryFileInput.value="";
-  document.getElementById("memorySelectedPreview").replaceChildren();
-  document.getElementById("memorySelectedCount").textContent="";
-  if(uploaded){
-    await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
-    if(albumSelect.value==="__new__")albumSelect.value=albumName;
-    document.getElementById("newMemoryAlbumName").hidden=true;
-  }
-  button.disabled=false;
+  try{
+    // Three simultaneous family uploads keep mobile memory and Drive traffic balanced.
+    for(let start=0;start<files.length;start+=3){
+      await Promise.all(files.slice(start,start+3).map((file,offset)=>uploadOne(file,start+offset)));
+    }
+    status.textContent="Finished: "+uploaded+" uploaded"+(failed?", "+failed+" failed":"")+". Memories are now visible in your family gallery.";
+    if(errors.length)status.textContent+=" First issue: "+errors[0];
+    memoryFileInput.value="";
+    document.getElementById("memorySelectedPreview").replaceChildren();
+    document.getElementById("memorySelectedCount").textContent="";
+    if(uploaded){
+      await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
+      if(albumSelect.value==="__new__")albumSelect.value=albumName;
+      document.getElementById("newMemoryAlbumName").hidden=true;
+    }
+  }finally{button.disabled=false;}
 });
 
 /* Google Drive connection UI preview — OAuth is intentionally not enabled yet. */
