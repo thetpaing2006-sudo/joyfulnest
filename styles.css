@@ -3184,3 +3184,30 @@ html[data-theme="dark"] #memoriesPage .memory-album-stack-photo{border-color:#20
 @media(prefers-reduced-motion:reduce){
   #memoriesPage *,#memoriesPage *:before,#memoriesPage *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Desktop Memories: use the full document viewport for scrolling.
+   The title and category controls are normal-flow content, not frozen headers. */
+@media(min-width:651px){
+  #memoriesPage{
+    height:auto!important;
+    min-height:calc(100vh - 32px)!important;
+    max-height:none!important;
+    overflow:visible!important;
+    padding-bottom:42px!important;
+  }
+  #memoriesPage .memories-topbar,
+  #memoriesPage .memories-heading,
+  #memoriesPage .memories-toolbar{
+    position:relative!important;
+    flex:0 0 auto!important;
+  }
+  #memoriesPage .memories-content{
+    flex:0 0 auto!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:visible!important;
+    overscroll-behavior:auto!important;
+  }
+}
