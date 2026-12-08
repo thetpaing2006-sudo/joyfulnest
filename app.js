@@ -611,6 +611,14 @@ async function loadApprovedMemories(){
   }
   const vg=document.getElementById("memoryVideosGallery");
   if(vg){vg.replaceChildren();const videos=memories.filter(isMemoryVideo);videos.forEach(item=>vg.append(createMemoryMediaCard(item,albums)));if(!videos.length){const p=document.createElement("p");p.className="memory-empty-state";p.textContent="No videos uploaded yet.";vg.append(p);}const vc=document.getElementById("memoryVideoCount");if(vc)vc.textContent=videos.length+" videos";}
+  if(activeMemoryAlbumId){
+   const currentAlbum=albums.find(album=>album.id===activeMemoryAlbumId);
+   if(currentAlbum){
+    activeMemoryAlbum=currentAlbum;
+    activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(currentAlbum,gallery);
+    updateMemoryAlbumBindPanel(currentAlbum);
+   }
+  }
   setupMobileMemoryScrollFocus(gallery);setupMobileMemoryScrollFocus(vg);
  }catch(error){console.error("Could not load family memories",error);}
 }
@@ -979,7 +987,7 @@ function renderMemoryBookSpread(){
   renderMemoryBookPage(left,activeMemoryAlbumItems.slice(activeBookSpreadIndex,activeBookSpreadIndex+2),activeBookSpreadIndex,"left");
   renderMemoryBookPage(right,activeMemoryAlbumItems.slice(activeBookSpreadIndex+2,activeBookSpreadIndex+4),activeBookSpreadIndex+2,"right");
  }
- spread.dataset.style=memoryAlbumStyle(activeMemoryAlbum?.bookStyle);
+ spread.dataset.style=memoryAlbumStyle(activeMemoryAlbum?.preparation?.activeManifest?.style||activeMemoryAlbum?.bookStyle);
  const total=activeMemoryAlbumItems.length;
  const start=total?activeBookSpreadIndex+1:0;
  const end=Math.min(activeBookSpreadIndex+step,total);
@@ -1154,7 +1162,7 @@ function openMemoryAlbumBook(){
  activeBookSpreadIndex=0;
  document.getElementById("memoryAlbumDetailInline").hidden=true;
  const book=document.getElementById("memoryAlbumBook");
- book.hidden=false;book.dataset.style=memoryAlbumStyle(activeMemoryAlbum.bookStyle);
+ book.hidden=false;book.dataset.style=memoryAlbumStyle(activeMemoryAlbum.preparation?.activeManifest?.style||activeMemoryAlbum.bookStyle);
  document.getElementById("memoryBookTitle").textContent=activeMemoryAlbum.name;
  if(!activeMemoryAlbum.preparation?.activeManifest){
   document.getElementById("memoryAlbumBook").hidden=true;
@@ -1176,7 +1184,7 @@ function openUploadedMemoryAlbum(albumId){
  activeMemoryAlbumId=albumId;activeMemoryAlbum=album;
  activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,sourceGallery);
  document.getElementById("memoryAlbumDetailInlineTitle").textContent=album.name;
- document.getElementById("memoryAlbumDetailInlineCount").textContent=activeMemoryAlbumItems.length+" memories";
+ document.getElementById("memoryAlbumDetailInlineCount").textContent=(sourceGallery._memoryGroups?.get(albumId)||[]).length+" memories";
  document.getElementById("memoryAlbumStoryTitle").textContent=album.name;
  document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(album.momentDate);
  document.getElementById("memoryAlbumStoryNotes").textContent=String(album.aboutNotes||"").trim()||"This moment is waiting for its story. Add a few words about what made this day special.";
