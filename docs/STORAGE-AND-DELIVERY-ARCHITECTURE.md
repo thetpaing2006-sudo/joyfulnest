@@ -20,7 +20,7 @@ The preferred upload path is a Google Drive resumable session:
 5. The Worker verifies the completed Drive file belongs to the expected Family album folder and matches its expected MIME type and size before creating the D1 media record.
 6. If the browser blocks direct Drive upload (for example, due to a browser/network CORS restriction), the frontend falls back to the existing same-origin Worker upload route. The original file is still stored in the connected Family Drive.
 
-The frontend currently processes up to three files concurrently. For each file it sends one whole-file PUT request where possible, then queries the resumable session only to recover an interrupted upload. Video remains limited to 16 MB and images to 4 MB. MOV files are assigned `video/quicktime` when the browser leaves the MIME type blank; codec playback support is still browser-dependent.
+The frontend currently processes up to three files concurrently. Photos are limited to 25 MB and videos to 1 GB. Files are sent in 8 MiB chunks (a multiple of Google's 256 KiB resumable-upload granularity). The browser tries Google Drive directly first; if iOS Safari or another browser blocks cross-origin Drive upload, the same chunks are relayed through an authenticated same-origin Worker endpoint. Each chunk is at most 8 MiB, so the Worker relay stays well below Cloudflare's 100 MB Free/Pro incoming-request limit. The old same-origin multipart fallback is retained only for files up to 16 MB. File extension is used to identify QuickTime .mov videos even when iOS reports a misleading MIME type. HEVC playback support still depends on browser/device codec support.
 
 ## 3. Private Family Media delivery
 
