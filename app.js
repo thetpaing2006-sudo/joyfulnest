@@ -334,10 +334,21 @@ function addMemoryActions(card,item,albums){
  deleteBtn.addEventListener("click",async e=>{e.stopPropagation();try{await deleteMemoryRecord(item.id);}catch(err){alert(err.message);}});
  actions.append(captionBtn,moveBtn,deleteBtn);card.append(actions);
 }
+function memoryMediaPreview(item,alt){
+ const wrap=document.createElement("div");
+ wrap.className="memory-media-preview"+(item.mediaType==="video"?" is-video":"");
+ const url="/api/memories/"+encodeURIComponent(item.id);
+ if(item.thumbnailDriveFileId||item.mediaType!=="video"){
+  const img=document.createElement("img");img.src=url+(item.thumbnailDriveFileId?"/thumbnail":"/content");img.alt=alt||item.fileName||"Family memory";img.loading="lazy";
+  img.onerror=()=>{if(item.mediaType==="video"){wrap.classList.add("is-missing");wrap.innerHTML='<span class="memory-preview-symbol">▶</span><small>Video</small>';return;}if(img.dataset.fallbackTried)return;img.dataset.fallbackTried="1";img.src=url+"/content";};
+  wrap.append(img);
+ }else{wrap.classList.add("is-missing");wrap.innerHTML='<span class="memory-preview-symbol">▶</span><small>Video</small>';}
+ return wrap;
+}
 function createMemoryMediaCard(item,albums){
  const card=document.createElement("article");card.className="memory-photo-card"+(item.mediaType==="video"?" memory-video-item":"");card.dataset.mediaId=item.id;
  const source="/api/memories/"+encodeURIComponent(item.id)+"/content";
- const preview=document.createElement("img");preview.src="/api/memories/"+encodeURIComponent(item.id)+(item.thumbnailDriveFileId?"/thumbnail":"/content");preview.alt=item.fileName||"Family memory";preview.loading="lazy";preview.dataset.originalSrc=source;card.append(preview);
+ const preview=memoryMediaPreview(item,item.fileName||"Family memory");preview.dataset.originalSrc=source;card.append(preview);
  if(item.mediaType==="video"){
   const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");play.textContent="▶";play.addEventListener("click",e=>{e.stopPropagation();const v=document.createElement("video");v.src=source;v.controls=true;v.autoplay=true;v.playsInline=true;preview.replaceWith(v);play.remove();});card.append(play);
  }
@@ -366,7 +377,11 @@ async function loadApprovedMemories(){
   const ag=document.getElementById("memoryAlbumsGallery");
   if(ag){ag.replaceChildren();albums.forEach(album=>{
    const items=grouped.get(album.id)||[];const card=document.createElement("article");card.className="memory-album-card memory-uploaded-album-card";card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","Open album "+album.name);
-   if(items.length){const img=document.createElement("img");img.src="/api/memories/"+encodeURIComponent(items[0].id)+(items[0].thumbnailDriveFileId?"/thumbnail":"/content");img.alt=album.name;img.loading="lazy";card.append(img);}else{const empty=document.createElement("div");empty.className="memory-album-empty-cover";empty.textContent="✿";card.append(empty);}
+   const stack=document.createElement("div");stack.className="memory-album-stack";
+   const stackItems=items.filter(x=>x.mediaType!=="video"||x.thumbnailDriveFileId).slice(0,4);
+   stackItems.forEach((item,index)=>{const preview=memoryMediaPreview(item,album.name+" preview");preview.classList.add("memory-album-stack-photo","stack-"+index);stack.append(preview);});
+   if(!stackItems.length){const empty=document.createElement("div");empty.className="memory-album-empty-cover";empty.textContent="✿";stack.append(empty);}
+   card.append(stack);
    const info=document.createElement("div"),title=document.createElement("strong"),n=document.createElement("small");title.textContent=album.name;n.textContent=items.length+" memories";info.append(title,n);card.append(info);addAlbumActions(card,album);ag.append(card);
   });if(!albums.length){const p=document.createElement("p");p.className="memory-empty-state";p.textContent="No albums yet. Create your first album when you add a memory.";ag.append(p);}const tc=document.getElementById("memoryAlbumTabCount");if(tc)tc.textContent=albums.length+" albums";}
   const vg=document.getElementById("memoryVideosGallery");
@@ -385,12 +400,10 @@ function openUploadedMemoryAlbum(albumId){
   items.forEach(item=>{
     const card=document.createElement("article");card.className="memory-photo-card";
     const source="/api/memories/"+encodeURIComponent(item.id)+"/content";
+    const preview=memoryMediaPreview(item,item.fileName||"Family memory");preview.dataset.originalSrc=source;card.append(preview);
     if(item.mediaType==="video"){
       card.classList.add("memory-video-item");
-      const preview=document.createElement("img");preview.src="/api/memories/"+encodeURIComponent(item.id)+(item.thumbnailDriveFileId?"/thumbnail":"/content");preview.alt=item.fileName||"Family video";preview.loading="lazy";preview.dataset.originalSrc=source;card.append(preview);
       const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");play.textContent="▶";play.addEventListener("click",()=>{const v=document.createElement("video");v.src=source;v.controls=true;v.autoplay=true;v.playsInline=true;preview.replaceWith(v);play.remove();});card.append(play);
-    }else{
-      const img=document.createElement("img");img.src="/api/memories/"+encodeURIComponent(item.id)+(item.thumbnailDriveFileId?"/thumbnail":"/content");img.alt=item.fileName||"Family memory";img.loading="lazy";img.dataset.originalSrc=source;card.append(img);
     }
     if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display";caption.textContent=item.caption.trim();card.append(caption);}
     card._memoryItem=item;
