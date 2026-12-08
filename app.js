@@ -375,7 +375,7 @@ function createMemoryMediaCard(item,albums){
   preview.append(play);
  }
  if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display memory-caption-overlay";caption.textContent=item.caption.trim();caption.setAttribute("aria-label",item.caption.trim());preview.append(caption);}
- card._memoryItem=item;addMemoryActions(card,item,albums||[]);return card;
+ card._memoryItem=item;return card;
 }
 function showAlbumEditor(album){
  let overlay=document.getElementById("memoryAlbumEditor");
