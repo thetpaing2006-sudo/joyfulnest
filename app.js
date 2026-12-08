@@ -387,9 +387,7 @@ function addAlbumActions(card,album){
 }
 function setupMobileMemoryScrollFocus(gallery){
  if(!gallery)return;
- const scroller=gallery.closest(".memories-content");
- if(gallery._memoryFocusHandler&&gallery._memoryFocusScroller){
-  gallery._memoryFocusScroller.removeEventListener("scroll",gallery._memoryFocusHandler);
+ if(gallery._memoryFocusHandler){
   window.removeEventListener("scroll",gallery._memoryFocusHandler);
   window.removeEventListener("resize",gallery._memoryFocusHandler);
  }
@@ -399,14 +397,13 @@ function setupMobileMemoryScrollFocus(gallery){
   const all=cards();
   if(!window.matchMedia("(max-width:650px)").matches||!window.matchMedia("(hover:none)").matches){clear();return;}
   if(!all.length)return;
-  const bounds=scroller?scroller.getBoundingClientRect():{top:0,bottom:window.innerHeight};
-  const top=Math.max(0,bounds.top),bottom=Math.min(window.innerHeight,bounds.bottom);
-  const focusLine=top+(bottom-top)*.5;
+  /* The document is the scrolling surface; always measure against the visible viewport. */
+  const focusLine=window.innerHeight*.49;
   let activeCards=[];
-  if(gallery.id==="approvedMemoryGallery"){
+  if(gallery.id==="approvedMemoryGallery"&&Number(gallery.dataset.gridColumns||2)>1){
    const rows=new Map();
    all.forEach(card=>{
-    const key=card.offsetTop;
+    const key=Math.round(card.getBoundingClientRect().top+window.scrollY);
     if(!rows.has(key))rows.set(key,[]);
     rows.get(key).push(card);
    });
@@ -435,13 +432,12 @@ function setupMobileMemoryScrollFocus(gallery){
  };
  let frame=0;
  const schedule=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;update();});};
- gallery._memoryFocusHandler=schedule;gallery._memoryFocusScroller=scroller;
+ gallery._memoryFocusHandler=schedule;
  if(gallery._memoryFocusObserver)gallery._memoryFocusObserver.disconnect();
  if("IntersectionObserver" in window){
-  gallery._memoryFocusObserver=new IntersectionObserver(schedule,{root:scroller||null,rootMargin:"-10% 0px -10% 0px",threshold:[0,.2,.5,.8,1]});
+  gallery._memoryFocusObserver=new IntersectionObserver(schedule,{root:null,rootMargin:"-12% 0px -12% 0px",threshold:[0,.15,.4,.7,1]});
   cards().forEach(card=>gallery._memoryFocusObserver.observe(card));
  }
- if(scroller)scroller.addEventListener("scroll",schedule,{passive:true});
  window.addEventListener("scroll",schedule,{passive:true});
  window.addEventListener("resize",schedule,{passive:true});
  schedule();
