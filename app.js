@@ -816,24 +816,6 @@ function createMemoryBookFlipBack(items,startIndex,side){
  renderMemoryBookPage(back,items,startIndex,side);
  return back;
 }
-async function decodeMemoryBookPageImages(...pages){
- const images=pages.flatMap(page=>[...page.querySelectorAll(".memory-book-photo img")]);
- await Promise.all(images.map(image=>new Promise(resolve=>{
-  let settled=false,timer=null;
-  const finish=async()=>{
-   if(settled)return;settled=true;
-   if(timer)window.clearTimeout(timer);
-   if(image.complete&&image.naturalWidth&&typeof image.decode==="function"){
-    try{await Promise.race([image.decode().catch(()=>{}),new Promise(done=>window.setTimeout(done,350))]);}catch(error){}
-   }
-   resolve();
-  };
-  timer=window.setTimeout(finish,1800);
-  if(image.complete&&image.naturalWidth){finish();return;}
-  image.addEventListener("load",finish,{once:true});
-  image.addEventListener("error",finish,{once:true});
- })));
-}
 async function animateMemoryBookTurn(direction){
  if(memoryBookTurning)return;
  const spread=document.getElementById("memoryBookSpread");
@@ -898,7 +880,6 @@ async function animateMemoryBookTurn(direction){
  }else{
   renderMemoryBookPage(left,nextImages,target,"left");
  }
- await decodeMemoryBookPageImages(front,back,left,right);
  if(document.getElementById("memoryAlbumBook").hidden){
   memoryBookTurning=false;
   if(backButton)backButton.disabled=false;
