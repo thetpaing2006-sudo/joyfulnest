@@ -586,6 +586,12 @@ async function loadApprovedMemories(){
     cover.append(coverLabel);
     const countBadge=document.createElement("span");countBadge.className="memory-album-cover-count";
     countBadge.textContent=items.length+" "+(items.length===1?"memory":"memories");cover.append(countBadge);
+    const prep=album.preparation||{};
+    if(prep.status==="preparing"||prep.status==="failed"){
+     const prepBadge=document.createElement("span");prepBadge.className="memory-album-preparation-badge";
+     prepBadge.textContent=prep.status==="failed"?"PREPARATION FAILED":prep.activeManifest?"UPDATING ALBUM":"IS UNDER PREPARATION";
+     cover.append(prepBadge);
+    }
     card.append(cover);
     const info=document.createElement("div");info.className="memory-album-book-info";
     const title=document.createElement("strong");title.textContent=album.name;
