@@ -1071,6 +1071,9 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
     return json({ ok: true, preparation: next });
   }
   if (action === "failed") {
+    if (Number(body.version) !== Number(preparation.pendingVersion)) {
+      return json({ error: "A newer album preparation has already started." }, 409);
+    }
     const next = { ...preparation, status: "failed", pendingVersion: null,
       updatedAt: new Date().toISOString(), error: String(body.error || "Album preparation failed.").slice(0, 240) };
     await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
