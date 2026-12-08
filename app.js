@@ -338,11 +338,32 @@ function memoryMediaPreview(item,alt){
  const wrap=document.createElement("div");
  wrap.className="memory-media-preview"+(item.mediaType==="video"?" is-video":"");
  const url="/api/memories/"+encodeURIComponent(item.id);
+ const makeVideoPoster=()=>{
+  if(wrap.dataset.posterStarted||item.mediaType!=="video")return;
+  wrap.dataset.posterStarted="1";
+  const video=document.createElement("video");video.muted=true;video.playsInline=true;video.preload="metadata";video.src=url+"/content";
+  video.addEventListener("loadedmetadata",()=>{try{video.currentTime=Math.min(.6,Math.max(0,(video.duration||1)*.08));}catch(error){}},{once:true});
+  video.addEventListener("seeked",()=>{
+   try{
+    const width=video.videoWidth,height=video.videoHeight;if(!width||!height)return;
+    const scale=Math.min(1,360/Math.max(width,height)),canvas=document.createElement("canvas");
+    canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+    canvas.getContext("2d",{alpha:false}).drawImage(video,0,0,canvas.width,canvas.height);
+    const poster=document.createElement("img");poster.alt=alt||item.fileName||"Family video";poster.loading="lazy";poster.decoding="async";poster.src=canvas.toDataURL("image/jpeg",.72);
+    const old=wrap.querySelector("img");if(old)old.replaceWith(poster);else{wrap.classList.remove("is-missing");wrap.replaceChildren(poster);}
+    video.removeAttribute("src");video.load();
+   }catch(error){wrap.classList.add("is-missing");}
+  },{once:true});
+  video.addEventListener("error",()=>wrap.classList.add("is-missing"),{once:true});
+ };
  if(item.thumbnailDriveFileId||item.mediaType!=="video"){
   const img=document.createElement("img");img.src=url+(item.thumbnailDriveFileId?"/thumbnail":"/content");img.dataset.originalSrc=url+"/content";img.alt=alt||item.fileName||"Family memory";img.loading="lazy";img.decoding="async";img.fetchPriority="low";
-  img.onerror=()=>{if(item.mediaType==="video"){wrap.classList.add("is-missing");wrap.innerHTML='<span class="memory-preview-symbol">▶</span><small>Video</small>';return;}if(img.dataset.fallbackTried)return;img.dataset.fallbackTried="1";img.src=url+"/content";};
+  img.onerror=()=>{if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}if(img.dataset.fallbackTried)return;img.dataset.fallbackTried="1";img.src=url+"/content";};
   wrap.append(img);
- }else{wrap.classList.add("is-missing");wrap.innerHTML='<span class="memory-preview-symbol">▶</span><small>Video</small>';}
+ }else{
+  wrap.classList.add("is-missing");wrap.innerHTML='<span class="memory-preview-symbol">▶</span><small>Video</small>';
+  if("IntersectionObserver" in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();makeVideoPoster();}},{rootMargin:"180px"});observer.observe(wrap);}else makeVideoPoster();
+ }
  return wrap;
 }
 function createMemoryMediaCard(item,albums){
@@ -380,36 +401,25 @@ function setupMobileMemoryScrollFocus(gallery){
  const clear=()=>cards().forEach(card=>card.classList.remove("is-scroll-active","is-scroll-inactive"));
  const update=()=>{
   if(!window.matchMedia("(max-width:650px)").matches||!window.matchMedia("(hover:none)").matches){clear();return;}
-  const all=cards();
-  const visible=all.filter(card=>{const r=card.getBoundingClientRect();return r.bottom>0&&r.top<window.innerHeight&&r.right>0&&r.left<window.innerWidth;});
-  if(!visible.length){clear();return;}
-  const rows=[];
-  visible.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top).forEach(card=>{
-   const rect=card.getBoundingClientRect();
-   const tolerance=Math.max(26,Math.min(80,rect.height*.28));
-   let row=rows.find(group=>Math.abs(group.top-rect.top)<=tolerance);
-   if(!row){row={top:rect.top,cards:[],centers:[]};rows.push(row);}
-   row.cards.push(card);row.centers.push((rect.top+rect.bottom)/2);
-   row.top=row.centers.reduce((sum,value)=>sum+value,0)/row.centers.length-rect.height/2;
-  });
+  const all=cards();if(!all.length)return;
+  // Layout offsets do not change when the visual scale animation runs.
+  const rows=new Map();
+  all.forEach(card=>{const key=Math.round(card.offsetTop/5);if(!rows.has(key))rows.set(key,[]);rows.get(key).push(card);});
   const viewportCenter=window.innerHeight/2;
-  const activeRow=rows.reduce((best,row)=>{
-   const center=row.centers.reduce((sum,value)=>sum+value,0)/row.centers.length;
-   const distance=Math.abs(center-viewportCenter);
-   return !best||distance<best.distance?{row,distance}:best;
-  },null)?.row;
-  const activeCards=new Set(activeRow?.cards||[]);
+  let active=null,bestDistance=Infinity;
+  rows.forEach(row=>{
+   const center=row.reduce((sum,card)=>{const r=card.getBoundingClientRect();return sum+(r.top+r.bottom)/2;},0)/row.length;
+   const distance=center<0?-center:center>window.innerHeight?center-window.innerHeight:Math.abs(center-viewportCenter);
+   if(distance<bestDistance){bestDistance=distance;active=row;}
+  });
+  const activeCards=new Set(active||[]);
   all.forEach(card=>{const on=activeCards.has(card);card.classList.toggle("is-scroll-active",on);card.classList.toggle("is-scroll-inactive",!on);});
  };
  let frame=0;
  const schedule=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;update();});};
- gallery._memoryFocusHandler=schedule;
- gallery._memoryFocusResize=schedule;
+ gallery._memoryFocusHandler=schedule;gallery._memoryFocusResize=schedule;
  if(gallery._memoryFocusObserver)gallery._memoryFocusObserver.disconnect();
- if("IntersectionObserver" in window){
-  gallery._memoryFocusObserver=new IntersectionObserver(schedule,{threshold:[0,.2,.5,.8,1]});
-  cards().forEach(card=>gallery._memoryFocusObserver.observe(card));
- }
+ if("IntersectionObserver" in window){gallery._memoryFocusObserver=new IntersectionObserver(schedule,{threshold:[0,.15,.35,.65,1]});cards().forEach(card=>gallery._memoryFocusObserver.observe(card));}
  document.addEventListener("scroll",schedule,{passive:true,capture:true});
  window.addEventListener("resize",schedule,{passive:true});
  schedule();
@@ -442,29 +452,21 @@ async function loadApprovedMemories(){
  }catch(error){console.error("Could not load family memories",error);}
 }
 function openUploadedMemoryAlbum(albumId){
-  const gallery=document.getElementById("approvedMemoryGallery");
-  const items=gallery?._memoryGroups?.get(albumId)||[];
-  if(!gallery||!items.length)return;
-  const albums=gallery._memoryAlbums||[];
-  const albumName=albums.find(album=>album.id===albumId)?.name||(albumId==="__unfiled__"?"Unfiled memories":"Family memories");
-  gallery.dataset.view="photos";
-  gallery.replaceChildren();
-  items.forEach(item=>{
-    const card=document.createElement("article");card.className="memory-photo-card";
-    const source="/api/memories/"+encodeURIComponent(item.id)+"/content";
-    const preview=memoryMediaPreview(item,item.fileName||"Family memory");preview.dataset.originalSrc=source;card.append(preview);
-    if(item.mediaType==="video"){
-      card.classList.add("memory-video-item");
-      const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");play.textContent="▶";play.addEventListener("click",()=>{const v=document.createElement("video");v.src=source;v.controls=true;v.autoplay=true;v.playsInline=true;preview.replaceWith(v);play.remove();});card.append(play);
-    }
-    if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display";caption.textContent=item.caption.trim();card.append(caption);}
-    card._memoryItem=item;
-    gallery.append(card);
-  });
-  document.getElementById("memoryAlbumDetailTitle").textContent=albumName;
-  document.getElementById("memoryAlbumDetailToolbar").hidden=false;
-  gallery.hidden=false;
-  setupMobileMemoryScrollFocus(gallery);
+ const sourceGallery=document.getElementById("approvedMemoryGallery");
+ const detail=document.getElementById("memoryAlbumDetailInline");
+ const detailGallery=document.getElementById("memoryAlbumDetailGallery");
+ const items=sourceGallery?._memoryGroups?.get(albumId)||[];
+ if(!detail||!detailGallery||!items.length)return;
+ const albums=sourceGallery._memoryAlbums||[];
+ const albumName=albums.find(album=>album.id===albumId)?.name||(albumId==="__unfiled__"?"Unfiled memories":"Family memories");
+ detailGallery._memoryAlbums=albums;
+ detailGallery.replaceChildren();
+ items.forEach(item=>detailGallery.append(createMemoryMediaCard(item,albums)));
+ document.getElementById("memoryAlbumDetailInlineTitle").textContent=albumName;
+ document.getElementById("memoryAlbumDetailInlineCount").textContent=items.length+" memories";
+ document.getElementById("memoryAlbumsOverview").hidden=true;
+ detail.hidden=false;
+ setupMobileMemoryScrollFocus(detailGallery);
 }
 
 // Accessible full-screen memory viewer. Clicking a gallery photo opens it.
@@ -534,10 +536,14 @@ function openUploadedMemoryAlbum(albumId){
     const albumCard=event.target.closest(".memory-uploaded-album-card");if(!albumCard)return false;
     if(event.type==="keydown"&&event.key!=="Enter"&&event.key!==" ")return false;
     if(event.type==="keydown")event.preventDefault();
-    document.querySelector('[data-memory-tab="all"]')?.click();
     openUploadedMemoryAlbum(albumCard.dataset.albumId);return true;
   }
   gallery.addEventListener("keydown",event=>activateAlbumCard(event));
+  const albumDetailBack=document.getElementById("memoryAlbumDetailInlineBack");
+  if(albumDetailBack)albumDetailBack.addEventListener("click",()=>{
+    document.getElementById("memoryAlbumDetailInline").hidden=true;
+    document.getElementById("memoryAlbumsOverview").hidden=false;
+  });
   const albumsGallery=document.getElementById("memoryAlbumsGallery");
   if(albumsGallery){albumsGallery.addEventListener("click",event=>activateAlbumCard(event));albumsGallery.addEventListener("keydown",event=>activateAlbumCard(event));}
   gallery.addEventListener("click",event=>{
@@ -572,9 +578,9 @@ async function createMemoryThumbnail(file){
   if(videoFile){el=document.createElement("video");el.muted=true;el.playsInline=true;el.preload="metadata";el.src=url;await new Promise((ok,no)=>{el.onloadedmetadata=ok;el.onerror=no;});const t=Math.min(.5,(el.duration||0)/2);if(t>0)await new Promise(ok=>{el.onseeked=ok;el.currentTime=t;});}
   else{el=new Image();el.src=url;await new Promise((ok,no)=>{el.onload=ok;el.onerror=no;});}
   const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight;if(!w||!h)return null;
-  const scale=Math.min(1,480/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*scale);c.height=Math.round(h*scale);
+  const scale=Math.min(1,360/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*scale);c.height=Math.round(h*scale);
   c.getContext("2d",{alpha:false}).drawImage(el,0,0,c.width,c.height);
-  const blob=await new Promise(ok=>c.toBlob(ok,"image/webp",.76));return blob?new File([blob],"thumbnail.webp",{type:"image/webp"}):null;
+  const blob=await new Promise(ok=>c.toBlob(ok,"image/webp",.62));return blob?new File([blob],"thumbnail.webp",{type:"image/webp"}):null;
  }finally{URL.revokeObjectURL(url);}
 }
 const memoryFileInput=document.getElementById("memoryFileInput");
