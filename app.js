@@ -244,6 +244,21 @@ async function loadMemoryAlbums(){
     status.textContent=error.message||"Albums could not be loaded.";
   }
 }
+// All tab photo-grid density control. Album detail intentionally remains a single-column story feed.
+(function setupMemoryGridControl(){
+ const gallery=document.getElementById("approvedMemoryGallery");
+ const controls=[...document.querySelectorAll("[data-memory-grid]")];
+ if(!gallery||!controls.length)return;
+ let columns=Number(localStorage.getItem("joyfulnest-memory-grid")||2);
+ if(![1,2,3].includes(columns))columns=2;
+ const apply=()=>{
+  gallery.dataset.gridColumns=String(columns);
+  controls.forEach(button=>{const active=Number(button.dataset.memoryGrid)===columns;button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));});
+  requestAnimationFrame(()=>setupMobileMemoryScrollFocus(gallery));
+ };
+ controls.forEach(button=>button.addEventListener("click",()=>{columns=Number(button.dataset.memoryGrid);localStorage.setItem("joyfulnest-memory-grid",String(columns));apply();}));
+ apply();
+})();
 document.getElementById("memoryAlbumSelect").addEventListener("change",event=>{
   const isNew=event.target.value==="__new__";
   document.getElementById("newMemoryAlbumName").hidden=!isNew;
@@ -383,40 +398,44 @@ function setupMobileMemoryScrollFocus(gallery){
   if(!window.matchMedia("(max-width:650px)").matches||!window.matchMedia("(hover:none)").matches){clear();return;}
   if(!all.length)return;
   const bounds=scroller?scroller.getBoundingClientRect():{top:0,bottom:window.innerHeight};
-  const visibleTop=Math.max(0,bounds.top);
-  const visibleBottom=Math.min(window.innerHeight,bounds.bottom);
-  const focusLine=visibleTop+(visibleBottom-visibleTop)*.46;
-  let active=null,bestDistance=Infinity;
+  const top=Math.max(0,bounds.top),bottom=Math.min(window.innerHeight,bounds.bottom);
+  const focusLine=top+(bottom-top)*.46;
+  let activeCards=[];
+  if(gallery.id==="approvedMemoryGallery"){
+   const rows=[];
+   all.forEach(card=>{
+    const rect=card.getBoundingClientRect();
+    const row=rows.find(item=>Math.abs(item.top-rect.top)<Math.max(12,rect.height*.08));
+    if(row){row.cards.push(card);row.top=(row.top*(row.cards.length-1)+rect.top)/row.cards.length;}
+    else rows.push({top:rect.top,cards:[card]});
+   });
+   let best=Infinity;
+   rows.forEach(row=>{
+    const first=row.cards[0].getBoundingClientRect(),last=row.cards[row.cards.length-1].getBoundingClientRect();
+    const distance=Math.abs((first.top+last.bottom)/2-focusLine);
+    if(distance<best){best=distance;activeCards=row.cards;}
+   });
+  }else{
+   let best=Infinity,active=null;
+   all.forEach(card=>{const rect=card.getBoundingClientRect(),distance=Math.abs((rect.top+rect.bottom)/2-focusLine);if(distance<best){best=distance;active=card;}});
+   if(active)activeCards=[active];
+  }
   all.forEach(card=>{
-   const rect=card.getBoundingClientRect();
-   const center=(rect.top+rect.bottom)/2;
-   const distance=Math.abs(center-focusLine);
-   if(distance<bestDistance){bestDistance=distance;active=card;}
-  });
-  all.forEach(card=>{
-   const on=card===active;
+   const on=activeCards.includes(card);
    card.classList.toggle("is-scroll-active",on);
    card.classList.toggle("is-scroll-inactive",!on);
   });
  };
  let frame=0;
- const schedule=()=>{
-  if(frame)return;
-  frame=requestAnimationFrame(()=>{frame=0;update();});
- };
- gallery._memoryFocusHandler=schedule;
- gallery._memoryFocusScroller=scroller;
+ const schedule=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;update();});};
+ gallery._memoryFocusHandler=schedule;gallery._memoryFocusScroller=scroller;
  if(gallery._memoryFocusObserver)gallery._memoryFocusObserver.disconnect();
  if("IntersectionObserver" in window){
-  gallery._memoryFocusObserver=new IntersectionObserver(schedule,{
-   root:scroller||null,rootMargin:"-8% 0px -8% 0px",threshold:[0,.15,.35,.65,1]
-  });
+  gallery._memoryFocusObserver=new IntersectionObserver(schedule,{root:scroller||null,rootMargin:"-8% 0px -8% 0px",threshold:[0,.15,.35,.65,1]});
   cards().forEach(card=>gallery._memoryFocusObserver.observe(card));
  }
  if(scroller)scroller.addEventListener("scroll",schedule,{passive:true});
- window.addEventListener("scroll",schedule,{passive:true});
- window.addEventListener("resize",schedule,{passive:true});
- schedule();
+ window.addEventListener("scroll",schedule,{passive:true});window.addEventListener("resize",schedule,{passive:true});schedule();
 }
 async function loadApprovedMemories(){
  const gallery=document.getElementById("approvedMemoryGallery");if(!gallery)return;
