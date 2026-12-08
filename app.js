@@ -417,8 +417,10 @@ function formatAlbumDate(value){
  catch(error){return raw.slice(0,10);}
 }
 function memoryPhotoDateValue(item){
- const value=String(item?.photoDate||item?.createdAt||"");
- return value?value.slice(0,10):"";
+ return String(item?.photoDate||"").slice(0,10);
+}
+function memoryPhotoDateDisplay(item){
+ return item?.photoDate?formatAlbumDate(item.photoDate):(item?.createdAt?"Added "+formatAlbumDate(item.createdAt):"Date not set");
 }
 function memoryAlbumStyle(value){
  return ["classic","scrapbook","editorial"].includes(value)?value:"classic";
@@ -585,7 +587,7 @@ async function loadApprovedMemories(){
     card.append(cover);
     const info=document.createElement("div");info.className="memory-album-book-info";
     const title=document.createElement("strong");title.textContent=album.name;
-    const meta=document.createElement("small");meta.textContent=formatAlbumDate(album.momentDate||album.createdAt)+" · "+items.length+" memories";
+    const meta=document.createElement("small");meta.textContent=formatAlbumDate(album.momentDate)+" · "+items.length+" memories";
     info.append(title,meta);card.append(info);addAlbumActions(card,album);ag.append(card);
    });
    if(!albums.length){
@@ -735,7 +737,7 @@ function openUploadedMemoryAlbum(albumId){
  document.getElementById("memoryAlbumDetailInlineTitle").textContent=album.name;
  document.getElementById("memoryAlbumDetailInlineCount").textContent=activeMemoryAlbumItems.length+" memories";
  document.getElementById("memoryAlbumStoryTitle").textContent=album.name;
- document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(album.momentDate||album.createdAt);
+ document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(album.momentDate);
  document.getElementById("memoryAlbumStoryNotes").textContent=String(album.aboutNotes||"").trim()||"This moment is waiting for its story. Add a few words about what made this day special.";
  document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!String(album.aboutNotes||"").trim());
  const story=document.getElementById("memoryAlbumStory");
