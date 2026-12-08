@@ -574,45 +574,10 @@ function openUploadedMemoryAlbum(albumId){
       fullImage.onload=()=>{
         if(viewer.dataset.mediaRequest!==requestId)return;
         if(!record?.viewerUrl)backfillMemoryViewerImage(record,fullImage,element);
-        const previous=media.querySelector("img");
-        if(!previous||previous.src===fullImage.src){
-          media.replaceChildren(fullImage);
-          viewer.dataset.hasShownMedia="1";
-          return;
-        }
-        const direction=viewer.dataset.navigationDirection||"next";
-        const isFirstReveal=viewer.dataset.hasShownMedia!=="1";
-        if(isFirstReveal){
-          media.replaceChildren(fullImage);
-          viewer.dataset.hasShownMedia="1";
-          return;
-        }
-        fullImage.style.setProperty("--memory-enter-x",direction==="prev"?"-30px":"30px");
-        previous.style.setProperty("--memory-exit-x",direction==="prev"?"30px":"-30px");
-        fullImage.classList.add("memory-slide-entering");
-        media.append(fullImage);
-        let finished=false;
-        const finish=()=>{
-          if(finished||viewer.dataset.mediaRequest!==requestId)return;
-          finished=true;
-          previous.remove();
-          fullImage.classList.remove("memory-slide-entering");
-          previous.classList.remove("memory-slide-leaving");
-          viewer.dataset.hasShownMedia="1";
-        };
-        // Commit the off-screen starting position before triggering the slide.
-        // Two animation frames are more reliable on iOS Safari than a single rAF.
-        requestAnimationFrame(()=>{
-          requestAnimationFrame(()=>{
-            if(viewer.dataset.mediaRequest!==requestId){fullImage.remove();return;}
-            previous.classList.add("memory-slide-leaving");
-            fullImage.classList.remove("memory-slide-entering");
-          });
-        });
-        fullImage.addEventListener("transitionend",event=>{
-          if(event.target===fullImage&&event.propertyName==="transform")finish();
-        });
-        window.setTimeout(finish,480);
+        // Swap only after the next image is fully loaded. Keeping one image
+        // in the viewer prevents portrait/landscape overlap on desktop.
+        media.replaceChildren(fullImage);
+        viewer.dataset.hasShownMedia="1";
       };
       fullImage.onerror=()=>{
         if(record?.legacyContentUrl&&source!==record.legacyContentUrl){
