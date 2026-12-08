@@ -3855,3 +3855,33 @@ html[data-theme="dark"] #memoriesPage #memoryAlbumDetailGallery .memory-photo-ca
  display:block!important;padding:0 9px 8px!important;color:var(--muted)!important;
  font-size:10px!important;font-variant-numeric:tabular-nums!important
 }
+
+/* Memories header: keep the title editorial, compact and closer to the library. */
+#memoriesPage .memories-heading{
+ align-items:center!important;gap:16px!important;
+ margin:0 0 20px!important;padding:0 4px!important
+}
+#memoriesPage .memories-heading .card-kicker{
+ margin:0 0 6px!important;font-size:8px!important;letter-spacing:.16em!important
+}
+#memoriesPage .memories-heading h1{
+ font-size:clamp(34px,4.1vw,48px)!important;line-height:1.04!important;letter-spacing:-.035em!important
+}
+#memoriesPage .memories-heading>div:first-child>p:last-child{
+ margin:6px 0 0!important;font-size:11px!important;line-height:1.5!important
+}
+#memoriesPage .memories-heading-mark{
+ flex:0 0 52px!important;width:52px!important;height:52px!important;
+ margin:0 2% 0 0!important;font-size:25px!important
+}
+@media(max-width:650px){
+ #memoriesPage .memories-heading{
+  gap:10px!important;margin:0 0 15px!important;padding:0 2px!important
+ }
+ #memoriesPage .memories-heading .card-kicker{margin-bottom:5px!important;font-size:7px!important}
+ #memoriesPage .memories-heading h1{font-size:30px!important;line-height:1.08!important}
+ #memoriesPage .memories-heading>div:first-child>p:last-child{margin-top:4px!important;font-size:9px!important}
+ #memoriesPage .memories-heading-mark{
+  flex-basis:40px!important;width:40px!important;height:40px!important;font-size:19px!important
+ }
+}
