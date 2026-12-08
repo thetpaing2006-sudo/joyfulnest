@@ -508,12 +508,16 @@ function openUploadedMemoryAlbum(albumId){
   if(!gallery)return;
   let items=[],activeIndex=0,viewer=null,activeGallery=gallery;
   const viewerImagePreloads=new Map();
-  function preloadViewerImage(src){
+  function preloadViewerImage(src,priority="low"){
     if(!src)return Promise.reject(new Error("Missing viewer image URL"));
-    if(viewerImagePreloads.has(src))return viewerImagePreloads.get(src);
+    const cached=viewerImagePreloads.get(src);
+    if(cached){
+      if(priority==="high"&&cached.image)cached.image.fetchPriority="high";
+      return cached.promise;
+    }
     const image=new Image();
     image.decoding="async";
-    image.fetchPriority="high";
+    image.fetchPriority=priority;
     const promise=new Promise((resolve,reject)=>{
       image.onload=async()=>{
         try{if(typeof image.decode==="function")await image.decode();}catch(error){}
@@ -522,8 +526,8 @@ function openUploadedMemoryAlbum(albumId){
       image.onerror=()=>{viewerImagePreloads.delete(src);reject(new Error("Unable to load memory image"));};
       image.src=src;
     });
-    viewerImagePreloads.set(src,promise);
-    while(viewerImagePreloads.size>6)viewerImagePreloads.delete(viewerImagePreloads.keys().next().value);
+    viewerImagePreloads.set(src,{image,promise});
+    while(viewerImagePreloads.size>8)viewerImagePreloads.delete(viewerImagePreloads.keys().next().value);
     return promise;
   }
   function closeViewer(){
@@ -579,60 +583,73 @@ function openUploadedMemoryAlbum(albumId){
       video.addEventListener("loadeddata",()=>{if(viewer.dataset.mediaRequest===requestId)media.replaceChildren(video);},{once:true});
       if(!media.querySelector("video"))media.replaceChildren(video);
     }else{
-      // Keep one full-resolution image element in the viewer. The next image
-      // is loaded and decoded off-screen before the current image transitions.
-      const visibleImage=media.querySelector("img");
-      if(visibleImage)visibleImage.classList.remove("memory-cinematic-exit","memory-cinematic-enter");
+      // Keep the currently displayed full-size photo visible while the next
+      // full-size photo is loaded and decoded. Two absolute image layers are
+      // used only during the crossfade, so portrait/landscape never reflow.
+      let current=media.querySelector("img.memory-viewer-frame.memory-viewer-active");
+      if(current){
+        current.classList.remove("memory-viewer-leaving");
+        current.classList.add("memory-viewer-active");
+      }
+      media.querySelectorAll("img.memory-viewer-frame").forEach(image=>{
+        if(image!==current)image.remove();
+      });
 
       const displayNextImage=async()=>{
         let nextImage;
         try{
-          nextImage=await preloadViewerImage(viewerSource);
+          nextImage=await preloadViewerImage(viewerSource,"high");
         }catch(error){
           if(record?.legacyContentUrl&&source!==record.legacyContentUrl){
-            try{nextImage=await preloadViewerImage(record.legacyContentUrl);}catch(fallbackError){return;}
+            try{nextImage=await preloadViewerImage(record.legacyContentUrl,"high");}
+            catch(fallbackError){return;}
           }else{return;}
         }
         if(viewer.dataset.mediaRequest!==requestId)return;
         if(!record?.viewerUrl)backfillMemoryViewerImage(record,nextImage,element);
 
-        const current=media.querySelector("img");
-        if(current){
-          current.classList.add("memory-cinematic-exit");
-          await new Promise(resolve=>setTimeout(resolve,155));
-          if(viewer.dataset.mediaRequest!==requestId)return;
-          current.src=nextImage.currentSrc||nextImage.src;
-          current.alt="Family memory "+(activeIndex+1);
-          current.classList.remove("memory-cinematic-exit");
-          current.classList.add("memory-cinematic-enter");
-          void current.offsetWidth;
-          requestAnimationFrame(()=>{
-            if(viewer.dataset.mediaRequest===requestId&&current.isConnected){
-              current.classList.remove("memory-cinematic-enter");
-            }
-          });
-        }else{
-          nextImage.alt="Family memory "+(activeIndex+1);
-          nextImage.classList.add("memory-cinematic-enter");
-          media.replaceChildren(nextImage);
-          requestAnimationFrame(()=>{
-            if(viewer.dataset.mediaRequest===requestId&&nextImage.isConnected){
-              nextImage.classList.remove("memory-cinematic-enter");
-            }
-          });
+        // The preloaded, decoded image itself becomes the incoming layer.
+        // No thumbnail is inserted and the current photo is not blanked first.
+        if(nextImage===current&&current?.isConnected){
+          current.className="memory-viewer-frame memory-viewer-active";
+          viewer.dataset.hasShownMedia="1";
+          return;
         }
+        nextImage.alt="Family memory "+(activeIndex+1);
+        nextImage.className="memory-viewer-frame memory-viewer-entering";
+        media.append(nextImage);
+        void nextImage.offsetWidth;
+
+        requestAnimationFrame(()=>{
+          if(viewer.dataset.mediaRequest!==requestId){
+            if(nextImage.isConnected&&nextImage!==media.querySelector(".memory-viewer-active"))nextImage.remove();
+            return;
+          }
+          nextImage.classList.remove("memory-viewer-entering");
+          nextImage.classList.add("memory-viewer-active");
+          if(current&&current!==nextImage&&current.isConnected){
+            current.classList.remove("memory-viewer-active");
+            current.classList.add("memory-viewer-leaving");
+          }
+          // Remove the outgoing image after the fade, unless a newer
+          // navigation has already normalised the two image layers.
+          window.setTimeout(()=>{
+            if(viewer?.dataset.mediaRequest===requestId&&current?.isConnected)current.remove();
+          },620);
+        });
         viewer.dataset.hasShownMedia="1";
       };
       displayNextImage();
 
-      // Decode both neighboring full-size images before the user navigates.
+      // Warm adjacent full-size images in the background at low priority.
+      // They are decoded before navigation whenever the browser has time.
       for(const offset of [-1,1]){
         const adjacent=items[(activeIndex+offset+items.length)%items.length];
         if(!adjacent||adjacent.classList.contains("memory-video-item"))continue;
         const adjacentMedia=adjacent.querySelector("img");
         const adjacentRecord=adjacent._memoryItem;
         const adjacentSource=adjacentMedia?.dataset.viewerSrc||adjacentRecord?.viewerUrl||adjacentMedia?.dataset.originalSrc||adjacentMedia?.src;
-        if(adjacentSource)preloadViewerImage(adjacentSource).catch(()=>{});
+        if(adjacentSource)preloadViewerImage(adjacentSource,"low").catch(()=>{});
       }
     }
     viewer.querySelector(".memory-lightbox-count").textContent=(activeIndex+1)+" / "+items.length;
