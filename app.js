@@ -381,7 +381,15 @@ function memoryMediaPreview(item,alt){
  };
  if(item.thumbnailUrl||item.thumbnailDriveFileId||item.mediaType!=="video"){
   const img=document.createElement("img");img.src=thumbnailUrl;img.dataset.originalSrc=contentUrl;img.alt=alt||item.fileName||"Family memory";img.loading="lazy";img.decoding="async";img.fetchPriority="low";
-  img.onerror=()=>{if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}wrap.classList.add("is-missing");img.remove();};
+  img.onerror=()=>{
+   // Signed URLs are intentionally short-lived. Fall back to the session-protected
+   // legacy thumbnail endpoint instead of leaving previously uploaded memories blank.
+   if(item.thumbnailUrl&&item.legacyThumbnailUrl&&!img.dataset.legacyFallback){
+    img.dataset.legacyFallback="1";img.src=item.legacyThumbnailUrl;return;
+   }
+   if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}
+   wrap.classList.add("is-missing");img.remove();
+  };
   wrap.append(img);
  }else{
   wrap.classList.add("is-missing");wrap.innerHTML='<span class="memory-preview-symbol">▶</span><small>Video</small>';
@@ -448,7 +456,12 @@ function buildAlbumCollage(container,items,seed,limit){
   image.src=item.thumbnailUrl||item.legacyThumbnailUrl;
   image.alt=item.fileName||"Album memory";
   image.loading="lazy";image.decoding="async";
-  image.onerror=()=>tile.classList.add("is-missing");
+  image.onerror=()=>{
+   if(item.thumbnailUrl&&item.legacyThumbnailUrl&&!image.dataset.legacyFallback){
+    image.dataset.legacyFallback="1";image.src=item.legacyThumbnailUrl;return;
+   }
+   tile.classList.add("is-missing");
+  };
   tile.append(image);
   if(isMemoryVideo(item)){
    const badge=document.createElement("span");badge.className="memory-album-collage-video";badge.textContent="▶";tile.append(badge);
@@ -564,11 +577,32 @@ function setupMobileMemoryScrollFocus(gallery){
  cards.forEach(card=>observer.observe(card));
  gallery._memoryRevealObserver=observer;
 }
+function showMemoryLoadError(message){
+ const host=document.getElementById("memoriesContent");if(!host)return;
+ let notice=document.getElementById("memoryLoadError");
+ if(!notice){
+  notice=document.createElement("div");notice.id="memoryLoadError";notice.className="memory-load-error";
+  notice.setAttribute("role","alert");notice.setAttribute("aria-live","polite");
+  host.prepend(notice);
+ }
+ notice.textContent=message;
+}
+function clearMemoryLoadError(){
+ document.getElementById("memoryLoadError")?.remove();
+}
 async function loadApprovedMemories(){
  const gallery=document.getElementById("approvedMemoryGallery");if(!gallery)return;
  try{
   const [mr,ar]=await Promise.all([fetch("/api/memories",{credentials:"same-origin"}),fetch("/api/memory-albums",{credentials:"same-origin"})]);
-  if(!mr.ok||!ar.ok)return;const memories=(await mr.json()).memories||[],albums=(await ar.json()).albums||[];
+  if(!mr.ok||!ar.ok){
+   const failed=[];if(!mr.ok)failed.push("Memories API: "+mr.status);if(!ar.ok)failed.push("Albums API: "+ar.status);
+   showMemoryLoadError("Family memories could not be loaded ("+failed.join(" · ")+"). Refresh the page. Your uploaded files have not been deleted by this display error.");
+   console.error("Family memories API response failed",{memoriesStatus:mr.status,albumsStatus:ar.status});
+   return;
+  }
+  const memoriesResult=await mr.json(),albumsResult=await ar.json();
+  const memories=memoriesResult.memories||[],albums=albumsResult.albums||[];
+  clearMemoryLoadError();
   const grouped=new Map();memories.forEach(item=>{const k=item.albumId||"__unfiled__";if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(item);});
   gallery._memoryAlbums=albums;gallery._memoryGroups=grouped;gallery._memoryItemsById=new Map(memories.map(item=>[item.id,item]));gallery.replaceChildren();gallery.dataset.view="feed";
   memories.forEach(item=>gallery.append(createMemoryMediaCard(item,albums)));
@@ -630,7 +664,10 @@ async function loadApprovedMemories(){
    }
   }
   setupMobileMemoryScrollFocus(gallery);setupMobileMemoryScrollFocus(vg);
- }catch(error){console.error("Could not load family memories",error);}
+ }catch(error){
+  console.error("Could not load family memories",error);
+  showMemoryLoadError("Family memories could not be loaded because the request failed. Check your connection and refresh. Your uploaded files have not been deleted by this display error.");
+ }
 }
 let activeMemoryAlbumId=null;
 let activeMemoryAlbum=null;
@@ -952,7 +989,7 @@ function renderMemoryBookPhotoUnit(item,itemIndex){
   image.onerror=()=>{
    // A failed optimized viewer derivative can fall back to the compact Drive
    // thumbnail only. Never request the full-resolution source file in the book.
-   const fallback=item.thumbnailUrl||item.legacyThumbnailUrl||"";
+   const fallback=item.legacyThumbnailUrl||item.thumbnailUrl||"";
    if(!image.dataset.bookFallback&&fallback&&fallback!==source){
     image.dataset.bookFallback="1";
     image.src=fallback;
