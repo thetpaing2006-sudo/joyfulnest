@@ -3963,3 +3963,9 @@ html[data-theme="dark"] #memoriesPage .memory-grid-switch button.is-active{
 html[data-theme="dark"] #memoriesPage .memories-add-button{
   background:linear-gradient(135deg,rgba(137,169,130,.28),rgba(92,132,101,.22))!important
 }
+
+/* Gentle crossfade between full-size Family Memories images */
+.memory-lightbox-media{position:relative;isolation:isolate}
+.memory-lightbox-media img{transition:opacity 280ms cubic-bezier(.22,.61,.36,1)!important;opacity:1}
+.memory-lightbox-media img.memory-image-entering{opacity:0!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){.memory-lightbox-media img{transition:none!important}}
