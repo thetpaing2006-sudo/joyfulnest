@@ -1296,10 +1296,11 @@ function bindMemoryBookControls(){
  book.dataset.bound="1";
  window.addEventListener("resize",()=>{
   if(book.hidden||memoryBookTurning)return;
-  renderMemoryBookSpread();
+  if(memoryBookPageFlip){memoryBookPageFlip.update();updateMemoryBookPageFlipNavigation();}
+  else renderMemoryBookSpread();
  },{passive:true});
- document.getElementById("memoryBookPrevious").addEventListener("click",()=>animateMemoryBookTurn("prev"));
- document.getElementById("memoryBookNext").addEventListener("click",()=>animateMemoryBookTurn("next"));
+ document.getElementById("memoryBookPrevious").addEventListener("click",()=>turnMemoryBookPage("prev"));
+ document.getElementById("memoryBookNext").addEventListener("click",()=>turnMemoryBookPage("next"));
  document.getElementById("memoryBookBackToStory").addEventListener("click",()=>{
   if(memoryBookTurning)return;
   book.hidden=true;document.getElementById("memoryAlbumDetailInline").hidden=false;
@@ -1324,11 +1325,11 @@ function bindMemoryBookControls(){
  });
  document.addEventListener("keydown",event=>{
   if(book.hidden||memoryBookTurning||event.target.closest("input,textarea,select,video,[contenteditable=true]"))return;
-  if(event.key==="ArrowRight")animateMemoryBookTurn("next");
-  if(event.key==="ArrowLeft")animateMemoryBookTurn("prev");
+  if(event.key==="ArrowRight")turnMemoryBookPage("next");
+  if(event.key==="ArrowLeft")turnMemoryBookPage("prev");
  });
 }
-function openMemoryAlbumBook(){
+async function openMemoryAlbumBook(){
  if(!activeMemoryAlbum)return;
  document.querySelector("#memoryBookSpread .memory-book-flip-leaf")?.remove();
  memoryBookTurning=false;
@@ -1336,16 +1337,36 @@ function openMemoryAlbumBook(){
  document.getElementById("memoryAlbumDetailInline").hidden=true;
  const book=document.getElementById("memoryAlbumBook");
  book.hidden=false;book.dataset.style=memoryAlbumStyle(activeMemoryAlbum.preparation?.activeManifest?.style||activeMemoryAlbum.bookStyle);
- const boundBookMeta=(()=>{try{return JSON.parse(activeMemoryAlbum.preparation?.activeManifest?.bookSignature||"{}");}catch(error){return {};}})();
+ const boundBookMeta=memoryBookBoundMetadata(activeMemoryAlbum)||{};
  document.getElementById("memoryBookTitle").textContent=boundBookMeta.name||activeMemoryAlbum.name;
  if(!activeMemoryAlbum.preparation?.activeManifest){
-  document.getElementById("memoryAlbumBook").hidden=true;
+  book.hidden=true;
   document.getElementById("memoryAlbumDetailInline").hidden=false;
   updateMemoryAlbumBindPanel(activeMemoryAlbum);
   document.getElementById("memoryAlbumBindPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
   return;
  }
- bindMemoryBookControls();renderMemoryBookSpread();
+ bindMemoryBookControls();
+ if(window.St?.PageFlip){renderMemoryBookSpread();return;}
+ const host=document.getElementById("memoryBookFlipbook");
+ const fallback=document.getElementById("memoryBookSpread");
+ const loading=document.getElementById("memoryBookEngineLoading");
+ if(host)host.hidden=true;
+ if(fallback)fallback.hidden=true;
+ if(loading){
+  loading.hidden=false;
+  loading.innerHTML='<span class="memory-book-preparing-icon" aria-hidden="true">✧</span><strong>'+(document.documentElement.lang==="my"?"Memory Book ကို ဖွင့်နေပါသည်":"Opening your memory book")+'</strong><small>'+(document.documentElement.lang==="my"?"စာအုပ်စာမျက်နှာများကို ပြင်ဆင်နေပါသည်။":"Preparing the realistic page-turn experience…")+'</small>';
+ }
+ try{
+  await loadMemoryBookFlipEngine();
+  if(book.hidden||activeMemoryAlbumId!==activeMemoryAlbum?.id)return;
+  renderMemoryBookSpread();
+ }catch(error){
+  console.warn("StPageFlip unavailable; using the built-in page turn fallback.",error);
+  if(loading)loading.hidden=true;
+  if(fallback)fallback.hidden=false;
+  renderMemoryBookSpreadFallback();
+ }
 }
 function openUploadedMemoryAlbum(albumId){
  const sourceGallery=document.getElementById("approvedMemoryGallery");
