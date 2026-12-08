@@ -398,7 +398,6 @@ async function loadApprovedMemories(){
   if(!mr.ok||!ar.ok)return;const memories=(await mr.json()).memories||[],albums=(await ar.json()).albums||[];
   const grouped=new Map();memories.forEach(item=>{const k=item.albumId||"__unfiled__";if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(item);});
   gallery._memoryAlbums=albums;gallery._memoryGroups=grouped;gallery.replaceChildren();gallery.dataset.view="feed";
-  const toolbar=document.getElementById("memoryAlbumDetailToolbar");toolbar.hidden=true;
   memories.forEach(item=>gallery.append(createMemoryMediaCard(item,albums)));
   gallery.hidden=!gallery.children.length;
   const count=document.getElementById("memoryAlbumCount");if(count)count.textContent=memories.length+" memories";
@@ -406,7 +405,7 @@ async function loadApprovedMemories(){
   if(ag){ag.replaceChildren();albums.forEach(album=>{
    const items=grouped.get(album.id)||[];const card=document.createElement("article");card.className="memory-album-card memory-uploaded-album-card";card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","Open album "+album.name);
    const stack=document.createElement("div");stack.className="memory-album-stack";
-   const stackItems=items.filter(x=>x.mediaType!=="video"||x.thumbnailDriveFileId).slice(0,4);
+   const stackItems=items.slice(0,4);
    stackItems.forEach((item,index)=>{const preview=memoryMediaPreview(item,album.name+" preview");preview.classList.add("memory-album-stack-photo","stack-"+index);stack.append(preview);});
    if(!stackItems.length){const empty=document.createElement("div");empty.className="memory-album-empty-cover";empty.textContent="✿";stack.append(empty);}
    card.append(stack);
@@ -415,7 +414,6 @@ async function loadApprovedMemories(){
   const vg=document.getElementById("memoryVideosGallery");
   if(vg){vg.replaceChildren();const videos=memories.filter(x=>x.mediaType==="video");videos.forEach(item=>vg.append(createMemoryMediaCard(item,albums)));if(!videos.length){const p=document.createElement("p");p.className="memory-empty-state";p.textContent="No videos uploaded yet.";vg.append(p);}const vc=document.getElementById("memoryVideoCount");if(vc)vc.textContent=videos.length+" videos";}
   setupMobileMemoryScrollFocus(gallery);setupMobileMemoryScrollFocus(vg);
-  document.getElementById("memoryAlbumBack").onclick=()=>{gallery.dataset.view="feed";toolbar.hidden=true;loadApprovedMemories();};
  }catch(error){console.error("Could not load family memories",error);}
 }
 function openUploadedMemoryAlbum(albumId){
