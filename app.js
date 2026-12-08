@@ -617,12 +617,13 @@ async function createMemoryThumbnail(file){
  try{
   let el;
   if(videoFile){
-   el=document.createElement("video");el.muted=true;el.playsInline=true;el.preload="metadata";el.src=url;
-   await waitForMediaEvent(el,"loadedmetadata","error",8000);
+   el=document.createElement("video");el.muted=true;el.playsInline=true;el.preload="metadata";
+   const metadataReady=waitForMediaEvent(el,"loadedmetadata","error",8000);el.src=url;
+   await metadataReady;
    const t=Math.min(.5,(el.duration||0)/2);
    if(t>0){const seek=waitForMediaEvent(el,"seeked","error",5000);el.currentTime=t;await seek;}
   }else{
-   el=new Image();el.src=url;await waitForMediaEvent(el,"load","error",8000);
+   el=new Image();const imageReady=waitForMediaEvent(el,"load","error",8000);el.src=url;await imageReady;
   }
   const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight;if(!w||!h)return null;
   const scale=Math.min(1,360/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*scale);c.height=Math.round(h*scale);
