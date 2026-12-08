@@ -708,6 +708,20 @@ function updateMemoryAlbumBindPanel(album,mode){
     :(isUpdate?"Your edits are saved, but the published book remains unchanged. Press Bind the Book to apply them. Only changed pages will be rebuilt.":"Press Bind the Album to prepare the selected design, photos and captions as a finished memory book.");
  }
  progress.hidden=!running&&!done;
+ const cover=[...document.querySelectorAll(".memory-album-book-card[data-album-id]")].find(node=>node.dataset.albumId===album.id)?.querySelector(".memory-album-book-cover");
+ if(cover){
+  let statusBadge=cover.querySelector(".memory-album-preparation-badge");
+  const showBadge=["not_bound","needs_binding","preparing","awaiting_bind","failed"].includes(prep.status);
+  if(showBadge&&!statusBadge){statusBadge=document.createElement("span");statusBadge.className="memory-album-preparation-badge";cover.append(statusBadge);}
+  if(statusBadge){
+   statusBadge.classList.toggle("is-working",running);
+   statusBadge.classList.toggle("is-dirty",needsBinding&&!running);
+   if(!showBadge)statusBadge.remove();
+   else statusBadge.textContent=my
+    ?(prep.status==="failed"?"ပြင်ဆင်မှု မအောင်မြင်ပါ":prep.status==="preparing"?"စာအုပ်စာမျက်နှာများ ပြင်ဆင်နေပါသည်":prep.status==="awaiting_bind"?"စာအုပ်ချိတ်ဆက်ရန် အသင့်ဖြစ်ပါပြီ":prep.activeManifest?"စာအုပ်အပ်ဒိတ် လိုအပ်နေပါသည်":"အယ်လ်ဘမ်ကို စာအုပ်အဖြစ် ချိတ်ဆက်ရန် လိုအပ်ပါသည်")
+    :(prep.status==="failed"?"BIND FAILED":prep.status==="preparing"?"PREPARING BOOK PAGES":prep.status==="awaiting_bind"?"READY TO BIND":prep.activeManifest?"BOOK UPDATE AVAILABLE":"ALBUM NOT YET BOUND");
+  }
+ }
  const pct=done?100:Math.max(0,Math.min(100,Number(prep.progress)||0));
  document.getElementById("memoryAlbumBindProgressBar").style.width=pct+"%";
  const progressTrack=document.querySelector(".memory-album-bind-progress-track[role='progressbar']");
@@ -1062,6 +1076,7 @@ async function bindMemoryAlbumBook(albumId){
    document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!String(album.aboutNotes||"").trim());
    if(!document.getElementById("memoryAlbumBook").hidden){
     activeBookSpreadIndex=0;renderMemoryBookSpread();
+    if(memoryBookPageFlip)memoryBookPageFlip.turnToPage(0);
    }
   }
   boundSuccessfully=true;
