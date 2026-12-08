@@ -578,7 +578,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   let thumbnailDriveFileId = null;
   const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
   const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
-  if (thumbnail instanceof File && thumbnail.size > 0 && thumbnail.size <= 480 * 1024 &&
+  if (thumbnail instanceof File && thumbnail.size > 0 && thumbnail.size <= 700 * 1024 &&
       ["image/jpeg", "image/webp"].includes(thumbnailMimeType)) {
     try {
       const thumbnailForm = new FormData();
@@ -658,7 +658,7 @@ async function handleMemoryUpload(request, env, session) {
   const thumbnailUpload = async () => {
     const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
     const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
-    if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 480 * 1024 ||
+    if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 700 * 1024 ||
         !["image/jpeg", "image/webp"].includes(thumbnailMimeType)) return null;
     try {
       const tf = new FormData();
@@ -786,9 +786,9 @@ async function handleSaveMemoryThumbnail(request, env, session, mediaId) {
   const thumbnail = form.get("thumbnail");
   const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
   const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
-  if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 480 * 1024 ||
+  if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 700 * 1024 ||
       !["image/jpeg", "image/webp"].includes(thumbnailMimeType)) {
-    return json({ error: "A JPEG or WebP thumbnail up to 480 KB is required." }, 400);
+    return json({ error: "A JPEG or WebP thumbnail up to 700 KB is required." }, 400);
   }
   const media = await env.DB.prepare(`
     SELECT fm.thumbnail_drive_file_id, fm.media_type, fm.file_name, a.drive_folder_id
