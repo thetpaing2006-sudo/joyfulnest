@@ -842,7 +842,7 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
   };
   const uploadOne=async(file,index)=>{
     try{
-      const thumbnailPromise=createMemoryThumbnail(file).catch(()=>null);
+      const thumbnailPromise=(memoryFileMime(file).startsWith("video/")&&file.size>50*1024*1024)?Promise.resolve(null):createMemoryThumbnail(file).catch(()=>null);
       let uploadSession;
       try{
         uploadSession=await createDriveUploadSession(file,albumName,captions[index]);
