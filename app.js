@@ -619,13 +619,13 @@ function openUploadedMemoryAlbum(albumId){
           fallback.src=record.legacyContentUrl;
         }
       };
-      fullImage.src=source;
-      // Warm the adjacent originals so next/previous navigation feels instant.
+      fullImage.src=viewerSource;
+      // Warm the adjacent viewer images so next/previous navigation feels instant.
       for(const offset of [-1,1]){
         const adjacent=items[(activeIndex+offset+items.length)%items.length];
         if(!adjacent||adjacent.classList.contains("memory-video-item"))continue;
         const adjacentMedia=adjacent.querySelector("img");
-        const adjacentSource=adjacentMedia?.dataset.originalSrc||adjacentMedia?.src;
+        const adjacentSource=adjacentMedia?.dataset.viewerSrc||adjacentMedia?.dataset.originalSrc||adjacentMedia?.src;
         if(adjacentSource){const preload=new Image();preload.src=adjacentSource;}
       }
     }
