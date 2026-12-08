@@ -344,7 +344,7 @@ function memoryMediaPreview(item,alt){
      const old=wrap.querySelector("img");if(old)old.replaceWith(poster);else{wrap.classList.remove("is-missing");wrap.replaceChildren(poster);}
      video.removeAttribute("src");video.load();video.remove();
      if(!item.thumbnailDriveFileId){
-      const form=new FormData();form.append("thumbnail",blob,"thumbnail.webp");
+      const form=new FormData();form.append("thumbnail",blob,"thumbnail.jpg");
       try{
        const response=await fetch(url+"/thumbnail",{method:"POST",credentials:"same-origin",body:form});
        if(response.ok){const result=await response.json();if(result.thumbnailDriveFileId)item.thumbnailDriveFileId=result.thumbnailDriveFileId;}
@@ -630,9 +630,8 @@ function waitForMediaEvent(element,successEvent,failureEvent,timeoutMs=8000){
  });
 }
 async function encodeMemoryThumbnail(canvas){
- const qualities=[.58,.48,.4,.32];
+ const qualities=[.82,.7,.58,.48];
  const maxEdges=[360,300,240,180];
- let lastBlob=null;
  for(let i=0;i<maxEdges.length;i++){
   const edge=maxEdges[i],scale=Math.min(1,edge/Math.max(canvas.width,canvas.height));
   const output=document.createElement("canvas");
@@ -645,15 +644,12 @@ async function encodeMemoryThumbnail(canvas){
    let settled=false;
    const timer=setTimeout(()=>{settled=true;resolve(null);},5000);
    try{
-    output.toBlob(result=>{if(!settled){settled=true;clearTimeout(timer);resolve(result);}},"image/webp",qualities[i]);
+    output.toBlob(result=>{if(!settled){settled=true;clearTimeout(timer);resolve(result);}},"image/jpeg",qualities[i]);
    }catch(error){clearTimeout(timer);resolve(null);}
   });
-  if(blob&&blob.type==="image/webp"){
-   lastBlob=blob;
-   if(blob.size<=220*1024)return blob;
-  }
+  if(blob&&blob.type==="image/jpeg"&&blob.size<=220*1024)return blob;
  }
- return lastBlob&&lastBlob.size<=250*1024?lastBlob:null;
+ return null;
 }
 async function createMemoryThumbnail(file){
  const fileMime=memoryFileMime(file),videoFile=fileMime.startsWith("video/");if(!videoFile&&!fileMime.startsWith("image/"))return null;
@@ -682,7 +678,7 @@ async function createMemoryThumbnail(file){
   const context=canvas.getContext("2d",{alpha:false});if(!context)return null;
   context.drawImage(el,0,0,canvas.width,canvas.height);
   const blob=await encodeMemoryThumbnail(canvas);
-  return blob?new File([blob],"thumbnail.webp",{type:"image/webp"}):null;
+  return blob?new File([blob],"thumbnail.jpg",{type:"image/jpeg"}):null;
  }finally{
   if(el&&el.tagName==="VIDEO"){el.removeAttribute("src");el.load();}
   URL.revokeObjectURL(url);
@@ -809,7 +805,7 @@ async function uploadThroughWorkerRelay(file,uploadSession,onProgress){
 }
 async function finalizeDriveUpload(sessionId,driveFileId,thumbnail){
  const form=new FormData();form.append("driveFileId",driveFileId);
- if(thumbnail)form.append("thumbnail",thumbnail,"thumbnail.webp");
+ if(thumbnail)form.append("thumbnail",thumbnail,thumbnail.name||"thumbnail.jpg");
  const response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(sessionId)+"/complete",{method:"POST",credentials:"same-origin",body:form});
  const result=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(result.error||"Drive upload could not be finalized.");
