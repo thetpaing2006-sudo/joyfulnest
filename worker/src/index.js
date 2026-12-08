@@ -1838,8 +1838,9 @@ export default {
         if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
         const rows = await env.DB.prepare("SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate, a.book_style AS bookStyle, a.created_at AS createdAt, a.updated_at AS updatedAt FROM family_memory_albums a WHERE a.family_id = ? AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
           .bind(session.family_id).all();
-        const prepRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND key LIKE ?")
-          .bind(session.family_id, "memory_album_book:" + session.family_id + ":%").all();
+        const albumBookPrefix = "memory_album_book:" + session.family_id + ":";
+        const prepRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND substr(key, 1, ?) = ?")
+          .bind(session.family_id, albumBookPrefix.length, albumBookPrefix).all();
         const preparations = new Map();
         for (const row of prepRows.results || []) {
           const albumId = row.key.slice(("memory_album_book:" + session.family_id + ":").length);
