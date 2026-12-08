@@ -803,10 +803,15 @@ function renderMemoryBookSpread(){
  if(next)next.disabled=activeBookSpreadIndex+step>=total||memoryBookTurning;
  warmMemoryBookSpread(activeBookSpreadIndex+step);
 }
-function createMemoryBookFlipFront(items,startIndex,side){
- const page=document.createElement("article");
+function createMemoryBookFlipFront(sourcePage,side){
+ // Clone the page already on screen: its decoded image elements, captions,
+ // note positions and print layout move together without rebuilding the front.
+ const page=sourcePage.cloneNode(true);
+ page.id="";
  page.className="memory-book-page memory-book-flip-face memory-book-flip-front memory-book-page-"+side;
- renderMemoryBookPage(page,items,startIndex,side);
+ page.setAttribute("aria-hidden","true");
+ page.querySelectorAll("[id]").forEach(element=>element.removeAttribute("id"));
+ page.querySelectorAll("button,input,textarea,select").forEach(element=>{element.disabled=true;});
  return page;
 }
 function createMemoryBookFlipBack(items,startIndex,side){
@@ -857,7 +862,8 @@ async function animateMemoryBookTurn(direction){
   backItems=activeMemoryAlbumItems.slice(target+2,target+4);
   backStart=target+2;backSide="right";
  }
- const front=createMemoryBookFlipFront(frontItems,frontStart,frontSide);
+ const frontSource=(!singlePage&&direction==="prev")?left:right;
+ const front=createMemoryBookFlipFront(frontSource,frontSide);
  const back=createMemoryBookFlipBack(backItems,backStart,backSide);
  leaf.append(front,back);
 
@@ -885,7 +891,6 @@ async function animateMemoryBookTurn(direction){
   if(backButton)backButton.disabled=false;
   return;
  }
- spread.append(leaf);
  let finished=false;
  let fallbackTimer=null;
  const finish=()=>{
@@ -897,8 +902,23 @@ async function animateMemoryBookTurn(direction){
   renderMemoryBookSpread();
   if(backButton)backButton.disabled=false;
  };
- leaf.addEventListener("animationend",finish,{once:true});
- fallbackTimer=window.setTimeout(finish,1100);
+ const expectedAnimation=direction==="next"?"memoryBookTurnForward":"memoryBookTurnBackward";
+ leaf.addEventListener("animationend",event=>{
+  // Pseudo-element lighting also animates; only the page's own rotation ends
+  // the turn. This prevents a highlight animation from cutting the sheet short.
+  if(event.target!==leaf||event.animationName!==expectedAnimation)return;
+  finish();
+ });
+ leaf.addEventListener("animationcancel",event=>{
+  if(event.target===leaf&&event.animationName===expectedAnimation)finish();
+ });
+ spread.append(leaf);
+ // Let the browser paint the resting paper layer once before starting the
+ // 3D turn; this avoids an initial jump on touch browsers.
+ const startTurn=()=>leaf.classList.add("is-turning");
+ if(typeof window.requestAnimationFrame==="function")window.requestAnimationFrame(startTurn);
+ else window.setTimeout(startTurn,16);
+ fallbackTimer=window.setTimeout(finish,1450);
 }
 
 function bindMemoryBookControls(){
