@@ -5196,7 +5196,7 @@ html[data-theme="dark"] #memoriesPage .memories-add-button{
 html[lang="my"] .memory-book-handwriting,
 html[lang="my"] .memory-book-photo-caption,
 html[lang="my"] .memory-book-photo-date{
-  font-family:var(--font-myanmar-body,"MyanmarSansPro"),"Noto Sans Myanmar",sans-serif!important;
+  font-family:"Caveat",var(--font-myanmar-body,"MyanmarSansPro"),"Noto Sans Myanmar",sans-serif!important;
   letter-spacing:0!important;
   font-weight:500;
   line-height:1.65;
