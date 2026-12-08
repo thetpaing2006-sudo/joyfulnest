@@ -403,7 +403,7 @@ function setupMobileMemoryScrollFocus(gallery){
   if(gallery.id==="approvedMemoryGallery"&&Number(gallery.dataset.gridColumns||2)>1){
    const rows=new Map();
    all.forEach(card=>{
-    const key=Math.round(card.getBoundingClientRect().top+window.scrollY);
+    const key=card.offsetTop;
     if(!rows.has(key))rows.set(key,[]);
     rows.get(key).push(card);
    });
