@@ -277,6 +277,7 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     FROM family_media WHERE id = ? AND family_id = ?
   `).bind(mediaId, familyId).first();
   if (!media || media.moderation_status !== "approved") return json({ error: "Memory not found or not available." }, 404);
+  if (kind !== "thumbnail" && kind !== media.media_type) return json({ error: "Media type does not match this link." }, 404);
   const driveFileId = kind === "thumbnail" ? media.thumbnail_drive_file_id : media.drive_file_id;
   if (!driveFileId) return json({ error: "Media file not found." }, 404);
   const token = await getDriveAccessToken(env, familyId);
@@ -288,7 +289,7 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
   });
   if (!response.ok && response.status !== 206) return json({ error: "The private media file could not be loaded." }, 502);
   const remaining = expiry - now - 30;
-  const ttl = range ? 0 : Math.max(0, Math.min(240, remaining));
+  const ttl = range || kind === "video" ? 0 : Math.max(0, Math.min(240, remaining));
   const headers = new Headers({
     "Content-Type": kind === "thumbnail" ? "image/webp" : media.mime_type,
     "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(kind === "thumbnail" ? "thumbnail.webp" : media.file_name),
@@ -402,6 +403,7 @@ async function handleCreateMemoryUploadSession(request, env, session) {
   if (!connection) return json({ error: "Connect the Family Owner's Google Drive before uploading." }, 409);
   const token = await getDriveAccessToken(env, session.family_id);
   const album = await findOrCreateAlbumFolder(env, token, session.family_id, connection.root_folder_id, albumName);
+  const id = crypto.randomUUID();
   const initResponse = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,parents,videoMediaMetadata", {
     method: "POST",
     headers: {
@@ -410,14 +412,18 @@ async function handleCreateMemoryUploadSession(request, env, session) {
       "X-Upload-Content-Type": mimeType,
       "X-Upload-Content-Length": String(size)
     },
-    body: JSON.stringify({ name: fileName, mimeType, parents: [album.folderId] })
+    body: JSON.stringify({
+      name: fileName,
+      mimeType,
+      parents: [album.folderId],
+      appProperties: { joyfulnestUploadSession: id }
+    })
   });
   const uploadUrl = initResponse.headers.get("Location");
   if (!initResponse.ok || !uploadUrl) {
     console.error("Drive resumable session creation failed", { status: initResponse.status });
     return json({ error: "Google Drive could not start a resumable upload." }, 502);
   }
-  const id = crypto.randomUUID();
   const now = new Date();
   const createdAt = now.toISOString();
   const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
@@ -473,10 +479,11 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   if (uploadSession.status === "complete" && uploadSession.media_id) return json({ ok: true, mediaId: uploadSession.media_id, alreadyCompleted: true });
   if (uploadSession.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired." }, 410);
   const token = await getDriveAccessToken(env, session.family_id);
-  const metadataResponse = await googleApi(token, "/files/" + encodeURIComponent(driveFileId) + "?fields=id,name,mimeType,size,parents,trashed");
+  const metadataResponse = await googleApi(token, "/files/" + encodeURIComponent(driveFileId) + "?fields=id,name,mimeType,size,parents,trashed,appProperties");
   const metadata = await metadataResponse.json().catch(() => ({}));
   if (!metadataResponse.ok || metadata.trashed || !Array.isArray(metadata.parents) ||
       !metadata.parents.includes(uploadSession.drive_folder_id) ||
+      metadata.appProperties?.joyfulnestUploadSession !== sessionId ||
       String(metadata.mimeType || "").toLowerCase() !== uploadSession.mime_type ||
       Number(metadata.size || 0) !== Number(uploadSession.file_size)) {
     return json({ error: "The uploaded file could not be verified in the selected family Drive folder." }, 403);
@@ -910,7 +917,7 @@ async function handleListApprovedMemories(request, env, session) {
   const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
   const signingKey = await getFamilyMediaSigningKey(env);
   const memories = await Promise.all((rows.results || []).map(async item => {
-    const contentPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, "content", expiry);
+    const contentPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, item.mediaType === "video" ? "video" : "image", expiry);
     const thumbnailPath = item.thumbnailDriveFileId
       ? await signFamilyMediaPath(signingKey, session.family_id, item.id, "thumbnail", expiry)
       : null;
@@ -1131,7 +1138,7 @@ export default {
       }
 
 
-      const signedMediaMatch = url.pathname.match(/^\/media\/family\/([^/]+)\/([^/]+)\/(content|thumbnail)\/(\d+)\/([A-Za-z0-9_-]+)$/);
+      const signedMediaMatch = url.pathname.match(/^\/media\/family\/([^/]+)\/([^/]+)\/(image|video|thumbnail)\/(\d+)\/([A-Za-z0-9_-]+)$/);
       if (signedMediaMatch && request.method === "GET") {
         return await handleServeSignedFamilyMedia(request, env, signedMediaMatch[1], signedMediaMatch[2], signedMediaMatch[3], signedMediaMatch[4], signedMediaMatch[5]);
       }
