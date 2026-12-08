@@ -4113,3 +4113,28 @@ html[data-theme="dark"] #memoriesPage .memories-add-button{
     object-fit:contain!important;
   }
 }
+
+
+/* Cinematic Family Memories navigation: one image, no thumbnail-to-original flash. */
+.memory-lightbox .memory-lightbox-media img{
+  opacity:1!important;
+  transform:scale(1)!important;
+  filter:blur(0)!important;
+  transition:opacity 430ms cubic-bezier(.22,.72,.18,1),transform 520ms cubic-bezier(.2,.75,.25,1),filter 430ms cubic-bezier(.22,.72,.18,1)!important;
+  will-change:opacity,transform,filter;
+  backface-visibility:hidden;
+}
+.memory-lightbox .memory-lightbox-media img.memory-cinematic-exit{
+  opacity:0!important;
+  transform:scale(.988)!important;
+  filter:blur(4px)!important;
+  transition-duration:150ms,170ms,150ms!important;
+}
+.memory-lightbox .memory-lightbox-media img.memory-cinematic-enter{
+  opacity:0!important;
+  transform:scale(1.012)!important;
+  filter:blur(6px)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .memory-lightbox .memory-lightbox-media img{transition:none!important;filter:none!important;transform:none!important;}
+}
