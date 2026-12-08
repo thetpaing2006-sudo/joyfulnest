@@ -391,6 +391,11 @@ function setupMobileMemoryScrollFocus(gallery){
  const schedule=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;update();});};
  gallery._memoryFocusHandler=schedule;
  gallery._memoryFocusResize=schedule;
+ if(gallery._memoryFocusObserver)gallery._memoryFocusObserver.disconnect();
+ if("IntersectionObserver" in window){
+  gallery._memoryFocusObserver=new IntersectionObserver(schedule,{threshold:[0,.2,.5,.8,1]});
+  cards().forEach(card=>gallery._memoryFocusObserver.observe(card));
+ }
  document.addEventListener("scroll",schedule,{passive:true,capture:true});
  window.addEventListener("resize",schedule,{passive:true});
  schedule();
