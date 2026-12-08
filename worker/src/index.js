@@ -578,7 +578,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   let thumbnailDriveFileId = null;
   const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
   const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
-  if (thumbnail instanceof File && thumbnail.size > 0 && thumbnail.size <= 250 * 1024 &&
+  if (thumbnail instanceof File && thumbnail.size > 0 && thumbnail.size <= 480 * 1024 &&
       ["image/jpeg", "image/webp"].includes(thumbnailMimeType)) {
     try {
       const thumbnailForm = new FormData();
@@ -658,7 +658,7 @@ async function handleMemoryUpload(request, env, session) {
   const thumbnailUpload = async () => {
     const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
     const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
-    if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 250 * 1024 ||
+    if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 480 * 1024 ||
         !["image/jpeg", "image/webp"].includes(thumbnailMimeType)) return null;
     try {
       const tf = new FormData();
@@ -786,7 +786,7 @@ async function handleSaveMemoryThumbnail(request, env, session, mediaId) {
   const thumbnail = form.get("thumbnail");
   const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
   const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
-  if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 240 * 1024 ||
+  if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 480 * 1024 ||
       !["image/jpeg", "image/webp"].includes(thumbnailMimeType)) {
     return json({ error: "A JPEG or WebP thumbnail up to 240 KB is required." }, 400);
   }
