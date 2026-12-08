@@ -2077,3 +2077,38 @@ body.memory-composer-open{overflow:hidden!important}
 .memory-update-form-actions .memory-update-save{border-color:rgba(221,235,213,.45);background:rgba(205,224,193,.24);color:#fff}
 .memory-update-form-actions button:disabled{opacity:.55}
 @media(max-width:600px){.memory-update-panel{width:calc(100vw - 28px);padding:13px;border-radius:19px}.memory-update-caption{min-height:78px}}
+
+
+/* Family Memories — rounded media tiles and layered album covers */
+.memory-photo-card{overflow:hidden;border-radius:16px;background:var(--surface);box-shadow:0 5px 18px rgba(35,45,35,.07)}
+.memory-media-preview{position:relative;display:block;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:15px;background:linear-gradient(145deg,#e8ece2,#d7dfd0)}
+.memory-media-preview>img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;transition:transform .35s ease}
+.memory-photo-card:hover .memory-media-preview>img{transform:scale(1.035)}
+.memory-media-preview.is-missing{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#61735b;background:linear-gradient(145deg,#e9eee5,#dce5d7)}
+.memory-preview-symbol{display:grid;place-items:center;width:44px;height:44px;border:1px solid rgba(80,105,72,.2);border-radius:50%;background:rgba(255,255,255,.55);font-size:17px}
+.memory-media-preview.is-missing small{font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+.memory-photo-card>.memory-media-preview{border-radius:15px}
+.memory-photo-card>.memory-item-caption-display{padding:8px 3px 2px!important}
+.memory-photo-card video{display:block;width:100%;aspect-ratio:1/1;height:auto;object-fit:contain;background:#111;border-radius:15px}
+.memory-album-card{overflow:hidden;border-radius:17px}
+.memory-album-card>.memory-album-stack{position:relative;display:block;height:clamp(130px,16vw,190px);padding:0;overflow:hidden;background:linear-gradient(145deg,#e8ece2,#d7dfd0)}
+.memory-album-stack-photo{position:absolute;display:block;width:78%;height:82%;left:11%;top:9%;overflow:hidden;border:3px solid rgba(255,255,255,.94);border-radius:12px;box-shadow:0 7px 18px rgba(30,40,30,.18);background:#dce5d7;transition:transform .25s ease}
+.memory-album-stack-photo>img{display:block;width:100%;height:100%;object-fit:cover}
+.memory-album-stack-photo.stack-0{z-index:1;transform:translate(-8px,5px) rotate(-10deg)}
+.memory-album-stack-photo.stack-1{z-index:2;transform:translate(7px,4px) rotate(9deg)}
+.memory-album-stack-photo.stack-2{z-index:3;transform:translate(-3px,-1px) rotate(-4deg)}
+.memory-album-stack-photo.stack-3{z-index:4;transform:translate(2px,0) rotate(2deg)}
+.memory-album-card:hover .memory-album-stack-photo.stack-0{transform:translate(-12px,7px) rotate(-13deg)}
+.memory-album-card:hover .memory-album-stack-photo.stack-1{transform:translate(11px,6px) rotate(12deg)}
+.memory-album-stack .memory-album-empty-cover{position:absolute;inset:0;display:grid;place-items:center;font-size:38px;color:#8b9a80;background:linear-gradient(145deg,#e9eee5,#dce5d7)}
+.memory-album-card>.memory-album-stack-photo{padding:0}
+.memory-album-card>div:not(.memory-album-stack):not(.memory-item-actions){padding:10px 12px 11px}
+.memory-album-card .memory-album-actions{padding:7px 9px}
+@media(max-width:650px){
+ .memory-photo-card{border-radius:13px}
+ .memory-media-preview,.memory-photo-card>.memory-media-preview{border-radius:12px}
+ .memory-photo-card video{border-radius:12px}
+ .memory-album-card>.memory-album-stack{height:clamp(112px,34vw,150px)}
+ .memory-album-stack-photo{border-width:2px;border-radius:9px}
+ .memory-album-card>div:not(.memory-album-stack):not(.memory-item-actions){padding:8px 9px 9px}
+}
