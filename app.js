@@ -763,6 +763,13 @@ async function prepareMemoryAlbumBook(albumId){
  const endpoint="/api/memory-albums/"+encodeURIComponent(albumId)+"/preparation";
  const setPreparation=value=>{
   album.preparation=value;
+  const card=[...document.querySelectorAll(".memory-album-book-card[data-album-id]")].find(node=>node.dataset.albumId===albumId);
+  const cover=card?.querySelector(".memory-album-book-cover");
+  let badge=cover?.querySelector(".memory-album-preparation-badge");
+  if(cover&&(value.status==="preparing"||value.status==="failed")){
+   if(!badge){badge=document.createElement("span");badge.className="memory-album-preparation-badge";cover.append(badge);}
+   badge.textContent=value.status==="failed"?"PREPARATION FAILED":value.activeManifest?"UPDATING ALBUM":"IS UNDER PREPARATION";
+  }else if(badge)badge.remove();
   if(activeMemoryAlbumId===albumId&&activeMemoryAlbum){activeMemoryAlbum.preparation=value;renderMemoryBookSpread();}
  };
  try{
