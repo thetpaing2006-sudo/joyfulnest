@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Serif+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261208-memory-album-book-v23">
+  <link rel="stylesheet" href="./styles.css?v=20261208-memory-album-book-v24">
 </head>
 <body class="app-auth-pending">\n  <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
   <main class="page-shell">
@@ -247,6 +247,12 @@
               <span id="memoryBookPageCount"></span>
             </div>
             <div class="memory-book-stage" id="memoryBookStage">
+              <div class="memory-book-flipbook" id="memoryBookFlipbook" aria-label="Interactive family memory book" hidden></div>
+              <div class="memory-book-engine-loading" id="memoryBookEngineLoading" hidden role="status" aria-live="polite">
+                <span class="memory-book-preparing-icon" aria-hidden="true">✧</span>
+                <strong>Opening your memory book</strong>
+                <small>Preparing the pages for a realistic book experience…</small>
+              </div>
               <div class="memory-book-spread" id="memoryBookSpread" data-style="classic">
                 <article class="memory-book-page memory-book-page-left" id="memoryBookLeft"></article>
                 <div class="memory-book-spine" aria-hidden="true"></div>
@@ -288,6 +294,6 @@
     </section>ion>
 
   </main>
-  <script src="./app.js?v=20261208-memory-album-book-v23"></script>
+  <script src="./app.js?v=20261208-memory-album-book-v24"></script>
 </body>
 </html>
