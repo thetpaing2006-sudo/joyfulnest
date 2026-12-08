@@ -729,14 +729,30 @@ async function uploadMemoryViaWorker(file,albumName,caption,thumbnail){
 const memoryFileInput=document.getElementById("memoryFileInput");
 memoryFileInput.addEventListener("change",()=>{
   const preview=document.getElementById("memorySelectedPreview");
+  const count=document.getElementById("memorySelectedCount");
+  const status=document.getElementById("memoryUploadStatus");
   preview.replaceChildren();
   const files=[...(memoryFileInput.files||[])];
-  document.getElementById("memorySelectedCount").textContent=files.length?files.length+" selected":"";
-  files.slice(0,24).forEach((file,index)=>{
+  count.textContent=files.length?files.length+" selected":"";
+  status.textContent=files.length
+    ?files.length+" file(s) selected. Review them below, then tap Share memory."
+    :"";
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const previewLimit=isIOS?6:24;
+  const fragment=document.createDocumentFragment();
+  files.slice(0,previewLimit).forEach((file,index)=>{
     const item=document.createElement("div");item.className="memory-selected-item";
     if(memoryFileMime(file).startsWith("image/")){
-      const img=document.createElement("img");img.src=URL.createObjectURL(file);img.alt="Selected photo "+(index+1);
-      img.onload=()=>URL.revokeObjectURL(img.src);item.append(img);
+      const img=document.createElement("img");
+      img.alt="Selected photo "+(index+1);
+      img.loading="lazy";
+      img.decoding="async";
+      img.fetchPriority="low";
+      const objectUrl=URL.createObjectURL(file);
+      img.onload=()=>URL.revokeObjectURL(objectUrl);
+      img.onerror=()=>URL.revokeObjectURL(objectUrl);
+      img.src=objectUrl;
+      item.append(img);
     }else{
       const icon=document.createElement("span");icon.textContent="▶";item.append(icon);
     }
@@ -751,10 +767,13 @@ memoryFileInput.addEventListener("change",()=>{
     caption.placeholder="Add a caption (optional)";
     caption.setAttribute("aria-label","Optional caption for item "+(index+1));
     item.append(caption);
-    preview.append(item);
+    fragment.append(item);
   });
-  if(files.length>24){
-    const note=document.createElement("p");note.textContent="Previewing first 24 files. All "+files.length+" selected files will be uploaded.";preview.append(note);
+  preview.append(fragment);
+  if(files.length>previewLimit){
+    const note=document.createElement("p");
+    note.textContent="Previewing the first "+previewLimit+" items to keep the page responsive. All "+files.length+" selected files will be uploaded.";
+    preview.append(note);
   }
 });
 document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
