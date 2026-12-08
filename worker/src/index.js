@@ -407,6 +407,48 @@ async function handleModerateMemory(request, env, session, mediaId) {
 }
 
 
+async function handleSaveMemoryThumbnail(request, env, session, mediaId) {
+  const form = await request.formData();
+  const thumbnail = form.get("thumbnail");
+  if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 240 * 1024 || thumbnail.type !== "image/webp") {
+    return json({ error: "A WebP thumbnail up to 240 KB is required." }, 400);
+  }
+  const media = await env.DB.prepare(`
+    SELECT fm.thumbnail_drive_file_id, fm.media_type, fm.file_name, a.drive_folder_id
+    FROM family_media fm
+    LEFT JOIN family_memory_albums a ON a.id = fm.album_id AND a.family_id = fm.family_id
+    WHERE fm.id = ? AND fm.family_id = ? AND fm.moderation_status = 'approved'
+  `).bind(mediaId, session.family_id).first();
+  if (!media) return json({ error: "Memory not found." }, 404);
+  if (media.media_type !== "video") return json({ error: "Only video thumbnails can be generated this way." }, 400);
+  if (media.thumbnail_drive_file_id) return json({ ok: true, thumbnailDriveFileId: media.thumbnail_drive_file_id, existing: true });
+  let parentId = media.drive_folder_id;
+  if (!parentId) {
+    const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?").bind(session.family_id).first();
+    parentId = connection?.root_folder_id;
+  }
+  if (!parentId) return json({ error: "Family Drive folder not found." }, 409);
+  const token = await getDriveAccessToken(env, session.family_id);
+  const upload = new FormData();
+  upload.append("metadata", new Blob([JSON.stringify({
+    name: "thumb-" + String(media.file_name || "family-video").slice(0, 140) + ".webp",
+    mimeType: "image/webp",
+    parents: [parentId]
+  })], { type: "application/json" }));
+  upload.append("file", thumbnail, "thumbnail.webp");
+  const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token },
+    body: upload
+  });
+  const result = await response.json();
+  if (!response.ok || !result.id) return json({ error: "Google Drive could not save the video thumbnail." }, 502);
+  await env.DB.prepare("UPDATE family_media SET thumbnail_drive_file_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND thumbnail_drive_file_id IS NULL")
+    .bind(result.id, new Date().toISOString(), mediaId, session.family_id).run();
+  await clearFamilyMediaCache(request, session.family_id, mediaId);
+  return json({ ok: true, thumbnailDriveFileId: result.id }, 201);
+}
+
 async function handleServeApprovedMemory(request, env, session, mediaId) {
   const cached = await readFamilyMediaCache(request, session.family_id, mediaId, "content");
   if (cached) {
@@ -836,6 +878,10 @@ export default {
         return await handleModerateMemory(request, env, session, mediaModerationMatch[1]);
       }
       const memoryThumbnailMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/thumbnail$/);
+      if(memoryThumbnailMatch && request.method==="POST"){
+        const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
+        return await handleSaveMemoryThumbnail(request,env,session,memoryThumbnailMatch[1]);
+      }
       if(memoryThumbnailMatch && request.method==="GET"){
         const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
         const cached=await readFamilyMediaCache(request,session.family_id,memoryThumbnailMatch[1],"thumbnail");
