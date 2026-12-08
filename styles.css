@@ -6981,3 +6981,141 @@ html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-dat
   .memory-book-flip-leaf-next,.memory-book-flip-leaf-prev{animation-duration:.01ms!important}
   .memory-book-flip-leaf:after{animation-duration:.01ms!important}
 }
+
+
+/* Joyfulnest physical page-turn correction — preserve the 3D leaf, not a moving shadow. */
+/* isolation:isolate flattens preserve-3d descendants in this stack. Keep
+   the spread and moving leaf in one continuous 3D rendering context. */
+.memory-book-stage{
+  perspective:2200px!important;
+  perspective-origin:50% 48%!important;
+  transform:none!important;
+  filter:none!important;
+}
+.memory-book-spread{
+  isolation:auto!important;
+  overflow:visible!important;
+  transform-style:preserve-3d!important;
+  -webkit-transform-style:preserve-3d!important;
+  perspective:2200px!important;
+  perspective-origin:50% 50%!important;
+  filter:none!important;
+}
+.memory-book-spread>.memory-book-page{
+  transform-style:preserve-3d!important;
+  -webkit-transform-style:preserve-3d!important;
+}
+.memory-book-flip-leaf{
+  position:absolute!important;
+  top:0!important;
+  bottom:0!important;
+  z-index:40!important;
+  overflow:visible!important;
+  transform-style:preserve-3d!important;
+  -webkit-transform-style:preserve-3d!important;
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+  will-change:transform;
+  box-shadow:none!important;
+  pointer-events:none!important;
+}
+.memory-book-flip-leaf-next{
+  left:calc(50% + 9px)!important;
+  right:0!important;
+  width:calc(50% - 9px)!important;
+  transform-origin:left center!important;
+  animation:none!important;
+}
+.memory-book-flip-leaf-prev{
+  left:0!important;
+  right:calc(50% + 9px)!important;
+  width:calc(50% - 9px)!important;
+  transform-origin:right center!important;
+  animation:none!important;
+}
+.memory-book-flip-face{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+  transform-style:preserve-3d!important;
+  -webkit-transform-style:preserve-3d!important;
+  backface-visibility:hidden!important;
+  -webkit-backface-visibility:hidden!important;
+  border:1px solid rgba(133,124,103,.2)!important;
+  border-radius:1px!important;
+}
+.memory-book-flip-front{
+  transform:translateZ(.8px)!important;
+  background:linear-gradient(100deg,#fffefa 0%,#fbfaf4 72%,#f0eee5 100%)!important;
+  box-shadow:inset -15px 0 24px -21px rgba(39,42,32,.32)!important;
+}
+.memory-book-flip-back{
+  transform:rotateY(180deg) translateZ(.8px)!important;
+  background:linear-gradient(260deg,#fffefa 0%,#fbfaf4 72%,#efede4 100%)!important;
+  box-shadow:inset 15px 0 24px -21px rgba(39,42,32,.28)!important;
+}
+/* Remove animated overlays; the visible paper surface itself must turn. */
+.memory-book-flip-front:after,
+.memory-book-flip-back:after,
+.memory-book-flip-leaf:after{
+  display:none!important;
+  animation:none!important;
+  opacity:0!important;
+}
+.memory-book-flip-leaf:before{
+  content:""!important;
+  position:absolute!important;
+  z-index:50!important;
+  top:1px!important;
+  bottom:1px!important;
+  width:3px!important;
+  pointer-events:none!important;
+  background:linear-gradient(90deg,rgba(121,111,89,.26),rgba(255,255,255,.98) 42%,rgba(132,121,98,.2))!important;
+  box-shadow:none!important;
+  transform:translateZ(1.5px)!important;
+}
+.memory-book-flip-leaf-next:before{left:0!important;right:auto!important}
+.memory-book-flip-leaf-prev:before{right:0!important;left:auto!important}
+.memory-book-flip-leaf-next.is-turning{
+  animation:memoryBookPhysicalTurnForward 1.02s cubic-bezier(.42,.04,.18,1) both!important;
+}
+.memory-book-flip-leaf-prev.is-turning{
+  animation:memoryBookPhysicalTurnBackward 1.02s cubic-bezier(.42,.04,.18,1) both!important;
+}
+@keyframes memoryBookPhysicalTurnForward{
+  0%{transform:translateZ(0) rotateY(0deg)}
+  28%{transform:translateZ(3px) rotateY(-38deg)}
+  50%{transform:translateZ(10px) rotateY(-91deg)}
+  72%{transform:translateZ(5px) rotateY(-145deg)}
+  100%{transform:translateZ(0) rotateY(-180deg)}
+}
+@keyframes memoryBookPhysicalTurnBackward{
+  0%{transform:translateZ(0) rotateY(0deg)}
+  28%{transform:translateZ(3px) rotateY(38deg)}
+  50%{transform:translateZ(10px) rotateY(91deg)}
+  72%{transform:translateZ(5px) rotateY(145deg)}
+  100%{transform:translateZ(0) rotateY(180deg)}
+}
+@media(max-width:700px),(pointer:coarse) and (max-width:900px){
+  .memory-book-spread[data-layout="single"]{
+    isolation:auto!important;
+    perspective:1900px!important;
+    transform-style:preserve-3d!important;
+  }
+  .memory-book-spread[data-layout="single"] .memory-book-flip-leaf{
+    left:0!important;
+    right:0!important;
+    width:100%!important;
+    border-radius:2px!important;
+  }
+  .memory-book-spread[data-layout="single"] .memory-book-flip-leaf-next{transform-origin:left center!important}
+  .memory-book-spread[data-layout="single"] .memory-book-flip-leaf-prev{transform-origin:right center!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .memory-book-flip-leaf-next.is-turning,
+  .memory-book-flip-leaf-prev.is-turning{animation-duration:.01ms!important}
+}
