@@ -788,7 +788,7 @@ async function handleSaveMemoryThumbnail(request, env, session, mediaId) {
   const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
   if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 480 * 1024 ||
       !["image/jpeg", "image/webp"].includes(thumbnailMimeType)) {
-    return json({ error: "A JPEG or WebP thumbnail up to 240 KB is required." }, 400);
+    return json({ error: "A JPEG or WebP thumbnail up to 480 KB is required." }, 400);
   }
   const media = await env.DB.prepare(`
     SELECT fm.thumbnail_drive_file_id, fm.media_type, fm.file_name, a.drive_folder_id
@@ -1028,9 +1028,7 @@ async function handleListApprovedMemories(request, env, session) {
   const signingKey = await getFamilyMediaSigningKey(env);
   const memories = await Promise.all((rows.results || []).map(async item => {
     const contentPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, item.mediaType === "video" ? "video" : "image", expiry);
-    const thumbnailPath = item.thumbnailDriveFileId || item.mediaType === "video"
-      ? await signFamilyMediaPath(signingKey, session.family_id, item.id, "thumbnail", expiry)
-      : null;
+    const thumbnailPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, "thumbnail", expiry);
     return {
       ...item,
       contentUrl: new URL(contentPath, request.url).toString(),
