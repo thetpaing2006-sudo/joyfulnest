@@ -4186,3 +4186,69 @@ html[data-theme="dark"] #memoriesPage .memories-add-button{
     transform:none!important;
   }
 }
+
+
+/* Center the Memories viewer with a symmetric 3-column stage.
+   The previous flex row let the side navigation buttons push the photo
+   content off-center on both desktop and mobile. */
+.memory-lightbox{
+  display:grid!important;
+  grid-template-columns:46px minmax(0,1fr) 46px!important;
+  grid-template-rows:minmax(0,1fr)!important;
+  align-items:stretch!important;
+  justify-items:stretch!important;
+  column-gap:clamp(8px,1.6vw,22px)!important;
+}
+.memory-lightbox>.memory-lightbox-prev{
+  grid-column:1!important;
+  grid-row:1!important;
+  justify-self:center!important;
+  align-self:center!important;
+}
+.memory-lightbox>.memory-lightbox-content{
+  grid-column:2!important;
+  grid-row:1!important;
+  justify-self:center!important;
+  align-self:stretch!important;
+  width:100%!important;
+  max-width:1200px!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  flex:none!important;
+}
+.memory-lightbox>.memory-lightbox-next{
+  grid-column:3!important;
+  grid-row:1!important;
+  justify-self:center!important;
+  align-self:center!important;
+}
+.memory-lightbox>.memory-lightbox-content>.memory-lightbox-media{
+  width:100%!important;
+  min-width:0!important;
+  align-self:stretch!important;
+  justify-self:center!important;
+}
+.memory-lightbox .memory-lightbox-media img.memory-viewer-frame{
+  left:0!important;
+  right:0!important;
+  top:0!important;
+  bottom:0!important;
+  margin:auto!important;
+}
+@media(max-width:650px){
+  .memory-lightbox{
+    grid-template-columns:36px minmax(0,1fr) 36px!important;
+    column-gap:5px!important;
+    padding-left:max(7px,env(safe-area-inset-left))!important;
+    padding-right:max(7px,env(safe-area-inset-right))!important;
+  }
+  .memory-lightbox>.memory-lightbox-prev,
+  .memory-lightbox>.memory-lightbox-next{
+    width:36px!important;
+    max-width:36px!important;
+  }
+  .memory-lightbox>.memory-lightbox-content{
+    width:100%!important;
+    max-width:none!important;
+  }
+}
