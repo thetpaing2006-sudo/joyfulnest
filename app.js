@@ -614,14 +614,18 @@ function memoryBookImagesPerPageTurn(){
  return isMemoryBookSinglePage()?2:4;
 }
 function memoryBookImageSource(item){
- // The book uses the compact Drive thumbnail first; never fetch the original
- // image just to fill a printed page.
- return item?.thumbnailUrl||item?.legacyThumbnailUrl||item?.viewerUrl||"";
+ // Prefer the 1920px / <=1MB optimized JPEG derivative for crisp printed pages.
+ // It is never the original upload; compact thumbnails remain the fallback.
+ return item?.viewerUrl||item?.thumbnailUrl||item?.legacyThumbnailUrl||"";
 }
 function preloadMemoryBookItem(item,priority="low"){
  const source=memoryBookImageSource(item);
  if(!source)return Promise.resolve(false);
- if(memoryBookImagePreloads.has(source))return memoryBookImagePreloads.get(source);
+ const cached=memoryBookImagePreloads.get(source);
+ if(cached){
+  if(priority==="high"){try{cached.image.fetchPriority="high";}catch(error){}}
+  return cached.promise;
+ }
  const image=new Image();
  image.decoding="async";
  try{image.fetchPriority=priority;}catch(error){}
@@ -634,20 +638,20 @@ function preloadMemoryBookItem(item,priority="low"){
     try{
      await Promise.race([
       image.decode().catch(()=>{}),
-      new Promise(doneDecode=>window.setTimeout(doneDecode,450))
+      new Promise(doneDecode=>window.setTimeout(doneDecode,700))
      ]);
     }catch(error){}
    }
    resolve(ok);
   };
-  loadTimer=window.setTimeout(()=>finish(false),1600);
+  loadTimer=window.setTimeout(()=>finish(false),2200);
   image.onload=()=>finish(true);
   image.onerror=()=>finish(false);
   image.src=source;
   if(image.complete&&image.naturalWidth)finish(true);
  });
- memoryBookImagePreloads.set(source,promise);
- while(memoryBookImagePreloads.size>12)memoryBookImagePreloads.delete(memoryBookImagePreloads.keys().next().value);
+ memoryBookImagePreloads.set(source,{image,promise});
+ while(memoryBookImagePreloads.size>16)memoryBookImagePreloads.delete(memoryBookImagePreloads.keys().next().value);
  promise.then(ok=>{if(!ok)memoryBookImagePreloads.delete(source);});
  return promise;
 }
@@ -668,11 +672,12 @@ function renderMemoryBookPhotoUnit(item,itemIndex){
   try{image.fetchPriority="high";}catch(error){}
   image.src=source;
   image.onerror=()=>{
-   // If a stored thumbnail is unavailable, fall back only to the optimized
-   // viewer derivative. Never fall back to the full-resolution original.
-   if(!image.dataset.bookFallback&&item.viewerUrl&&item.viewerUrl!==source){
+   // A failed optimized viewer derivative can fall back to the compact Drive
+   // thumbnail only. Never request the full-resolution source file in the book.
+   const fallback=item.thumbnailUrl||item.legacyThumbnailUrl||"";
+   if(!image.dataset.bookFallback&&fallback&&fallback!==source){
     image.dataset.bookFallback="1";
-    image.src=item.viewerUrl;
+    image.src=fallback;
    }else{
     photo.classList.add("is-missing");
    }
@@ -735,19 +740,32 @@ function renderMemoryBookPhotoUnit(item,itemIndex){
  unit.append(photo,metadata,editor);
  return unit;
 }
+function memoryBookLayoutHash(value){
+ const source=String(value||"");
+ let hash=2166136261;
+ for(let i=0;i<source.length;i++){hash^=source.charCodeAt(i);hash=Math.imul(hash,16777619);}
+ return hash>>>0;
+}
 function renderMemoryBookPage(pageElement,items,startIndex,sideLabel){
  const pageItems=(Array.isArray(items)?items:[items]).filter(Boolean).slice(0,2);
  pageElement.replaceChildren();
  pageElement.dataset.empty=pageItems.length?"false":"true";
- const content=document.createElement("div");content.className="memory-book-page-content";
+ const pageKey=[activeMemoryAlbum?.id||"family",startIndex,sideLabel].join("|");
+ const pageLayout=(memoryBookLayoutHash(pageKey)%6)+1;
+ const content=document.createElement("div");
+ content.className="memory-book-page-content";
+ content.dataset.collageLayout=String(pageLayout);
  if(!pageItems.length){
   const empty=document.createElement("div");empty.className="memory-book-page-empty";
   empty.innerHTML='<span aria-hidden="true">✦</span><small>THE NEXT MEMORY</small>';
   content.append(empty);
  }else{
+  const heroIndex=pageItems.length>1?(memoryBookLayoutHash(pageKey+"|hero")%2):0;
   pageItems.forEach((item,index)=>{
    const unit=renderMemoryBookPhotoUnit(item,startIndex+index);
-   unit.classList.add(index===0?"is-hero":"is-accent");
+   unit.classList.add(index===heroIndex?"is-hero":"is-accent");
+   const notePosition=(memoryBookLayoutHash(pageKey+"|"+item.id+"|note")%5)+1;
+   unit.classList.add("memory-book-note-"+notePosition);
    if(pageItems.length===1)unit.classList.add("is-single");
    content.append(unit);
   });
@@ -791,10 +809,11 @@ function createMemoryBookFlipFront(items,startIndex,side){
  renderMemoryBookPage(page,items,startIndex,side);
  return page;
 }
-function createMemoryBookFlipBack(){
- const back=document.createElement("div");
- back.className="memory-book-flip-face memory-book-flip-back";
+function createMemoryBookFlipBack(items,startIndex,side){
+ const back=document.createElement("article");
+ back.className="memory-book-page memory-book-flip-face memory-book-flip-back memory-book-page-"+side;
  back.setAttribute("aria-hidden","true");
+ renderMemoryBookPage(back,items,startIndex,side);
  return back;
 }
 async function animateMemoryBookTurn(direction){
@@ -812,34 +831,54 @@ async function animateMemoryBookTurn(direction){
  if(previous)previous.disabled=true;
  if(next)next.disabled=true;
  if(backButton)backButton.disabled=true;
- // Start loading the next compact thumbnails immediately, but do not let a
- // slow image request hold the physical page-turn animation on screen.
- const preload=Promise.all(activeMemoryAlbumItems.slice(target,target+step).map(item=>preloadMemoryBookItem(item,"high")));
- await Promise.race([preload,new Promise(resolve=>window.setTimeout(resolve,180))]);
- if(document.getElementById("memoryAlbumBook").hidden){
-  memoryBookTurning=false;
-  if(backButton)backButton.disabled=false;
-  return;
- }
  const left=document.getElementById("memoryBookLeft");
  const right=document.getElementById("memoryBookRight");
  const leaf=document.createElement("div");
  leaf.className="memory-book-flip-leaf memory-book-flip-leaf-"+direction;
  leaf.setAttribute("aria-hidden","true");
+
+ // Put both sides of the physical sheet into the DOM before the turn starts.
+ // Wait for the optimized images to decode so the photo and handwriting are
+ // already printed on the page as it moves, rather than appearing afterward.
+ let frontItems,frontStart,frontSide,backItems,backStart,backSide;
  if(singlePage){
-  // On a phone, one full-width sheet is turned. The printed image, caption
-  // and date are children of the same leaf, so they travel with the paper.
-  leaf.append(
-   createMemoryBookFlipFront(activeMemoryAlbumItems.slice(current,current+2),current,"right"),
-   createMemoryBookFlipBack()
-  );
-  renderMemoryBookPage(right,activeMemoryAlbumItems.slice(target,target+2),target,"right");
+  frontItems=activeMemoryAlbumItems.slice(current,current+2);
+  frontStart=current;frontSide="right";
+  backItems=activeMemoryAlbumItems.slice(target,target+2);
+  backStart=target;backSide="right";
  }else if(direction==="next"){
-  leaf.append(createMemoryBookFlipFront(activeMemoryAlbumItems.slice(current+2,current+4),current+2,"right"),createMemoryBookFlipBack());
-  renderMemoryBookPage(right,activeMemoryAlbumItems.slice(target+2,target+4),target+2,"right");
+  frontItems=activeMemoryAlbumItems.slice(current+2,current+4);
+  frontStart=current+2;frontSide="right";
+  backItems=activeMemoryAlbumItems.slice(target,target+2);
+  backStart=target;backSide="left";
  }else{
-  leaf.append(createMemoryBookFlipFront(activeMemoryAlbumItems.slice(current,current+2),current,"left"),createMemoryBookFlipBack());
-  renderMemoryBookPage(left,activeMemoryAlbumItems.slice(target,target+2),target,"left");
+  frontItems=activeMemoryAlbumItems.slice(current,current+2);
+  frontStart=current;frontSide="left";
+  backItems=activeMemoryAlbumItems.slice(target+2,target+4);
+  backStart=target+2;backSide="right";
+ }
+ const front=createMemoryBookFlipFront(frontItems,frontStart,frontSide);
+ const back=createMemoryBookFlipBack(backItems,backStart,backSide);
+ leaf.append(front,back);
+
+ const nextImages=singlePage
+  ?backItems
+  :direction==="next"
+   ?activeMemoryAlbumItems.slice(target+2,target+4)
+   :activeMemoryAlbumItems.slice(target,target+2);
+ const ready=await Promise.all([...frontItems,...backItems,...nextImages].map(item=>preloadMemoryBookItem(item,"high")));
+ if(document.getElementById("memoryAlbumBook").hidden){
+  memoryBookTurning=false;
+  if(backButton)backButton.disabled=false;
+  return;
+ }
+ // Render the next spread under the turning sheet.
+ if(singlePage){
+  renderMemoryBookPage(right,backItems,backStart,backSide);
+ }else if(direction==="next"){
+  renderMemoryBookPage(right,nextImages,target+2,"right");
+ }else{
+  renderMemoryBookPage(left,nextImages,target,"left");
  }
  spread.append(leaf);
  let finished=false;
