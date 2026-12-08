@@ -994,6 +994,88 @@ function normalizeMemoryBookStyle(value) {
   const style = String(value || "classic").trim().toLowerCase();
   return ["classic", "scrapbook", "editorial"].includes(style) ? style : "";
 }
+function memoryAlbumPreparationKey(familyId, albumId) {
+  return "memory_album_book:" + familyId + ":" + albumId;
+}
+async function readMemoryAlbumPreparation(env, familyId, albumId) {
+  const row = await env.DB.prepare("SELECT value_json FROM app_settings WHERE key = ? AND family_id = ? AND scope = 'family'")
+    .bind(memoryAlbumPreparationKey(familyId, albumId), familyId).first();
+  if (!row?.value_json) return null;
+  try { return JSON.parse(row.value_json); } catch (_) { return null; }
+}
+async function writeMemoryAlbumPreparation(env, familyId, albumId, value) {
+  const now = new Date().toISOString();
+  await env.DB.prepare(`INSERT INTO app_settings (key, value_json, scope, family_id, updated_at)
+    VALUES (?, ?, 'family', ?, ?)
+    ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, scope = 'family',
+      family_id = excluded.family_id, updated_at = excluded.updated_at`)
+    .bind(memoryAlbumPreparationKey(familyId, albumId), JSON.stringify(value), familyId, now).run();
+}
+async function beginMemoryAlbumPreparation(env, familyId, albumId) {
+  const previous = await readMemoryAlbumPreparation(env, familyId, albumId) || {};
+  const now = new Date().toISOString();
+  const next = {
+    status: "preparing",
+    activeVersion: Number(previous.activeVersion) || 0,
+    activeManifest: previous.activeManifest || null,
+    pendingVersion: (Number(previous.activeVersion) || 0) + 1,
+    startedAt: now,
+    updatedAt: now,
+    error: null
+  };
+  await writeMemoryAlbumPreparation(env, familyId, albumId, next);
+  return next;
+}
+async function handleMemoryAlbumPreparation(request, env, session, albumId) {
+  const album = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id = ? AND family_id = ?")
+    .bind(albumId, session.family_id).first();
+  if (!album) return json({ error: "Album not found." }, 404);
+  if (request.method === "GET") {
+    const preparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
+    return json({ preparation: preparation || { status: "not_prepared", activeVersion: 0, activeManifest: null } });
+  }
+  const body = await readJson(request);
+  const action = String(body.action || "");
+  if (action === "start") {
+    const preparation = await beginMemoryAlbumPreparation(env, session.family_id, albumId);
+    await clearFamilyMemoryListCaches(request, session.family_id);
+    return json({ ok: true, preparation }, 202);
+  }
+  const preparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
+  if (!preparation || preparation.status !== "preparing" || !preparation.pendingVersion) {
+    return json({ error: "There is no active album preparation to complete." }, 409);
+  }
+  if (action === "complete") {
+    const manifest = body.manifest;
+    if (!manifest || manifest.schemaVersion !== 1 || !Array.isArray(manifest.pages) ||
+        manifest.pages.length > 300 || manifest.pages.some(page => !Number.isInteger(page.startIndex) ||
+        !Array.isArray(page.mediaIds) || page.mediaIds.length > 2 ||
+        page.mediaIds.some(id => typeof id !== "string" || id.length > 128))) {
+      return json({ error: "The prepared album layout is invalid." }, 400);
+    }
+    if (JSON.stringify(manifest).length > 300000) return json({ error: "The prepared album layout is too large." }, 413);
+    const next = {
+      status: "ready",
+      activeVersion: preparation.pendingVersion,
+      activeManifest: manifest,
+      pendingVersion: null,
+      startedAt: preparation.startedAt || null,
+      updatedAt: new Date().toISOString(),
+      error: null
+    };
+    await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
+    await clearFamilyMemoryListCaches(request, session.family_id);
+    return json({ ok: true, preparation: next });
+  }
+  if (action === "failed") {
+    const next = { ...preparation, status: "failed", pendingVersion: null,
+      updatedAt: new Date().toISOString(), error: String(body.error || "Album preparation failed.").slice(0, 240) };
+    await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
+    await clearFamilyMemoryListCaches(request, session.family_id);
+    return json({ ok: true, preparation: next });
+  }
+  return json({ error: "Unsupported album preparation action." }, 400);
+}
 async function handleCreateMemoryAlbum(request, env, session) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
     return json({ error: "Google Drive is not configured. Album creation is disabled." }, 503);
@@ -1041,6 +1123,7 @@ async function handleCreateMemoryAlbum(request, env, session) {
     if (winner) return json({ error: "An album with this name already exists." }, 409);
     throw error;
   }
+  await beginMemoryAlbumPreparation(env, session.family_id, id);
   await clearFamilyMemoryListCaches(request, session.family_id);
   return json({
     ok: true,
@@ -1088,6 +1171,7 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
   } catch (error) {
     return json({ error: "Could not save this album. Check whether its name is already used." }, 409);
   }
+  await beginMemoryAlbumPreparation(env, session.family_id, albumId);
   await clearFamilyMemoryListCaches(request, session.family_id);
   return json({ ok: true, album: { id: albumId, name, aboutNotes, momentDate, bookStyle, updatedAt: now } });
 }
@@ -1482,6 +1566,12 @@ export default {
       const mediaEditMatch = url.pathname.match(/^\/api\/memories\/([^/]+)$/);
       if (mediaEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemory(request, env, session, mediaEditMatch[1]); }
       if (mediaEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemory(request, env, session, mediaEditMatch[1], ctx); }
+      const albumPreparationMatch = url.pathname.match(/^\\/api\\/memory-albums\\/([^/]+)\\/preparation$/);
+      if (albumPreparationMatch && ["GET", "POST"].includes(request.method)) {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleMemoryAlbumPreparation(request, env, session, albumPreparationMatch[1]);
+      }
       const albumEditMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)$/);
       if (albumEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemoryAlbum(request, env, session, albumEditMatch[1]); }
       if (albumEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemoryAlbum(request, env, session, albumEditMatch[1], ctx); }
@@ -1497,7 +1587,18 @@ export default {
         if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
         const rows = await env.DB.prepare("SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate, a.book_style AS bookStyle, a.created_at AS createdAt, a.updated_at AS updatedAt FROM family_memory_albums a WHERE a.family_id = ? AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
           .bind(session.family_id).all();
-        const result = json({ albums: rows.results || [] });
+        const prepRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND key LIKE ?")
+          .bind(session.family_id, "memory_album_book:" + session.family_id + ":%").all();
+        const preparations = new Map();
+        for (const row of prepRows.results || []) {
+          const albumId = row.key.slice(("memory_album_book:" + session.family_id + ":").length);
+          try { preparations.set(albumId, JSON.parse(row.value_json)); } catch (_) {}
+        }
+        const albums = (rows.results || []).map(album => ({
+          ...album,
+          preparation: preparations.get(album.id) || { status: "not_prepared", activeVersion: 0, activeManifest: null }
+        }));
+        const result = json({ albums });
         await writeFamilyMediaCache(request, session.family_id, "all", "album-list", result, 15);
         return result;
       }
