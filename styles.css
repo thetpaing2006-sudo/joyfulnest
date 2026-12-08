@@ -7162,3 +7162,84 @@ html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-dat
  .memory-book-flip-page .memory-book-photo-date{font-size:clamp(8px,2.2vw,10px)!important}
  html[lang="my"] .memory-book-flip-page .memory-book-photo-caption{font-size:clamp(10px,2.7vw,13px)!important;line-height:1.5!important}
 }
+
+
+/* Final specificity lock: the vendor's cloned page DOM must keep the print layout. */
+/* PageFlip clones HTML pages on touch/portrait mode. Scope the print layout to
+   its host with an ID so older scrapbook rules cannot position photos as cards. */
+#memoryBookFlipbook .memory-book-flip-page:not(.memory-book-hardcover){
+  display:flex!important;flex-direction:column!important;box-sizing:border-box!important;
+  width:100%!important;height:100%!important;padding:clamp(20px,3vw,38px)!important;
+  background:radial-gradient(ellipse at 16% 8%,rgba(255,255,255,.92),transparent 44%),linear-gradient(105deg,#fffefa 0%,#fbfaf4 64%,#f1eee5 100%)!important;
+}
+#memoryBookFlipbook .memory-book-flip-page .memory-book-page-content{
+  position:relative!important;display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;
+  gap:0!important;flex:1 1 auto!important;width:100%!important;height:100%!important;
+  min-width:0!important;min-height:0!important;padding:0!important;overflow:hidden!important;
+}
+#memoryBookFlipbook .memory-book-flip-page .memory-book-page-content>.memory-book-photo-unit,
+#memoryBookFlipbook .memory-book-flip-page .memory-book-page-content>.memory-book-photo-unit.is-hero,
+#memoryBookFlipbook .memory-book-flip-page .memory-book-page-content>.memory-book-photo-unit.is-accent,
+#memoryBookFlipbook .memory-book-flip-page .memory-book-page-content>.memory-book-photo-unit.is-single{
+  position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+  display:grid!important;grid-column:1!important;grid-row:1!important;
+  grid-template-rows:minmax(0,1fr) auto!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;transform:none!important;
+}
+#memoryBookFlipbook .memory-book-flip-page .memory-book-page-content>.memory-book-photo-unit.is-single{
+  grid-row:1!important;
+}
+#memoryBookFlipbook .memory-book-flip-page .memory-book-photo-unit .memory-book-photo{
+  position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+  display:grid!important;place-items:center!important;justify-self:center!important;align-self:center!important;
+  width:100%!important;max-width:100%!important;height:100%!important;min-height:0!important;
+  box-sizing:border-box!important;overflow:hidden!important;border:3px solid rgba(255,255,255,.98)!important;
+  border-radius:4px!important;background:#efeee8!important;
+  box-shadow:0 8px 24px rgba(39,45,35,.12),inset 0 0 0 1px rgba(122,123,105,.09)!important;
+}
+#memoryBookFlipbook .memory-book-flip-page .memory-book-photo-unit .memory-book-photo.is-portrait{max-width:78%!important}
+#memoryBookFlipbook .memory-book-flip-page .memory-book-photo-unit .memory-book-photo.is-square{max-width:92%!important}
+#memoryBookFlipbook .memory-book-flip-page .memory-book-photo-unit .memory-book-photo.is-landscape{max-width:100%!important}
+#memoryBookFlipbook .memory-book-flip-page .memory-book-photo-unit .memory-book-photo img,
+#memoryBookFlipbook .memory-book-flip-page .memory-book-photo-unit .memory-book-photo video{
+  display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+  padding:0!important;object-fit:contain!important;object-position:center!important;background:transparent!important;
+}
+#memoryBookFlipbook .memory-book-flip-page .memory-book-photo-unit .memory-book-page-metadata{
+  position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px!important;width:100%!important;max-width:100%!important;min-height:clamp(52px,7vw,76px)!important;
+  margin:0!important;padding:12px 4px 2px!important;overflow:visible!important;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;
+  transform:none!important;
+}
+#memoryBookFlipbook .memory-book-flip-page .memory-book-photo-unit .memory-book-handwriting{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:flex-start!important;
+  gap:4px!important;min-width:0!important;
+}
+#memoryBookFlipbook .memory-book-flip-page .memory-book-photo-unit .memory-book-photo-caption{
+  display:block!important;max-width:100%!important;margin:0!important;color:#485548!important;
+  font-family:"Noto Serif Myanmar","DM Serif Display",Georgia,serif!important;
+  font-size:clamp(14px,1.55vw,21px)!important;font-weight:500!important;line-height:1.45!important;
+  letter-spacing:0!important;white-space:normal!important;overflow-wrap:anywhere!important;
+}
+#memoryBookFlipbook .memory-book-flip-page .memory-book-photo-unit .memory-book-photo-date{
+  display:block!important;margin:0!important;color:#929487!important;font-family:"Inter",sans-serif!important;
+  font-size:clamp(9px,.95vw,12px)!important;line-height:1.3!important;letter-spacing:.08em!important;
+}
+@media(max-width:700px),(pointer:coarse) and (max-width:900px){
+  #memoryBookFlipbook .memory-book-flip-page:not(.memory-book-hardcover){padding:clamp(16px,4.5vw,26px)!important}
+  #memoryBookFlipbook .memory-book-flip-page .memory-book-photo-unit .memory-book-page-metadata{
+    min-height:clamp(48px,12vw,64px)!important;padding:9px 2px 1px!important;
+  }
+  #memoryBookFlipbook .memory-book-flip-page .memory-book-photo-unit .memory-book-photo-caption{
+    font-size:clamp(10px,2.7vw,13px)!important;line-height:1.5!important;
+  }
+  #memoryBookFlipbook .memory-book-flip-page .memory-book-photo-unit .memory-book-photo-date{
+    font-size:clamp(8px,2.2vw,10px)!important;
+  }
+}
