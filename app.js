@@ -328,7 +328,7 @@ function memoryMediaPreview(item,alt){
  wrap.className="memory-media-preview"+(item.mediaType==="video"?" is-video":"");
  const url="/api/memories/"+encodeURIComponent(item.id);
  const contentUrl=item.contentUrl||url+"/content";
- const thumbnailUrl=item.mediaType==="image"?contentUrl:(item.thumbnailUrl||(item.thumbnailDriveFileId?url+"/thumbnail":contentUrl));
+ const thumbnailUrl=item.thumbnailUrl||url+"/thumbnail";
  const makeVideoPoster=()=>{
   if(wrap.dataset.posterStarted||item.mediaType!=="video")return;
   wrap.dataset.posterStarted="1";
@@ -379,7 +379,7 @@ function memoryMediaPreview(item,alt){
  };
  if(item.thumbnailUrl||item.thumbnailDriveFileId||item.mediaType!=="video"){
   const img=document.createElement("img");img.src=thumbnailUrl;img.dataset.originalSrc=contentUrl;img.alt=alt||item.fileName||"Family memory";img.loading="lazy";img.decoding="async";img.fetchPriority="low";
-  img.onerror=()=>{if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}if(item.legacyContentUrl&&img.src!==item.legacyContentUrl){img.src=item.legacyContentUrl;return;}if(img.dataset.fallbackTried)return;img.dataset.fallbackTried="1";img.src=url+"/content";};
+  img.onerror=()=>{if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}wrap.classList.add("is-missing");img.remove();};
   wrap.append(img);
  }else{
   wrap.classList.add("is-missing");wrap.innerHTML='<span class="memory-preview-symbol">▶</span><small>Video</small>';
