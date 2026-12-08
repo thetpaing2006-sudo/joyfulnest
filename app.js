@@ -663,7 +663,7 @@ async function uploadDirectToDrive(file,uploadSession,onProgress){
    else{offset=next;stalled=0;}
   }catch(error){
    let state;
-   try{state=await getDriveUploadStatus(uploadSession.sessionId);}catch(statusError){return null;}
+   try{state=await getDriveUploadStatus(uploadSession.sessionId);}catch(statusError){throw statusError;}
    if(state.complete&&state.driveFileId)return state.driveFileId;
    const next=Number(state.nextOffset||0);
    if(next>offset){offset=next;stalled=0;continue;}
