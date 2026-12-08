@@ -428,7 +428,14 @@ function openUploadedMemoryAlbum(albumId){
       if(!record)return;
       const caption=prompt("Update caption (leave blank to clear):",record.caption||"");
       if(caption===null)return;
-      try{await updateMemoryRecord(record.id,{caption});await loadApprovedMemories();const refreshed=[...gallery.querySelectorAll(".memory-photo-card")];const next=refreshed.find(x=>x.dataset.mediaId===record.id);if(next){items=refreshed;activeIndex=items.indexOf(next);showItem();}else closeViewer();}catch(err){alert(err.message);}
+      const albums=gallery._memoryAlbums||[];
+      const choices=["0. Keep current album",...albums.map((album,index)=>(index+1)+". "+album.name)].join("\n");
+      const selection=prompt("Move to another album? Enter a number:\n"+choices,"0");
+      if(selection===null)return;
+      const albumIndex=Number(selection)-1;
+      if(selection.trim()!=="0"&&(!Number.isInteger(albumIndex)||!albums[albumIndex])){alert("Invalid album selection.");return;}
+      const patch={caption};if(selection.trim()!=="0")patch.albumId=albums[albumIndex].id;
+      try{await updateMemoryRecord(record.id,patch);await loadApprovedMemories();const refreshed=[...gallery.querySelectorAll(".memory-photo-card")];const next=refreshed.find(x=>x.dataset.mediaId===record.id);if(next){items=refreshed;activeIndex=items.indexOf(next);showItem();}else closeViewer();}catch(err){alert(err.message);}
     };
     viewer.querySelector(".memory-lightbox-delete").onclick=async()=>{if(!record)return;try{await deleteMemoryRecord(record.id);closeViewer();}catch(err){alert(err.message);}};
     viewer.querySelector(".memory-lightbox-prev").disabled=items.length<2;
