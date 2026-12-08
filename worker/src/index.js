@@ -950,6 +950,15 @@ async function handleUpdateMemory(request, env, session, mediaId) {
     await env.DB.prepare("UPDATE family_media SET caption = ?, updated_at = ? WHERE id = ? AND family_id = ?")
       .bind(caption, now, mediaId, session.family_id).run();
   }
+  if (Object.prototype.hasOwnProperty.call(body, "photoDate")) {
+    const photoDate = body.photoDate ? String(body.photoDate).trim() : null;
+    if (photoDate && (!/^\d{4}-\d{2}-\d{2}$/.test(photoDate) ||
+        new Date(photoDate + "T00:00:00Z").toISOString().slice(0, 10) !== photoDate)) {
+      return json({ error: "Photo date must be a valid calendar date." }, 400);
+    }
+    await env.DB.prepare("UPDATE family_media SET photo_date = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+      .bind(photoDate, now, mediaId, session.family_id).run();
+  }
   if (Object.prototype.hasOwnProperty.call(body, "albumId")) {
     const albumId = body.albumId === null || body.albumId === "" ? null : String(body.albumId);
     if (!albumId) return json({ error: "Choose a destination album." }, 400);
@@ -972,21 +981,112 @@ async function handleUpdateMemory(request, env, session, mediaId) {
   }
   return json({ ok: true });
 }
-async function handleRenameMemoryAlbum(request, env, session, albumId) {
+function isValidMemoryDate(value) {
+  if (!value) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+function normalizeMemoryBookStyle(value) {
+  const style = String(value || "classic").trim().toLowerCase();
+  return ["classic", "scrapbook", "editorial"].includes(style) ? style : "";
+}
+async function handleCreateMemoryAlbum(request, env, session) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
+    return json({ error: "Google Drive is not configured. Album creation is disabled." }, 503);
+  }
   const body = await readJson(request);
   const name = String(body.name || "").trim().slice(0, 80);
+  const momentDate = body.momentDate ? String(body.momentDate).trim() : null;
+  const aboutNotes = String(body.aboutNotes || "").trim().slice(0, 5000) || null;
+  const bookStyle = normalizeMemoryBookStyle(body.bookStyle);
   if (name.length < 2) return json({ error: "Album name must be 2–80 characters." }, 400);
-  const album = await env.DB.prepare("SELECT id, drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ?")
+  if (!isValidMemoryDate(momentDate)) return json({ error: "Choose a valid moment date." }, 400);
+  if (!bookStyle) return json({ error: "Choose a supported album book style." }, 400);
+
+  const existing = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE family_id = ? AND name = ?")
+    .bind(session.family_id, name).first();
+  if (existing) return json({ error: "An album with this name already exists. Open it to edit its story." }, 409);
+
+  const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?")
+    .bind(session.family_id).first();
+  if (!connection) return json({ error: "Connect the Family Owner's Google Drive before creating an album." }, 409);
+  const token = await getDriveAccessToken(env, session.family_id);
+  const folderResponse = await googleApi(token, "/files", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name,
+      mimeType: "application/vnd.google-apps.folder",
+      parents: [connection.root_folder_id]
+    })
+  });
+  const folder = await folderResponse.json().catch(() => ({}));
+  if (!folderResponse.ok || !folder.id) {
+    return json({ error: "Google Drive could not create the album folder." }, 502);
+  }
+
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  try {
+    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, about_notes, moment_date, book_style, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, session.family_id, name, folder.id, aboutNotes, momentDate, bookStyle, now, now).run();
+  } catch (error) {
+    await googleApi(token, "/files/" + encodeURIComponent(folder.id), { method: "DELETE" }).catch(() => null);
+    const winner = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE family_id = ? AND name = ?")
+      .bind(session.family_id, name).first();
+    if (winner) return json({ error: "An album with this name already exists." }, 409);
+    throw error;
+  }
+  await clearFamilyMemoryListCaches(request, session.family_id);
+  return json({
+    ok: true,
+    album: { id, name, aboutNotes, momentDate, bookStyle, createdAt: now, updatedAt: now }
+  }, 201);
+}
+async function handleUpdateMemoryAlbum(request, env, session, albumId) {
+  const body = await readJson(request);
+  const album = await env.DB.prepare("SELECT id, name, drive_folder_id, about_notes, moment_date, book_style FROM family_memory_albums WHERE id = ? AND family_id = ?")
     .bind(albumId, session.family_id).first();
   if (!album) return json({ error: "Album not found." }, 404);
-  const token = await getDriveAccessToken(env, session.family_id);
-  const response = await googleApi(token, "/files/" + encodeURIComponent(album.drive_folder_id), {
-    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name })
-  });
-  if (!response.ok) return json({ error: "Google Drive could not rename this album." }, 502);
-  await env.DB.prepare("UPDATE family_memory_albums SET name = ?, updated_at = ? WHERE id = ? AND family_id = ?")
-    .bind(name, new Date().toISOString(), albumId, session.family_id).run();
-  return json({ ok: true, name });
+
+  const name = Object.prototype.hasOwnProperty.call(body, "name")
+    ? String(body.name || "").trim().slice(0, 80)
+    : album.name;
+  const momentDate = Object.prototype.hasOwnProperty.call(body, "momentDate")
+    ? (body.momentDate ? String(body.momentDate).trim() : null)
+    : album.moment_date;
+  const aboutNotes = Object.prototype.hasOwnProperty.call(body, "aboutNotes")
+    ? (String(body.aboutNotes || "").trim().slice(0, 5000) || null)
+    : album.about_notes;
+  const bookStyle = Object.prototype.hasOwnProperty.call(body, "bookStyle")
+    ? normalizeMemoryBookStyle(body.bookStyle)
+    : normalizeMemoryBookStyle(album.book_style);
+  if (name.length < 2) return json({ error: "Album name must be 2–80 characters." }, 400);
+  if (!isValidMemoryDate(momentDate)) return json({ error: "Choose a valid moment date." }, 400);
+  if (!bookStyle) return json({ error: "Choose a supported album book style." }, 400);
+
+  if (name !== album.name) {
+    const duplicate = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE family_id = ? AND name = ? AND id <> ?")
+      .bind(session.family_id, name, albumId).first();
+    if (duplicate) return json({ error: "An album with this name already exists." }, 409);
+    const token = await getDriveAccessToken(env, session.family_id);
+    const driveRename = await googleApi(token, "/files/" + encodeURIComponent(album.drive_folder_id), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name })
+    });
+    if (!driveRename.ok) return json({ error: "Google Drive could not rename this album." }, 502);
+  }
+  const now = new Date().toISOString();
+  try {
+    await env.DB.prepare("UPDATE family_memory_albums SET name = ?, about_notes = ?, moment_date = ?, book_style = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+      .bind(name, aboutNotes, momentDate, bookStyle, now, albumId, session.family_id).run();
+  } catch (error) {
+    return json({ error: "Could not save this album. Check whether its name is already used." }, 409);
+  }
+  await clearFamilyMemoryListCaches(request, session.family_id);
+  return json({ ok: true, album: { id: albumId, name, aboutNotes, momentDate, bookStyle, updatedAt: now } });
 }
 async function handleDeleteMemory(request, env, session, mediaId, ctx) {
   const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
@@ -1098,7 +1198,8 @@ async function handleListApprovedMemories(request, env, session) {
   `).bind(new Date().toISOString(), session.family_id).run();
   const rows = await env.DB.prepare(`
     SELECT id, drive_file_id AS driveFileId, thumbnail_drive_file_id AS thumbnailDriveFileId,
-           viewer_drive_file_id AS viewerDriveFileId, album_id AS albumId, file_name AS fileName, caption, mime_type AS mimeType,
+           viewer_drive_file_id AS viewerDriveFileId, album_id AS albumId, file_name AS fileName, caption,
+           photo_date AS photoDate, mime_type AS mimeType,
            media_type AS mediaType, created_at AS createdAt
     FROM family_media
     WHERE family_id = ? AND moderation_status = 'approved'
@@ -1379,14 +1480,19 @@ export default {
       if (mediaEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemory(request, env, session, mediaEditMatch[1]); }
       if (mediaEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemory(request, env, session, mediaEditMatch[1], ctx); }
       const albumEditMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)$/);
-      if (albumEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleRenameMemoryAlbum(request, env, session, albumEditMatch[1]); }
+      if (albumEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemoryAlbum(request, env, session, albumEditMatch[1]); }
       if (albumEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemoryAlbum(request, env, session, albumEditMatch[1], ctx); }
+      if (url.pathname === "/api/memory-albums" && request.method === "POST") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleCreateMemoryAlbum(request, env, session);
+      }
       if (url.pathname === "/api/memory-albums" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
         const cached = await readFamilyMediaCache(request, session.family_id, "all", "album-list");
         if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
-        const rows = await env.DB.prepare("SELECT a.id, a.name FROM family_memory_albums a WHERE a.family_id = ? AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
+        const rows = await env.DB.prepare("SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate, a.book_style AS bookStyle, a.created_at AS createdAt, a.updated_at AS updatedAt FROM family_memory_albums a WHERE a.family_id = ? AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
           .bind(session.family_id).all();
         const result = json({ albums: rows.results || [] });
         await writeFamilyMediaCache(request, session.family_id, "all", "album-list", result, 15);
