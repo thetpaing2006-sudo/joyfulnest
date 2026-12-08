@@ -341,7 +341,7 @@ function memoryMediaPreview(item,alt){
    const width=video.videoWidth,height=video.videoHeight;if(!width||!height)return;
    captured=true;
    try{
-    const scale=Math.min(1,360/Math.max(width,height)),canvas=document.createElement("canvas");
+    const scale=Math.min(1,1280/Math.max(width,height)),canvas=document.createElement("canvas");
     canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
     const context=canvas.getContext("2d",{alpha:false});if(!context)throw new Error("Canvas unavailable");
     context.drawImage(video,0,0,canvas.width,canvas.height);
@@ -638,8 +638,8 @@ function waitForMediaEvent(element,successEvent,failureEvent,timeoutMs=8000){
  });
 }
 async function encodeMemoryThumbnail(canvas){
- const qualities=[.88,.84,.8,.74,.66];
- const maxEdges=[960,800,640,480,360];
+ const qualities=[.9,.88,.86,.82,.78];
+ const maxEdges=[1280,1120,960,800,640];
  for(let i=0;i<maxEdges.length;i++){
   const edge=maxEdges[i],scale=Math.min(1,edge/Math.max(canvas.width,canvas.height));
   const output=document.createElement("canvas");
@@ -681,7 +681,7 @@ async function createMemoryThumbnail(file){
   }
   const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight;
   if(!w||!h)return null;
-  const scale=Math.min(1,960/Math.max(w,h)),canvas=document.createElement("canvas");
+  const scale=Math.min(1,1280/Math.max(w,h)),canvas=document.createElement("canvas");
   canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
   const context=canvas.getContext("2d",{alpha:false});if(!context)return null;
   context.drawImage(el,0,0,canvas.width,canvas.height);
