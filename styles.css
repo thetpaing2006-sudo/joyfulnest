@@ -2516,3 +2516,54 @@ body.memory-composer-open{overflow:hidden!important}
   }
   #memoriesPage .memory-video-play{z-index:3}
 }
+
+/* Startup gate: prevent the public/login screen flashing before session restoration */
+.app-startup{display:none}
+body.app-auth-pending{overflow:hidden}
+body.app-auth-pending #publicContent,
+body.app-auth-pending #loginPage,
+body.app-auth-pending #dashboard,
+body.app-auth-pending #familyHubPage,
+body.app-auth-pending #memoriesPage{visibility:hidden!important}
+body.app-auth-pending .app-startup{
+ position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;gap:13px;
+ background:
+  radial-gradient(ellipse at 18% 18%,rgba(174,193,158,.2),transparent 42%),
+  radial-gradient(ellipse at 82% 84%,rgba(211,184,143,.16),transparent 40%),
+  var(--bg);color:var(--ink);
+}
+.app-startup-mark{display:grid;place-items:center;width:54px;height:54px;border-radius:19px;background:var(--surface-soft);color:var(--sage-deep);font-size:27px}
+.app-startup-name{font-family:var(--font-english-heading,"DM Serif Display"),Georgia,serif;font-size:23px;letter-spacing:.02em}
+.app-startup-loader{width:25px;height:25px;border:2px solid var(--line);border-top-color:var(--sage-deep);border-radius:50%;animation:joyfulnest-spin .8s linear infinite}
+@keyframes joyfulnest-spin{to{transform:rotate(360deg)}}
+html[data-theme="dark"] body.app-auth-pending .app-startup{background:var(--bg)}
+@media(prefers-reduced-motion:reduce){.app-startup-loader{animation:none}}
+
+/* Single-column mobile memory focus: gentle, visible transitions */
+@media(max-width:650px) and (hover:none){
+ #approvedMemoryGallery .memory-photo-card,
+ #memoryVideosGallery .memory-photo-card,
+ #memoryAlbumDetailGallery .memory-photo-card{
+  opacity:.62 !important;
+  transform:scale(.955) translateY(5px) !important;
+  transform-origin:50% 50%;
+  transition:transform .85s cubic-bezier(.22,1,.36,1),opacity .85s ease,filter .85s ease,box-shadow .85s ease !important;
+  filter:saturate(.88);
+  will-change:transform,opacity;
+ }
+ #approvedMemoryGallery .memory-photo-card.is-scroll-active,
+ #memoryVideosGallery .memory-photo-card.is-scroll-active,
+ #memoryAlbumDetailGallery .memory-photo-card.is-scroll-active{
+  opacity:1 !important;
+  transform:scale(1) translateY(0) !important;
+  filter:saturate(1.04);
+  box-shadow:0 14px 32px rgba(38,48,35,.15) !important;
+ }
+ #approvedMemoryGallery .memory-photo-card.is-scroll-inactive,
+ #memoryVideosGallery .memory-photo-card.is-scroll-inactive,
+ #memoryAlbumDetailGallery .memory-photo-card.is-scroll-inactive{
+  opacity:.62 !important;
+  transform:scale(.955) translateY(5px) !important;
+ }
+}
