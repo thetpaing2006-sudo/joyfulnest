@@ -560,23 +560,26 @@ function openUploadedMemoryAlbum(albumId){
       video.addEventListener("loadeddata",()=>{if(viewer.dataset.mediaRequest===requestId)media.replaceChildren(video);},{once:true});
       if(!media.querySelector("video"))media.replaceChildren(video);
     }else{
-      // Keep the currently visible image until the next original has loaded.
-      // On first open, show the already-loaded gallery thumbnail immediately.
-      if(!media.querySelector("img")){
-        const thumbnail=document.createElement("img");
-        thumbnail.src=element?.currentSrc||element?.src||source;
-        thumbnail.alt="Family memory "+(activeIndex+1);
-        media.replaceChildren(thumbnail);
-      }
+      // Show the next item's lightweight gallery thumbnail immediately so
+      // navigation feels responsive while its full viewer image loads.
+      const thumbnail=document.createElement("img");
+      thumbnail.alt="Family memory "+(activeIndex+1);
+      thumbnail.decoding="async";
+      thumbnail.src=element?.currentSrc||element?.src||source;
+      media.replaceChildren(thumbnail);
+
       const fullImage=new Image();
       fullImage.alt="Family memory "+(activeIndex+1);
       fullImage.decoding="async";
+      fullImage.fetchPriority="high";
       fullImage.onload=()=>{
         if(viewer.dataset.mediaRequest!==requestId)return;
         if(!record?.viewerUrl)backfillMemoryViewerImage(record,fullImage,element);
-        // Swap only after the next image is fully loaded. Keeping one image
-        // in the viewer prevents portrait/landscape overlap on desktop.
+        // Replace the placeholder with one image only, then softly reveal it.
+        // This avoids the portrait/landscape overlap seen with stacked slides.
+        fullImage.classList.add("memory-image-entering");
         media.replaceChildren(fullImage);
+        requestAnimationFrame(()=>fullImage.classList.remove("memory-image-entering"));
         viewer.dataset.hasShownMedia="1";
       };
       fullImage.onerror=()=>{
