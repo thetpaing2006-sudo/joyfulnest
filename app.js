@@ -401,25 +401,30 @@ function setupMobileMemoryScrollFocus(gallery){
   if(!all.length)return;
   const bounds=scroller?scroller.getBoundingClientRect():{top:0,bottom:window.innerHeight};
   const top=Math.max(0,bounds.top),bottom=Math.min(window.innerHeight,bounds.bottom);
-  const focusLine=top+(bottom-top)*.46;
+  const focusLine=top+(bottom-top)*.5;
   let activeCards=[];
   if(gallery.id==="approvedMemoryGallery"){
-   const rows=[];
+   const rows=new Map();
    all.forEach(card=>{
-    const rect=card.getBoundingClientRect();
-    const row=rows.find(item=>Math.abs(item.top-rect.top)<Math.max(12,rect.height*.08));
-    if(row){row.cards.push(card);row.top=(row.top*(row.cards.length-1)+rect.top)/row.cards.length;}
-    else rows.push({top:rect.top,cards:[card]});
+    const key=card.offsetTop;
+    if(!rows.has(key))rows.set(key,[]);
+    rows.get(key).push(card);
    });
    let best=Infinity;
    rows.forEach(row=>{
-    const first=row.cards[0].getBoundingClientRect(),last=row.cards[row.cards.length-1].getBoundingClientRect();
-    const distance=Math.abs((first.top+last.bottom)/2-focusLine);
-    if(distance<best){best=distance;activeCards=row.cards;}
+    const rects=row.map(card=>card.getBoundingClientRect());
+    const rowTop=Math.min(...rects.map(rect=>rect.top));
+    const rowBottom=Math.max(...rects.map(rect=>rect.bottom));
+    const distance=Math.abs((rowTop+rowBottom)/2-focusLine);
+    if(distance<best){best=distance;activeCards=row;}
    });
   }else{
    let best=Infinity,active=null;
-   all.forEach(card=>{const rect=card.getBoundingClientRect(),distance=Math.abs((rect.top+rect.bottom)/2-focusLine);if(distance<best){best=distance;active=card;}});
+   all.forEach(card=>{
+    const rect=card.getBoundingClientRect();
+    const distance=Math.abs((rect.top+rect.bottom)/2-focusLine);
+    if(distance<best){best=distance;active=card;}
+   });
    if(active)activeCards=[active];
   }
   all.forEach(card=>{
@@ -433,11 +438,13 @@ function setupMobileMemoryScrollFocus(gallery){
  gallery._memoryFocusHandler=schedule;gallery._memoryFocusScroller=scroller;
  if(gallery._memoryFocusObserver)gallery._memoryFocusObserver.disconnect();
  if("IntersectionObserver" in window){
-  gallery._memoryFocusObserver=new IntersectionObserver(schedule,{root:scroller||null,rootMargin:"-8% 0px -8% 0px",threshold:[0,.15,.35,.65,1]});
+  gallery._memoryFocusObserver=new IntersectionObserver(schedule,{root:scroller||null,rootMargin:"-10% 0px -10% 0px",threshold:[0,.2,.5,.8,1]});
   cards().forEach(card=>gallery._memoryFocusObserver.observe(card));
  }
  if(scroller)scroller.addEventListener("scroll",schedule,{passive:true});
- window.addEventListener("scroll",schedule,{passive:true});window.addEventListener("resize",schedule,{passive:true});schedule();
+ window.addEventListener("scroll",schedule,{passive:true});
+ window.addEventListener("resize",schedule,{passive:true});
+ schedule();
 }
 async function loadApprovedMemories(){
  const gallery=document.getElementById("approvedMemoryGallery");if(!gallery)return;
