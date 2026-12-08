@@ -607,8 +607,16 @@ let activeMemoryAlbum=null;
 let activeMemoryAlbumItems=[];
 let activeBookSpreadIndex=0;
 const memoryBookImagePreloads=new Map();
+function isMemoryBookSinglePage(){
+ return window.matchMedia("(max-width:700px), (pointer:coarse) and (max-width:900px)").matches;
+}
+function memoryBookImagesPerPageTurn(){
+ return isMemoryBookSinglePage()?2:4;
+}
 function memoryBookImageSource(item){
- return item?.viewerUrl||item?.thumbnailUrl||item?.legacyThumbnailUrl||"";
+ // The book uses the compact Drive thumbnail first; never fetch the original
+ // image just to fill a printed page.
+ return item?.thumbnailUrl||item?.legacyThumbnailUrl||item?.viewerUrl||"";
 }
 function preloadMemoryBookItem(item,priority="low"){
  const source=memoryBookImageSource(item);
@@ -632,7 +640,7 @@ function preloadMemoryBookItem(item,priority="low"){
    }
    resolve(ok);
   };
-  loadTimer=window.setTimeout(()=>finish(false),2400);
+  loadTimer=window.setTimeout(()=>finish(false),1600);
   image.onload=()=>finish(true);
   image.onerror=()=>finish(false);
   image.src=source;
@@ -644,6 +652,7 @@ function preloadMemoryBookItem(item,priority="low"){
  return promise;
 }
 function warmMemoryBookSpread(startIndex){
+ // Warm two full turns ahead (four photos) without loading originals.
  activeMemoryAlbumItems.slice(startIndex,startIndex+4).forEach(item=>preloadMemoryBookItem(item,"low"));
 }
 function renderMemoryBookPhotoUnit(item,itemIndex){
@@ -659,9 +668,14 @@ function renderMemoryBookPhotoUnit(item,itemIndex){
   try{image.fetchPriority="high";}catch(error){}
   image.src=source;
   image.onerror=()=>{
-   const fallback=item.thumbnailUrl||item.legacyThumbnailUrl||"";
-   if(fallback&&image.src!==fallback)image.src=fallback;
-   else photo.classList.add("is-missing");
+   // If a stored thumbnail is unavailable, fall back only to the optimized
+   // viewer derivative. Never fall back to the full-resolution original.
+   if(!image.dataset.bookFallback&&item.viewerUrl&&item.viewerUrl!==source){
+    image.dataset.bookFallback="1";
+    image.src=item.viewerUrl;
+   }else{
+    photo.classList.add("is-missing");
+   }
   };
   photo.append(image);
  }else{
@@ -744,19 +758,32 @@ let memoryBookTurning=false;
 function renderMemoryBookSpread(){
  const spread=document.getElementById("memoryBookSpread");
  if(!spread)return;
- renderMemoryBookPage(document.getElementById("memoryBookLeft"),activeMemoryAlbumItems.slice(activeBookSpreadIndex,activeBookSpreadIndex+2),activeBookSpreadIndex,"left");
- renderMemoryBookPage(document.getElementById("memoryBookRight"),activeMemoryAlbumItems.slice(activeBookSpreadIndex+2,activeBookSpreadIndex+4),activeBookSpreadIndex+2,"right");
+ const singlePage=isMemoryBookSinglePage();
+ const step=memoryBookImagesPerPageTurn();
+ const left=document.getElementById("memoryBookLeft");
+ const spine=spread.querySelector(".memory-book-spine");
+ const right=document.getElementById("memoryBookRight");
+ spread.dataset.layout=singlePage?"single":"spread";
+ left.hidden=singlePage;
+ if(spine)spine.hidden=singlePage;
+ right.hidden=false;
+ if(singlePage){
+  renderMemoryBookPage(right,activeMemoryAlbumItems.slice(activeBookSpreadIndex,activeBookSpreadIndex+2),activeBookSpreadIndex,"right");
+ }else{
+  renderMemoryBookPage(left,activeMemoryAlbumItems.slice(activeBookSpreadIndex,activeBookSpreadIndex+2),activeBookSpreadIndex,"left");
+  renderMemoryBookPage(right,activeMemoryAlbumItems.slice(activeBookSpreadIndex+2,activeBookSpreadIndex+4),activeBookSpreadIndex+2,"right");
+ }
  spread.dataset.style=memoryAlbumStyle(activeMemoryAlbum?.bookStyle);
  const total=activeMemoryAlbumItems.length;
  const start=total?activeBookSpreadIndex+1:0;
- const end=Math.min(activeBookSpreadIndex+4,total);
+ const end=Math.min(activeBookSpreadIndex+step,total);
  const count=document.getElementById("memoryBookPageCount");
  if(count)count.textContent=total?(start+"–"+end+" of "+total+" memories"):"No photos yet";
  const previous=document.getElementById("memoryBookPrevious");
  const next=document.getElementById("memoryBookNext");
  if(previous)previous.disabled=activeBookSpreadIndex<=0||memoryBookTurning;
- if(next)next.disabled=activeBookSpreadIndex+4>=total||memoryBookTurning;
- warmMemoryBookSpread(activeBookSpreadIndex+4);
+ if(next)next.disabled=activeBookSpreadIndex+step>=total||memoryBookTurning;
+ warmMemoryBookSpread(activeBookSpreadIndex+step);
 }
 function createMemoryBookFlipFront(items,startIndex,side){
  const page=document.createElement("article");
@@ -774,7 +801,9 @@ async function animateMemoryBookTurn(direction){
  if(memoryBookTurning)return;
  const spread=document.getElementById("memoryBookSpread");
  const current=activeBookSpreadIndex;
- const target=direction==="next"?current+4:current-4;
+ const singlePage=isMemoryBookSinglePage();
+ const step=memoryBookImagesPerPageTurn();
+ const target=direction==="next"?current+step:current-step;
  if(!spread||target<0||target>=activeMemoryAlbumItems.length)return;
  memoryBookTurning=true;
  const previous=document.getElementById("memoryBookPrevious");
@@ -783,7 +812,10 @@ async function animateMemoryBookTurn(direction){
  if(previous)previous.disabled=true;
  if(next)next.disabled=true;
  if(backButton)backButton.disabled=true;
- await Promise.all(activeMemoryAlbumItems.slice(target,target+4).map(item=>preloadMemoryBookItem(item,"high")));
+ // Start loading the next compact thumbnails immediately, but do not let a
+ // slow image request hold the physical page-turn animation on screen.
+ const preload=Promise.all(activeMemoryAlbumItems.slice(target,target+step).map(item=>preloadMemoryBookItem(item,"high")));
+ await Promise.race([preload,new Promise(resolve=>window.setTimeout(resolve,180))]);
  if(document.getElementById("memoryAlbumBook").hidden){
   memoryBookTurning=false;
   if(backButton)backButton.disabled=false;
@@ -794,7 +826,15 @@ async function animateMemoryBookTurn(direction){
  const leaf=document.createElement("div");
  leaf.className="memory-book-flip-leaf memory-book-flip-leaf-"+direction;
  leaf.setAttribute("aria-hidden","true");
- if(direction==="next"){
+ if(singlePage){
+  // On a phone, one full-width sheet is turned. The printed image, caption
+  // and date are children of the same leaf, so they travel with the paper.
+  leaf.append(
+   createMemoryBookFlipFront(activeMemoryAlbumItems.slice(current,current+2),current,"right"),
+   createMemoryBookFlipBack()
+  );
+  renderMemoryBookPage(right,activeMemoryAlbumItems.slice(target,target+2),target,"right");
+ }else if(direction==="next"){
   leaf.append(createMemoryBookFlipFront(activeMemoryAlbumItems.slice(current+2,current+4),current+2,"right"),createMemoryBookFlipBack());
   renderMemoryBookPage(right,activeMemoryAlbumItems.slice(target+2,target+4),target+2,"right");
  }else{
@@ -821,6 +861,10 @@ function bindMemoryBookControls(){
  const book=document.getElementById("memoryAlbumBook");
  if(!book||book.dataset.bound==="1")return;
  book.dataset.bound="1";
+ window.addEventListener("resize",()=>{
+  if(book.hidden||memoryBookTurning)return;
+  renderMemoryBookSpread();
+ },{passive:true});
  document.getElementById("memoryBookPrevious").addEventListener("click",()=>animateMemoryBookTurn("prev"));
  document.getElementById("memoryBookNext").addEventListener("click",()=>animateMemoryBookTurn("next"));
  document.getElementById("memoryBookBackToStory").addEventListener("click",()=>{
