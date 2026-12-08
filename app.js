@@ -668,20 +668,13 @@ function renderMemoryBookPage(pageElement,item,itemIndex,sideLabel){
  });
  pageElement.append(photo,metadata,editor);
 }
-function renderMemoryBookSpread(direction){
+let memoryBookTurning=false;
+function renderMemoryBookSpread(){
  const spread=document.getElementById("memoryBookSpread");
  if(!spread)return;
- const left=document.getElementById("memoryBookLeft");
- const right=document.getElementById("memoryBookRight");
- renderMemoryBookPage(left,activeMemoryAlbumItems[activeBookSpreadIndex]||null,activeBookSpreadIndex,"left");
- renderMemoryBookPage(right,activeMemoryAlbumItems[activeBookSpreadIndex+1]||null,activeBookSpreadIndex+1,"right");
+ renderMemoryBookPage(document.getElementById("memoryBookLeft"),activeMemoryAlbumItems[activeBookSpreadIndex]||null,activeBookSpreadIndex,"left");
+ renderMemoryBookPage(document.getElementById("memoryBookRight"),activeMemoryAlbumItems[activeBookSpreadIndex+1]||null,activeBookSpreadIndex+1,"right");
  spread.dataset.style=memoryAlbumStyle(activeMemoryAlbum?.bookStyle);
- spread.classList.remove("is-turning-next","is-turning-prev");
- if(direction){
-  void spread.offsetWidth;
-  spread.classList.add(direction==="next"?"is-turning-next":"is-turning-prev");
-  window.setTimeout(()=>spread.classList.remove("is-turning-next","is-turning-prev"),700);
- }
  const total=activeMemoryAlbumItems.length;
  const start=total?activeBookSpreadIndex+1:0;
  const end=Math.min(activeBookSpreadIndex+2,total);
@@ -689,38 +682,96 @@ function renderMemoryBookSpread(direction){
  if(count)count.textContent=total?(start+"–"+end+" of "+total+" memories"):"No photos yet";
  const previous=document.getElementById("memoryBookPrevious");
  const next=document.getElementById("memoryBookNext");
- if(previous)previous.disabled=activeBookSpreadIndex<=0;
- if(next)next.disabled=activeBookSpreadIndex+2>=total;
+ if(previous)previous.disabled=activeBookSpreadIndex<=0||memoryBookTurning;
+ if(next)next.disabled=activeBookSpreadIndex+2>=total||memoryBookTurning;
+}
+function createMemoryBookFlipFace(item,index,side,face){
+ const page=document.createElement("article");
+ page.className="memory-book-page memory-book-flip-face memory-book-flip-"+face+" memory-book-page-"+side;
+ renderMemoryBookPage(page,item,index,side);
+ page.querySelectorAll("img").forEach(image=>{
+  image.loading="eager";image.fetchPriority="high";
+ });
+ return page;
+}
+function animateMemoryBookTurn(direction){
+ if(memoryBookTurning)return;
+ const spread=document.getElementById("memoryBookSpread");
+ const current=activeBookSpreadIndex;
+ const target=direction==="next"?current+2:current-2;
+ if(!spread||target<0||target>=activeMemoryAlbumItems.length)return;
+ const left=document.getElementById("memoryBookLeft");
+ const right=document.getElementById("memoryBookRight");
+ const leaf=document.createElement("div");
+ leaf.className="memory-book-flip-leaf memory-book-flip-leaf-"+direction;
+ leaf.setAttribute("aria-hidden","true");
+ if(direction==="next"){
+  leaf.append(
+   createMemoryBookFlipFace(activeMemoryAlbumItems[current+1]||null,current+1,"right","front"),
+   createMemoryBookFlipFace(activeMemoryAlbumItems[target]||null,target,"left","back")
+  );
+  renderMemoryBookPage(right,activeMemoryAlbumItems[target+1]||null,target+1,"right");
+ }else{
+  leaf.append(
+   createMemoryBookFlipFace(activeMemoryAlbumItems[current]||null,current,"left","front"),
+   createMemoryBookFlipFace(activeMemoryAlbumItems[target+1]||null,target+1,"right","back")
+  );
+  renderMemoryBookPage(left,activeMemoryAlbumItems[target]||null,target,"left");
+ }
+ spread.append(leaf);
+ memoryBookTurning=true;
+ const previous=document.getElementById("memoryBookPrevious");
+ const next=document.getElementById("memoryBookNext");
+ const back=document.getElementById("memoryBookBackToStory");
+ if(previous)previous.disabled=true;
+ if(next)next.disabled=true;
+ if(back)back.disabled=true;
+ let finished=false;
+ let fallbackTimer=null;
+ const finish=()=>{
+  if(finished)return;finished=true;
+  if(fallbackTimer)window.clearTimeout(fallbackTimer);
+  leaf.remove();
+  activeBookSpreadIndex=target;
+  memoryBookTurning=false;
+  renderMemoryBookSpread();
+  if(back)back.disabled=false;
+ };
+ leaf.addEventListener("animationend",finish,{once:true});
+ fallbackTimer=window.setTimeout(finish,980);
 }
 function bindMemoryBookControls(){
  const book=document.getElementById("memoryAlbumBook");
  if(!book||book.dataset.bound==="1")return;
  book.dataset.bound="1";
- document.getElementById("memoryBookPrevious").addEventListener("click",()=>{
-  if(activeBookSpreadIndex<=0)return;
-  activeBookSpreadIndex=Math.max(0,activeBookSpreadIndex-2);renderMemoryBookSpread("prev");
- });
- document.getElementById("memoryBookNext").addEventListener("click",()=>{
-  if(activeBookSpreadIndex+2>=activeMemoryAlbumItems.length)return;
-  activeBookSpreadIndex+=2;renderMemoryBookSpread("next");
- });
+ document.getElementById("memoryBookPrevious").addEventListener("click",()=>animateMemoryBookTurn("prev"));
+ document.getElementById("memoryBookNext").addEventListener("click",()=>animateMemoryBookTurn("next"));
  document.getElementById("memoryBookBackToStory").addEventListener("click",()=>{
+  if(memoryBookTurning)return;
   book.hidden=true;document.getElementById("memoryAlbumDetailInline").hidden=false;
  });
  const spread=document.getElementById("memoryBookSpread");
  let touchStartX=null;
- spread.addEventListener("touchstart",event=>{touchStartX=event.changedTouches?.[0]?.clientX??null;},{passive:true});
+ spread.addEventListener("touchstart",event=>{
+  touchStartX=memoryBookTurning?null:(event.changedTouches?.[0]?.clientX??null);
+ },{passive:true});
  spread.addEventListener("touchend",event=>{
   if(touchStartX===null)return;
   const delta=(event.changedTouches?.[0]?.clientX??touchStartX)-touchStartX;touchStartX=null;
-  if(Math.abs(delta)<48)return;
-  if(delta<0)document.getElementById("memoryBookNext").click();
-  else document.getElementById("memoryBookPrevious").click();
+  if(Math.abs(delta)<42||memoryBookTurning)return;
+  animateMemoryBookTurn(delta<0?"next":"prev");
  },{passive:true});
+ spread.addEventListener("click",event=>{
+  if(memoryBookTurning||event.target.closest("button,input,textarea,select,video,form,a"))return;
+  const bounds=spread.getBoundingClientRect();
+  const position=event.clientX-bounds.left;
+  if(position<bounds.width*.16)animateMemoryBookTurn("prev");
+  else if(position>bounds.width*.84)animateMemoryBookTurn("next");
+ });
  document.addEventListener("keydown",event=>{
-  if(book.hidden)return;
-  if(event.key==="ArrowRight")document.getElementById("memoryBookNext").click();
-  if(event.key==="ArrowLeft")document.getElementById("memoryBookPrevious").click();
+  if(book.hidden||memoryBookTurning||event.target.closest("input,textarea,select,video,[contenteditable=true]"))return;
+  if(event.key==="ArrowRight")animateMemoryBookTurn("next");
+  if(event.key==="ArrowLeft")animateMemoryBookTurn("prev");
  });
 }
 function openMemoryAlbumBook(){
