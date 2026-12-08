@@ -308,20 +308,21 @@ async function updateMemoryRecord(id, patch){
  const response=await fetch("/api/memories/"+encodeURIComponent(id),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(patch)});
  const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not update memory.");return result;
 }
-async function deleteMemoryRecord(id){
+async function deleteMemoryRecord(id,albumId){
  if(!confirm("Permanently delete this photo or video from Joyfulnest and its connected Google Drive?"))return;
  const response=await fetch("/api/memories/"+encodeURIComponent(id),{method:"DELETE",credentials:"same-origin"});
  const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not queue deletion.");
  await loadApprovedMemories();
+ if(albumId)await prepareMemoryAlbumBook(albumId);
 }
 function addMemoryActions(card,item,albums){
  const actions=document.createElement("div");actions.className="memory-item-actions";
  const captionBtn=document.createElement("button");captionBtn.type="button";captionBtn.textContent="Edit caption";
- captionBtn.addEventListener("click",async e=>{e.stopPropagation();const value=prompt("Edit caption (leave blank to clear):",item.caption||"");if(value===null)return;try{await updateMemoryRecord(item.id,{caption:value});await loadApprovedMemories();}catch(err){alert(err.message);}});
+ captionBtn.addEventListener("click",async e=>{e.stopPropagation();const value=prompt("Edit caption (leave blank to clear):",item.caption||"");if(value===null)return;try{await updateMemoryRecord(item.id,{caption:value});await loadApprovedMemories();if(item.albumId)await prepareMemoryAlbumBook(item.albumId);}catch(err){alert(err.message);}});
  const moveBtn=document.createElement("button");moveBtn.type="button";moveBtn.textContent="Move album";
  moveBtn.addEventListener("click",async e=>{e.stopPropagation();const choices=albums.map((a,i)=>(i+1)+". "+a.name).join("\n");if(!albums.length){alert("Create an album first.");return;}const answer=prompt("Move to which album? Enter its number:\n"+choices);if(answer===null)return;const index=Number(answer)-1;if(!Number.isInteger(index)||!albums[index]){alert("Invalid album selection.");return;}try{await updateMemoryRecord(item.id,{albumId:albums[index].id});await loadApprovedMemories();}catch(err){alert(err.message);}});
  const deleteBtn=document.createElement("button");deleteBtn.type="button";deleteBtn.className="memory-delete-action";deleteBtn.textContent="Delete";
- deleteBtn.addEventListener("click",async e=>{e.stopPropagation();try{await deleteMemoryRecord(item.id);}catch(err){alert(err.message);}});
+ deleteBtn.addEventListener("click",async e=>{e.stopPropagation();try{await deleteMemoryRecord(item.id,item.albumId);}catch(err){alert(err.message);}});
  actions.append(captionBtn,moveBtn,deleteBtn);card.append(actions);
 }
 function memoryMediaPreview(item,alt){
