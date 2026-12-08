@@ -215,80 +215,7 @@ async function handleRegisterMemoryForModeration(request, env, session) {
 }
 
 
-async function getFamilyMediaSigningKey(env) {
-  const master = await crypto.subtle.importKey("raw", hexBytes(env.TOKEN_ENCRYPTION_KEY), "HKDF", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({
-    name: "HKDF",
-    hash: "SHA-256",
-    salt: new TextEncoder().encode("joyfulnest-family-media-v1"),
-    info: new TextEncoder().encode("tiered-cache-url-signing")
-  }, master, { name: "HMAC", hash: "SHA-256", length: 256 }, false, ["sign", "verify"]);
-}
-function encodeBase64Url(bytes) {
-  return bytesToBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-function decodeBase64Url(value) {
-  const base64 = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
-  const raw = atob(base64 + "=".repeat((4 - base64.length % 4) % 4));
-  return Uint8Array.from(raw, character => character.charCodeAt(0));
-}
-async function signFamilyMediaPath(key, familyId, mediaId, kind, expiresAt) {
-  const message = new TextEncoder().encode([familyId, mediaId, kind, expiresAt].join("\n"));
-  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
-  return "/media/family/" + encodeURIComponent(familyId) + "/" + encodeURIComponent(mediaId) +
-    "/" + kind + "/" + expiresAt + "/" + encodeBase64Url(signature);
-}
-async function verifyFamilyMediaPath(key, familyId, mediaId, kind, expiresAt, signature) {
-  try {
-    const message = new TextEncoder().encode([familyId, mediaId, kind, expiresAt].join("\\n"));
-    return await crypto.subtle.verify("HMAC", key, decodeBase64Url(signature), message);
-  } catch (_) {
-    return false;
-  }
-}
-async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kind, expiresAt, signature) {
-  const now = Math.floor(Date.now() / 1000);
-  const expiry = Number(expiresAt);
-  if (!Number.isSafeInteger(expiry) || expiry <= now || expiry > now + 15 * 60 + 30) {
-    return json({ error: "This private media link has expired." }, 403);
-  }
-  if (!env.TOKEN_ENCRYPTION_KEY) return json({ error: "Private media is unavailable." }, 503);
-  const key = await getFamilyMediaSigningKey(env);
-  if (!await verifyFamilyMediaPath(key, familyId, mediaId, kind, expiry, signature)) {
-    return json({ error: "Invalid private media link." }, 403);
-  }
-  const media = await env.DB.prepare(`
-    SELECT drive_file_id, thumbnail_drive_file_id, mime_type, file_name, moderation_status
-    FROM family_media WHERE id = ? AND family_id = ?
-  `).bind(mediaId, familyId).first();
-  if (!media || media.moderation_status !== "approved") return json({ error: "Memory not found or not available." }, 404);
-  const driveFileId = kind === "thumbnail" ? media.thumbnail_drive_file_id : media.drive_file_id;
-  if (!driveFileId) return json({ error: "Media file not found." }, 404);
-  const token = await getDriveAccessToken(env, familyId);
-  const driveHeaders = { Authorization: "Bearer " + token };
-  const range = request.headers.get("Range");
-  if (range) driveHeaders.Range = range;
-  const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(driveFileId) + "?alt=media", {
-    headers: driveHeaders
-  });
-  if (!response.ok && response.status !== 206) return json({ error: "The private media file could not be loaded." }, 502);
-  const remaining = expiry - now - 30;
-  const ttl = range ? 0 : Math.max(0, Math.min(240, remaining));
-  const headers = new Headers({
-    "Content-Type": kind === "thumbnail" ? "image/webp" : media.mime_type,
-    "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(kind === "thumbnail" ? "thumbnail.webp" : media.file_name),
-    "X-Content-Type-Options": "nosniff",
-    "Cross-Origin-Resource-Policy": "same-origin",
-    "Accept-Ranges": "bytes"
-  });
-  for (const header of ["Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified"]) {
-    const value = response.headers.get(header);
-    if (value) headers.set(header, value);
-  }
-  headers.set("Cache-Control", ttl > 0 ? "public, max-age=" + ttl + ", s-maxage=" + ttl + ", immutable" : "private, no-store");
-  return new Response(response.body, { status: response.status, headers });
-}
-\nfunction bytesToBase64(bytes) {
+function bytesToBase64(bytes) {
   let binary = "";
   const chunkSize = 0x8000;
   for (let i = 0; i < bytes.length; i += chunkSize) {
@@ -866,22 +793,7 @@ async function handleListApprovedMemories(request, env, session) {
     ORDER BY created_at DESC
     LIMIT 200
   `).bind(session.family_id).all();
-  const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
-  const signingKey = await getFamilyMediaSigningKey(env);
-  const memories = await Promise.all((rows.results || []).map(async item => {
-    const contentPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, "content", expiry);
-    const thumbnailPath = item.thumbnailDriveFileId
-      ? await signFamilyMediaPath(signingKey, session.family_id, item.id, "thumbnail", expiry)
-      : null;
-    return {
-      ...item,
-      contentUrl: new URL(contentPath, request.url).toString(),
-      thumbnailUrl: thumbnailPath ? new URL(thumbnailPath, request.url).toString() : null,
-      legacyContentUrl: "/api/memories/" + encodeURIComponent(item.id) + "/content",
-      legacyThumbnailUrl: "/api/memories/" + encodeURIComponent(item.id) + "/thumbnail"
-    };
-  }));
-  return json({ memories });
+  return json({ memories: rows.results || [] });
 }
 async function handleModerationQueue(request, env, session) {
   if (session.role !== "owner") return json({ error: "Only the family owner can review pending memories." }, 403);
@@ -1089,10 +1001,6 @@ export default {
       }
 
 
-      const signedMediaMatch = url.pathname.match(/^\/media\/family\/([^/]+)\/([^/]+)\/(content|thumbnail)\/(\d+)\/([A-Za-z0-9_-]+)$/);
-      if (signedMediaMatch && request.method === "GET") {
-        return await handleServeSignedFamilyMedia(request, env, signedMediaMatch[1], signedMediaMatch[2], signedMediaMatch[3], signedMediaMatch[4], signedMediaMatch[5]);
-      }
       if (url.pathname === "/api/memories/upload-sessions" && request.method === "POST") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
