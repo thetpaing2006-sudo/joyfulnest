@@ -2165,3 +2165,30 @@ body.memory-composer-open{overflow:hidden!important}
 }
 @media(hover:none){.memory-photo-card:hover,.memory-album-card:hover{transform:none}.memory-photo-card:active{transform:scale(.985)}}
 @media(prefers-reduced-motion:reduce){.memory-photo-card,.memory-photo-card img,.memory-album-card,.memory-album-edit-trigger{transition:none!important}}
+
+
+/* Mobile scroll-focus animation for family memory photos */
+@media(max-width:650px) and (hover:none){
+ .memories-gallery .memory-photo-card,
+ #approvedMemoryGallery .memory-photo-card,
+ #memoryVideosGallery .memory-photo-card{
+  opacity:.4;
+  transform:scale(.88);
+  transform-origin:center center;
+  transition:transform .38s cubic-bezier(.2,.75,.25,1),opacity .38s ease,box-shadow .38s ease;
+  will-change:transform,opacity;
+ }
+ .memories-gallery .memory-photo-card.is-scroll-active,
+ #approvedMemoryGallery .memory-photo-card.is-scroll-active,
+ #memoryVideosGallery .memory-photo-card.is-scroll-active{
+  opacity:1;
+  transform:scale(1);
+  box-shadow:0 12px 27px rgba(38,48,35,.16)!important;
+ }
+ .memories-gallery .memory-photo-card.is-scroll-inactive,
+ #approvedMemoryGallery .memory-photo-card.is-scroll-inactive,
+ #memoryVideosGallery .memory-photo-card.is-scroll-inactive{opacity:.4;transform:scale(.88)}
+}
+@media(prefers-reduced-motion:reduce){
+ .memory-photo-card.is-scroll-active,.memory-photo-card.is-scroll-inactive{transition:none!important}
+}
