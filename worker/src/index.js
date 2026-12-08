@@ -1783,10 +1783,15 @@ export default {
           const albumId = row.key.slice(("memory_album_book:" + session.family_id + ":").length);
           try { preparations.set(albumId, JSON.parse(row.value_json)); } catch (_) {}
         }
-        const albums = (rows.results || []).map(album => ({
-          ...album,
-          preparation: preparations.get(album.id) || { status: "not_prepared", activeVersion: 0, activeManifest: null }
-        }));
+        const albums = (rows.results || []).map(album => {
+          const stored = preparations.get(album.id) || { status: "not_bound", activeVersion: 0, activeManifest: null };
+          // Recover legacy auto-preparation records written before the explicit Bind workflow.
+          const preparation = stored.status === "preparing" && !Array.isArray(stored.workingPages)
+            ? { ...stored, status: stored.activeManifest ? "needs_binding" : "not_bound",
+                pendingVersion: null, pendingManifest: null, error: null }
+            : stored;
+          return { ...album, preparation };
+        });
         const result = json({ albums });
         await writeFamilyMediaCache(request, session.family_id, "all", "album-list", result, 15);
         return result;
