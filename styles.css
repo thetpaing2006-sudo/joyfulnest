@@ -6597,3 +6597,12 @@ html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-dat
   .memory-album-bind-copy p{font-size:11px}
   .memory-album-bind-progress-top{font-size:10px}
 }
+
+.memory-album-editor-bind-note{
+  margin:4px 0 2px;padding:12px 14px;border:1px solid rgba(151,137,105,.22);
+  border-left:3px solid #9ba98f;border-radius:10px;
+  background:linear-gradient(135deg,rgba(241,243,234,.92),rgba(249,247,238,.96));
+  color:#687366;font-size:11px;line-height:1.7
+}
+.memory-album-bind-progress-track[role="progressbar"]{position:relative}
+.memory-album-bind-progress-track[role="progressbar"]:focus-visible{outline:2px solid #718a72;outline-offset:3px}
