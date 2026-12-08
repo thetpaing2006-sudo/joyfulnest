@@ -2444,10 +2444,14 @@ body.memory-composer-open{overflow:hidden!important}
 }
 
 
-/* Final mobile memory journal layout: remove white panels and show one photo at a time */
+/* Mobile memory journal — theme-aware canvas, one-column feed, preserve focus animation */
 @media(max-width:650px){
   #memoriesPage{
-    background:linear-gradient(180deg,#f1f2e9 0%,#e9eee3 48%,#f0eade 100%) !important;
+    background:
+      radial-gradient(ellipse at 8% 4%,color-mix(in srgb,var(--sage) 16%,transparent),transparent 44%),
+      radial-gradient(ellipse at 96% 92%,color-mix(in srgb,var(--gold) 13%,transparent),transparent 42%),
+      var(--bg) !important;
+    color:var(--ink) !important;
   }
   #memoriesPage .memories-content{
     background:transparent !important;
@@ -2455,15 +2459,14 @@ body.memory-composer-open{overflow:hidden!important}
     border-radius:0 !important;
     box-shadow:none !important;
     padding:0 0 22px !important;
+    color:var(--ink) !important;
   }
   #memoriesPage .memories-content::before{display:none !important}
   #memoriesPage .memories-all-view,
   #memoriesPage .memories-albums-view,
   #memoriesPage .memories-videos,
   #memoriesPage .memory-album-detail-inline,
-  #memoriesPage #memoryAlbumsOverview{
-    background:transparent !important;
-  }
+  #memoriesPage #memoryAlbumsOverview{background:transparent !important}
   #memoriesPage .memories-gallery,
   #memoriesPage #approvedMemoryGallery,
   #memoriesPage #memoryAlbumDetailGallery,
@@ -2488,17 +2491,15 @@ body.memory-composer-open{overflow:hidden!important}
     border-radius:20px !important;
     background:transparent !important;
     box-shadow:none !important;
-    opacity:1 !important;
-    transform:none !important;
-    filter:none !important;
-    transition:none !important;
+    /* Do not reset opacity, transform, filter or transition here:
+       the scroll-focus classes control those properties. */
   }
   #memoriesPage .memory-media-preview{
     width:100% !important;
     aspect-ratio:1.08 / 1 !important;
     border-radius:20px !important;
-    background:#dce4d5 !important;
-    box-shadow:0 8px 22px rgba(47,61,42,.13) !important;
+    background:color-mix(in srgb,var(--surface-soft) 78%,var(--sage) 22%) !important;
+    box-shadow:0 8px 22px rgba(30,40,32,.16) !important;
   }
   #memoriesPage .memory-media-preview>img,
   #memoriesPage .memory-media-preview>video{
@@ -2513,7 +2514,5 @@ body.memory-composer-open{overflow:hidden!important}
     line-height:1.45 !important;
     border-radius:0 0 20px 20px !important;
   }
-  #memoriesPage .memory-video-play{
-    z-index:3;
-  }
+  #memoriesPage .memory-video-play{z-index:3}
 }
