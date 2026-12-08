@@ -564,7 +564,7 @@ async function loadApprovedMemories(){
   const [mr,ar]=await Promise.all([fetch("/api/memories",{credentials:"same-origin"}),fetch("/api/memory-albums",{credentials:"same-origin"})]);
   if(!mr.ok||!ar.ok)return;const memories=(await mr.json()).memories||[],albums=(await ar.json()).albums||[];
   const grouped=new Map();memories.forEach(item=>{const k=item.albumId||"__unfiled__";if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(item);});
-  gallery._memoryAlbums=albums;gallery._memoryGroups=grouped;gallery.replaceChildren();gallery.dataset.view="feed";
+  gallery._memoryAlbums=albums;gallery._memoryGroups=grouped;gallery._memoryItemsById=new Map(memories.map(item=>[item.id,item]));gallery.replaceChildren();gallery.dataset.view="feed";
   memories.forEach(item=>gallery.append(createMemoryMediaCard(item,albums)));
   gallery.hidden=!gallery.children.length;
   const count=document.getElementById("memoryAlbumCount");if(count)count.textContent=memories.length+" memories";
@@ -588,11 +588,13 @@ async function loadApprovedMemories(){
     const countBadge=document.createElement("span");countBadge.className="memory-album-cover-count";
     countBadge.textContent=items.length+" "+(items.length===1?"memory":"memories");cover.append(countBadge);
     const prep=album.preparation||{};
-    if(prep.status==="preparing"||prep.status==="failed"){
+    if(["not_bound","needs_binding","preparing","awaiting_bind","failed"].includes(prep.status)){
      const prepBadge=document.createElement("span");prepBadge.className="memory-album-preparation-badge";
+     if(prep.status==="preparing"||prep.status==="awaiting_bind")prepBadge.classList.add("is-working");
+     if(prep.status==="needs_binding"||prep.status==="not_bound")prepBadge.classList.add("is-dirty");
      prepBadge.textContent=document.documentElement.lang==="my"
-      ?(prep.status==="failed"?"ပြင်ဆင်မှု မအောင်မြင်ပါ":prep.activeManifest?"အယ်လ်ဘမ်ကို ပြန်လည်ပြင်ဆင်နေပါသည်":"အယ်လ်ဘမ်တည်ဆောက်နေပါသည်")
-      :(prep.status==="failed"?"PREPARATION FAILED":prep.activeManifest?"UPDATING ALBUM":"IS UNDER PREPARATION");
+      ?(prep.status==="failed"?"ပြင်ဆင်မှု မအောင်မြင်ပါ":prep.status==="preparing"?"စာအုပ်စာမျက်နှာများ ပြင်ဆင်နေပါသည်":prep.status==="awaiting_bind"?"စာအုပ်ချိတ်ဆက်ရန် အသင့်ဖြစ်ပါပြီ":prep.activeManifest?"စာအုပ်အပ်ဒိတ် လိုအပ်နေပါသည်":"အယ်လ်ဘမ်ကို စာအုပ်အဖြစ် ချိတ်ဆက်ရန် လိုအပ်ပါသည်")
+      :(prep.status==="failed"?"BIND FAILED":prep.status==="preparing"?"PREPARING BOOK PAGES":prep.status==="awaiting_bind"?"READY TO BIND":prep.activeManifest?"BOOK UPDATE AVAILABLE":"ALBUM NOT YET BOUND");
      cover.append(prepBadge);
     }
     card.append(cover);
@@ -617,6 +619,79 @@ let activeMemoryAlbumId=null;
 let activeMemoryAlbum=null;
 let activeMemoryAlbumItems=[];
 let activeBookSpreadIndex=0;
+let memoryAlbumBindInFlight=false;
+function sortMemoryBookItems(items){
+ return (Array.isArray(items)?items:[]).slice().sort((a,b)=>{
+  const dateA=String(a.createdAt||"");const dateB=String(b.createdAt||"");
+  return dateA.localeCompare(dateB)||String(a.id||"").localeCompare(String(b.id||""));
+ });
+}
+function resolveBoundMemoryAlbumItems(album,gallery){
+ const preparation=album?.preparation||{};
+ const manifest=preparation.activeManifest;
+ const all=gallery?gallery._memoryItemsById||new Map():new Map();
+ if(manifest?.pages?.length){
+  const items=[];
+  manifest.pages.forEach(page=>{
+   (page.mediaIds||[]).forEach(id=>{
+    const source=all.get(id)||{};
+    const snapshot=(page.mediaSnapshots||[]).find(entry=>entry.id===id)||{};
+    items.push({
+     ...source,id,
+     caption:Object.prototype.hasOwnProperty.call(snapshot,"caption")?snapshot.caption:(source.caption||""),
+     photoDate:Object.prototype.hasOwnProperty.call(snapshot,"photoDate")?snapshot.photoDate:(source.photoDate||null),
+     unavailable:!all.has(id)
+    });
+   });
+  });
+  return items;
+ }
+ return sortMemoryBookItems(gallery?gallery._memoryGroups?.get(album?.id)||[]:[]);
+}
+function updateMemoryAlbumBindPanel(album,mode){
+ const panel=document.getElementById("memoryAlbumBindPanel");
+ const button=document.getElementById("memoryAlbumBindButton");
+ const title=document.getElementById("memoryAlbumBindTitle");
+ const message=document.getElementById("memoryAlbumBindMessage");
+ const progress=document.getElementById("memoryAlbumBindProgress");
+ if(!panel||!button||!album)return;
+ const prep=album.preparation||{status:"not_bound",activeVersion:0};
+ const running=prep.status==="preparing"||prep.status==="awaiting_bind";
+ const needsBinding=!prep.activeManifest||prep.status==="needs_binding"||prep.status==="not_bound"||prep.status==="failed";
+ const done=mode==="done";
+ panel.hidden=!(needsBinding||running||done);
+ if(panel.hidden)return;
+ const my=document.documentElement.lang==="my";
+ const isUpdate=Number(prep.activeVersion)>0;
+ button.hidden=done;
+ button.disabled=running||memoryAlbumBindInFlight;
+ button.textContent=my?(isUpdate?"Bind the Book · စာအုပ်အပ်ဒိတ်လုပ်ရန်":"Bind the Album · အယ်လ်ဘမ်ချိတ်ဆက်ရန်"):(isUpdate?"Bind the Book":"Bind the Album");
+ if(done){
+  title.textContent=my?"စာအုပ်ကို အောင်မြင်စွာ အပ်ဒိတ်လုပ်ပြီးပါပြီ":"Your book is now up to date";
+  const diff=prep.diff||{};
+  message.textContent=my?"ပြောင်းလဲထားသော စာမျက်နှာ "+(diff.changedPages||0)+" မျက်နှာကို ပြန်တည်ဆောက်ပြီး မပြောင်းလဲသော "+(diff.reusedPages||0)+" မျက်နှာကို ပြန်လည်အသုံးပြုထားပါသည်။":"Updated "+(diff.changedPages||0)+" changed pages and reused "+(diff.reusedPages||0)+" unchanged pages.";
+ }else if(running){
+  title.textContent=my?"စာအုပ်ကို တည်ဆောက်ပြီး ချိတ်ဆက်နေပါသည်":"Preparing and binding your book";
+  message.textContent=my?"မူလစာအုပ်ကို မပြောင်းသေးပါ။ ပြင်ဆင်မှု အောင်မြင်ပြီးမှသာ အပ်ဒိတ်လုပ်ပါမည်။":"Your current bound book stays in place until the new version is ready.";
+ }else{
+  title.textContent=my?(isUpdate?"အယ်လ်ဘမ်မှာ ပြင်ဆင်ချက်အသစ်များ ရှိနေပါသည်":"သင့်အယ်လ်ဘမ်ကို စာအုပ်အဖြစ် ချိတ်ဆက်ရန် အသင့်ဖြစ်ပါပြီ"):(isUpdate?"Your album has changes waiting":"Your album is ready to be bound as a book");
+  message.textContent=my
+   ?(isUpdate?"ပြင်ဆင်ချက်များ သိမ်းဆည်းပြီးပါပြီ။ Bind the Book ကိုနှိပ်မှသာ အယ်လ်ဘမ်စာအုပ်ကို အပ်ဒိတ်လုပ်ပါမည်။ မပြောင်းလဲသော စာမျက်နှာများကို ပြန်မတည်ဆောက်ပါ။":"ဓာတ်ပုံများ၊ Caption များနှင့် Design ကို စာအုပ်အဖြစ် တည်ဆောက်ရန် Bind the Album ကိုနှိပ်ပါ။")
+   :(isUpdate?"Your edits are saved, but the published book remains unchanged. Press Bind the Book to apply them. Only changed pages will be rebuilt.":"Press Bind the Album to prepare the selected design, photos and captions as a finished memory book.");
+ }
+ progress.hidden=!running&&!done;
+ const pct=done?100:Math.max(0,Math.min(100,Number(prep.progress)||0));
+ document.getElementById("memoryAlbumBindProgressBar").style.width=pct+"%";
+ document.getElementById("memoryAlbumBindProgressValue").textContent=pct+"%";
+ document.getElementById("memoryAlbumBindProgressLabel").textContent=my
+  ?(done?"ပြီးဆုံးပါပြီ":(Number(prep.processedCount)||0)+" / "+(Number(prep.totalCount)||0)+" ပုံ စာမျက်နှာများ ပြင်ဆင်နေပါသည်")
+  :(done?"Completed":(Number(prep.processedCount)||0)+" / "+(Number(prep.totalCount)||0)+" memories prepared");
+ const diff=prep.diff||prep;
+ document.getElementById("memoryAlbumBindDiff").textContent=my
+  ?"ပြန်တည်ဆောက်မည့် စာမျက်နှာ "+(diff.changedPages||0)+" · ပြန်သုံးမည့် စာမျက်နှာ "+(diff.reusedPages||0)
+  :"Rebuilding "+(diff.changedPages||0)+" changed pages · Reusing "+(diff.reusedPages||0)+" unchanged pages";
+}
+
 const memoryBookImagePreloads=new Map();
 function isMemoryBookSinglePage(){
  return window.matchMedia("(max-width:700px), (pointer:coarse) and (max-width:900px)").matches;
