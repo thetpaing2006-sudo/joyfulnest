@@ -320,7 +320,7 @@ function addMemoryActions(card,item,albums){
  const captionBtn=document.createElement("button");captionBtn.type="button";captionBtn.textContent="Edit caption";
  captionBtn.addEventListener("click",async e=>{e.stopPropagation();const value=prompt("Edit caption (leave blank to clear):",item.caption||"");if(value===null)return;try{await updateMemoryRecord(item.id,{caption:value});await loadApprovedMemories();if(item.albumId)await prepareMemoryAlbumBook(item.albumId);}catch(err){alert(err.message);}});
  const moveBtn=document.createElement("button");moveBtn.type="button";moveBtn.textContent="Move album";
- moveBtn.addEventListener("click",async e=>{e.stopPropagation();const choices=albums.map((a,i)=>(i+1)+". "+a.name).join("\n");if(!albums.length){alert("Create an album first.");return;}const answer=prompt("Move to which album? Enter its number:\n"+choices);if(answer===null)return;const index=Number(answer)-1;if(!Number.isInteger(index)||!albums[index]){alert("Invalid album selection.");return;}try{await updateMemoryRecord(item.id,{albumId:albums[index].id});await loadApprovedMemories();}catch(err){alert(err.message);}});
+ moveBtn.addEventListener("click",async e=>{e.stopPropagation();const choices=albums.map((a,i)=>(i+1)+". "+a.name).join("\n");if(!albums.length){alert("Create an album first.");return;}const answer=prompt("Move to which album? Enter its number:\n"+choices);if(answer===null)return;const index=Number(answer)-1;if(!Number.isInteger(index)||!albums[index]){alert("Invalid album selection.");return;}try{await updateMemoryRecord(item.id,{albumId:albums[index].id});await loadApprovedMemories();if(item.albumId)await prepareMemoryAlbumBook(item.albumId);if(albums[index].id!==item.albumId)await prepareMemoryAlbumBook(albums[index].id);}catch(err){alert(err.message);}});
  const deleteBtn=document.createElement("button");deleteBtn.type="button";deleteBtn.className="memory-delete-action";deleteBtn.textContent="Delete";
  deleteBtn.addEventListener("click",async e=>{e.stopPropagation();try{await deleteMemoryRecord(item.id,item.albumId);}catch(err){alert(err.message);}});
  actions.append(captionBtn,moveBtn,deleteBtn);card.append(actions);
@@ -743,6 +743,7 @@ function renderMemoryBookPhotoUnit(item,itemIndex){
    caption.textContent=nextCaption;caption.hidden=!nextCaption;
    date.dateTime=memoryPhotoDateValue(item);date.textContent=memoryPhotoDateDisplay(item);
    editor.hidden=true;
+   if(activeMemoryAlbumId)await prepareMemoryAlbumBook(activeMemoryAlbumId);
   }catch(error){alert(error.message||"Could not update photo details.");}
   finally{save.disabled=false;}
  });
