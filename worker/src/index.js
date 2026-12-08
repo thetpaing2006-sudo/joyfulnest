@@ -246,6 +246,17 @@ async function verifyFamilyMediaPath(key, familyId, mediaId, kind, expiresAt, si
     return false;
   }
 }
+function familyMediaCacheTag(familyId, mediaId) {
+  return "family-media-" + familyId + "-" + mediaId;
+}
+async function purgeFamilyMediaWorkerCache(ctx, familyId, mediaIds = null) {
+  if (!ctx?.cache?.purge) return;
+  const result = mediaIds && mediaIds.length
+    ? await ctx.cache.purge({ tags: mediaIds.map(id => familyMediaCacheTag(familyId, id)) })
+    : await ctx.cache.purge({ pathPrefixes: ["/media/family/" + encodeURIComponent(familyId) + "/"] });
+  if (!result?.success) console.error("Family media cache purge failed", { familyId, errors: result?.errors || [] });
+}
+
 async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kind, expiresAt, signature) {
   const now = Math.floor(Date.now() / 1000);
   const expiry = Number(expiresAt);
@@ -285,7 +296,12 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     const value = response.headers.get(name);
     if (value) headers.set(name, value);
   }
-  headers.set("Cache-Control", ttl > 0 ? "public, max-age=" + ttl + ", s-maxage=" + ttl + ", immutable" : "private, no-store");
+  if (ttl > 0) {
+    headers.set("Cache-Tag", familyMediaCacheTag(familyId, mediaId));
+    headers.set("Cache-Control", "public, max-age=" + Math.min(60, ttl) + ", s-maxage=" + ttl);
+  } else {
+    headers.set("Cache-Control", "private, no-store");
+  }
   return new Response(response.body, { status: response.status, headers });
 }
 
@@ -772,7 +788,7 @@ async function handleRenameMemoryAlbum(request, env, session, albumId) {
     .bind(name, new Date().toISOString(), albumId, session.family_id).run();
   return json({ ok: true, name });
 }
-async function handleDeleteMemory(request, env, session, mediaId) {
+async function handleDeleteMemory(request, env, session, mediaId, ctx) {
   const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
     .bind(mediaId, session.family_id).first();
   if (!media) return json({ error: "Memory not found." }, 404);
@@ -782,10 +798,13 @@ async function handleDeleteMemory(request, env, session, mediaId) {
     env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, media_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'media', ?, 'pending', 0, ?, ?, ?)")
       .bind(crypto.randomUUID(), session.family_id, mediaId, now, now, now)
   ]);
-  await clearFamilyMediaCache(request, session.family_id, mediaId);
+  await Promise.all([
+    clearFamilyMediaCache(request, session.family_id, mediaId),
+    purgeFamilyMediaWorkerCache(ctx, session.family_id, [mediaId])
+  ]);
   return json({ ok: true, queued: true }, 202);
 }
-async function handleDeleteMemoryAlbum(request, env, session, albumId) {
+async function handleDeleteMemoryAlbum(request, env, session, albumId, ctx) {
   const album = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id = ? AND family_id = ?")
     .bind(albumId, session.family_id).first();
   if (!album) return json({ error: "Album not found." }, 404);
@@ -801,7 +820,10 @@ async function handleDeleteMemoryAlbum(request, env, session, albumId) {
   statements.push(env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, album_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'album', ?, 'pending', 0, ?, ?, ?)")
     .bind(crypto.randomUUID(), session.family_id, albumId, now, now, now));
   await env.DB.batch(statements);
-  await Promise.all((rows.results || []).map(row => clearFamilyMediaCache(request, session.family_id, row.id)));
+  await Promise.all([
+    Promise.all((rows.results || []).map(row => clearFamilyMediaCache(request, session.family_id, row.id))),
+    purgeFamilyMediaWorkerCache(ctx, session.family_id, (rows.results || []).map(row => row.id))
+  ]);
   return json({ ok: true, queued: true, mediaQueued: (rows.results || []).length }, 202);
 }
 async function processMemoryDeleteJobs(env) {
@@ -1043,9 +1065,10 @@ async function handleDriveStatus(env, session) {
     .bind(session.family_id).first();
   return json({ connected: Boolean(row), accountEmail: row?.google_account_email || null, connectedAt: row?.connected_at || null });
 }
-async function handleDriveDisconnect(env, session) {
+async function handleDriveDisconnect(env, session, ctx) {
   if (session.role !== "owner") return json({ error: "Only the family owner can disconnect Google Drive." }, 403);
   await env.DB.prepare("DELETE FROM family_drive_connections WHERE family_id = ?").bind(session.family_id).run();
+  await purgeFamilyMediaWorkerCache(ctx, session.family_id);
   return json({ ok: true, connected: false, note: "Files remain in Google Drive; Joyfulnest access has been disconnected." });
 }
 
@@ -1058,7 +1081,7 @@ async function handleLogout(request, env) {
 }
 export default {
   async scheduled(controller, env, ctx) { await processMemoryDeleteJobs(env); },
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Allow": "GET, POST, OPTIONS" } });
     if (url.pathname === "/api/health" && request.method === "GET") return json({ ok: true, service: "joyfulnest-api" });
@@ -1086,7 +1109,7 @@ export default {
       if (url.pathname === "/api/drive/disconnect" && request.method === "DELETE") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
-        return await handleDriveDisconnect(env, session);
+        return await handleDriveDisconnect(env, session, ctx);
       }
 
 
@@ -1127,10 +1150,10 @@ export default {
 
       const mediaEditMatch = url.pathname.match(/^\/api\/memories\/([^/]+)$/);
       if (mediaEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemory(request, env, session, mediaEditMatch[1]); }
-      if (mediaEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemory(request, env, session, mediaEditMatch[1]); }
+      if (mediaEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemory(request, env, session, mediaEditMatch[1], ctx); }
       const albumEditMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)$/);
       if (albumEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleRenameMemoryAlbum(request, env, session, albumEditMatch[1]); }
-      if (albumEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemoryAlbum(request, env, session, albumEditMatch[1]); }
+      if (albumEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemoryAlbum(request, env, session, albumEditMatch[1], ctx); }
       if (url.pathname === "/api/memory-albums" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
