@@ -528,7 +528,8 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   ]);
   return json({ ok: true, mediaId, fileName: metadata.name || uploadSession.file_name, moderationStatus: "approved" }, 201);
 }
-\nasync function handleMemoryUpload(request, env, session) {
+
+async function handleMemoryUpload(request, env, session) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
     return json({ error: "Google Drive is not configured yet. Upload is disabled." }, 503);
   }
