@@ -358,12 +358,21 @@ function memoryMediaPreview(item,alt){
  }
  return wrap;
 }
+function isMemoryVideo(item){
+ const type=String(item?.mediaType||item?.media_type||item?.mimeType||item?.mime_type||"").toLowerCase();
+ const name=String(item?.fileName||item?.file_name||"").toLowerCase();
+ return type==="video"||type.startsWith("video/")||/\.(mp4|mov|m4v|webm|ogv|3gp)$/i.test(name);
+}
 function createMemoryMediaCard(item,albums){
- const card=document.createElement("article");card.className="memory-photo-card"+(item.mediaType==="video"?" memory-video-item":"");card.dataset.mediaId=item.id;
+ const isVideo=isMemoryVideo(item);
+ const card=document.createElement("article");card.className="memory-photo-card"+(isVideo?" memory-video-item":"");card.dataset.mediaId=item.id;
  const source="/api/memories/"+encodeURIComponent(item.id)+"/content";
- const preview=memoryMediaPreview(item,item.fileName||"Family memory");preview.dataset.originalSrc=source;card.append(preview);
- if(item.mediaType==="video"){
-  const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");play.textContent="▶";play.addEventListener("click",e=>{e.stopPropagation();const v=document.createElement("video");v.src=source;v.controls=true;v.autoplay=true;v.playsInline=true;preview.replaceWith(v);});preview.append(play);
+ const preview=memoryMediaPreview({...item,mediaType:isVideo?"video":"image"},item.fileName||"Family memory");
+ preview.dataset.originalSrc=source;card.append(preview);
+ if(isVideo){
+  const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");
+  play.addEventListener("click",e=>{e.stopPropagation();const v=document.createElement("video");v.src=source;v.controls=true;v.autoplay=true;v.playsInline=true;v.preload="metadata";preview.replaceWith(v);v.play().catch(()=>{});});
+  preview.append(play);
  }
  if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display memory-caption-overlay";caption.textContent=item.caption.trim();caption.setAttribute("aria-label",item.caption.trim());preview.append(caption);}
  card._memoryItem=item;return card;
@@ -425,15 +434,21 @@ async function loadApprovedMemories(){
   const ag=document.getElementById("memoryAlbumsGallery");
   if(ag){ag.replaceChildren();albums.forEach(album=>{
    const items=grouped.get(album.id)||[];const card=document.createElement("article");card.className="memory-album-card memory-uploaded-album-card";card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","Open album "+album.name);
-   const stack=document.createElement("div");stack.className="memory-album-stack";
-   const stackItems=items.slice(0,4);
-   stackItems.forEach((item,index)=>{const preview=memoryMediaPreview(item,album.name+" preview");preview.classList.add("memory-album-stack-photo","stack-"+index);stack.append(preview);});
-   if(!stackItems.length){const empty=document.createElement("div");empty.className="memory-album-empty-cover";empty.textContent="✿";stack.append(empty);}
-   card.append(stack);
+   const cover=document.createElement("div");cover.className="memory-album-cover";
+   const coverItem=items.find(item=>!isMemoryVideo(item))||items[0];
+   if(coverItem){
+    const preview=memoryMediaPreview({...coverItem,mediaType:isMemoryVideo(coverItem)?"video":"image"},album.name+" cover");
+    preview.classList.add("memory-album-cover-media");cover.append(preview);
+   }else{
+    const empty=document.createElement("div");empty.className="memory-album-empty-cover";empty.textContent="✦";cover.append(empty);
+   }
+   const shade=document.createElement("div");shade.className="memory-album-cover-shade";cover.append(shade);
+   const count=document.createElement("span");count.className="memory-album-cover-count";count.textContent=items.length+" "+(items.length===1?"memory":"memories");cover.append(count);
+   card.append(cover);
    const info=document.createElement("div"),title=document.createElement("strong"),n=document.createElement("small");title.textContent=album.name;n.textContent=items.length+" memories";info.append(title,n);card.append(info);addAlbumActions(card,album);ag.append(card);
   });if(!albums.length){const p=document.createElement("p");p.className="memory-empty-state";p.textContent="No albums yet. Create your first album when you add a memory.";ag.append(p);}const tc=document.getElementById("memoryAlbumTabCount");if(tc)tc.textContent=albums.length+" albums";}
   const vg=document.getElementById("memoryVideosGallery");
-  if(vg){vg.replaceChildren();const videos=memories.filter(x=>x.mediaType==="video");videos.forEach(item=>vg.append(createMemoryMediaCard(item,albums)));if(!videos.length){const p=document.createElement("p");p.className="memory-empty-state";p.textContent="No videos uploaded yet.";vg.append(p);}const vc=document.getElementById("memoryVideoCount");if(vc)vc.textContent=videos.length+" videos";}
+  if(vg){vg.replaceChildren();const videos=memories.filter(isMemoryVideo);videos.forEach(item=>vg.append(createMemoryMediaCard(item,albums)));if(!videos.length){const p=document.createElement("p");p.className="memory-empty-state";p.textContent="No videos uploaded yet.";vg.append(p);}const vc=document.getElementById("memoryVideoCount");if(vc)vc.textContent=videos.length+" videos";}
   setupMobileMemoryScrollFocus(gallery);setupMobileMemoryScrollFocus(vg);
  }catch(error){console.error("Could not load family memories",error);}
 }
