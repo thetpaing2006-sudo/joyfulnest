@@ -188,50 +188,7 @@ function showMemories(){
   document.getElementById("familyHubPage").hidden=true;
   document.getElementById("memoriesPage").hidden=false;
   document.getElementById("memoriesFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
-  const memoryAlbumData={
-  everyday:{title:"Everyday moments",description:"The little moments that make a family feel like home.",count:"48 photos",photos:[
-    ["https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=900&q=82","A day together"],
-    ["https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?auto=format&fit=crop&w=900&q=82","An evening walk"],
-    ["https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=900&q=82","Little discoveries"],
-    ["https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=900&q=82","A quiet moment"]
-  ]},
-  celebrations:{title:"Celebrations",description:"Birthdays, milestones and all the reasons to smile.",count:"32 photos",photos:[
-    ["https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=900&q=82","A special day"],
-    ["https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=900&q=82","Birthday wishes"],
-    ["https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=900&q=82","Together we celebrate"]
-  ]},
-  adventures:{title:"Little adventures",description:"Places explored and memories made along the way.",count:"27 photos",photos:[
-    ["https://images.unsplash.com/photo-150053085085?auto=format&fit=crop&w=900&q=82","A day outdoors"],
-    ["https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&fit=crop&w=900&q=82","Somewhere beautiful"],
-    ["https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=900&q=82","A new view"]
-  ]}
-};
-function openMemoryAlbum(key){
-  const album=memoryAlbumData[key];if(!album)return;
-  document.getElementById("memoriesContent").hidden=true;
-  document.getElementById("memoryAlbumDetail").hidden=false;
-  document.getElementById("memoryDetailTitle").textContent=album.title;
-  document.getElementById("memoryDetailDescription").textContent=album.description;
-  document.getElementById("memoryDetailCount").textContent=album.count;
-  const gallery=document.getElementById("memoryDetailGallery");
-  gallery.replaceChildren();
-  album.photos.forEach(([src,label])=>{
-    const figure=document.createElement("figure");figure.className="memory-detail-photo";
-    const img=document.createElement("img");img.src=src;img.alt=label;img.loading="lazy";
-    const caption=document.createElement("figcaption");caption.textContent=label;
-    figure.append(img,caption);gallery.append(figure);
-  });
-  document.getElementById("memoriesContent").scrollTop=0;
-}
-document.querySelectorAll("[data-memory-album]").forEach(card=>{
-  card.addEventListener("click",()=>openMemoryAlbum(card.dataset.memoryAlbum));
-  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openMemoryAlbum(card.dataset.memoryAlbum);}});
-});
-document.getElementById("backToMemoryAlbums").addEventListener("click",()=>{
-  document.getElementById("memoryAlbumDetail").hidden=true;
-  document.getElementById("memoriesContent").hidden=false;
-});
-document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
+  document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
     const active=tab.dataset.memoryTab==="all";
     tab.classList.toggle("is-active",active);
     tab.setAttribute("aria-selected",String(active));
@@ -465,6 +422,7 @@ function openUploadedMemoryAlbum(albumId){
  document.getElementById("memoryAlbumDetailInlineTitle").textContent=albumName;
  document.getElementById("memoryAlbumDetailInlineCount").textContent=items.length+" memories";
  document.getElementById("memoryAlbumsOverview").hidden=true;
+ document.getElementById("memoryAlbumsHeading").hidden=true;
  detail.hidden=false;
  setupMobileMemoryScrollFocus(detailGallery);
 }
@@ -543,6 +501,7 @@ function openUploadedMemoryAlbum(albumId){
   if(albumDetailBack)albumDetailBack.addEventListener("click",()=>{
     document.getElementById("memoryAlbumDetailInline").hidden=true;
     document.getElementById("memoryAlbumsOverview").hidden=false;
+    document.getElementById("memoryAlbumsHeading").hidden=false;
   });
   const albumsGallery=document.getElementById("memoryAlbumsGallery");
   if(albumsGallery){albumsGallery.addEventListener("click",event=>activateAlbumCard(event));albumsGallery.addEventListener("keydown",event=>activateAlbumCard(event));}
