@@ -339,7 +339,7 @@ function memoryMediaPreview(item,alt){
  wrap.className="memory-media-preview"+(item.mediaType==="video"?" is-video":"");
  const url="/api/memories/"+encodeURIComponent(item.id);
  if(item.thumbnailDriveFileId||item.mediaType!=="video"){
-  const img=document.createElement("img");img.src=url+(item.thumbnailDriveFileId?"/thumbnail":"/content");img.dataset.originalSrc=url+"/content";img.alt=alt||item.fileName||"Family memory";img.loading="lazy";
+  const img=document.createElement("img");img.src=url+(item.thumbnailDriveFileId?"/thumbnail":"/content");img.dataset.originalSrc=url+"/content";img.alt=alt||item.fileName||"Family memory";img.loading="lazy";img.decoding="async";img.fetchPriority="low";
   img.onerror=()=>{if(item.mediaType==="video"){wrap.classList.add("is-missing");wrap.innerHTML='<span class="memory-preview-symbol">▶</span><small>Video</small>';return;}if(img.dataset.fallbackTried)return;img.dataset.fallbackTried="1";img.src=url+"/content";};
   wrap.append(img);
  }else{wrap.classList.add("is-missing");wrap.innerHTML='<span class="memory-preview-symbol">▶</span><small>Video</small>';}
