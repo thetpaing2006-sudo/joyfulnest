@@ -382,7 +382,7 @@ function setupMobileMemoryScrollFocus(gallery){
   all.forEach(card=>{const key=Math.round(card.offsetTop/5);if(!rows.has(key))rows.set(key,[]);rows.get(key).push(card);});
   const viewportCenter=window.innerHeight*.54;
   const galleryBottom=gallery.getBoundingClientRect().bottom;
-  const atGalleryEnd=galleryBottom<=window.innerHeight+36;
+  const atGalleryEnd=galleryBottom<=window.innerHeight+36&&gallery.getBoundingClientRect().top<0;
   let active=null,bestDistance=Infinity;
   rows.forEach(row=>{
    const center=row.reduce((sum,card)=>{const r=card.getBoundingClientRect();return sum+(r.top+r.bottom)/2;},0)/row.length;
