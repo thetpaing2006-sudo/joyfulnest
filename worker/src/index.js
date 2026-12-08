@@ -351,9 +351,19 @@ async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId,
   if (!response.ok || !folder.id) throw new Error("Could not create the album folder in Google Drive.");
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
-  await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
-    .bind(id, familyId, cleanName, folder.id, now, now).run();
-  return { albumId: id, folderId: folder.id };
+  try {
+    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(id, familyId, cleanName, folder.id, now, now).run();
+    return { albumId: id, folderId: folder.id };
+  } catch (error) {
+    // Concurrent uploads can race to create the same album. Keep the winning
+    // folder and remove this request's unused Drive folder instead of leaving duplicates.
+    const winner = await env.DB.prepare("SELECT id, drive_folder_id FROM family_memory_albums WHERE family_id = ? AND name = ?")
+      .bind(familyId, cleanName).first();
+    if (!winner) throw error;
+    await googleApi(accessToken, "/files/" + encodeURIComponent(folder.id), { method: "DELETE" }).catch(() => null);
+    return { albumId: winner.id, folderId: winner.drive_folder_id };
+  }
 }
 
 function normalizedMemoryMimeType(mimeType, fileName) {
