@@ -571,7 +571,16 @@ function openUploadedMemoryAlbum(albumId){
       fullImage.alt="Family memory "+(activeIndex+1);
       fullImage.decoding="async";
       fullImage.onload=()=>{
-        if(viewer.dataset.mediaRequest===requestId)media.replaceChildren(fullImage);
+        if(viewer.dataset.mediaRequest!==requestId)return;
+        const previous=media.querySelector("img");
+        if(!previous){media.replaceChildren(fullImage);return;}
+        if(previous.src===fullImage.src)return;
+        fullImage.classList.add("memory-image-entering");
+        media.append(fullImage);
+        requestAnimationFrame(()=>fullImage.classList.remove("memory-image-entering"));
+        const finish=()=>{if(viewer.dataset.mediaRequest===requestId)previous.remove();};
+        fullImage.addEventListener("transitionend",finish,{once:true});
+        window.setTimeout(finish,360);
       };
       fullImage.onerror=()=>{
         if(record?.legacyContentUrl&&source!==record.legacyContentUrl){
