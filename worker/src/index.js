@@ -1566,7 +1566,7 @@ export default {
       const mediaEditMatch = url.pathname.match(/^\/api\/memories\/([^/]+)$/);
       if (mediaEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemory(request, env, session, mediaEditMatch[1]); }
       if (mediaEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemory(request, env, session, mediaEditMatch[1], ctx); }
-      const albumPreparationMatch = url.pathname.match(/^\\/api\\/memory-albums\\/([^/]+)\\/preparation$/);
+      const albumPreparationMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)\/preparation$/);
       if (albumPreparationMatch && ["GET", "POST"].includes(request.method)) {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
