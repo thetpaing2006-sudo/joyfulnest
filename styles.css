@@ -2603,3 +2603,17 @@ html[data-theme="dark"] body.app-auth-pending .app-startup{background:var(--bg)}
  #memoryAlbumDetailGallery .memory-photo-card.is-scroll-inactive{opacity:.58!important;transform:scale(.965) translateY(7px)!important}
 }
 @media(max-width:380px){.memory-grid-tools{gap:5px}.memory-grid-tools>span{font-size:9px}.memory-grid-switch button{width:24px}}
+
+
+/* Explicitly override the legacy mobile one-column declaration for All only. */
+@media(max-width:650px){
+ #memoriesPage #approvedMemoryGallery{
+  display:grid !important;
+  grid-template-columns:repeat(var(--memory-grid-columns,2),minmax(0,1fr)) !important;
+  align-items:start !important;
+ }
+ #memoriesPage #approvedMemoryGallery[data-grid-columns="1"]{--memory-grid-columns:1}
+ #memoriesPage #approvedMemoryGallery[data-grid-columns="2"]{--memory-grid-columns:2}
+ #memoriesPage #approvedMemoryGallery[data-grid-columns="3"]{--memory-grid-columns:3}
+ #memoriesPage .memories-all-heading .memory-grid-switch{position:relative;z-index:2}
+}
