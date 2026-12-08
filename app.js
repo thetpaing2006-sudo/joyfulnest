@@ -598,10 +598,14 @@ function openUploadedMemoryAlbum(albumId){
           previous.classList.remove("memory-slide-leaving");
           viewer.dataset.hasShownMedia="1";
         };
+        // Commit the off-screen starting position before triggering the slide.
+        // Two animation frames are more reliable on iOS Safari than a single rAF.
         requestAnimationFrame(()=>{
-          if(viewer.dataset.mediaRequest!==requestId){fullImage.remove();return;}
-          previous.classList.add("memory-slide-leaving");
-          fullImage.classList.remove("memory-slide-entering");
+          requestAnimationFrame(()=>{
+            if(viewer.dataset.mediaRequest!==requestId){fullImage.remove();return;}
+            previous.classList.add("memory-slide-leaving");
+            fullImage.classList.remove("memory-slide-entering");
+          });
         });
         fullImage.addEventListener("transitionend",event=>{
           if(event.target===fullImage&&event.propertyName==="transform")finish();
