@@ -4364,3 +4364,45 @@ html[data-theme="dark"] #memoriesPage .memories-add-button{
     right:8px!important;
   }
 }
+
+
+/* Final image centering correction: keep the photo at its natural aspect ratio
+   and center the actual img element inside the full-size media stage. */
+.memory-lightbox>.memory-lightbox-content>.memory-lightbox-media{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:center!important;
+  position:relative!important;
+  width:100%!important;
+  height:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  flex:1 1 0!important;
+  overflow:hidden!important;
+}
+.memory-lightbox .memory-lightbox-media img.memory-viewer-frame,
+.memory-lightbox .memory-lightbox-media video{
+  position:relative!important;
+  inset:auto!important;
+  display:block!important;
+  flex:0 1 auto!important;
+  width:auto!important;
+  height:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  margin:auto!important;
+  object-fit:contain!important;
+  object-position:center center!important;
+}
+.memory-lightbox .memory-lightbox-media img.memory-viewer-frame{
+  transform-origin:center center!important;
+}
+@media(max-width:650px){
+  .memory-lightbox>.memory-lightbox-content>.memory-lightbox-media{
+    width:100%!important;
+    flex:1 1 0!important;
+  }
+}
