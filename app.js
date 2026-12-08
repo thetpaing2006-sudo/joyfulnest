@@ -635,7 +635,7 @@ function putDriveUploadChunk(uploadUrl,file,start,chunkSize,onProgress){
   };
   xhr.onerror=()=>reject(new Error("Network or CORS error while uploading to Google Drive."));
   xhr.ontimeout=()=>reject(new Error("Google Drive upload timed out."));
-  xhr.timeout=120000;
+  xhr.timeout=300000;
   xhr.send(chunk);
  });
 }
@@ -647,7 +647,7 @@ async function getDriveUploadStatus(sessionId){
 }
 async function uploadDirectToDrive(file,uploadSession,onProgress){
  let offset=0,stalled=0;
- const chunkSize=Number(uploadSession.chunkSize)||4*1024*1024;
+ const chunkSize=Math.max(file.size,Number(uploadSession.chunkSize)||4*1024*1024);
  while(offset<file.size){
   try{
    const sent=await putDriveUploadChunk(uploadSession.uploadUrl,file,offset,chunkSize,onProgress);
@@ -682,7 +682,7 @@ async function finalizeDriveUpload(sessionId,driveFileId,thumbnail){
  return result;
 }
 async function uploadMemoryViaWorker(file,albumName,caption,thumbnail){
- const form=new FormData();form.append("file",file,file.name);form.append("albumName",albumName);form.append("caption",caption);
+ const form=new FormData();const mime=memoryFileMime(file);const normalizedFile=file.type===mime?file:new File([file],file.name,{type:mime,lastModified:file.lastModified});form.append("file",normalizedFile,file.name);form.append("albumName",albumName);form.append("caption",caption);
  if(thumbnail)form.append("thumbnail",thumbnail,thumbnail.name);
  const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
  const result=await response.json().catch(()=>({}));
