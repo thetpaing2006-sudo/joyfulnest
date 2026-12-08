@@ -507,6 +507,25 @@ function openUploadedMemoryAlbum(albumId){
   const gallery=document.getElementById("approvedMemoryGallery");
   if(!gallery)return;
   let items=[],activeIndex=0,viewer=null,activeGallery=gallery;
+  const viewerImagePreloads=new Map();
+  function preloadViewerImage(src){
+    if(!src)return Promise.reject(new Error("Missing viewer image URL"));
+    if(viewerImagePreloads.has(src))return viewerImagePreloads.get(src);
+    const image=new Image();
+    image.decoding="async";
+    image.fetchPriority="high";
+    const promise=new Promise((resolve,reject)=>{
+      image.onload=async()=>{
+        try{if(typeof image.decode==="function")await image.decode();}catch(error){}
+        resolve(image);
+      };
+      image.onerror=()=>{viewerImagePreloads.delete(src);reject(new Error("Unable to load memory image"));};
+      image.src=src;
+    });
+    viewerImagePreloads.set(src,promise);
+    while(viewerImagePreloads.size>6)viewerImagePreloads.delete(viewerImagePreloads.keys().next().value);
+    return promise;
+  }
   function closeViewer(){
     if(viewer){viewer.remove();viewer=null;document.removeEventListener("keydown",onKey);}
   }
@@ -560,43 +579,60 @@ function openUploadedMemoryAlbum(albumId){
       video.addEventListener("loadeddata",()=>{if(viewer.dataset.mediaRequest===requestId)media.replaceChildren(video);},{once:true});
       if(!media.querySelector("video"))media.replaceChildren(video);
     }else{
-      // Show the next item's lightweight gallery thumbnail immediately so
-      // navigation feels responsive while its full viewer image loads.
-      const thumbnail=document.createElement("img");
-      thumbnail.alt="Family memory "+(activeIndex+1);
-      thumbnail.decoding="async";
-      thumbnail.src=element?.currentSrc||element?.src||source;
-      media.replaceChildren(thumbnail);
+      // Keep one full-resolution image element in the viewer. The next image
+      // is loaded and decoded off-screen before the current image transitions.
+      const visibleImage=media.querySelector("img");
+      if(visibleImage)visibleImage.classList.remove("memory-cinematic-exit","memory-cinematic-enter");
 
-      const fullImage=new Image();
-      fullImage.alt="Family memory "+(activeIndex+1);
-      fullImage.decoding="async";
-      fullImage.fetchPriority="high";
-      fullImage.onload=()=>{
+      const displayNextImage=async()=>{
+        let nextImage;
+        try{
+          nextImage=await preloadViewerImage(viewerSource);
+        }catch(error){
+          if(record?.legacyContentUrl&&source!==record.legacyContentUrl){
+            try{nextImage=await preloadViewerImage(record.legacyContentUrl);}catch(fallbackError){return;}
+          }else{return;}
+        }
         if(viewer.dataset.mediaRequest!==requestId)return;
-        if(!record?.viewerUrl)backfillMemoryViewerImage(record,fullImage,element);
-        // Replace the placeholder with one image only, then softly reveal it.
-        // This avoids the portrait/landscape overlap seen with stacked slides.
-        fullImage.classList.add("memory-image-entering");
-        media.replaceChildren(fullImage);
-        requestAnimationFrame(()=>fullImage.classList.remove("memory-image-entering"));
+        if(!record?.viewerUrl)backfillMemoryViewerImage(record,nextImage,element);
+
+        const current=media.querySelector("img");
+        if(current){
+          current.classList.add("memory-cinematic-exit");
+          await new Promise(resolve=>setTimeout(resolve,155));
+          if(viewer.dataset.mediaRequest!==requestId)return;
+          current.src=nextImage.currentSrc||nextImage.src;
+          current.alt="Family memory "+(activeIndex+1);
+          current.classList.remove("memory-cinematic-exit");
+          current.classList.add("memory-cinematic-enter");
+          void current.offsetWidth;
+          requestAnimationFrame(()=>{
+            if(viewer.dataset.mediaRequest===requestId&&current.isConnected){
+              current.classList.remove("memory-cinematic-enter");
+            }
+          });
+        }else{
+          nextImage.alt="Family memory "+(activeIndex+1);
+          nextImage.classList.add("memory-cinematic-enter");
+          media.replaceChildren(nextImage);
+          requestAnimationFrame(()=>{
+            if(viewer.dataset.mediaRequest===requestId&&nextImage.isConnected){
+              nextImage.classList.remove("memory-cinematic-enter");
+            }
+          });
+        }
         viewer.dataset.hasShownMedia="1";
       };
-      fullImage.onerror=()=>{
-        if(record?.legacyContentUrl&&source!==record.legacyContentUrl){
-          const fallback=new Image();fallback.alt=fullImage.alt;
-          fallback.onload=()=>{if(viewer.dataset.mediaRequest===requestId)media.replaceChildren(fallback);};
-          fallback.src=record.legacyContentUrl;
-        }
-      };
-      fullImage.src=viewerSource;
-      // Warm the adjacent viewer images so next/previous navigation feels instant.
+      displayNextImage();
+
+      // Decode both neighboring full-size images before the user navigates.
       for(const offset of [-1,1]){
         const adjacent=items[(activeIndex+offset+items.length)%items.length];
         if(!adjacent||adjacent.classList.contains("memory-video-item"))continue;
         const adjacentMedia=adjacent.querySelector("img");
-        const adjacentSource=adjacentMedia?.dataset.viewerSrc||adjacentMedia?.dataset.originalSrc||adjacentMedia?.src;
-        if(adjacentSource){const preload=new Image();preload.src=adjacentSource;}
+        const adjacentRecord=adjacent._memoryItem;
+        const adjacentSource=adjacentMedia?.dataset.viewerSrc||adjacentRecord?.viewerUrl||adjacentMedia?.dataset.originalSrc||adjacentMedia?.src;
+        if(adjacentSource)preloadViewerImage(adjacentSource).catch(()=>{});
       }
     }
     viewer.querySelector(".memory-lightbox-count").textContent=(activeIndex+1)+" / "+items.length;
