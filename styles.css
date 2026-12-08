@@ -6672,8 +6672,8 @@ html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-dat
 .memory-book-flipbook .stf__item{overflow:hidden!important}
 .memory-book-flipbook .stf__item.--hard{box-shadow:0 4px 20px rgba(28,36,28,.18)}
 @media(max-width:700px),(pointer:coarse) and (max-width:900px){
-  .memory-book-flipbook{height:clamp(430px,calc(100vw * 1.18),660px);max-width:520px}
-  .memory-book-engine-loading{min-height:clamp(430px,calc(100vw * 1.18),660px)}
+  .memory-book-flipbook{height:clamp(430px,118vw,660px);max-width:520px}
+  .memory-book-engine-loading{min-height:clamp(430px,118vw,660px)}
   .memory-book-flip-page{padding:clamp(12px,4vw,22px)!important}
   .memory-book-cover-content{width:78%;height:76%;gap:18px;padding:14px}
   .memory-book-cover-title{font-size:clamp(25px,7vw,40px)}
