@@ -225,7 +225,7 @@ async function getFamilyMediaSigningKey(env) {
   }, master, { name: "HMAC", hash: "SHA-256", length: 256 }, false, ["sign", "verify"]);
 }
 function encodeBase64Url(bytes) {
-  return bytesToBase64(bytes).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return bytesToBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 function decodeBase64Url(value) {
   const base64 = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
@@ -233,7 +233,7 @@ function decodeBase64Url(value) {
   return Uint8Array.from(raw, character => character.charCodeAt(0));
 }
 async function signFamilyMediaPath(key, familyId, mediaId, kind, expiresAt) {
-  const message = new TextEncoder().encode([familyId, mediaId, kind, expiresAt].join("\\n"));
+  const message = new TextEncoder().encode([familyId, mediaId, kind, expiresAt].join("\n"));
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
   return "/media/family/" + encodeURIComponent(familyId) + "/" + encodeURIComponent(mediaId) +
     "/" + kind + "/" + expiresAt + "/" + encodeBase64Url(signature);
@@ -416,7 +416,7 @@ async function handleMemoryUploadSessionStatus(env, session, sessionId) {
   });
   if (response.status === 308) {
     const range = response.headers.get("Range") || "";
-    const match = range.match(/bytes=0-(\\d+)/i);
+    const match = range.match(/bytes=0-(\d+)/i);
     const nextOffset = match ? Number(match[1]) + 1 : 0;
     return json({ complete: false, nextOffset, totalBytes: row.file_size });
   }
@@ -1089,7 +1089,7 @@ export default {
       }
 
 
-      const signedMediaMatch = url.pathname.match(/^\\/media\\/family\\/([^/]+)\\/([^/]+)\\/(content|thumbnail)\\/(\\d+)\\/([A-Za-z0-9_-]+)$/);
+      const signedMediaMatch = url.pathname.match(/^\/media\/family\/([^/]+)\/([^/]+)\/(content|thumbnail)\/(\d+)\/([A-Za-z0-9_-]+)$/);
       if (signedMediaMatch && request.method === "GET") {
         return await handleServeSignedFamilyMedia(request, env, signedMediaMatch[1], signedMediaMatch[2], signedMediaMatch[3], signedMediaMatch[4], signedMediaMatch[5]);
       }
@@ -1098,7 +1098,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleCreateMemoryUploadSession(request, env, session);
       }
-      const uploadSessionMatch = url.pathname.match(/^\\/api\\/memories\\/upload-sessions\\/([^/]+)\\/(status|complete)$/);
+      const uploadSessionMatch = url.pathname.match(/^\/api\/memories\/upload-sessions\/([^/]+)\/(status|complete)$/);
       if (uploadSessionMatch && request.method === "GET" && uploadSessionMatch[2] === "status") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
