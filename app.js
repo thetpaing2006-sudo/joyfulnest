@@ -70,7 +70,7 @@ function applyTypography(){
   const settings={...typographyDefaults,...saved};
   const mmBody=loadMyanmarFont(settings.bodyFont,"body");
   const mmHeading=loadMyanmarFont(settings.headingFont,"heading");
-  loadEnglishFont(settings.englishBody);loadEnglishFont(settings.englishHeading);
+  loadEnglishFont(settings.englishBody);loadEnglishFont(settings.englishHeading);loadEnglishFont("Caveat");
   root.style.setProperty("--font-myanmar-body",'"'+mmBody+'"');
   root.style.setProperty("--font-myanmar-heading",'"'+mmHeading+'"');
   root.style.setProperty("--font-english-ui",'"'+settings.englishBody+'"');
@@ -606,25 +606,63 @@ let activeMemoryAlbumId=null;
 let activeMemoryAlbum=null;
 let activeMemoryAlbumItems=[];
 let activeBookSpreadIndex=0;
-function renderMemoryBookPage(pageElement,item,itemIndex,sideLabel){
- pageElement.replaceChildren();
- pageElement.dataset.empty=item?"false":"true";
- if(!item){
-  const empty=document.createElement("div");empty.className="memory-book-page-empty";
-  empty.innerHTML='<span aria-hidden="true">✦</span><small>THE NEXT MEMORY</small>';
-  pageElement.append(empty);return;
+const memoryBookImagePreloads=new Map();
+function memoryBookImageSource(item){
+ return item?.viewerUrl||item?.thumbnailUrl||item?.legacyThumbnailUrl||"";
+}
+function preloadMemoryBookItem(item,priority="low"){
+ const source=memoryBookImageSource(item);
+ if(!source)return Promise.resolve(false);
+ if(memoryBookImagePreloads.has(source))return memoryBookImagePreloads.get(source);
+ const image=new Image();
+ image.decoding="async";
+ try{image.fetchPriority=priority;}catch(error){}
+ const promise=new Promise(resolve=>{
+  let done=false;
+  const finish=async ok=>{
+   if(done)return;done=true;
+   if(ok&&typeof image.decode==="function"){
+    try{await image.decode();}catch(error){}
+   }
+   resolve(ok);
+  };
+  image.onload=()=>finish(true);
+  image.onerror=()=>finish(false);
+  image.src=source;
+  if(image.complete&&image.naturalWidth)finish(true);
+ });
+ memoryBookImagePreloads.set(source,promise);
+ while(memoryBookImagePreloads.size>12)memoryBookImagePreloads.delete(memoryBookImagePreloads.keys().next().value);
+ promise.then(ok=>{if(!ok)memoryBookImagePreloads.delete(source);});
+ return promise;
+}
+function warmMemoryBookSpread(startIndex){
+ activeMemoryAlbumItems.slice(startIndex,startIndex+4).forEach(item=>preloadMemoryBookItem(item,"low"));
+}
+function renderMemoryBookPhotoUnit(item,itemIndex){
+ const unit=document.createElement("section");
+ unit.className="memory-book-photo-unit";
+ const photo=document.createElement("div");
+ photo.className="memory-book-photo";
+ const source=memoryBookImageSource(item);
+ if(source){
+  const image=document.createElement("img");
+  image.alt=item.caption||"Family memory";
+  image.loading="eager";image.decoding="async";
+  try{image.fetchPriority="high";}catch(error){}
+  image.src=source;
+  image.onerror=()=>{
+   const fallback=item.thumbnailUrl||item.legacyThumbnailUrl||"";
+   if(fallback&&image.src!==fallback)image.src=fallback;
+   else photo.classList.add("is-missing");
+  };
+  photo.append(image);
+ }else{
+  const missing=document.createElement("span");
+  missing.className="memory-book-photo-placeholder";
+  missing.textContent="✦";
+  photo.append(missing);
  }
- const photo=document.createElement("div");photo.className="memory-book-photo";
- const image=document.createElement("img");
- image.alt=item.caption||item.fileName||"Family memory";
- image.loading="lazy";image.decoding="async";
- image.src=item.viewerUrl||item.thumbnailUrl||item.legacyThumbnailUrl||"";
- image.onerror=()=>{
-  const fallback=item.thumbnailUrl||item.legacyThumbnailUrl||"";
-  if(fallback&&image.src!==fallback)image.src=fallback;
-  else photo.classList.add("is-missing");
- };
- photo.append(image);
  if(isMemoryVideo(item)){
   const videoLabel=document.createElement("span");videoLabel.className="memory-book-video-label";videoLabel.textContent="VIDEO";photo.append(videoLabel);
   const playVideo=document.createElement("button");playVideo.type="button";playVideo.className="memory-book-play-video";playVideo.textContent="▶ Play video";
@@ -637,12 +675,16 @@ function renderMemoryBookPage(pageElement,item,itemIndex,sideLabel){
   photo.append(playVideo);
  }
  const metadata=document.createElement("div");metadata.className="memory-book-page-metadata";
+ const writing=document.createElement("div");writing.className="memory-book-handwriting";
  const caption=document.createElement("p");caption.className="memory-book-photo-caption";
- caption.textContent=item.caption||item.fileName||"A family moment";
+ caption.textContent=String(item.caption||"").trim();
+ caption.hidden=!caption.textContent;
  const date=document.createElement("time");date.className="memory-book-photo-date";
  date.dateTime=memoryPhotoDateValue(item);date.textContent=memoryPhotoDateDisplay(item);
- const edit=document.createElement("button");edit.type="button";edit.className="memory-book-edit-photo";edit.textContent="Edit caption & date";
- metadata.append(caption,date,edit);
+ writing.append(caption,date);
+ const edit=document.createElement("button");edit.type="button";edit.className="memory-book-edit-photo";edit.textContent="Edit";
+ edit.setAttribute("aria-label","Edit caption and date");
+ metadata.append(writing,edit);
  const editor=document.createElement("form");editor.className="memory-book-page-editor";editor.hidden=true;
  const captionLabel=document.createElement("label");captionLabel.textContent="Caption";
  const captionInput=document.createElement("textarea");captionInput.rows=2;captionInput.maxLength=500;captionInput.value=item.caption||"";
@@ -653,79 +695,105 @@ function renderMemoryBookPage(pageElement,item,itemIndex,sideLabel){
  const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";
  const save=document.createElement("button");save.type="submit";save.textContent="Save";
  editorActions.append(cancel,save);editor.append(captionLabel,dateLabel,editorActions);
- edit.addEventListener("click",()=>{editor.hidden=!editor.hidden;captionInput.value=item.caption||"";dateInput.value=memoryPhotoDateValue(item);});
+ edit.addEventListener("click",()=>{
+  editor.hidden=!editor.hidden;captionInput.value=item.caption||"";dateInput.value=memoryPhotoDateValue(item);
+ });
  cancel.addEventListener("click",()=>{editor.hidden=true;});
  editor.addEventListener("submit",async event=>{
   event.preventDefault();save.disabled=true;
   try{
-   await updateMemoryRecord(item.id,{caption:captionInput.value.trim(),photoDate:dateInput.value||null});
-   item.caption=captionInput.value.trim();item.photoDate=dateInput.value||null;
-   caption.textContent=item.caption||item.fileName||"A family moment";
-   date.dateTime=dateInput.value||"";date.textContent=formatAlbumDate(dateInput.value);
+   const nextCaption=captionInput.value.trim();
+   await updateMemoryRecord(item.id,{caption:nextCaption,photoDate:dateInput.value||null});
+   item.caption=nextCaption;item.photoDate=dateInput.value||null;
+   caption.textContent=nextCaption;caption.hidden=!nextCaption;
+   date.dateTime=memoryPhotoDateValue(item);date.textContent=memoryPhotoDateDisplay(item);
    editor.hidden=true;
   }catch(error){alert(error.message||"Could not update photo details.");}
   finally{save.disabled=false;}
  });
- pageElement.append(photo,metadata,editor);
+ unit.append(photo,metadata,editor);
+ return unit;
+}
+function renderMemoryBookPage(pageElement,items,startIndex,sideLabel){
+ const pageItems=(Array.isArray(items)?items:[items]).filter(Boolean).slice(0,2);
+ pageElement.replaceChildren();
+ pageElement.dataset.empty=pageItems.length?"false":"true";
+ const content=document.createElement("div");content.className="memory-book-page-content";
+ if(!pageItems.length){
+  const empty=document.createElement("div");empty.className="memory-book-page-empty";
+  empty.innerHTML='<span aria-hidden="true">✦</span><small>THE NEXT MEMORY</small>';
+  content.append(empty);
+ }else{
+  pageItems.forEach((item,index)=>{
+   const unit=renderMemoryBookPhotoUnit(item,startIndex+index);
+   if(pageItems.length===1)unit.classList.add("is-single");
+   content.append(unit);
+  });
+ }
+ pageElement.append(content);
 }
 let memoryBookTurning=false;
 function renderMemoryBookSpread(){
  const spread=document.getElementById("memoryBookSpread");
  if(!spread)return;
- renderMemoryBookPage(document.getElementById("memoryBookLeft"),activeMemoryAlbumItems[activeBookSpreadIndex]||null,activeBookSpreadIndex,"left");
- renderMemoryBookPage(document.getElementById("memoryBookRight"),activeMemoryAlbumItems[activeBookSpreadIndex+1]||null,activeBookSpreadIndex+1,"right");
+ renderMemoryBookPage(document.getElementById("memoryBookLeft"),activeMemoryAlbumItems.slice(activeBookSpreadIndex,activeBookSpreadIndex+2),activeBookSpreadIndex,"left");
+ renderMemoryBookPage(document.getElementById("memoryBookRight"),activeMemoryAlbumItems.slice(activeBookSpreadIndex+2,activeBookSpreadIndex+4),activeBookSpreadIndex+2,"right");
  spread.dataset.style=memoryAlbumStyle(activeMemoryAlbum?.bookStyle);
  const total=activeMemoryAlbumItems.length;
  const start=total?activeBookSpreadIndex+1:0;
- const end=Math.min(activeBookSpreadIndex+2,total);
+ const end=Math.min(activeBookSpreadIndex+4,total);
  const count=document.getElementById("memoryBookPageCount");
  if(count)count.textContent=total?(start+"–"+end+" of "+total+" memories"):"No photos yet";
  const previous=document.getElementById("memoryBookPrevious");
  const next=document.getElementById("memoryBookNext");
  if(previous)previous.disabled=activeBookSpreadIndex<=0||memoryBookTurning;
- if(next)next.disabled=activeBookSpreadIndex+2>=total||memoryBookTurning;
+ if(next)next.disabled=activeBookSpreadIndex+4>=total||memoryBookTurning;
+ warmMemoryBookSpread(activeBookSpreadIndex+4);
 }
-function createMemoryBookFlipFace(item,index,side,face){
+function createMemoryBookFlipFront(items,startIndex,side){
  const page=document.createElement("article");
- page.className="memory-book-page memory-book-flip-face memory-book-flip-"+face+" memory-book-page-"+side;
- renderMemoryBookPage(page,item,index,side);
- page.querySelectorAll("img").forEach(image=>{
-  image.loading="eager";image.fetchPriority="high";
- });
+ page.className="memory-book-page memory-book-flip-face memory-book-flip-front memory-book-page-"+side;
+ renderMemoryBookPage(page,items,startIndex,side);
  return page;
 }
-function animateMemoryBookTurn(direction){
+function createMemoryBookFlipBack(){
+ const back=document.createElement("div");
+ back.className="memory-book-flip-face memory-book-flip-back";
+ back.setAttribute("aria-hidden","true");
+ return back;
+}
+async function animateMemoryBookTurn(direction){
  if(memoryBookTurning)return;
  const spread=document.getElementById("memoryBookSpread");
  const current=activeBookSpreadIndex;
- const target=direction==="next"?current+2:current-2;
+ const target=direction==="next"?current+4:current-4;
  if(!spread||target<0||target>=activeMemoryAlbumItems.length)return;
+ memoryBookTurning=true;
+ const previous=document.getElementById("memoryBookPrevious");
+ const next=document.getElementById("memoryBookNext");
+ const backButton=document.getElementById("memoryBookBackToStory");
+ if(previous)previous.disabled=true;
+ if(next)next.disabled=true;
+ if(backButton)backButton.disabled=true;
+ await Promise.all(activeMemoryAlbumItems.slice(target,target+4).map(item=>preloadMemoryBookItem(item,"high")));
+ if(document.getElementById("memoryAlbumBook").hidden){
+  memoryBookTurning=false;
+  if(backButton)backButton.disabled=false;
+  return;
+ }
  const left=document.getElementById("memoryBookLeft");
  const right=document.getElementById("memoryBookRight");
  const leaf=document.createElement("div");
  leaf.className="memory-book-flip-leaf memory-book-flip-leaf-"+direction;
  leaf.setAttribute("aria-hidden","true");
  if(direction==="next"){
-  leaf.append(
-   createMemoryBookFlipFace(activeMemoryAlbumItems[current+1]||null,current+1,"right","front"),
-   createMemoryBookFlipFace(activeMemoryAlbumItems[target]||null,target,"left","back")
-  );
-  renderMemoryBookPage(right,activeMemoryAlbumItems[target+1]||null,target+1,"right");
+  leaf.append(createMemoryBookFlipFront(activeMemoryAlbumItems.slice(current+2,current+4),current+2,"right"),createMemoryBookFlipBack());
+  renderMemoryBookPage(right,activeMemoryAlbumItems.slice(target+2,target+4),target+2,"right");
  }else{
-  leaf.append(
-   createMemoryBookFlipFace(activeMemoryAlbumItems[current]||null,current,"left","front"),
-   createMemoryBookFlipFace(activeMemoryAlbumItems[target+1]||null,target+1,"right","back")
-  );
-  renderMemoryBookPage(left,activeMemoryAlbumItems[target]||null,target,"left");
+  leaf.append(createMemoryBookFlipFront(activeMemoryAlbumItems.slice(current,current+2),current,"left"),createMemoryBookFlipBack());
+  renderMemoryBookPage(left,activeMemoryAlbumItems.slice(target,target+2),target,"left");
  }
  spread.append(leaf);
- memoryBookTurning=true;
- const previous=document.getElementById("memoryBookPrevious");
- const next=document.getElementById("memoryBookNext");
- const back=document.getElementById("memoryBookBackToStory");
- if(previous)previous.disabled=true;
- if(next)next.disabled=true;
- if(back)back.disabled=true;
  let finished=false;
  let fallbackTimer=null;
  const finish=()=>{
@@ -735,11 +803,12 @@ function animateMemoryBookTurn(direction){
   activeBookSpreadIndex=target;
   memoryBookTurning=false;
   renderMemoryBookSpread();
-  if(back)back.disabled=false;
+  if(backButton)backButton.disabled=false;
  };
  leaf.addEventListener("animationend",finish,{once:true});
- fallbackTimer=window.setTimeout(finish,980);
+ fallbackTimer=window.setTimeout(finish,1100);
 }
+
 function bindMemoryBookControls(){
  const book=document.getElementById("memoryAlbumBook");
  if(!book||book.dataset.bound==="1")return;
