@@ -828,7 +828,7 @@ async function handleSaveMemoryThumbnail(request, env, session, mediaId) {
     return json({ error: "A JPEG or WebP thumbnail up to 700 KB is required." }, 400);
   }
   const media = await env.DB.prepare(`
-    SELECT fm.thumbnail_drive_file_id, fm.media_type, fm.file_name, a.drive_folder_id
+    SELECT fm.thumbnail_drive_file_id, fm.media_type, fm.file_name, fm.album_id, a.drive_folder_id
     FROM family_media fm
     LEFT JOIN family_memory_albums a ON a.id = fm.album_id AND a.family_id = fm.family_id
     WHERE fm.id = ? AND fm.family_id = ? AND fm.moderation_status = 'approved'
@@ -859,7 +859,11 @@ async function handleSaveMemoryThumbnail(request, env, session, mediaId) {
   if (!response.ok || !result.id) return json({ error: "Google Drive could not save the video thumbnail." }, 502);
   await env.DB.prepare("UPDATE family_media SET thumbnail_drive_file_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND thumbnail_drive_file_id IS NULL")
     .bind(result.id, new Date().toISOString(), mediaId, session.family_id).run();
-  await clearFamilyMediaCache(request, session.family_id, mediaId);
+  await Promise.all([
+    media.album_id ? markMemoryAlbumNeedsBinding(env, session.family_id, media.album_id, "Video preview image was prepared") : Promise.resolve(),
+    clearFamilyMediaCache(request, session.family_id, mediaId),
+    clearFamilyMemoryListCaches(request, session.family_id)
+  ]);
   return json({ ok: true, thumbnailDriveFileId: result.id }, 201);
 }
 
@@ -871,7 +875,7 @@ async function handleSaveMemoryViewerImage(request, env, session, mediaId) {
     return json({ error: "A JPEG viewer image up to 1 MB is required." }, 400);
   }
   const media = await env.DB.prepare(`
-    SELECT fm.viewer_drive_file_id, fm.media_type, fm.file_name, a.drive_folder_id
+    SELECT fm.viewer_drive_file_id, fm.media_type, fm.file_name, fm.album_id, a.drive_folder_id
     FROM family_media fm
     LEFT JOIN family_memory_albums a ON a.id = fm.album_id AND a.family_id = fm.family_id
     WHERE fm.id = ? AND fm.family_id = ? AND fm.moderation_status = 'approved'
@@ -903,6 +907,11 @@ async function handleSaveMemoryViewerImage(request, env, session, mediaId) {
   if (!response.ok || !result.id) return json({ error: "Google Drive could not save the viewer image." }, 502);
   await env.DB.prepare("UPDATE family_media SET viewer_drive_file_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND viewer_drive_file_id IS NULL")
     .bind(result.id, new Date().toISOString(), mediaId, session.family_id).run();
+  await Promise.all([
+    media.album_id ? markMemoryAlbumNeedsBinding(env, session.family_id, media.album_id, "High-resolution book image was prepared") : Promise.resolve(),
+    clearFamilyMediaCache(request, session.family_id, mediaId),
+    clearFamilyMemoryListCaches(request, session.family_id)
+  ]);
   const saved = await env.DB.prepare("SELECT viewer_drive_file_id FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
   const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
