@@ -577,10 +577,19 @@ function openUploadedMemoryAlbum(albumId){
         if(previous.src===fullImage.src)return;
         fullImage.classList.add("memory-image-entering");
         media.append(fullImage);
-        requestAnimationFrame(()=>fullImage.classList.remove("memory-image-entering"));
-        const finish=()=>{if(viewer.dataset.mediaRequest===requestId)previous.remove();};
+        const finish=()=>{
+          if(viewer.dataset.mediaRequest!==requestId)return;
+          previous.remove();
+          fullImage.classList.remove("memory-image-entering");
+          previous.classList.remove("memory-image-leaving");
+        };
+        requestAnimationFrame(()=>{
+          if(viewer.dataset.mediaRequest!==requestId){fullImage.remove();return;}
+          previous.classList.add("memory-image-leaving");
+          fullImage.classList.remove("memory-image-entering");
+        });
         fullImage.addEventListener("transitionend",finish,{once:true});
-        window.setTimeout(finish,360);
+        window.setTimeout(finish,520);
       };
       fullImage.onerror=()=>{
         if(record?.legacyContentUrl&&source!==record.legacyContentUrl){
