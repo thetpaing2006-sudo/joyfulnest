@@ -573,6 +573,7 @@ function openUploadedMemoryAlbum(albumId){
       fullImage.decoding="async";
       fullImage.onload=()=>{
         if(viewer.dataset.mediaRequest!==requestId)return;
+        if(!record?.viewerUrl)backfillMemoryViewerImage(record,fullImage,element);
         const previous=media.querySelector("img");
         if(!previous||previous.src===fullImage.src){
           media.replaceChildren(fullImage);
@@ -793,6 +794,41 @@ async function createMemoryViewerImage(file){
  }finally{URL.revokeObjectURL(url);}
 }
 
+
+async function backfillMemoryViewerImage(record,image,element){
+ if(!record?.id||record.viewerUrl||record.viewerImagePending||!image?.naturalWidth)return;
+ record.viewerImagePending=true;
+ try{
+  const width=image.naturalWidth,height=image.naturalHeight;
+  const scale=Math.min(1,1920/Math.max(width,height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(width*scale));
+  canvas.height=Math.max(1,Math.round(height*scale));
+  const context=canvas.getContext("2d",{alpha:false});
+  if(!context)return;
+  context.drawImage(image,0,0,canvas.width,canvas.height);
+  let file=null;
+  for(const quality of [.88,.84,.8,.76]){
+   const blob=await new Promise(resolve=>{
+    let settled=false;
+    const timer=setTimeout(()=>{settled=true;resolve(null);},6000);
+    try{canvas.toBlob(value=>{if(!settled){settled=true;clearTimeout(timer);resolve(value);}},"image/jpeg",quality);}
+    catch(error){clearTimeout(timer);resolve(null);}
+   });
+   if(blob&&blob.type==="image/jpeg"&&blob.size<=1024*1024){file=new File([blob],"viewer.jpg",{type:"image/jpeg"});break;}
+  }
+  if(!file)return;
+  const form=new FormData();form.append("viewerImage",file,"viewer.jpg");
+  const response=await fetch("/api/memories/"+encodeURIComponent(record.id)+"/viewer",{method:"POST",credentials:"same-origin",body:form});
+  const result=await response.json().catch(()=>({}));
+  if(response.ok&&result.viewerUrl){
+   record.viewerUrl=result.viewerUrl;
+   if(element)element.dataset.viewerSrc=result.viewerUrl;
+  }
+ }catch(error){
+  // Keep the original image as a safe fallback; retry on a later open.
+ }finally{record.viewerImagePending=false;}
+}
 
 function formatMemoryFileSize(bytes){
  const size=Number(bytes)||0;
