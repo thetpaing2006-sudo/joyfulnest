@@ -571,14 +571,16 @@ async function loadApprovedMemories(){
   if(ag){
    ag.replaceChildren();
    albums.forEach(album=>{
-    const items=grouped.get(album.id)||[];
+    const currentItems=grouped.get(album.id)||[];
+    const items=album.preparation?.activeManifest?resolveBoundMemoryAlbumItems(album,gallery):currentItems;
+    const boundStyle=album.preparation?.activeManifest?.style||album.bookStyle;
     const card=document.createElement("article");
-    card.className="memory-album-card memory-album-book-card memory-uploaded-album-card book-style-"+memoryAlbumStyle(album.bookStyle);
+    card.className="memory-album-card memory-album-book-card memory-uploaded-album-card book-style-"+memoryAlbumStyle(boundStyle);
     card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");
     card.setAttribute("aria-label","Open album "+album.name);
     const cover=document.createElement("div");
     cover.className="memory-album-book-cover";
-    cover.dataset.style=memoryAlbumStyle(album.bookStyle);
+    cover.dataset.style=memoryAlbumStyle(boundStyle);
     const collage=document.createElement("div");collage.className="memory-album-collage";
     buildAlbumCollage(collage,items,album.id,4);cover.append(collage);
     const coverLabel=document.createElement("span");coverLabel.className="memory-album-book-label";
@@ -884,6 +886,8 @@ async function bindMemoryAlbumBook(albumId){
    activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,gallery);
    document.getElementById("memoryAlbumDetailInlineTitle").textContent=album.name;
    document.getElementById("memoryAlbumStoryTitle").textContent=album.name;
+   let boundMeta={};try{boundMeta=JSON.parse(album.preparation?.activeManifest?.bookSignature||"{}");}catch(error){}
+   document.getElementById("memoryBookTitle").textContent=boundMeta.name||album.name;
    document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(album.momentDate);
    document.getElementById("memoryAlbumStoryNotes").textContent=String(album.aboutNotes||"").trim()||"This moment is waiting for its story. Add a few words about what made this day special.";
    document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!String(album.aboutNotes||"").trim());
@@ -1163,7 +1167,8 @@ function openMemoryAlbumBook(){
  document.getElementById("memoryAlbumDetailInline").hidden=true;
  const book=document.getElementById("memoryAlbumBook");
  book.hidden=false;book.dataset.style=memoryAlbumStyle(activeMemoryAlbum.preparation?.activeManifest?.style||activeMemoryAlbum.bookStyle);
- document.getElementById("memoryBookTitle").textContent=activeMemoryAlbum.name;
+ const boundBookMeta=(()=>{try{return JSON.parse(activeMemoryAlbum.preparation?.activeManifest?.bookSignature||"{}");}catch(error){return {};}})();
+ document.getElementById("memoryBookTitle").textContent=boundBookMeta.name||activeMemoryAlbum.name;
  if(!activeMemoryAlbum.preparation?.activeManifest){
   document.getElementById("memoryAlbumBook").hidden=true;
   document.getElementById("memoryAlbumDetailInline").hidden=false;
