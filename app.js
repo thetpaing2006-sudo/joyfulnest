@@ -638,23 +638,33 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
   if(!albumName){status.textContent="Please enter a name for your new album.";return;}
   if(files.length>100){status.textContent="Please upload up to 100 files at a time.";return;}
   button.disabled=true;
-  let uploaded=0,failed=0;
+  let uploaded=0,failed=0,completed=0;
   const errors=[];
-  for(let index=0;index<files.length;index++){
-    const file=files[index];
-    status.textContent="Uploading "+(index+1)+" of "+files.length+": "+file.name;
-    const form=new FormData();form.append("file",file);form.append("albumName",albumName);
-    const captionInput=document.querySelector('[data-memory-caption-index="'+index+'"]');
-    form.append("caption",captionInput?captionInput.value.trim():"");
-    try{let thumb=null;try{thumb=await createMemoryThumbnail(file);}catch(thumbnailError){}if(thumb)form.append("thumbnail",thumb,thumb.name);
+  const captions=files.map((file,index)=>document.querySelector('[data-memory-caption-index="'+index+'"]')?.value.trim()||"");
+  const uploadOne=async(file,index)=>{
+    const form=new FormData();
+    form.append("file",file,file.name);
+    form.append("albumName",albumName);
+    form.append("caption",captions[index]);
+    try{
+      let thumb=null;
+      try{thumb=await createMemoryThumbnail(file);}catch(thumbnailError){}
+      if(thumb)form.append("thumbnail",thumb,thumb.name);
       const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||"Upload failed.");
       uploaded++;
-      // Uploads are published immediately; no approval step is required.
     }catch(error){
-      failed++;errors.push(file.name+": "+(error.message||"Upload failed"));
+      failed++;
+      errors.push(file.name+": "+(error.message||"Upload failed"));
+    }finally{
+      completed++;
+      status.textContent="Uploading… "+completed+" of "+files.length+" processed · "+uploaded+" saved"+(failed?" · "+failed+" failed":"");
     }
+  };
+  // Three concurrent uploads balance speed with mobile memory/network limits.
+  for(let start=0;start<files.length;start+=3){
+    await Promise.all(files.slice(start,start+3).map((file,offset)=>uploadOne(file,start+offset)));
   }
   status.textContent="Finished: "+uploaded+" uploaded"+(failed?", "+failed+" failed":"")+". Memories are now visible in your family gallery.";
   if(errors.length)status.textContent+=" First issue: "+errors[0];
