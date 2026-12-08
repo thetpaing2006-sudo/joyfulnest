@@ -954,22 +954,30 @@ async function handleServeApprovedMemory(request, env, session, mediaId) {
 
 async function handleUpdateMemory(request, env, session, mediaId) {
   const body = await readJson(request);
-  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
+  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, caption, photo_date FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
     .bind(mediaId, session.family_id).first();
   if (!media) return json({ error: "Memory not found." }, 404);
   const now = new Date().toISOString();
+  let contentChanged = false;
+  let nextAlbumId = media.album_id;
   if (Object.prototype.hasOwnProperty.call(body, "caption")) {
     const caption = String(body.caption || "").trim().slice(0, 500) || null;
-    await env.DB.prepare("UPDATE family_media SET caption = ?, updated_at = ? WHERE id = ? AND family_id = ?")
-      .bind(caption, now, mediaId, session.family_id).run();
+    if (caption !== (media.caption || null)) {
+      await env.DB.prepare("UPDATE family_media SET caption = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+        .bind(caption, now, mediaId, session.family_id).run();
+      contentChanged = true;
+    }
   }
   if (Object.prototype.hasOwnProperty.call(body, "photoDate")) {
     const photoDate = body.photoDate ? String(body.photoDate).trim() : null;
     if (photoDate && !isValidMemoryDate(photoDate)) {
       return json({ error: "Photo date must be a valid calendar date." }, 400);
     }
-    await env.DB.prepare("UPDATE family_media SET photo_date = ?, updated_at = ? WHERE id = ? AND family_id = ?")
-      .bind(photoDate, now, mediaId, session.family_id).run();
+    if (photoDate !== (media.photo_date || null)) {
+      await env.DB.prepare("UPDATE family_media SET photo_date = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+        .bind(photoDate, now, mediaId, session.family_id).run();
+      contentChanged = true;
+    }
   }
   if (Object.prototype.hasOwnProperty.call(body, "albumId")) {
     const albumId = body.albumId === null || body.albumId === "" ? null : String(body.albumId);
@@ -989,16 +997,18 @@ async function handleUpdateMemory(request, env, session, mediaId) {
       }
       await env.DB.prepare("UPDATE family_media SET album_id = ?, updated_at = ? WHERE id = ? AND family_id = ?")
         .bind(albumId, now, mediaId, session.family_id).run();
+      nextAlbumId = albumId;
+      contentChanged = true;
     }
   }
-  const currentMedia = await env.DB.prepare("SELECT album_id FROM family_media WHERE id = ? AND family_id = ?")
-    .bind(mediaId, session.family_id).first();
-  const affectedAlbums = [...new Set([media.album_id, currentMedia?.album_id].filter(Boolean))];
-  await Promise.all([
-    ...affectedAlbums.map(id => markMemoryAlbumNeedsBinding(env, session.family_id, id, "Photo details or album membership changed")),
-    clearFamilyMediaCache(request, session.family_id, mediaId),
-    clearFamilyMemoryListCaches(request, session.family_id)
-  ]);
+  const affectedAlbums = contentChanged ? [...new Set([media.album_id, nextAlbumId].filter(Boolean))] : [];
+  if (contentChanged) {
+    await Promise.all([
+      ...affectedAlbums.map(id => markMemoryAlbumNeedsBinding(env, session.family_id, id, "Photo details or album membership changed")),
+      clearFamilyMediaCache(request, session.family_id, mediaId),
+      clearFamilyMemoryListCaches(request, session.family_id)
+    ]);
+  }
   return json({ ok: true });
 }
 function isValidMemoryDate(value) {
@@ -1381,14 +1391,20 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
     if (!driveRename.ok) return json({ error: "Google Drive could not rename this album." }, 502);
   }
   const now = new Date().toISOString();
-  try {
-    await env.DB.prepare("UPDATE family_memory_albums SET name = ?, about_notes = ?, moment_date = ?, book_style = ?, updated_at = ? WHERE id = ? AND family_id = ?")
-      .bind(name, aboutNotes, momentDate, bookStyle, now, albumId, session.family_id).run();
-  } catch (error) {
-    return json({ error: "Could not save this album. Check whether its name is already used." }, 409);
+  const albumSettingsChanged = name !== album.name ||
+    aboutNotes !== (album.about_notes || null) ||
+    momentDate !== (album.moment_date || null) ||
+    bookStyle !== normalizeMemoryBookStyle(album.book_style);
+  if (albumSettingsChanged) {
+    try {
+      await env.DB.prepare("UPDATE family_memory_albums SET name = ?, about_notes = ?, moment_date = ?, book_style = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+        .bind(name, aboutNotes, momentDate, bookStyle, now, albumId, session.family_id).run();
+    } catch (error) {
+      return json({ error: "Could not save this album. Check whether its name is already used." }, 409);
+    }
+    await markMemoryAlbumNeedsBinding(env, session.family_id, albumId, "Album settings changed");
+    await clearFamilyMemoryListCaches(request, session.family_id);
   }
-  await beginMemoryAlbumPreparation(env, session.family_id, albumId);
-  await clearFamilyMemoryListCaches(request, session.family_id);
   return json({ ok: true, album: { id: albumId, name, aboutNotes, momentDate, bookStyle, updatedAt: now } });
 }
 async function handleDeleteMemory(request, env, session, mediaId, ctx) {
