@@ -546,19 +546,49 @@ function openUploadedMemoryAlbum(albumId){
     const item=items[activeIndex];if(!item)return;
     closeUpdateForm();
     const media=viewer.querySelector(".memory-lightbox-media");
-    media.replaceChildren();
     const element=item.querySelector("img,video");
     const source=element?.dataset.originalSrc||element?.src;
     const isVideo=item.classList.contains("memory-video-item")&&Boolean(element?.dataset.originalSrc);
     const record=item._memoryItem;
+    const requestId=String((Number(viewer.dataset.mediaRequest)||0)+1);
+    viewer.dataset.mediaRequest=requestId;
     if(isVideo){
       const video=document.createElement("video");video.src=source;
       video.onerror=()=>{if(record?.legacyContentUrl&&video.src!==record.legacyContentUrl)video.src=record.legacyContentUrl;};
-      video.controls=true;video.autoplay=true;video.playsInline=true;media.append(video);
+      video.controls=true;video.autoplay=true;video.playsInline=true;
+      video.addEventListener("loadeddata",()=>{if(viewer.dataset.mediaRequest===requestId)media.replaceChildren(video);},{once:true});
+      if(!media.querySelector("video"))media.replaceChildren(video);
     }else{
-      const img=document.createElement("img");img.src=source;
-      img.onerror=()=>{if(record?.legacyContentUrl&&img.src!==record.legacyContentUrl)img.src=record.legacyContentUrl;};
-      img.alt="Family memory "+(activeIndex+1);media.append(img);
+      // Keep the currently visible image until the next original has loaded.
+      // On first open, show the already-loaded gallery thumbnail immediately.
+      if(!media.querySelector("img")){
+        const thumbnail=document.createElement("img");
+        thumbnail.src=element?.currentSrc||element?.src||source;
+        thumbnail.alt="Family memory "+(activeIndex+1);
+        media.replaceChildren(thumbnail);
+      }
+      const fullImage=new Image();
+      fullImage.alt="Family memory "+(activeIndex+1);
+      fullImage.decoding="async";
+      fullImage.onload=()=>{
+        if(viewer.dataset.mediaRequest===requestId)media.replaceChildren(fullImage);
+      };
+      fullImage.onerror=()=>{
+        if(record?.legacyContentUrl&&source!==record.legacyContentUrl){
+          const fallback=new Image();fallback.alt=fullImage.alt;
+          fallback.onload=()=>{if(viewer.dataset.mediaRequest===requestId)media.replaceChildren(fallback);};
+          fallback.src=record.legacyContentUrl;
+        }
+      };
+      fullImage.src=source;
+      // Warm the adjacent originals so next/previous navigation feels instant.
+      for(const offset of [-1,1]){
+        const adjacent=items[(activeIndex+offset+items.length)%items.length];
+        if(!adjacent||adjacent.classList.contains("memory-video-item"))continue;
+        const adjacentMedia=adjacent.querySelector("img");
+        const adjacentSource=adjacentMedia?.dataset.originalSrc||adjacentMedia?.src;
+        if(adjacentSource){const preload=new Image();preload.src=adjacentSource;}
+      }
     }
     viewer.querySelector(".memory-lightbox-count").textContent=(activeIndex+1)+" / "+items.length;
     viewer.querySelector(".memory-lightbox-caption").textContent=record?.caption||"";
