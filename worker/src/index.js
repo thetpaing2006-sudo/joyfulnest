@@ -251,10 +251,14 @@ function familyMediaCacheTag(familyId, mediaId) {
 }
 async function purgeFamilyMediaWorkerCache(ctx, familyId, mediaIds = null) {
   if (!ctx?.cache?.purge) return;
-  const result = mediaIds && mediaIds.length
-    ? await ctx.cache.purge({ tags: mediaIds.map(id => familyMediaCacheTag(familyId, id)) })
-    : await ctx.cache.purge({ pathPrefixes: ["/media/family/" + encodeURIComponent(familyId) + "/"] });
-  if (!result?.success) console.error("Family media cache purge failed", { familyId, errors: result?.errors || [] });
+  try {
+    const result = mediaIds && mediaIds.length
+      ? await ctx.cache.purge({ tags: mediaIds.map(id => familyMediaCacheTag(familyId, id)) })
+      : await ctx.cache.purge({ pathPrefixes: ["/media/family/" + encodeURIComponent(familyId) + "/"] });
+    if (!result?.success) console.error("Family media cache purge failed", { familyId, errors: result?.errors || [] });
+  } catch (error) {
+    console.error("Family media cache purge threw", { familyId, errorName: error?.name || "Error" });
+  }
 }
 
 async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kind, expiresAt, signature) {
