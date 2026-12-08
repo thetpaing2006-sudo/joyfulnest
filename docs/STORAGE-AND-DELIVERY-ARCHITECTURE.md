@@ -28,12 +28,12 @@ Family content uses short-lived, signed media URLs:
 
 - The Worker signs a URL containing the family ID, media ID, media kind, and expiry using a key derived from the existing `TOKEN_ENCRYPTION_KEY`.
 - Signed URLs expire after 15 minutes and are scoped to approved media rows in the matching family.
-- Full, non-Range image responses may be cached by Workers Cache for at most 4 minutes. Browser caching is capped at 60 seconds.
-- Range requests (commonly used by video players) are served privately with `Cache-Control: private, no-store` and are not placed in Workers Cache.
+- Full image and thumbnail responses may be cached by Workers Cache for at most 4 minutes. Browser caching is capped at 60 seconds.
+- Signed media URL kinds are separated: `image`, `thumbnail`, and `video`. Video URLs always bypass shared caching, including non-Range requests; video Range requests are served privately with `Cache-Control: private, no-store`. This prevents a full video response from colliding with a range-based stream cache entry.
 - Deleting an item or album purges its cached media tags. Disconnecting a Family Drive purges the family's signed media path prefix.
 - The legacy authenticated media routes remain as fallback routes.
 
-The Worker enables Workers Cache in `worker/wrangler.toml`. Workers Cache is tiered by default and can serve a cache hit without executing the Worker. This is different from the older `caches.default` Cache API, which is local to a data center and does not support Tiered Cache. See Cloudflare's [Workers Cache documentation](https://developers.cloudflare.com/workers/cache/) and [Cache API limitations](https://developers.cloudflare.com/workers/reference/how-the-cache-works/).
+The Worker enables Workers Cache in `worker/wrangler.toml` (requires Wrangler 4.69.0 or newer). Workers Cache is tiered by default, works with Workers on `workers.dev`, and can serve a cache hit without executing the Worker. A custom domain and zone-level Cache Rule are not required for this Workers Cache feature. This is different from the older `caches.default` Cache API, which is local to a data center and does not support Tiered Cache. See Cloudflare's [Workers Cache documentation](https://developers.cloudflare.com/workers/cache/), [configuration requirements](https://developers.cloudflare.com/workers/cache/configuration/), and [Cache API limitations](https://developers.cloudflare.com/workers/reference/how-the-cache-works/).
 
 A signed URL is a short-lived bearer link: anyone who obtains it can request that media until it expires. Do not log signed URL paths or display them in analytics. Browser caches and already-downloaded copies cannot be remotely erased; deletion invalidates the server-side Workers Cache and the browser max-age is limited to one minute.
 
