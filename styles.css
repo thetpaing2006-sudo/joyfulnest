@@ -3999,3 +3999,38 @@ html[data-theme="dark"] #memoriesPage .memories-add-button{
 @media(prefers-reduced-motion:reduce){
  .memory-lightbox-media img{transition:none!important;will-change:auto}
 }
+
+
+/* Stable directional slide for Family Memories lightbox navigation.
+   Disable the older viewer keyframe animation that caused the flicker. */
+.memory-lightbox-media{
+  display:grid!important;
+  place-items:center!important;
+  position:relative!important;
+  overflow:hidden!important;
+  isolation:isolate!important;
+}
+.memory-lightbox-media img,
+.memory-lightbox-media video{
+  grid-area:1 / 1!important;
+  animation:none!important;
+}
+.memory-lightbox-media img{
+  opacity:1!important;
+  transform:translate3d(0,0,0) scale(1)!important;
+  filter:none!important;
+  transition:transform 420ms cubic-bezier(.22,.75,.2,1),opacity 360ms ease!important;
+  will-change:transform,opacity;
+  backface-visibility:hidden;
+}
+.memory-lightbox-media img.memory-slide-entering{
+  opacity:0!important;
+  transform:translate3d(var(--memory-enter-x,30px),0,0) scale(.985)!important;
+}
+.memory-lightbox-media img.memory-slide-leaving{
+  opacity:0!important;
+  transform:translate3d(var(--memory-exit-x,-30px),0,0) scale(.985)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .memory-lightbox-media img{transition:none!important;will-change:auto}
+}
