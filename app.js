@@ -710,6 +710,8 @@ function updateMemoryAlbumBindPanel(album,mode){
  progress.hidden=!running&&!done;
  const pct=done?100:Math.max(0,Math.min(100,Number(prep.progress)||0));
  document.getElementById("memoryAlbumBindProgressBar").style.width=pct+"%";
+ const progressTrack=document.querySelector(".memory-album-bind-progress-track[role='progressbar']");
+ if(progressTrack)progressTrack.setAttribute("aria-valuenow",String(pct));
  document.getElementById("memoryAlbumBindProgressValue").textContent=pct+"%";
  document.getElementById("memoryAlbumBindProgressLabel").textContent=my
   ?(done?"ပြီးဆုံးပါပြီ":(Number(prep.processedCount)||0)+" / "+(Number(prep.totalCount)||0)+" ပုံ စာမျက်နှာများ ပြင်ဆင်နေပါသည်")
