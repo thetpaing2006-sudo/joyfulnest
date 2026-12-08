@@ -798,14 +798,26 @@ let memoryBookPageElements=[];
 function loadMemoryBookFlipEngine(){
  if(window.St?.PageFlip)return Promise.resolve(window.St.PageFlip);
  if(memoryBookFlipEnginePromise)return memoryBookFlipEnginePromise;
- memoryBookFlipEnginePromise=new Promise((resolve,reject)=>{
-  const script=document.createElement("script");
-  script.src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js";
-  script.async=true;
-  script.onload=()=>window.St?.PageFlip?resolve(window.St.PageFlip):reject(new Error("The page-turn engine did not initialize."));
-  script.onerror=()=>reject(new Error("Could not load the realistic page-turn engine."));
-  document.head.append(script);
- }).catch(error=>{memoryBookFlipEnginePromise=null;throw error;});
+ const sources=[
+  "https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js",
+  "https://unpkg.com/page-flip@2.0.7/dist/js/page-flip.browser.js"
+ ];
+ memoryBookFlipEnginePromise=(async()=>{
+  let lastError=null;
+  for(const source of sources){
+   try{
+    await new Promise((resolve,reject)=>{
+     const script=document.createElement("script");
+     script.src=source;script.async=true;script.crossOrigin="anonymous";
+     script.onload=()=>window.St?.PageFlip?resolve():reject(new Error("PageFlip loaded without its browser API."));
+     script.onerror=()=>reject(new Error("Could not load "+source));
+     document.head.append(script);
+    });
+    return window.St.PageFlip;
+   }catch(error){lastError=error;}
+  }
+  throw lastError||new Error("The official page-turn engine is unavailable.");
+ })().catch(error=>{memoryBookFlipEnginePromise=null;throw error;});
  return memoryBookFlipEnginePromise;
 }
 function createMemoryBookCoverPage(album,isBack=false){
@@ -898,19 +910,26 @@ function renderMemoryBookFlipbook(){
   root.className="memory-book-flipbook-root";
   root.style.width="100%";root.style.height="100%";
   host.append(root);
-  const width=Math.max(320,Math.min(500,Math.floor((host.clientWidth||900)/2)));
-  const height=Math.max(420,Math.min(700,Math.floor(host.clientHeight||640)));
+  const compact=isMemoryBookSinglePage();
+  const availableWidth=host.clientWidth||520;
+  const availableHeight=host.clientHeight||640;
+  const height=Math.max(440,Math.min(740,Math.floor(availableHeight)));
+  const width=compact
+   ?Math.max(300,Math.min(440,availableWidth-20,Math.floor(height*.76)))
+   :Math.max(420,Math.min(540,Math.floor(availableWidth/2),Math.floor(height*.78)));
   memoryBookPageFlip=new window.St.PageFlip(root,{
-   width,height,size:"stretch",minWidth:280,maxWidth:1050,minHeight:380,maxHeight:760,
-   startPage:0,drawShadow:true,flippingTime:1050,usePortrait:true,autoSize:false,
-   maxShadowOpacity:.38,showCover:true,mobileScrollSupport:false,clickEventForward:true,
-   useMouseEvents:true,swipeDistance:34,showPageCorners:true,disableFlipByClick:false
+   width,height,size:"stretch",minWidth:280,maxWidth:560,minHeight:400,maxHeight:760,
+   startPage:0,drawShadow:true,flippingTime:980,usePortrait:true,autoSize:false,
+   maxShadowOpacity:.26,showCover:true,mobileScrollSupport:true,clickEventForward:true,
+   useMouseEvents:true,swipeDistance:26,showPageCorners:true,disableFlipByClick:false
   });
   memoryBookPageFlipAlbumId=activeMemoryAlbumId;
+  memoryBookPageFlip.on("init",()=>{memoryBookTurning=false;updateMemoryBookPageFlipNavigation();});
+  memoryBookPageFlip.on("update",()=>{memoryBookTurning=false;updateMemoryBookPageFlipNavigation();});
   memoryBookPageFlip.on("flip",()=>{memoryBookTurning=false;updateMemoryBookPageFlipNavigation();});
   memoryBookPageFlip.on("changeOrientation",()=>updateMemoryBookPageFlipNavigation());
   memoryBookPageFlip.on("changeState",event=>{
-   memoryBookTurning=["flipping","user_fold","fold_corner"].includes(String(event?.data||""));
+   memoryBookTurning=["flipping","user_fold"].includes(String(event?.data||""));
    updateMemoryBookPageFlipNavigation();
   });
   memoryBookPageFlip.loadFromHTML(pages);
@@ -921,24 +940,38 @@ function renderMemoryBookFlipbook(){
  updateMemoryBookPageFlipNavigation();
  return true;
 }
-function renderMemoryBookSpread(){
- if(window.St?.PageFlip&&activeMemoryAlbum?.preparation?.activeManifest){
-  renderMemoryBookFlipbook();return;
- }
+function showMemoryBookEngineError(error){
  const host=document.getElementById("memoryBookFlipbook");
  const fallback=document.getElementById("memoryBookSpread");
+ const loading=document.getElementById("memoryBookEngineLoading");
  if(host)host.hidden=true;
- if(fallback)fallback.hidden=false;
- renderMemoryBookSpreadFallback();
+ if(fallback)fallback.hidden=true;
+ if(loading){
+  loading.hidden=false;
+  loading.classList.add("is-error");
+  loading.innerHTML='<span class="memory-book-preparing-icon" aria-hidden="true">!</span><strong>'+(document.documentElement.lang==="my"?"စာအုပ်ကို ဖွင့်မရသေးပါ":"The photo book could not be opened")+'</strong><small>'+(document.documentElement.lang==="my"?"တကယ့် 3D စာရွက်လှန်စနစ်ကို မရရှိနိုင်သေးပါ။ အင်တာနက်ချိတ်ဆက်မှုကို စစ်ပြီး စာမျက်နှာကို ပြန်ဖွင့်ပါ။":"The official 3D page-turn engine could not be loaded. Check your connection and reopen the book.")+'</small>';
+ }
+ console.error("Memory book engine unavailable",error);
+}
+function renderMemoryBookSpread(){
+ if(!activeMemoryAlbum?.preparation?.activeManifest)return false;
+ if(!window.St?.PageFlip){
+  showMemoryBookEngineError(new Error("Official PageFlip engine is not loaded."));
+  return false;
+ }
+ try{
+  const rendered=renderMemoryBookFlipbook();
+  if(!rendered)showMemoryBookEngineError(new Error("Official PageFlip engine could not render the book."));
+  return rendered;
+ }catch(error){
+  showMemoryBookEngineError(error);
+  return false;
+ }
 }
 function turnMemoryBookPage(direction){
- if(memoryBookPageFlip){
-  if(memoryBookTurning)return;
-  if(direction==="next")memoryBookPageFlip.flipNext();
-  else memoryBookPageFlip.flipPrev();
-  return;
- }
- animateMemoryBookTurn(direction);
+ if(!memoryBookPageFlip||memoryBookTurning)return;
+ if(direction==="next")memoryBookPageFlip.flipNext("bottom");
+ else memoryBookPageFlip.flipPrev("bottom");
 }
 function isMemoryBookSinglePage(){
  return window.matchMedia("(max-width:700px), (pointer:coarse) and (max-width:900px)").matches;
@@ -1004,10 +1037,17 @@ function renderMemoryBookPhotoUnit(item,itemIndex){
   image.alt=item.caption||"Family memory";
   image.loading="eager";image.decoding="async";
   try{image.fetchPriority="high";}catch(error){}
+  const classifyPhotoShape=()=>{
+   if(!image.naturalWidth||!image.naturalHeight)return;
+   const ratio=image.naturalWidth/image.naturalHeight;
+   photo.classList.toggle("is-portrait",ratio<.84);
+   photo.classList.toggle("is-square",ratio>=.84&&ratio<=1.18);
+   photo.classList.toggle("is-landscape",ratio>1.18);
+  };
+  image.addEventListener("load",classifyPhotoShape);
   image.src=source;
+  if(image.complete)classifyPhotoShape();
   image.onerror=()=>{
-   // A failed optimized viewer derivative can fall back to the compact Drive
-   // thumbnail only. Never request the full-resolution source file in the book.
    const fallback=item.legacyThumbnailUrl||item.thumbnailUrl||"";
    if(!image.dataset.bookFallback&&fallback&&fallback!==source){
     image.dataset.bookFallback="1";
@@ -1199,171 +1239,6 @@ function renderMemoryBookPage(pageElement,items,startIndex,sideLabel){
  pageElement.append(content);
 }
 let memoryBookTurning=false;
-function renderMemoryBookSpreadFallback(){
- const spread=document.getElementById("memoryBookSpread");
- if(!spread)return;
- const stage=document.getElementById("memoryBookStage");
- const prep=activeMemoryAlbum?.preparation||{status:"not_prepared",activeManifest:null};
- let preparationState=document.getElementById("memoryBookPreparingState");
- if(!preparationState&&stage){
-  preparationState=document.createElement("div");preparationState.id="memoryBookPreparingState";
-  preparationState.className="memory-book-preparing-state";preparationState.hidden=true;
-  stage.prepend(preparationState);
- }
- const hasPreparedVersion=Boolean(prep.activeManifest);
- const isPreparingWithoutBook=!hasPreparedVersion&&prep.status!=="ready";
- const navigation=document.querySelector(".memory-book-navigation");
- if(navigation)navigation.hidden=isPreparingWithoutBook;
- if(preparationState){
-  preparationState.hidden=!isPreparingWithoutBook;
-  preparationState.innerHTML='<span class="memory-book-preparing-icon" aria-hidden="true">✧</span><strong>'+(document.documentElement.lang==="my"?"အယ်လ်ဘမ်တည်ဆောက်နေပါသည်":"Album is under preparation")+'</strong><small>'+(document.documentElement.lang==="my"?"ရွေးချယ်ထားသော ဒီဇိုင်း၊ ဓာတ်ပုံများနှင့် စာမျက်နှာများကို ပြင်ဆင်နေပါသည်။":"Preparing your selected design, photos and book pages.")+'</small>';
- }
- spread.hidden=isPreparingWithoutBook;
- const singlePage=isMemoryBookSinglePage();
- const step=memoryBookImagesPerPageTurn();
- const left=document.getElementById("memoryBookLeft");
- const spine=spread.querySelector(".memory-book-spine");
- const right=document.getElementById("memoryBookRight");
- spread.dataset.layout=singlePage?"single":"spread";
- left.hidden=singlePage;
- if(spine)spine.hidden=singlePage;
- right.hidden=false;
- if(singlePage){
-  renderMemoryBookPage(right,activeMemoryAlbumItems.slice(activeBookSpreadIndex,activeBookSpreadIndex+1),activeBookSpreadIndex,"right");
- }else{
-  renderMemoryBookPage(left,activeMemoryAlbumItems.slice(activeBookSpreadIndex,activeBookSpreadIndex+1),activeBookSpreadIndex,"left");
-  renderMemoryBookPage(right,activeMemoryAlbumItems.slice(activeBookSpreadIndex+1,activeBookSpreadIndex+2),activeBookSpreadIndex+1,"right");
- }
- spread.dataset.style=memoryAlbumStyle(activeMemoryAlbum?.preparation?.activeManifest?.style||activeMemoryAlbum?.bookStyle);
- const total=activeMemoryAlbumItems.length;
- const start=total?activeBookSpreadIndex+1:0;
- const end=Math.min(activeBookSpreadIndex+step,total);
- const count=document.getElementById("memoryBookPageCount");
- if(count)count.textContent=total?(start+"–"+end+" of "+total+" memories"):"No photos yet";
- const previous=document.getElementById("memoryBookPrevious");
- const next=document.getElementById("memoryBookNext");
- if(previous)previous.disabled=activeBookSpreadIndex<=0||memoryBookTurning;
- if(next)next.disabled=activeBookSpreadIndex+step>=total||memoryBookTurning;
- warmMemoryBookSpread(activeBookSpreadIndex+step);
-}
-function createMemoryBookFlipFront(sourcePage,side){
- // Clone the page already on screen: its decoded image elements, captions,
- // note positions and print layout move together without rebuilding the front.
- const page=sourcePage.cloneNode(true);
- page.id="";
- page.className="memory-book-page memory-book-flip-face memory-book-flip-front memory-book-page-"+side;
- page.setAttribute("aria-hidden","true");
- page.querySelectorAll("[id]").forEach(element=>element.removeAttribute("id"));
- page.querySelectorAll("button,input,textarea,select").forEach(element=>{element.disabled=true;});
- return page;
-}
-function createMemoryBookFlipBack(items,startIndex,side){
- const back=document.createElement("article");
- back.className="memory-book-page memory-book-flip-face memory-book-flip-back memory-book-page-"+side;
- back.setAttribute("aria-hidden","true");
- renderMemoryBookPage(back,items,startIndex,side);
- return back;
-}
-async function animateMemoryBookTurn(direction){
- if(memoryBookTurning)return;
- const spread=document.getElementById("memoryBookSpread");
- const current=activeBookSpreadIndex;
- const singlePage=isMemoryBookSinglePage();
- const step=memoryBookImagesPerPageTurn();
- const target=direction==="next"?current+step:current-step;
- if(!spread||target<0||target>=activeMemoryAlbumItems.length)return;
- memoryBookTurning=true;
- const previous=document.getElementById("memoryBookPrevious");
- const next=document.getElementById("memoryBookNext");
- const backButton=document.getElementById("memoryBookBackToStory");
- if(previous)previous.disabled=true;
- if(next)next.disabled=true;
- if(backButton)backButton.disabled=true;
- const left=document.getElementById("memoryBookLeft");
- const right=document.getElementById("memoryBookRight");
- const leaf=document.createElement("div");
- leaf.className="memory-book-flip-leaf memory-book-flip-leaf-"+direction;
- leaf.setAttribute("aria-hidden","true");
-
- // Put both sides of the physical sheet into the DOM before the turn starts.
- // Wait for the optimized images to decode so the photo and handwriting are
- // already printed on the page as it moves, rather than appearing afterward.
- let frontItems,frontStart,frontSide,backItems,backStart,backSide;
- if(singlePage){
-  frontItems=activeMemoryAlbumItems.slice(current,current+1);
-  frontStart=current;frontSide="right";
-  backItems=activeMemoryAlbumItems.slice(target,target+1);
-  backStart=target;backSide="right";
- }else if(direction==="next"){
-  frontItems=activeMemoryAlbumItems.slice(current+1,current+2);
-  frontStart=current+1;frontSide="right";
-  backItems=activeMemoryAlbumItems.slice(target,target+1);
-  backStart=target;backSide="left";
- }else{
-  frontItems=activeMemoryAlbumItems.slice(current,current+1);
-  frontStart=current;frontSide="left";
-  backItems=activeMemoryAlbumItems.slice(target+1,target+2);
-  backStart=target+1;backSide="right";
- }
- const frontSource=(!singlePage&&direction==="prev")?left:right;
- const front=createMemoryBookFlipFront(frontSource,frontSide);
- const back=createMemoryBookFlipBack(backItems,backStart,backSide);
- leaf.append(front,back);
-
- const nextImages=singlePage
-  ?backItems
-  :direction==="next"
-   ?activeMemoryAlbumItems.slice(target+1,target+2)
-   :activeMemoryAlbumItems.slice(target,target+1);
- await Promise.all([...backItems,...nextImages].map(item=>preloadMemoryBookItem(item,"high")));
- if(document.getElementById("memoryAlbumBook").hidden){
-  memoryBookTurning=false;
-  if(backButton)backButton.disabled=false;
-  return;
- }
- // Render the next spread under the turning sheet.
- if(singlePage){
-  renderMemoryBookPage(right,backItems,backStart,backSide);
- }else if(direction==="next"){
-  renderMemoryBookPage(right,nextImages,target+1,"right");
- }else{
-  renderMemoryBookPage(left,nextImages,target,"left");
- }
- if(document.getElementById("memoryAlbumBook").hidden){
-  memoryBookTurning=false;
-  if(backButton)backButton.disabled=false;
-  return;
- }
- let finished=false;
- let fallbackTimer=null;
- const finish=()=>{
-  if(finished)return;finished=true;
-  if(fallbackTimer)window.clearTimeout(fallbackTimer);
-  leaf.remove();
-  activeBookSpreadIndex=target;
-  memoryBookTurning=false;
-  renderMemoryBookSpread();
-  if(backButton)backButton.disabled=false;
- };
- const expectedAnimation=direction==="next"?"memoryBookTurnForward":"memoryBookTurnBackward";
- leaf.addEventListener("animationend",event=>{
-  // Pseudo-element lighting also animates; only the page's own rotation ends
-  // the turn. This prevents a highlight animation from cutting the sheet short.
-  if(event.target!==leaf||event.animationName!==expectedAnimation)return;
-  finish();
- });
- leaf.addEventListener("animationcancel",event=>{
-  if(event.target===leaf&&event.animationName===expectedAnimation)finish();
- });
- spread.append(leaf);
- // Let the browser paint the resting paper layer once before starting the
- // 3D turn; this avoids an initial jump on touch browsers.
- const startTurn=()=>leaf.classList.add("is-turning");
- if(typeof window.requestAnimationFrame==="function")window.requestAnimationFrame(startTurn);
- else window.setTimeout(startTurn,16);
- fallbackTimer=window.setTimeout(finish,1450);
-}
-
 function bindMemoryBookControls(){
  const book=document.getElementById("memoryAlbumBook");
  if(!book||book.dataset.bound==="1")return;
@@ -1379,24 +1254,6 @@ function bindMemoryBookControls(){
   if(memoryBookTurning)return;
   book.hidden=true;document.getElementById("memoryAlbumDetailInline").hidden=false;
  });
- const spread=document.getElementById("memoryBookSpread");
- let touchStartX=null;
- spread.addEventListener("touchstart",event=>{
-  touchStartX=memoryBookTurning?null:(event.changedTouches?.[0]?.clientX??null);
- },{passive:true});
- spread.addEventListener("touchend",event=>{
-  if(touchStartX===null)return;
-  const delta=(event.changedTouches?.[0]?.clientX??touchStartX)-touchStartX;touchStartX=null;
-  if(Math.abs(delta)<42||memoryBookTurning)return;
-  animateMemoryBookTurn(delta<0?"next":"prev");
- },{passive:true});
- spread.addEventListener("click",event=>{
-  if(memoryBookTurning||event.target.closest("button,input,textarea,select,video,form,a"))return;
-  const bounds=spread.getBoundingClientRect();
-  const position=event.clientX-bounds.left;
-  if(position<bounds.width*.16)animateMemoryBookTurn("prev");
-  else if(position>bounds.width*.84)animateMemoryBookTurn("next");
- });
  document.addEventListener("keydown",event=>{
   if(book.hidden||memoryBookTurning||event.target.closest("input,textarea,select,video,[contenteditable=true]"))return;
   if(event.key==="ArrowRight")turnMemoryBookPage("next");
@@ -1405,8 +1262,7 @@ function bindMemoryBookControls(){
 }
 async function openMemoryAlbumBook(){
  if(!activeMemoryAlbum)return;
- document.querySelector("#memoryBookSpread .memory-book-flip-leaf")?.remove();
- memoryBookTurning=false;
+  memoryBookTurning=false;
  activeBookSpreadIndex=0;
  document.getElementById("memoryAlbumDetailInline").hidden=true;
  const book=document.getElementById("memoryAlbumBook");
@@ -1421,7 +1277,6 @@ async function openMemoryAlbumBook(){
   return;
  }
  bindMemoryBookControls();
- if(window.St?.PageFlip){renderMemoryBookSpread();return;}
  const host=document.getElementById("memoryBookFlipbook");
  const fallback=document.getElementById("memoryBookSpread");
  const loading=document.getElementById("memoryBookEngineLoading");
@@ -1429,17 +1284,15 @@ async function openMemoryAlbumBook(){
  if(fallback)fallback.hidden=true;
  if(loading){
   loading.hidden=false;
-  loading.innerHTML='<span class="memory-book-preparing-icon" aria-hidden="true">✧</span><strong>'+(document.documentElement.lang==="my"?"Memory Book ကို ဖွင့်နေပါသည်":"Opening your memory book")+'</strong><small>'+(document.documentElement.lang==="my"?"စာအုပ်စာမျက်နှာများကို ပြင်ဆင်နေပါသည်။":"Preparing the realistic page-turn experience…")+'</small>';
+  loading.classList.remove("is-error");
+  loading.innerHTML='<span class="memory-book-preparing-icon" aria-hidden="true">✧</span><strong>'+(document.documentElement.lang==="my"?"Memory Book ကို ဖွင့်နေပါသည်":"Opening your memory book")+'</strong><small>'+(document.documentElement.lang==="my"?"စာအုပ်စာမျက်နှာများကို ပြင်ဆင်နေပါသည်။":"Preparing the physical page-turn engine…")+'</small>';
  }
  try{
   await loadMemoryBookFlipEngine();
   if(book.hidden||activeMemoryAlbumId!==activeMemoryAlbum?.id)return;
   renderMemoryBookSpread();
  }catch(error){
-  console.warn("StPageFlip unavailable; using the built-in page turn fallback.",error);
-  if(loading)loading.hidden=true;
-  if(fallback)fallback.hidden=false;
-  renderMemoryBookSpreadFallback();
+  showMemoryBookEngineError(error);
  }
 }
 function openUploadedMemoryAlbum(albumId){
