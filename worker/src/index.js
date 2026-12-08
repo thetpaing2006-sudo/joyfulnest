@@ -26,6 +26,14 @@ async function clearFamilyMediaCache(request, familyId, mediaId) {
     ]);
   } catch (_) {}
 }
+async function clearFamilyMemoryListCaches(request, familyId) {
+  try {
+    await Promise.all([
+      caches.default.delete(familyMediaCacheKey(request, familyId, "all", "gallery-list")),
+      caches.default.delete(familyMediaCacheKey(request, familyId, "all", "album-list"))
+    ]);
+  } catch (_) {}
+}
 async function writeFamilyMediaCache(request, familyId, mediaId, kind, response, ttlSeconds = 86400) {
   try {
     const key = familyMediaCacheKey(request, familyId, mediaId, kind);
@@ -900,20 +908,28 @@ async function handleRenameMemoryAlbum(request, env, session, albumId) {
   return json({ ok: true, name });
 }
 async function handleDeleteMemory(request, env, session, mediaId, ctx) {
-  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
+  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
   if (!media) return json({ error: "Memory not found." }, 404);
-  const now = new Date().toISOString();
-  await env.DB.batch([
-    env.DB.prepare("UPDATE family_media SET moderation_status = 'deleting', updated_at = ? WHERE id = ? AND family_id = ?").bind(now, mediaId, session.family_id),
-    env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, media_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'media', ?, 'pending', 0, ?, ?, ?)")
-      .bind(crypto.randomUUID(), session.family_id, mediaId, now, now, now)
-  ]);
+  const existingJob = media.moderation_status === "deleting"
+    ? await env.DB.prepare("SELECT id FROM memory_delete_jobs WHERE family_id = ? AND job_type = 'media' AND media_id = ? AND status IN ('pending','retry') LIMIT 1")
+      .bind(session.family_id, mediaId).first()
+    : null;
+  if (!existingJob) {
+    const now = new Date().toISOString();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE family_media SET moderation_status = 'deleting', updated_at = ? WHERE id = ? AND family_id = ?")
+        .bind(now, mediaId, session.family_id),
+      env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, media_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'media', ?, 'pending', 0, ?, ?, ?)")
+        .bind(crypto.randomUUID(), session.family_id, mediaId, now, now, now)
+    ]);
+  }
   await Promise.all([
     clearFamilyMediaCache(request, session.family_id, mediaId),
+    clearFamilyMemoryListCaches(request, session.family_id),
     purgeFamilyMediaWorkerCache(ctx, session.family_id, [mediaId])
   ]);
-  return json({ ok: true, queued: true }, 202);
+  return json({ ok: true, queued: true, alreadyQueued: Boolean(existingJob) }, 202);
 }
 async function handleDeleteMemoryAlbum(request, env, session, albumId, ctx) {
   const album = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id = ? AND family_id = ?")
@@ -921,25 +937,33 @@ async function handleDeleteMemoryAlbum(request, env, session, albumId, ctx) {
   if (!album) return json({ error: "Album not found." }, 404);
   const rows = await env.DB.prepare("SELECT id FROM family_media WHERE family_id = ? AND album_id = ? AND moderation_status <> 'deleting'")
     .bind(session.family_id, albumId).all();
+  const existingAlbumJob = await env.DB.prepare("SELECT id FROM memory_delete_jobs WHERE family_id = ? AND job_type = 'album' AND album_id = ? AND status IN ('pending','retry') LIMIT 1")
+    .bind(session.family_id, albumId).first();
   const now = new Date().toISOString();
   const statements = [];
   for (const row of rows.results || []) {
-    statements.push(env.DB.prepare("UPDATE family_media SET moderation_status = 'deleting', updated_at = ? WHERE id = ? AND family_id = ?").bind(now, row.id, session.family_id));
+    statements.push(env.DB.prepare("UPDATE family_media SET moderation_status = 'deleting', updated_at = ? WHERE id = ? AND family_id = ?")
+      .bind(now, row.id, session.family_id));
     statements.push(env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, media_id, album_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'media', ?, ?, 'pending', 0, ?, ?, ?)")
       .bind(crypto.randomUUID(), session.family_id, row.id, albumId, now, now, now));
   }
-  statements.push(env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, album_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'album', ?, 'pending', 0, ?, ?, ?)")
-    .bind(crypto.randomUUID(), session.family_id, albumId, now, now, now));
-  await env.DB.batch(statements);
+  if (!existingAlbumJob) {
+    statements.push(env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, album_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'album', ?, 'pending', 0, ?, ?, ?)")
+      .bind(crypto.randomUUID(), session.family_id, albumId, now, now, now));
+  }
+  for (let index = 0; index < statements.length; index += 40) {
+    await env.DB.batch(statements.slice(index, index + 40));
+  }
   await Promise.all([
     Promise.all((rows.results || []).map(row => clearFamilyMediaCache(request, session.family_id, row.id))),
+    clearFamilyMemoryListCaches(request, session.family_id),
     purgeFamilyMediaWorkerCache(ctx, session.family_id, (rows.results || []).map(row => row.id))
   ]);
-  return json({ ok: true, queued: true, mediaQueued: (rows.results || []).length }, 202);
+  return json({ ok: true, queued: true, alreadyQueued: Boolean(existingAlbumJob), mediaQueued: (rows.results || []).length }, 202);
 }
 async function processMemoryDeleteJobs(env) {
   const now = new Date().toISOString();
-  const jobs = await env.DB.prepare("SELECT id, family_id, job_type, media_id, album_id, attempts FROM memory_delete_jobs WHERE status IN ('pending','retry') AND next_attempt_at <= ? ORDER BY created_at LIMIT 5")
+  const jobs = await env.DB.prepare("SELECT id, family_id, job_type, media_id, album_id, attempts FROM memory_delete_jobs WHERE status IN ('pending','retry') AND next_attempt_at <= ? ORDER BY CASE WHEN job_type = 'media' THEN 0 ELSE 1 END, created_at LIMIT 5")
     .bind(now).all();
   for (const job of jobs.results || []) {
     try {
@@ -1275,7 +1299,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         const cached = await readFamilyMediaCache(request, session.family_id, "all", "album-list");
         if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
-        const rows = await env.DB.prepare("SELECT id, name FROM family_memory_albums WHERE family_id = ? ORDER BY name COLLATE NOCASE")
+        const rows = await env.DB.prepare("SELECT a.id, a.name FROM family_memory_albums a WHERE a.family_id = ? AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
           .bind(session.family_id).all();
         const result = json({ albums: rows.results || [] });
         await writeFamilyMediaCache(request, session.family_id, "all", "album-list", result, 15);
