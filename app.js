@@ -380,12 +380,26 @@ function setupMobileMemoryScrollFocus(gallery){
  const clear=()=>cards().forEach(card=>card.classList.remove("is-scroll-active","is-scroll-inactive"));
  const update=()=>{
   if(!window.matchMedia("(max-width:650px)").matches||!window.matchMedia("(hover:none)").matches){clear();return;}
-  const visible=cards().filter(card=>{const r=card.getBoundingClientRect();return r.bottom>0&&r.top<window.innerHeight&&r.right>0&&r.left<window.innerWidth;});
+  const all=cards();
+  const visible=all.filter(card=>{const r=card.getBoundingClientRect();return r.bottom>0&&r.top<window.innerHeight&&r.right>0&&r.left<window.innerWidth;});
   if(!visible.length){clear();return;}
-  const center=window.innerHeight/2;
-  let active=visible[0],distance=Infinity;
-  visible.forEach(card=>{const r=card.getBoundingClientRect();const d=Math.abs((r.top+r.bottom)/2-center);if(d<distance){distance=d;active=card;}});
-  cards().forEach(card=>{const on=card===active;card.classList.toggle("is-scroll-active",on);card.classList.toggle("is-scroll-inactive",!on);});
+  const rows=[];
+  visible.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top).forEach(card=>{
+   const rect=card.getBoundingClientRect();
+   const tolerance=Math.max(26,Math.min(80,rect.height*.28));
+   let row=rows.find(group=>Math.abs(group.top-rect.top)<=tolerance);
+   if(!row){row={top:rect.top,cards:[],centers:[]};rows.push(row);}
+   row.cards.push(card);row.centers.push((rect.top+rect.bottom)/2);
+   row.top=row.centers.reduce((sum,value)=>sum+value,0)/row.centers.length-rect.height/2;
+  });
+  const viewportCenter=window.innerHeight/2;
+  const activeRow=rows.reduce((best,row)=>{
+   const center=row.centers.reduce((sum,value)=>sum+value,0)/row.centers.length;
+   const distance=Math.abs(center-viewportCenter);
+   return !best||distance<best.distance?{row,distance}:best;
+  },null)?.row;
+  const activeCards=new Set(activeRow?.cards||[]);
+  all.forEach(card=>{const on=activeCards.has(card);card.classList.toggle("is-scroll-active",on);card.classList.toggle("is-scroll-inactive",!on);});
  };
  let frame=0;
  const schedule=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;update();});};
