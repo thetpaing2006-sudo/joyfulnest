@@ -249,7 +249,7 @@ async function loadMemoryAlbums(){
  const gallery=document.getElementById("approvedMemoryGallery");
  const controls=[...document.querySelectorAll("[data-memory-grid]")];
  if(!gallery||!controls.length)return;
- let columns=Number(localStorage.getItem("joyfulnest-memory-grid")||2);
+ let columns=Number(localStorage.getItem("joyfulnest-memory-grid-v2")||3);
  if(![1,2,3].includes(columns))columns=2;
  const apply=()=>{
   gallery.dataset.gridColumns=String(columns);
@@ -258,7 +258,7 @@ async function loadMemoryAlbums(){
   controls.forEach(button=>{const active=Number(button.dataset.memoryGrid)===columns;button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));});
   requestAnimationFrame(()=>setupMobileMemoryScrollFocus(gallery));
  };
- controls.forEach(button=>button.addEventListener("click",()=>{columns=Number(button.dataset.memoryGrid);localStorage.setItem("joyfulnest-memory-grid",String(columns));apply();}));
+ controls.forEach(button=>button.addEventListener("click",()=>{columns=Number(button.dataset.memoryGrid);localStorage.setItem("joyfulnest-memory-grid-v2",String(columns));apply();}));
  apply();
 })();
 document.getElementById("memoryAlbumSelect").addEventListener("change",event=>{
@@ -390,57 +390,15 @@ function setupMobileMemoryScrollFocus(gallery){
  if(gallery._memoryFocusHandler){
   window.removeEventListener("scroll",gallery._memoryFocusHandler);
   window.removeEventListener("resize",gallery._memoryFocusHandler);
+  gallery._memoryFocusHandler=null;
  }
- const cards=()=>[...gallery.querySelectorAll(".memory-photo-card")];
- const clear=()=>cards().forEach(card=>card.classList.remove("is-scroll-active","is-scroll-inactive"));
- const update=()=>{
-  const all=cards();
-  if(!window.matchMedia("(max-width:650px)").matches||!window.matchMedia("(hover:none)").matches){clear();return;}
-  if(!all.length)return;
-  /* The document is the scrolling surface; always measure against the visible viewport. */
-  const focusLine=window.innerHeight*.49;
-  let activeCards=[];
-  if(gallery.id==="approvedMemoryGallery"&&Number(gallery.dataset.gridColumns||2)>1){
-   const rows=new Map();
-   all.forEach(card=>{
-    const key=card.offsetTop;
-    if(!rows.has(key))rows.set(key,[]);
-    rows.get(key).push(card);
-   });
-   let best=Infinity;
-   rows.forEach(row=>{
-    const rects=row.map(card=>card.getBoundingClientRect());
-    const rowTop=Math.min(...rects.map(rect=>rect.top));
-    const rowBottom=Math.max(...rects.map(rect=>rect.bottom));
-    const distance=Math.abs((rowTop+rowBottom)/2-focusLine);
-    if(distance<best){best=distance;activeCards=row;}
-   });
-  }else{
-   let best=Infinity,active=null;
-   all.forEach(card=>{
-    const rect=card.getBoundingClientRect();
-    const distance=Math.abs((rect.top+rect.bottom)/2-focusLine);
-    if(distance<best){best=distance;active=card;}
-   });
-   if(active)activeCards=[active];
-  }
-  all.forEach(card=>{
-   const on=activeCards.includes(card);
-   card.classList.toggle("is-scroll-active",on);
-   card.classList.toggle("is-scroll-inactive",!on);
-  });
- };
- let frame=0;
- const schedule=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;update();});};
- gallery._memoryFocusHandler=schedule;
- if(gallery._memoryFocusObserver)gallery._memoryFocusObserver.disconnect();
- if("IntersectionObserver" in window){
-  gallery._memoryFocusObserver=new IntersectionObserver(schedule,{root:null,rootMargin:"-12% 0px -12% 0px",threshold:[0,.15,.4,.7,1]});
-  cards().forEach(card=>gallery._memoryFocusObserver.observe(card));
+ if(gallery._memoryFocusObserver){
+  gallery._memoryFocusObserver.disconnect();
+  gallery._memoryFocusObserver=null;
  }
- window.addEventListener("scroll",schedule,{passive:true});
- window.addEventListener("resize",schedule,{passive:true});
- schedule();
+ gallery.querySelectorAll(".memory-photo-card").forEach(card=>{
+  card.classList.remove("is-scroll-active","is-scroll-inactive");
+ });
 }
 async function loadApprovedMemories(){
  const gallery=document.getElementById("approvedMemoryGallery");if(!gallery)return;
