@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Serif+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261208-memory-album-book-v17">
+  <link rel="stylesheet" href="./styles.css?v=20261208-memory-album-book-v18">
 </head>
 <body class="app-auth-pending">\n  <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
   <main class="page-shell">
@@ -218,6 +218,21 @@
                   <button type="button" id="memoryAlbumStoryEdit" class="memory-album-story-edit">Edit story</button>
                 </div>
               </div>
+              <div class="memory-album-bind-panel" id="memoryAlbumBindPanel" hidden role="status" aria-live="polite">
+                <div class="memory-album-bind-copy">
+                  <span class="memory-album-bind-symbol" aria-hidden="true">✧</span>
+                  <div>
+                    <strong id="memoryAlbumBindTitle">Your album is ready to bind</strong>
+                    <p id="memoryAlbumBindMessage">Changes are saved. Bind the book when you are ready to update the album.</p>
+                  </div>
+                </div>
+                <button type="button" class="memory-album-bind-button" id="memoryAlbumBindButton">Bind the Album</button>
+                <div class="memory-album-bind-progress" id="memoryAlbumBindProgress" hidden>
+                  <div class="memory-album-bind-progress-top"><span id="memoryAlbumBindProgressLabel">Preparing pages…</span><strong id="memoryAlbumBindProgressValue">0%</strong></div>
+                  <div class="memory-album-bind-progress-track"><span id="memoryAlbumBindProgressBar"></span></div>
+                  <small id="memoryAlbumBindDiff">Checking which pages need updating…</small>
+                </div>
+              </div>
               <div class="memory-album-story-art">
                 <div class="memory-album-story-collage" id="memoryAlbumStoryCollage"></div>
                 <span class="memory-album-story-art-label">A COLLECTION OF MOMENTS</span>
@@ -273,6 +288,6 @@
     </section>ion>
 
   </main>
-  <script src="./app.js?v=20261208-memory-album-book-v17"></script>
+  <script src="./app.js?v=20261208-memory-album-book-v18"></script>
 </body>
 </html>
