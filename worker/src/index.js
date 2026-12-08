@@ -373,7 +373,6 @@ async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId,
 
 function normalizedMemoryMimeType(mimeType, fileName) {
   const supplied = String(mimeType || "").trim().toLowerCase();
-  if (supplied.startsWith("image/") || supplied.startsWith("video/")) return supplied;
   const extension = String(fileName || "").toLowerCase().split(".").pop();
   const byExtension = {
     jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp",
@@ -381,7 +380,12 @@ function normalizedMemoryMimeType(mimeType, fileName) {
     mp4: "video/mp4", mov: "video/quicktime", m4v: "video/x-m4v",
     webm: "video/webm", ogv: "video/ogg", "3gp": "video/3gpp"
   };
-  return byExtension[extension] || "";
+  const videoExtensions = new Set(["mp4", "mov", "m4v", "webm", "ogv", "3gp"]);
+  if (videoExtensions.has(extension)) return byExtension[extension];
+  if (supplied.startsWith("video/")) return supplied;
+  if (byExtension[extension]) return byExtension[extension];
+  if (supplied.startsWith("image/")) return supplied;
+  return "";
 }
 async function handleCreateMemoryUploadSession(request, env, session) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
@@ -394,9 +398,9 @@ async function handleCreateMemoryUploadSession(request, env, session) {
   const mediaType = mimeType.startsWith("image/") ? "image" : mimeType.startsWith("video/") ? "video" : "";
   const albumName = String(body.albumName || "Everyday moments").trim().slice(0, 80) || "Everyday moments";
   const caption = String(body.caption || "").trim().slice(0, 500) || null;
-  const maxSize = mediaType === "image" ? 4 * 1024 * 1024 : 16 * 1024 * 1024;
+  const maxSize = mediaType === "image" ? 25 * 1024 * 1024 : 1024 * 1024 * 1024;
   if (!fileName || !mediaType || !Number.isSafeInteger(size) || size <= 0 || size > maxSize) {
-    return json({ error: "Choose a supported image up to 4 MB or video up to 16 MB." }, 400);
+    return json({ error: "Photos may be up to 25 MB and videos up to 1 GB." }, 400);
   }
   const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?")
     .bind(session.family_id).first();
@@ -436,7 +440,7 @@ async function handleCreateMemoryUploadSession(request, env, session) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
   `).bind(id, session.family_id, session.user_id, album.albumId, album.folderId, await encryptSecret(uploadUrl, env),
     fileName, mimeType, size, caption, expiresAt, createdAt, createdAt).run();
-  return json({ ok: true, sessionId: id, uploadUrl, chunkSize: 4 * 1024 * 1024, expiresAt }, 201);
+  return json({ ok: true, sessionId: id, uploadUrl, chunkSize: 8 * 1024 * 1024, expiresAt }, 201);
 }
 async function handleMemoryUploadSessionStatus(env, session, sessionId) {
   const row = await env.DB.prepare(`
@@ -468,6 +472,50 @@ async function handleMemoryUploadSessionStatus(env, session, sessionId) {
   if (response.status === 404) return json({ error: "Google Drive upload session expired. Please start again." }, 410);
   return json({ error: "Could not check the Google Drive upload status." }, 502);
 }
+async function handleMemoryUploadSessionChunk(request, env, session, sessionId) {
+  const row = await env.DB.prepare(`
+    SELECT id, upload_url_encrypted, file_size, status, media_id, expires_at
+    FROM memory_upload_sessions
+    WHERE id = ? AND family_id = ? AND user_id = ?
+  `).bind(sessionId, session.family_id, session.user_id).first();
+  if (!row) return json({ error: "Upload session not found." }, 404);
+  if (row.status === "complete") {
+    const media = await env.DB.prepare("SELECT drive_file_id FROM family_media WHERE id = ? AND family_id = ?")
+      .bind(row.media_id, session.family_id).first();
+    return json({ complete: true, driveFileId: media?.drive_file_id || null, mediaId: row.media_id });
+  }
+  if (row.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired. Please start again." }, 410);
+  const contentRange = request.headers.get("Content-Range") || "";
+  const match = contentRange.match(/^bytes (\\d+)-(\\d+)\\/(\\d+)$/);
+  if (!match) return json({ error: "A valid Content-Range header is required." }, 400);
+  const start = Number(match[1]), end = Number(match[2]), total = Number(match[3]);
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || !Number.isSafeInteger(total) ||
+      total !== Number(row.file_size) || start < 0 || end < start || end >= total ||
+      start % (256 * 1024) !== 0 || end - start + 1 > 8 * 1024 * 1024) {
+    return json({ error: "Upload chunk range is invalid." }, 400);
+  }
+  const bytes = await request.arrayBuffer();
+  if (bytes.byteLength !== end - start + 1) return json({ error: "Upload chunk size does not match its range." }, 400);
+  const uploadUrl = await decryptSecret(row.upload_url_encrypted, env);
+  const response = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Range": contentRange },
+    body: bytes
+  });
+  if (response.status === 308) {
+    const range = response.headers.get("Range") || "";
+    const received = range.match(/bytes=0-(\\d+)/i);
+    return json({ complete: false, nextOffset: received ? Number(received[1]) + 1 : 0, totalBytes: row.file_size });
+  }
+  if (response.status === 404) return json({ error: "Google Drive upload session expired. Please start again." }, 410);
+  if (response.ok) {
+    const metadata = await response.json().catch(() => ({}));
+    if (!metadata.id) return json({ error: "Google Drive completed the upload without returning a file ID." }, 502);
+    return json({ complete: true, driveFileId: metadata.id, totalBytes: row.file_size });
+  }
+  return json({ error: "Google Drive could not accept this upload chunk (" + response.status + ")." }, 502);
+}
+
 async function handleCompleteMemoryUploadSession(request, env, session, sessionId) {
   const form = await request.formData();
   const driveFileId = String(form.get("driveFileId") || "").trim();
@@ -539,12 +587,12 @@ async function handleMemoryUpload(request, env, session) {
   const caption = String(form.get("caption") || "").trim().slice(0, 500) || null;
   const thumbnail = form.get("thumbnail");
   if (!(file instanceof File) || !file.size || file.size > 16 * 1024 * 1024) {
-    return json({ error: "Choose an image or video up to 16 MB." }, 400);
+    return json({ error: "The fallback uploader accepts files up to 16 MB. Larger files use the direct resumable Drive uploader." }, 400);
   }
-  const mimeType = String(file.type || "").toLowerCase();
+  const mimeType = normalizedMemoryMimeType(file.type, file.name);
   const mediaType = mimeType.startsWith("image/") ? "image" : mimeType.startsWith("video/") ? "video" : "";
-  if (!mediaType || (mediaType === "image" && file.size > 4 * 1024 * 1024)) {
-    return json({ error: "Only supported image files up to 4 MB and video files up to 16 MB are accepted." }, 400);
+  if (!mediaType) {
+    return json({ error: "Choose a supported photo or video file." }, 400);
   }
   const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?")
     .bind(session.family_id).first();
@@ -1148,11 +1196,16 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleCreateMemoryUploadSession(request, env, session);
       }
-      const uploadSessionMatch = url.pathname.match(/^\/api\/memories\/upload-sessions\/([^/]+)\/(status|complete)$/);
+      const uploadSessionMatch = url.pathname.match(/^\/api\/memories\/upload-sessions\/([^/]+)\/(status|complete|chunk)$/);
       if (uploadSessionMatch && request.method === "GET" && uploadSessionMatch[2] === "status") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleMemoryUploadSessionStatus(env, session, uploadSessionMatch[1]);
+      }
+      if (uploadSessionMatch && request.method === "POST" && uploadSessionMatch[2] === "chunk") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleMemoryUploadSessionChunk(request, env, session, uploadSessionMatch[1]);
       }
       if (uploadSessionMatch && request.method === "POST" && uploadSessionMatch[2] === "complete") {
         const session = await getSession(request, env);
