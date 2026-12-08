@@ -4768,3 +4768,27 @@ html[data-theme="dark"] #memoriesPage .memories-add-button{
 @media(prefers-reduced-motion:reduce){
   .memory-album-book-card,.memory-album-view-photos,.memory-album-create-button,.memory-book-spread .memory-book-page{transition:none!important;animation:none!important}
 }
+
+
+/* Book styles carry through to the actual open pages, not only the cover. */
+.memory-book-spread[data-style="scrapbook"] .memory-book-page{
+  background:linear-gradient(135deg,#fff5e2 0%,#f9edda 68%,#efe2c9 100%);
+}
+.memory-book-spread[data-style="scrapbook"] .memory-book-photo{
+  background:linear-gradient(145deg,#eaddc3,#f4ebd9);
+  border:1px dashed rgba(157,119,76,.28);
+}
+.memory-book-spread[data-style="scrapbook"] .memory-book-photo-caption{
+  font-family:var(--font-myanmar-body,"MyanmarSansPro"),cursive;
+}
+.memory-book-spread[data-style="editorial"] .memory-book-page{
+  background:#f8f9f6;
+}
+.memory-book-spread[data-style="editorial"] .memory-book-page-metadata{
+  text-align:left;
+}
+.memory-book-spread[data-style="editorial"] .memory-book-photo-caption{
+  font-family:var(--font-english-ui,Inter),sans-serif;
+  font-weight:650;
+  letter-spacing:-.02em;
+}
