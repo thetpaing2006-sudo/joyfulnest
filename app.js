@@ -639,11 +639,14 @@ async function createMemoryThumbnail(file){
 
 function memoryFileMime(file){
  const supplied=String(file?.type||"").toLowerCase();
- if(supplied.startsWith("image/")||supplied.startsWith("video/"))return supplied;
  const name=String(file?.name||"").toLowerCase();
  const ext=name.includes(".")?name.slice(name.lastIndexOf(".")+1):"";
- const types={mov:"video/quicktime",mp4:"video/mp4",m4v:"video/x-m4v",webm:"video/webm",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",avif:"image/avif",heic:"image/heic",heif:"image/heif"};
- return types[ext]||supplied;
+ const types={mov:"video/quicktime",mp4:"video/mp4",m4v:"video/x-m4v",webm:"video/webm",ogv:"video/ogg","3gp":"video/3gpp",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",avif:"image/avif",heic:"image/heic",heif:"image/heif"};
+ if(["mov","mp4","m4v","webm","ogv","3gp"].includes(ext))return types[ext];
+ if(supplied.startsWith("video/"))return supplied;
+ if(types[ext])return types[ext];
+ if(supplied.startsWith("image/"))return supplied;
+ return supplied;
 }
 async function createDriveUploadSession(file,albumName,caption){
  const response=await fetch("/api/memories/upload-sessions",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({fileName:file.name,mimeType:memoryFileMime(file),size:file.size,albumName,caption})});
@@ -657,7 +660,7 @@ function putDriveUploadChunk(uploadUrl,file,start,chunkSize,onProgress){
  return new Promise((resolve,reject)=>{
   const xhr=new XMLHttpRequest();
   xhr.open("PUT",uploadUrl,true);
-  if(start>0||end<file.size)xhr.setRequestHeader("Content-Range","bytes "+start+"-"+(end-1)+"/"+file.size);
+  xhr.setRequestHeader("Content-Range","bytes "+start+"-"+(end-1)+"/"+file.size);
   xhr.upload.onprogress=event=>{if(event.lengthComputable)onProgress(start+event.loaded,file.size);};
   xhr.onload=()=>{
    if(xhr.status===200||xhr.status===201){
@@ -683,7 +686,7 @@ async function getDriveUploadStatus(sessionId){
 }
 async function uploadDirectToDrive(file,uploadSession,onProgress){
  let offset=0,stalled=0;
- const chunkSize=Math.max(file.size,Number(uploadSession.chunkSize)||4*1024*1024);
+ const chunkSize=8*1024*1024;
  while(offset<file.size){
   try{
    const sent=await putDriveUploadChunk(uploadSession.uploadUrl,file,offset,chunkSize,onProgress);
@@ -691,23 +694,61 @@ async function uploadDirectToDrive(file,uploadSession,onProgress){
    const state=await getDriveUploadStatus(uploadSession.sessionId);
    if(state.complete&&state.driveFileId)return state.driveFileId;
    const next=Number(state.nextOffset||0);
-   if(next<=offset){stalled++;if(stalled>=2)return null;}
-   else{offset=next;stalled=0;}
+   if(next>offset){offset=next;stalled=0;continue;}
+   stalled++;
+   if(stalled>=3)throw new Error("Direct Drive upload did not advance. Switching to the secure upload relay.");
   }catch(error){
    let state;
-   try{state=await getDriveUploadStatus(uploadSession.sessionId);}catch(statusError){throw statusError;}
+   try{state=await getDriveUploadStatus(uploadSession.sessionId);}
+   catch(statusError){throw new Error("Could not confirm the Drive upload position: "+(statusError.message||"status unavailable"));}
    if(state.complete&&state.driveFileId)return state.driveFileId;
    const next=Number(state.nextOffset||0);
    if(next>offset){offset=next;stalled=0;continue;}
    stalled++;
-   if(stalled>=2)return null;
+   if(stalled>=3)throw error;
   }
  }
- try{
-  const state=await getDriveUploadStatus(uploadSession.sessionId);
+ const finalState=await getDriveUploadStatus(uploadSession.sessionId);
+ if(finalState.complete&&finalState.driveFileId)return finalState.driveFileId;
+ throw new Error("Google Drive has not confirmed the completed upload.");
+}
+async function uploadThroughWorkerRelay(file,uploadSession,onProgress){
+ let state=await getDriveUploadStatus(uploadSession.sessionId);
+ if(state.complete&&state.driveFileId)return state.driveFileId;
+ let offset=Number(state.nextOffset||0),stalled=0;
+ const chunkSize=8*1024*1024;
+ while(offset<file.size){
+  const end=Math.min(offset+chunkSize,file.size);
+  try{
+   const chunk=file.slice(offset,end);
+   const response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(uploadSession.sessionId)+"/chunk",{
+    method:"POST",credentials:"same-origin",
+    headers:{"Content-Type":"application/octet-stream","Content-Range":"bytes "+offset+"-"+(end-1)+"/"+file.size},
+    body:chunk
+   });
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||"Upload relay failed.");
+   if(result.complete&&result.driveFileId)return result.driveFileId;
+   const next=Number(result.nextOffset||0);
+   if(next>offset){offset=next;stalled=0;onProgress(offset,file.size);continue;}
+  }catch(error){
+   state=await getDriveUploadStatus(uploadSession.sessionId);
+   if(state.complete&&state.driveFileId)return state.driveFileId;
+   const next=Number(state.nextOffset||0);
+   if(next>offset){offset=next;stalled=0;onProgress(offset,file.size);continue;}
+   stalled++;
+   if(stalled>=3)throw error;
+  }
+  state=await getDriveUploadStatus(uploadSession.sessionId);
   if(state.complete&&state.driveFileId)return state.driveFileId;
- }catch(error){}
- return null;
+  const next=Number(state.nextOffset||0);
+  if(next>offset){offset=next;stalled=0;onProgress(offset,file.size);continue;}
+  stalled++;
+  if(stalled>=3)throw new Error("Upload relay could not advance. Check the connection and retry.");
+ }
+ state=await getDriveUploadStatus(uploadSession.sessionId);
+ if(state.complete&&state.driveFileId)return state.driveFileId;
+ throw new Error("Google Drive has not confirmed the completed upload.");
 }
 async function finalizeDriveUpload(sessionId,driveFileId,thumbnail){
  const form=new FormData();form.append("driveFileId",driveFileId);
@@ -787,9 +828,9 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
   if(files.length>100){status.textContent="Please upload up to 100 files at a time.";return;}
   const invalid=files.find(file=>{
     const mime=memoryFileMime(file),video=mime.startsWith("video/"),image=mime.startsWith("image/");
-    return (!video&&!image)||(video&&file.size>16*1024*1024)||(image&&file.size>4*1024*1024)||!file.size;
+    return (!video&&!image)||(video&&file.size>1024*1024*1024)||(image&&file.size>25*1024*1024)||!file.size;
   });
-  if(invalid){status.textContent=invalid.name+" is not supported or exceeds the file size limit (photos 4 MB, videos 16 MB).";return;}
+  if(invalid){status.textContent=invalid.name+" is not supported or exceeds the limit (photos 25 MB, videos 1 GB).";return;}
   button.disabled=true;
   let uploaded=0,failed=0,completed=0;
   const errors=[],progress=files.map(()=>0),totalBytes=files.reduce((sum,file)=>sum+file.size,0);
@@ -802,27 +843,27 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
   const uploadOne=async(file,index)=>{
     try{
       const thumbnailPromise=createMemoryThumbnail(file).catch(()=>null);
-      let uploadSession=null;
+      let uploadSession;
       try{
         uploadSession=await createDriveUploadSession(file,albumName,captions[index]);
       }catch(startError){
+        if(file.size>16*1024*1024)throw new Error(startError.message||"Could not start a large-file Drive upload.");
         const thumbnail=await thumbnailPromise;
         await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail);
         progress[index]=file.size;
         uploaded++;
         return;
       }
-      const driveFileId=await uploadDirectToDrive(file,uploadSession,(loaded)=>updateProgress(index,loaded));
-      const thumbnail=await thumbnailPromise;
-      if(driveFileId){
-        // Do not upload a second copy if the original is already in Drive.
-        // The finalize endpoint is idempotent and can be retried safely.
-        await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail);
-      }else{
-        // A blocked Drive CORS request or an interrupted upload falls back to the Worker proxy.
-        await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail);
-        progress[index]=file.size;
+      let driveFileId;
+      try{
+        driveFileId=await uploadDirectToDrive(file,uploadSession,(loaded)=>updateProgress(index,loaded));
+      }catch(directError){
+        // Safari/iOS may block cross-origin requests to Drive; relay 8 MB chunks through the same-origin Worker.
+        status.textContent="Using secure upload relay for "+file.name+"…";
+        driveFileId=await uploadThroughWorkerRelay(file,uploadSession,(loaded)=>updateProgress(index,loaded));
       }
+      const thumbnail=await thumbnailPromise;
+      await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail);
       uploaded++;
     }catch(error){
       failed++;
