@@ -637,6 +637,11 @@ async function createMemoryThumbnail(file){
  }finally{URL.revokeObjectURL(url);}
 }
 
+function formatMemoryFileSize(bytes){
+ const size=Number(bytes)||0;
+ if(size<1024*1024)return Math.max(1,Math.round(size/1024))+" KB";
+ return (size/(1024*1024)).toFixed(size>=100*1024*1024?0:1)+" MB";
+}
 function memoryFileMime(file){
  const supplied=String(file?.type||"").toLowerCase();
  const name=String(file?.name||"").toLowerCase();
@@ -799,7 +804,10 @@ memoryFileInput.addEventListener("change",()=>{
     }
     const name=document.createElement("small");
     name.textContent=(memoryFileMime(file).startsWith("video/")?"Video ":"Photo ")+(index+1);
-    item.append(name);
+    const size=document.createElement("small");
+    size.className="memory-file-size";
+    size.textContent=formatMemoryFileSize(file.size);
+    item.append(name,size);
     const caption=document.createElement("textarea");
     caption.className="memory-item-caption";
     caption.dataset.memoryCaptionIndex=String(index);
@@ -842,7 +850,8 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
   };
   const uploadOne=async(file,index)=>{
     try{
-      const thumbnailPromise=(memoryFileMime(file).startsWith("video/")&&file.size>50*1024*1024)?Promise.resolve(null):createMemoryThumbnail(file).catch(()=>null);
+      // Generate a lightweight poster for large videos too; the original video remains unchanged.
+      const thumbnailPromise=createMemoryThumbnail(file).catch(()=>null);
       let uploadSession;
       try{
         uploadSession=await createDriveUploadSession(file,albumName,captions[index]);
