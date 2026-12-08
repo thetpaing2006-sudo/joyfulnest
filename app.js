@@ -733,6 +733,7 @@ function renderMemoryBookPage(pageElement,items,startIndex,sideLabel){
  }else{
   pageItems.forEach((item,index)=>{
    const unit=renderMemoryBookPhotoUnit(item,startIndex+index);
+   unit.classList.add(index===0?"is-hero":"is-accent");
    if(pageItems.length===1)unit.classList.add("is-single");
    content.append(unit);
   });
