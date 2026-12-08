@@ -313,14 +313,14 @@ async function deleteMemoryRecord(id,albumId){
  const response=await fetch("/api/memories/"+encodeURIComponent(id),{method:"DELETE",credentials:"same-origin"});
  const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not queue deletion.");
  await loadApprovedMemories();
- if(albumId)await prepareMemoryAlbumBook(albumId);
+ if(albumId&&activeMemoryAlbumId===albumId)openUploadedMemoryAlbum(albumId);
 }
 function addMemoryActions(card,item,albums){
  const actions=document.createElement("div");actions.className="memory-item-actions";
  const captionBtn=document.createElement("button");captionBtn.type="button";captionBtn.textContent="Edit caption";
- captionBtn.addEventListener("click",async e=>{e.stopPropagation();const value=prompt("Edit caption (leave blank to clear):",item.caption||"");if(value===null)return;try{await updateMemoryRecord(item.id,{caption:value});await loadApprovedMemories();if(item.albumId)await prepareMemoryAlbumBook(item.albumId);}catch(err){alert(err.message);}});
+ captionBtn.addEventListener("click",async e=>{e.stopPropagation();const value=prompt("Edit caption (leave blank to clear):",item.caption||"");if(value===null)return;try{await updateMemoryRecord(item.id,{caption:value});await loadApprovedMemories();if(item.albumId&&activeMemoryAlbumId===item.albumId)openUploadedMemoryAlbum(item.albumId);}catch(err){alert(err.message);}});
  const moveBtn=document.createElement("button");moveBtn.type="button";moveBtn.textContent="Move album";
- moveBtn.addEventListener("click",async e=>{e.stopPropagation();const choices=albums.map((a,i)=>(i+1)+". "+a.name).join("\n");if(!albums.length){alert("Create an album first.");return;}const answer=prompt("Move to which album? Enter its number:\n"+choices);if(answer===null)return;const index=Number(answer)-1;if(!Number.isInteger(index)||!albums[index]){alert("Invalid album selection.");return;}try{await updateMemoryRecord(item.id,{albumId:albums[index].id});await loadApprovedMemories();if(item.albumId)await prepareMemoryAlbumBook(item.albumId);if(albums[index].id!==item.albumId)await prepareMemoryAlbumBook(albums[index].id);}catch(err){alert(err.message);}});
+ moveBtn.addEventListener("click",async e=>{e.stopPropagation();const choices=albums.map((a,i)=>(i+1)+". "+a.name).join("\n");if(!albums.length){alert("Create an album first.");return;}const answer=prompt("Move to which album? Enter its number:\n"+choices);if(answer===null)return;const index=Number(answer)-1;if(!Number.isInteger(index)||!albums[index]){alert("Invalid album selection.");return;}try{await updateMemoryRecord(item.id,{albumId:albums[index].id});await loadApprovedMemories();if(activeMemoryAlbumId===item.albumId||activeMemoryAlbumId===albums[index].id)openUploadedMemoryAlbum(activeMemoryAlbumId);}catch(err){alert(err.message);}});
  const deleteBtn=document.createElement("button");deleteBtn.type="button";deleteBtn.className="memory-delete-action";deleteBtn.textContent="Delete";
  deleteBtn.addEventListener("click",async e=>{e.stopPropagation();try{await deleteMemoryRecord(item.id,item.albumId);}catch(err){alert(err.message);}});
  actions.append(captionBtn,moveBtn,deleteBtn);card.append(actions);
@@ -489,8 +489,7 @@ function showAlbumEditor(album){
     close();
     await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
     const savedAlbumId=result.album?.id||albumId;
-    if(savedAlbumId)await prepareMemoryAlbumBook(savedAlbumId);
-    if(albumId&&activeMemoryAlbumId===albumId)openUploadedMemoryAlbum(albumId);
+    if(savedAlbumId)openUploadedMemoryAlbum(savedAlbumId);
    }catch(error){status.textContent=error.message||"Could not save this album.";}
    finally{save.disabled=false;}
   });
@@ -817,10 +816,10 @@ function renderMemoryBookPhotoUnit(item,itemIndex){
    const nextCaption=captionInput.value.trim();
    await updateMemoryRecord(item.id,{caption:nextCaption,photoDate:dateInput.value||null});
    item.caption=nextCaption;item.photoDate=dateInput.value||null;
-   caption.textContent=nextCaption;caption.hidden=!nextCaption;
-   date.dateTime=memoryPhotoDateValue(item);date.textContent=memoryPhotoDateDisplay(item);
    editor.hidden=true;
-   if(activeMemoryAlbumId)await prepareMemoryAlbumBook(activeMemoryAlbumId);
+   const editedAlbumId=activeMemoryAlbumId;
+   await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
+   if(editedAlbumId)openUploadedMemoryAlbum(editedAlbumId);
   }catch(error){alert(error.message||"Could not update photo details.");}
   finally{save.disabled=false;}
  });
@@ -835,6 +834,7 @@ function memoryBookLayoutHash(value){
 }
 async function bindMemoryAlbumBook(albumId){
  if(memoryAlbumBindInFlight)return false;
+ let boundSuccessfully=false;
  const gallery=document.getElementById("approvedMemoryGallery");
  let album=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===albumId);
  if(!album)return false;
@@ -883,6 +883,7 @@ async function bindMemoryAlbumBook(albumId){
     activeBookSpreadIndex=0;renderMemoryBookSpread();
    }
   }
+  boundSuccessfully=true;
   updateMemoryAlbumBindPanel(album,"done");
   return true;
  }catch(error){
@@ -908,7 +909,7 @@ async function bindMemoryAlbumBook(albumId){
  }finally{
   memoryAlbumBindInFlight=false;
   const latest=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===albumId)||album;
-  updateMemoryAlbumBindPanel(latest);
+  updateMemoryAlbumBindPanel(latest,boundSuccessfully?"done":undefined);
  }
 }
 document.getElementById("memoryAlbumBindButton")?.addEventListener("click",()=>{
@@ -1800,7 +1801,7 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
     if(uploaded){
       await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
       const uploadedAlbum=(document.getElementById("approvedMemoryGallery")._memoryAlbums||[]).find(album=>album.name===albumName);
-      if(uploadedAlbum)await prepareMemoryAlbumBook(uploadedAlbum.id);
+      if(uploadedAlbum&&activeMemoryAlbumId===uploadedAlbum.id)openUploadedMemoryAlbum(uploadedAlbum.id);
       if(albumSelect.value==="__new__")albumSelect.value=albumName;
       document.getElementById("newMemoryAlbumName").hidden=true;
     }
