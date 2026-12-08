@@ -600,8 +600,9 @@ async function loadApprovedMemories(){
     }
     card.append(cover);
     const info=document.createElement("div");info.className="memory-album-book-info";
-    const title=document.createElement("strong");title.textContent=album.name;
-    const meta=document.createElement("small");meta.textContent=formatAlbumDate(album.momentDate)+" · "+items.length+" memories";
+    const boundMetadata=memoryBookBoundMetadata(album)||album;
+    const title=document.createElement("strong");title.textContent=boundMetadata.name||album.name;
+    const meta=document.createElement("small");meta.textContent=formatAlbumDate(boundMetadata.momentDate||album.momentDate)+" · "+items.length+" memories";
     info.append(title,meta);card.append(info);addAlbumActions(card,album);ag.append(card);
    });
    if(!albums.length){
@@ -629,6 +630,14 @@ let activeMemoryAlbum=null;
 let activeMemoryAlbumItems=[];
 let activeBookSpreadIndex=0;
 let memoryAlbumBindInFlight=false;
+function memoryBookBoundMetadata(album){
+ const signature=album?.preparation?.activeManifest?.bookSignature;
+ if(!signature)return null;
+ try{
+  const value=JSON.parse(signature);
+  return value&&typeof value==="object"?value:null;
+ }catch(error){return null;}
+}
 function sortMemoryBookItems(items){
  return (Array.isArray(items)?items:[]).slice().sort((a,b)=>{
   const dateA=String(a.createdAt||"");const dateB=String(b.createdAt||"");
@@ -684,9 +693,12 @@ function updateMemoryAlbumBindPanel(album,mode){
   message.textContent=my?"မူလစာအုပ်ကို မပြောင်းသေးပါ။ ပြင်ဆင်မှု အောင်မြင်ပြီးမှသာ အပ်ဒိတ်လုပ်ပါမည်။":"Your current bound book stays in place until the new version is ready.";
  }else{
   title.textContent=my?(isUpdate?"အယ်လ်ဘမ်မှာ ပြင်ဆင်ချက်အသစ်များ ရှိနေပါသည်":"သင့်အယ်လ်ဘမ်ကို စာအုပ်အဖြစ် ချိတ်ဆက်ရန် အသင့်ဖြစ်ပါပြီ"):(isUpdate?"Your album has changes waiting":"Your album is ready to be bound as a book");
-  message.textContent=my
-   ?(isUpdate?"ပြင်ဆင်ချက်များ သိမ်းဆည်းပြီးပါပြီ။ Bind the Book ကိုနှိပ်မှသာ အယ်လ်ဘမ်စာအုပ်ကို အပ်ဒိတ်လုပ်ပါမည်။ မပြောင်းလဲသော စာမျက်နှာများကို ပြန်မတည်ဆောက်ပါ။":"ဓာတ်ပုံများ၊ Caption များနှင့် Design ကို စာအုပ်အဖြစ် တည်ဆောက်ရန် Bind the Album ကိုနှိပ်ပါ။")
-   :(isUpdate?"Your edits are saved, but the published book remains unchanged. Press Bind the Book to apply them. Only changed pages will be rebuilt.":"Press Bind the Album to prepare the selected design, photos and captions as a finished memory book.");
+  const failure=String(prep.error||"").trim();
+  message.textContent=failure
+   ?(my?"စာအုပ်တည်ဆောက်ရာတွင် အမှားဖြစ်ခဲ့သည် — "+failure+"။ Bind ခလုတ်ကို ထပ်နှိပ်ပြီး ပြန်ကြိုးစားနိုင်ပါသည်။":"The book could not be prepared: "+failure+". Press Bind to retry.")
+   :my
+    ?(isUpdate?"ပြင်ဆင်ချက်များ သိမ်းဆည်းပြီးပါပြီ။ Bind the Book ကိုနှိပ်မှသာ အယ်လ်ဘမ်စာအုပ်ကို အပ်ဒိတ်လုပ်ပါမည်။ မပြောင်းလဲသော စာမျက်နှာများကို ပြန်မတည်ဆောက်ပါ။":"ဓာတ်ပုံများ၊ Caption များနှင့် Design ကို စာအုပ်အဖြစ် တည်ဆောက်ရန် Bind the Album ကိုနှိပ်ပါ။")
+    :(isUpdate?"Your edits are saved, but the published book remains unchanged. Press Bind the Book to apply them. Only changed pages will be rebuilt.":"Press Bind the Album to prepare the selected design, photos and captions as a finished memory book.");
  }
  progress.hidden=!running&&!done;
  const pct=done?100:Math.max(0,Math.min(100,Number(prep.progress)||0));
@@ -1190,12 +1202,13 @@ function openUploadedMemoryAlbum(albumId){
  activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,sourceGallery);
  document.getElementById("memoryAlbumDetailInlineTitle").textContent=album.name;
  document.getElementById("memoryAlbumDetailInlineCount").textContent=(sourceGallery._memoryGroups?.get(albumId)||[]).length+" memories";
- document.getElementById("memoryAlbumStoryTitle").textContent=album.name;
- document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(album.momentDate);
- document.getElementById("memoryAlbumStoryNotes").textContent=String(album.aboutNotes||"").trim()||"This moment is waiting for its story. Add a few words about what made this day special.";
- document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!String(album.aboutNotes||"").trim());
+ const boundMetadata=memoryBookBoundMetadata(album)||album;
+ document.getElementById("memoryAlbumStoryTitle").textContent=boundMetadata.name||album.name;
+ document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(boundMetadata.momentDate||album.momentDate);
+ document.getElementById("memoryAlbumStoryNotes").textContent=String(boundMetadata.aboutNotes||"").trim()||"This moment is waiting for its story. Add a few words about what made this day special.";
+ document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!String(boundMetadata.aboutNotes||"").trim());
  const story=document.getElementById("memoryAlbumStory");
- story.dataset.style=memoryAlbumStyle(album.bookStyle);
+ story.dataset.style=memoryAlbumStyle(activeMemoryAlbum?.preparation?.activeManifest?.style||album.bookStyle);
  const collage=document.getElementById("memoryAlbumStoryCollage");
  buildAlbumCollage(collage,activeMemoryAlbumItems,album.id,4);
  const editButton=document.getElementById("memoryAlbumStoryEdit");
