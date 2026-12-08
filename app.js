@@ -866,7 +866,7 @@ async function animateMemoryBookTurn(direction){
   :direction==="next"
    ?activeMemoryAlbumItems.slice(target+2,target+4)
    :activeMemoryAlbumItems.slice(target,target+2);
- await Promise.all([...frontItems,...backItems,...nextImages].map(item=>preloadMemoryBookItem(item,"high")));
+ await Promise.all([...backItems,...nextImages].map(item=>preloadMemoryBookItem(item,"high")));
  if(document.getElementById("memoryAlbumBook").hidden){
   memoryBookTurning=false;
   if(backButton)backButton.disabled=false;
