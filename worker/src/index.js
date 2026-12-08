@@ -438,7 +438,11 @@ async function handleMemoryUploadSessionStatus(env, session, sessionId) {
     FROM memory_upload_sessions WHERE id = ? AND family_id = ? AND user_id = ?
   `).bind(sessionId, session.family_id, session.user_id).first();
   if (!row) return json({ error: "Upload session not found." }, 404);
-  if (row.status === "complete") return json({ complete: true, mediaId: row.media_id });
+  if (row.status === "complete") {
+    const media = await env.DB.prepare("SELECT drive_file_id FROM family_media WHERE id = ? AND family_id = ?")
+      .bind(row.media_id, session.family_id).first();
+    return json({ complete: true, mediaId: row.media_id, driveFileId: media?.drive_file_id || null });
+  }
   if (row.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired. Please start again." }, 410);
   const uploadUrl = await decryptSecret(row.upload_url_encrypted, env);
   const response = await fetch(uploadUrl, {
