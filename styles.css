@@ -5340,6 +5340,6 @@ html[lang="my"] .memory-book-photo-date{font-size:clamp(8px,.95vw,10px);color:#8
 }
 html[lang="my"] .memory-book-spread[data-style] .memory-book-photo-caption,
 html[lang="my"] .memory-book-spread[data-style] .memory-book-photo-date{
-  font-family:var(--font-myanmar-body,"MyanmarSansPro"),"Noto Sans Myanmar",sans-serif!important;
+  font-family:"Caveat",var(--font-myanmar-body,"MyanmarSansPro"),"Noto Sans Myanmar",sans-serif!important;
   letter-spacing:0!important;
 }
