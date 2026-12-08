@@ -3964,7 +3964,7 @@ html[data-theme="dark"] #memoriesPage .memories-add-button{
   background:linear-gradient(135deg,rgba(137,169,130,.28),rgba(92,132,101,.22))!important
 }
 
-/* Calm, layered crossfade for full-size Family Memories images */
+/* Cinematic soft-focus reveal for full-size Family Memories images */
 .memory-lightbox-media{
  display:grid!important;
  place-items:center;
@@ -3976,12 +3976,26 @@ html[data-theme="dark"] #memoriesPage .memories-add-button{
  grid-area:1 / 1;
  max-width:100%;
  max-height:100%;
- transition:opacity 460ms cubic-bezier(.4,0,.2,1)!important;
  opacity:1;
- will-change:opacity;
+ filter:blur(0);
+ transform:scale(1);
+ transition:
+  opacity 520ms cubic-bezier(.22,.72,.18,1),
+  transform 620ms cubic-bezier(.2,.75,.25,1),
+  filter 520ms cubic-bezier(.22,.72,.18,1)!important;
+ will-change:opacity,transform,filter;
 }
-.memory-lightbox-media img.memory-image-entering{opacity:0!important;animation:none!important}
-.memory-lightbox-media img.memory-image-leaving{opacity:0!important}
+.memory-lightbox-media img.memory-image-entering{
+ opacity:0!important;
+ filter:blur(9px)!important;
+ transform:scale(1.018)!important;
+ animation:none!important;
+}
+.memory-lightbox-media img.memory-image-leaving{
+ opacity:0!important;
+ filter:blur(3px)!important;
+ transform:scale(.992)!important;
+}
 @media(prefers-reduced-motion:reduce){
  .memory-lightbox-media img{transition:none!important;will-change:auto}
 }
