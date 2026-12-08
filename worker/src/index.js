@@ -556,6 +556,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   const form = await request.formData();
   const driveFileId = String(form.get("driveFileId") || "").trim();
   const thumbnail = form.get("thumbnail");
+  const viewerImage = form.get("viewerImage");
   if (!driveFileId || driveFileId.length > 256) return json({ error: "The completed Drive file ID is missing." }, 400);
   const uploadSession = await env.DB.prepare("SELECT * FROM memory_upload_sessions WHERE id = ? AND family_id = ? AND user_id = ?")
     .bind(sessionId, session.family_id, session.user_id).first();
@@ -576,6 +577,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
     .bind(session.family_id, driveFileId).first();
   if (existing) return json({ error: "This Drive file is already registered.", mediaId: existing.id }, 409);
   let thumbnailDriveFileId = null;
+  let viewerDriveFileId = null;
   const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
   const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
   if (thumbnail instanceof File && thumbnail.size > 0 && thumbnail.size <= 700 * 1024 &&
@@ -599,15 +601,26 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
       console.warn("Memory thumbnail upload skipped", { errorName: error?.name || "Error" });
     }
   }
+  const viewerMimeType = viewerImage instanceof File ? String(viewerImage.type || "").toLowerCase() : "";
+  if (uploadSession.mime_type.startsWith("image/") && viewerImage instanceof File && viewerImage.size > 0 && viewerImage.size <= 1024 * 1024 && viewerMimeType === "image/jpeg") {
+    try {
+      const vf = new FormData();
+      vf.append("metadata", new Blob([JSON.stringify({ name: "viewer-" + uploadSession.file_name.slice(0, 140) + ".jpg", mimeType: "image/jpeg", parents: [uploadSession.drive_folder_id] })], { type: "application/json" }));
+      vf.append("file", viewerImage, viewerImage.name || "viewer.jpg");
+      const vr = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { Authorization: "Bearer " + token }, body: vf });
+      const vd = await vr.json().catch(() => ({}));
+      if (vr.ok && vd.id) viewerDriveFileId = vd.id;
+    } catch (error) { console.warn("Memory viewer image upload skipped", { errorName: error?.name || "Error" }); }
+  }
   const mediaId = crypto.randomUUID();
   const now = new Date().toISOString();
   await env.DB.batch([
     env.DB.prepare(`
       INSERT INTO family_media
-        (id, family_id, uploaded_by, drive_file_id, thumbnail_drive_file_id, album_id, file_name, caption, mime_type, media_type,
+        (id, family_id, uploaded_by, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, file_name, caption, mime_type, media_type,
          moderation_status, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
-    `).bind(mediaId, session.family_id, session.user_id, driveFileId, thumbnailDriveFileId, uploadSession.album_id,
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
+    `).bind(mediaId, session.family_id, session.user_id, driveFileId, thumbnailDriveFileId, viewerDriveFileId, uploadSession.album_id,
       metadata.name || uploadSession.file_name, uploadSession.caption, uploadSession.mime_type,
       uploadSession.mime_type.startsWith("video/") ? "video" : "image", now, now),
     env.DB.prepare("UPDATE memory_upload_sessions SET status = 'complete', media_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND user_id = ?")
