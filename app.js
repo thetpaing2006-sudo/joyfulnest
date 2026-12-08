@@ -935,6 +935,8 @@ function renderMemoryBookFlipbook(){
   memoryBookPageFlip.loadFromHTML(pages);
  }else{
   memoryBookPageFlip.updateFromHtml(pages);
+  // Reopening the same album must always start at its hardcover, not the old page.
+  memoryBookPageFlip.turnToPage(0);
  }
  memoryBookPageElements=pages;
  updateMemoryBookPageFlipNavigation();
