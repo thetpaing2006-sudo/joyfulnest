@@ -638,8 +638,8 @@ function waitForMediaEvent(element,successEvent,failureEvent,timeoutMs=8000){
  });
 }
 async function encodeMemoryThumbnail(canvas){
- const qualities=[.82,.7,.58,.48];
- const maxEdges=[360,300,240,180];
+ const qualities=[.88,.84,.8,.74,.66];
+ const maxEdges=[960,800,640,480,360];
  for(let i=0;i<maxEdges.length;i++){
   const edge=maxEdges[i],scale=Math.min(1,edge/Math.max(canvas.width,canvas.height));
   const output=document.createElement("canvas");
@@ -655,7 +655,7 @@ async function encodeMemoryThumbnail(canvas){
     output.toBlob(result=>{if(!settled){settled=true;clearTimeout(timer);resolve(result);}},"image/jpeg",qualities[i]);
    }catch(error){clearTimeout(timer);resolve(null);}
   });
-  if(blob&&blob.type==="image/jpeg"&&blob.size<=220*1024)return blob;
+  if(blob&&blob.type==="image/jpeg"&&blob.size<=450*1024)return blob;
  }
  return null;
 }
@@ -681,7 +681,7 @@ async function createMemoryThumbnail(file){
   }
   const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight;
   if(!w||!h)return null;
-  const scale=Math.min(1,360/Math.max(w,h)),canvas=document.createElement("canvas");
+  const scale=Math.min(1,960/Math.max(w,h)),canvas=document.createElement("canvas");
   canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
   const context=canvas.getContext("2d",{alpha:false});if(!context)return null;
   context.drawImage(el,0,0,canvas.width,canvas.height);
