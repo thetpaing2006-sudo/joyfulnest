@@ -42,3 +42,10 @@ This is an initial authentication foundation, not a complete production identity
 - Confirm the cache with the `Cf-Cache-Status` response header and check cache purge on delete/disconnect.
 - Marketplace assets are planned for a separate private R2 bucket named `joyfulnest-marketplace-media`. Do not add the `MARKETPLACE_MEDIA` binding until the bucket exists, and never store Family Memory files in that bucket.
 - See [STORAGE-AND-DELIVERY-ARCHITECTURE.md](../docs/STORAGE-AND-DELIVERY-ARCHITECTURE.md) for the full rules and validation checklist.
+
+## Native iPhone photo and video sizes
+
+- The resumable Google Drive endpoint accepts photos up to 25 MB and videos up to 1 GB.
+- Files are transferred in 8 MiB resumable chunks. If the browser blocks direct Google Drive upload, it can send each chunk through the authenticated `POST /api/memories/upload-sessions/:id/chunk` endpoint.
+- The legacy multipart Worker upload remains a fallback for files up to 16 MB only; larger files use the resumable upload flow.
+- iOS `.mov` extension detection takes precedence over a misleading browser MIME type.
