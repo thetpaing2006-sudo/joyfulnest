@@ -637,7 +637,7 @@ function resolveBoundMemoryAlbumItems(album,gallery){
  const preparation=album?.preparation||{};
  const manifest=preparation.activeManifest;
  const all=gallery?gallery._memoryItemsById||new Map():new Map();
- if(manifest?.pages?.length){
+ if(manifest&&Array.isArray(manifest.pages)){
   const items=[];
   manifest.pages.forEach(page=>{
    (page.mediaIds||[]).forEach(id=>{
