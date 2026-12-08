@@ -348,7 +348,7 @@ function createMemoryMediaCard(item,albums){
  if(item.mediaType==="video"){
   const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");play.textContent="▶";play.addEventListener("click",e=>{e.stopPropagation();const v=document.createElement("video");v.src=source;v.controls=true;v.autoplay=true;v.playsInline=true;preview.replaceWith(v);play.remove();});card.append(play);
  }
- if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display";caption.textContent=item.caption.trim();card.append(caption);}
+ if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display memory-caption-overlay";caption.textContent=item.caption.trim();caption.setAttribute("aria-label",item.caption.trim());preview.append(caption);}
  card._memoryItem=item;return card;
 }
 function showAlbumEditor(album){
