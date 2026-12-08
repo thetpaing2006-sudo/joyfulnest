@@ -33,3 +33,12 @@ This Worker is the first backend foundation for the private Joyfulnest family po
 ## Important
 
 This is an initial authentication foundation, not a complete production identity platform. Before onboarding real family data, add login throttling / abuse protection, password reset and recovery, invitation acceptance, session management UI, multi-family account selection if needed, and comprehensive authorization checks for every protected data route. Configure scheduled cleanup for expired sessions and add automated security tests.
+
+
+## Family Memory upload and cache deployment
+
+- Apply `migrations/0007_memory_upload_sessions.sql` to the existing D1 database before testing the resumable upload endpoints. The legacy upload route remains available as a fallback.
+- `wrangler.toml` enables Workers Cache. Family image responses use short-lived signed URLs; range-based video responses bypass shared caching. Do not relax the signed URL expiry or change private media to a public Drive permission.
+- Confirm the cache with the `Cf-Cache-Status` response header and check cache purge on delete/disconnect.
+- Marketplace assets are planned for a separate private R2 bucket named `joyfulnest-marketplace-media`. Do not add the `MARKETPLACE_MEDIA` binding until the bucket exists, and never store Family Memory files in that bucket.
+- See [STORAGE-AND-DELIVERY-ARCHITECTURE.md](../docs/STORAGE-AND-DELIVERY-ARCHITECTURE.md) for the full rules and validation checklist.
