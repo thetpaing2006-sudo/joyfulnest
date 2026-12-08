@@ -638,6 +638,7 @@ async function handleMemoryUpload(request, env, session) {
   const albumName = String(form.get("albumName") || "Everyday moments").trim();
   const caption = String(form.get("caption") || "").trim().slice(0, 500) || null;
   const thumbnail = form.get("thumbnail");
+  const viewerImage = form.get("viewerImage");
   if (!(file instanceof File) || !file.size || file.size > 16 * 1024 * 1024) {
     return json({ error: "The fallback uploader accepts files up to 16 MB. Larger files use the direct resumable Drive uploader." }, 400);
   }
@@ -693,16 +694,35 @@ async function handleMemoryUpload(request, env, session) {
       return null;
     }
   };
-  // Save the original and its small preview concurrently instead of serially.
-  const [uploaded, thumbnailDriveFileId] = await Promise.all([originalUpload(), thumbnailUpload()]);
+  const viewerUpload = async () => {
+    if (!mimeType.startsWith("image/") || !(viewerImage instanceof File) || !viewerImage.size ||
+        viewerImage.size > 1024 * 1024 || String(viewerImage.type || "").toLowerCase() !== "image/jpeg") return null;
+    try {
+      const vf = new FormData();
+      vf.append("metadata", new Blob([JSON.stringify({
+        name: "viewer-" + String(file.name || "memory").slice(0, 150) + ".jpg",
+        mimeType: "image/jpeg", parents: [album.folderId]
+      })], { type: "application/json" }));
+      vf.append("file", viewerImage, viewerImage.name || "viewer.jpg");
+      const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+        method: "POST", headers: { Authorization: "Bearer " + accessToken }, body: vf
+      });
+      const data = await response.json();
+      return response.ok && data.id ? data.id : null;
+    } catch (error) {
+      console.warn("Viewer image upload skipped", { errorName: error?.name || "Error" });
+      return null;
+    }
+  };
+  const [uploaded, thumbnailDriveFileId, viewerDriveFileId] = await Promise.all([originalUpload(), thumbnailUpload(), viewerUpload()]);
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   await env.DB.prepare(`
     INSERT INTO family_media
-      (id, family_id, uploaded_by, drive_file_id, thumbnail_drive_file_id, album_id, file_name, caption, mime_type, media_type,
+      (id, family_id, uploaded_by, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, file_name, caption, mime_type, media_type,
        moderation_status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
-  `).bind(id, session.family_id, session.user_id, uploaded.id, thumbnailDriveFileId, album.albumId,
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
+  `).bind(id, session.family_id, session.user_id, uploaded.id, thumbnailDriveFileId, viewerDriveFileId, album.albumId,
     uploaded.name || file.name || "Family memory", caption, mimeType, mediaType, now, now).run();
   return json({
     ok: true,
