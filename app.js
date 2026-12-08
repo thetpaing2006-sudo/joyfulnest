@@ -783,8 +783,8 @@ async function prepareMemoryAlbumBook(albumId){
    pageItems.forEach(item=>{notePositions[item.id]=(memoryBookLayoutHash(pageKey+"|"+item.id+"|note")%5)+1;});
    pages.push({startIndex,mediaIds:pageItems.map(item=>item.id),layout:(memoryBookLayoutHash(pageKey)%6)+1,heroId:pageItems[heroIndex]?.id||null,notePositions});
   }
-  const manifest={schemaVersion:1,albumId,style:memoryAlbumStyle(album.bookStyle),preparedAt:new Date().toISOString(),memoryCount:items.length,pages};
-  const completeResponse=await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"complete",manifest})});
+  const manifest={schemaVersion:1,version:startResult.preparation.pendingVersion,albumId,style:memoryAlbumStyle(album.bookStyle),preparedAt:new Date().toISOString(),memoryCount:items.length,pages};
+  const completeResponse=await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"complete",version:manifest.version,manifest})});
   const completeResult=await completeResponse.json().catch(()=>({}));
   if(!completeResponse.ok)throw new Error(completeResult.error||"Could not finish album preparation.");
   setPreparation(completeResult.preparation);
