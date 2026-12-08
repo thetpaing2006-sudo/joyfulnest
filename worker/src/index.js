@@ -952,8 +952,7 @@ async function handleUpdateMemory(request, env, session, mediaId) {
   }
   if (Object.prototype.hasOwnProperty.call(body, "photoDate")) {
     const photoDate = body.photoDate ? String(body.photoDate).trim() : null;
-    if (photoDate && (!/^\d{4}-\d{2}-\d{2}$/.test(photoDate) ||
-        new Date(photoDate + "T00:00:00Z").toISOString().slice(0, 10) !== photoDate)) {
+    if (photoDate && !isValidMemoryDate(photoDate)) {
       return json({ error: "Photo date must be a valid calendar date." }, 400);
     }
     await env.DB.prepare("UPDATE family_media SET photo_date = ?, updated_at = ? WHERE id = ? AND family_id = ?")
@@ -979,6 +978,10 @@ async function handleUpdateMemory(request, env, session, mediaId) {
         .bind(albumId, now, mediaId, session.family_id).run();
     }
   }
+  await Promise.all([
+    clearFamilyMediaCache(request, session.family_id, mediaId),
+    clearFamilyMemoryListCaches(request, session.family_id)
+  ]);
   return json({ ok: true });
 }
 function isValidMemoryDate(value) {
