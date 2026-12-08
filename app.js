@@ -618,14 +618,21 @@ function preloadMemoryBookItem(item,priority="low"){
  image.decoding="async";
  try{image.fetchPriority=priority;}catch(error){}
  const promise=new Promise(resolve=>{
-  let done=false;
+  let done=false,loadTimer=null;
   const finish=async ok=>{
    if(done)return;done=true;
+   if(loadTimer)window.clearTimeout(loadTimer);
    if(ok&&typeof image.decode==="function"){
-    try{await image.decode();}catch(error){}
+    try{
+     await Promise.race([
+      image.decode().catch(()=>{}),
+      new Promise(doneDecode=>window.setTimeout(doneDecode,450))
+     ]);
+    }catch(error){}
    }
    resolve(ok);
   };
+  loadTimer=window.setTimeout(()=>finish(false),2400);
   image.onload=()=>finish(true);
   image.onerror=()=>finish(false);
   image.src=source;
