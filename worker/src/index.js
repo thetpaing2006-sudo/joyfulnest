@@ -1028,6 +1028,25 @@ async function writeMemoryAlbumPreparation(env, familyId, albumId, value) {
       family_id = excluded.family_id, updated_at = excluded.updated_at`)
     .bind(memoryAlbumPreparationKey(familyId, albumId), JSON.stringify(value), familyId, now).run();
 }
+async function writeMemoryAlbumPreparationIfCurrent(env, familyId, albumId, expectedVersion, expectedStatus, expectedProcessedCount, value) {
+  const now = new Date().toISOString();
+  const result = await env.DB.prepare(`UPDATE app_settings
+    SET value_json = ?, updated_at = ?
+    WHERE key = ? AND family_id = ? AND scope = 'family'
+      AND CAST(json_extract(value_json, '$.pendingVersion') AS INTEGER) = ?
+      AND json_extract(value_json, '$.status') = ?
+      AND CAST(json_extract(value_json, '$.processedCount') AS INTEGER) = ?`)
+    .bind(
+      JSON.stringify(value),
+      now,
+      memoryAlbumPreparationKey(familyId, albumId),
+      familyId,
+      Number(expectedVersion),
+      expectedStatus,
+      Number(expectedProcessedCount) || 0
+    ).run();
+  return Number(result.meta?.changes || 0) === 1;
+}
 async function markMemoryAlbumNeedsBinding(env, familyId, albumId, reason = "Album content changed") {
   if (!albumId) return null;
   const previous = await readMemoryAlbumPreparation(env, familyId, albumId) || {};
@@ -1219,7 +1238,10 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
         metadataChanged: (preparation.activeManifest?.bookSignature || "") !== (preparation.bookSignature || "")
       };
     }
-    await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
+    const saved = await writeMemoryAlbumPreparationIfCurrent(
+      env, session.family_id, albumId, preparation.pendingVersion, "preparing", preparation.processedCount, next
+    );
+    if (!saved) return json({ error: "The album changed during binding. Please press Bind again to prepare the latest changes." }, 409);
     return json({ ok: true, preparation: next });
   }
   if (action === "bind") {
@@ -1243,7 +1265,10 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
       dirtyReason: null,
       error: null
     };
-    await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
+    const saved = await writeMemoryAlbumPreparationIfCurrent(
+      env, session.family_id, albumId, preparation.pendingVersion, "awaiting_bind", preparation.processedCount, next
+    );
+    if (!saved) return json({ error: "The album changed before it could be bound. Please bind the latest version again." }, 409);
     await clearFamilyMemoryListCaches(request, session.family_id);
     return json({ ok: true, preparation: next });
   }
@@ -1258,7 +1283,10 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
       updatedAt: new Date().toISOString(),
       error: String(body.error || "Album preparation failed.").slice(0, 240)
     };
-    await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
+    const saved = await writeMemoryAlbumPreparationIfCurrent(
+      env, session.family_id, albumId, preparation.pendingVersion, preparation.status, preparation.processedCount, next
+    );
+    if (!saved) return json({ error: "A newer album change has already been saved. Start binding again to include it." }, 409);
     await clearFamilyMemoryListCaches(request, session.family_id);
     return json({ ok: true, preparation: next });
   }
