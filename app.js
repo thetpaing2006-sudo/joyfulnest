@@ -312,9 +312,21 @@ function memoryMediaPreview(item,alt){
     const scale=Math.min(1,360/Math.max(width,height)),canvas=document.createElement("canvas");
     canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
     canvas.getContext("2d",{alpha:false}).drawImage(video,0,0,canvas.width,canvas.height);
-    const poster=document.createElement("img");poster.alt=alt||item.fileName||"Family video";poster.loading="lazy";poster.decoding="async";poster.src=canvas.toDataURL("image/jpeg",.72);
-    const old=wrap.querySelector("img");if(old)old.replaceWith(poster);else{wrap.classList.remove("is-missing");wrap.replaceChildren(poster);}
-    video.removeAttribute("src");video.load();
+    canvas.toBlob(async blob=>{
+     if(!blob)return;
+     const localUrl=URL.createObjectURL(blob);
+     const poster=document.createElement("img");poster.alt=alt||item.fileName||"Family video";poster.loading="lazy";poster.decoding="async";poster.src=localUrl;
+     const old=wrap.querySelector("img");if(old)old.replaceWith(poster);else{wrap.classList.remove("is-missing");wrap.replaceChildren(poster);}
+     video.removeAttribute("src");video.load();
+     // Persist a small WebP poster once, so older videos do not need to be decoded again.
+     if(blob.size<=240*1024&&!item.thumbnailDriveFileId){
+      const form=new FormData();form.append("thumbnail",blob,"thumbnail.webp");
+      try{
+       const response=await fetch(url+"/thumbnail",{method:"POST",credentials:"same-origin",body:form});
+       if(response.ok){const result=await response.json();if(result.thumbnailDriveFileId)item.thumbnailDriveFileId=result.thumbnailDriveFileId;}
+      }catch(error){}
+     }
+    },"image/webp",.58);
    }catch(error){wrap.classList.add("is-missing");}
   },{once:true});
   video.addEventListener("error",()=>wrap.classList.add("is-missing"),{once:true});
