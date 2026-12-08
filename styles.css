@@ -6037,3 +6037,224 @@ html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-dat
   .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-photo-unit.memory-book-note-4 .memory-book-page-metadata{right:-2%;bottom:12%;left:auto;top:auto}
   .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-photo-unit.memory-book-note-5 .memory-book-page-metadata{left:22%;bottom:-9px;right:auto;top:auto}
 }
+
+
+/* Balanced scrapbook spread + compositor-only page-turn polish. */
+/* Keep the page-turn on the compositor: animate transform and a soft overlay,
+   not per-frame filters or animated box shadows. */
+.memory-book-stage{
+  perspective:1700px;
+  -webkit-transform:none!important;
+  transform:none!important;
+}
+.memory-book-spread{
+  perspective:1700px;
+  transform-style:preserve-3d!important;
+  -webkit-transform-style:preserve-3d!important;
+  -webkit-transform:none!important;
+}
+.memory-book-page{
+  transform-style:preserve-3d;
+  -webkit-transform-style:preserve-3d;
+  -webkit-transform:none!important;
+}
+.memory-book-photo{
+  -webkit-transform:none!important;
+}
+.memory-book-flip-leaf{
+  z-index:12;
+  transform-style:preserve-3d!important;
+  -webkit-transform-style:preserve-3d!important;
+  backface-visibility:visible;
+  -webkit-backface-visibility:visible;
+  will-change:transform;
+  box-shadow:0 7px 20px rgba(27,34,27,.14);
+}
+.memory-book-flip-leaf-next{
+  animation:memoryBookTurnForward .78s cubic-bezier(.35,.02,.2,1) both!important;
+}
+.memory-book-flip-leaf-prev{
+  animation:memoryBookTurnBackward .78s cubic-bezier(.35,.02,.2,1) both!important;
+}
+.memory-book-flip-face{
+  transform-style:preserve-3d;
+  -webkit-transform-style:preserve-3d;
+  backface-visibility:hidden!important;
+  -webkit-backface-visibility:hidden!important;
+}
+.memory-book-flip-front{
+  transform:translateZ(.6px);
+  box-shadow:inset -10px 0 19px -17px rgba(40,43,34,.4);
+}
+.memory-book-flip-back{
+  transform:rotateY(180deg) translateZ(.6px);
+  box-shadow:inset 10px 0 19px -17px rgba(40,43,34,.28);
+}
+.memory-book-flip-leaf:after{
+  opacity:0;
+  animation:memoryBookLeafShade .78s ease both;
+}
+.memory-book-flip-leaf:before{
+  opacity:.7;
+}
+@keyframes memoryBookTurnForward{
+  0%{transform:rotateY(0deg)}
+  42%{transform:rotateY(-78deg)}
+  68%{transform:rotateY(-138deg)}
+  100%{transform:rotateY(-180deg)}
+}
+@keyframes memoryBookTurnBackward{
+  0%{transform:rotateY(0deg)}
+  42%{transform:rotateY(78deg)}
+  68%{transform:rotateY(138deg)}
+  100%{transform:rotateY(180deg)}
+}
+@keyframes memoryBookLeafShade{
+  0%,100%{opacity:0}
+  38%,62%{opacity:.48}
+}
+
+/* The two prints should read as separate photographs, not a pile of cards.
+   Every layout keeps a clear gap and limits overlap to their tilted edges. */
+.memory-book-page .memory-book-page-content > .memory-book-photo-unit{
+  min-width:0;
+  min-height:0;
+  box-sizing:border-box;
+  border:1px solid rgba(135,126,102,.13);
+  box-shadow:0 6px 15px rgba(42,44,35,.12),0 1px 3px rgba(42,44,35,.06);
+}
+.memory-book-page .memory-book-page-content > .memory-book-photo-unit.is-hero{
+  top:2%!important;left:2%!important;right:auto!important;bottom:auto!important;
+  width:72%!important;height:59%!important;
+  transform:rotate(-2.2deg)!important;
+  z-index:1;
+}
+.memory-book-page .memory-book-page-content > .memory-book-photo-unit.is-accent{
+  top:auto!important;left:auto!important;right:2%!important;bottom:2%!important;
+  width:54%!important;height:42%!important;
+  transform:rotate(3deg)!important;
+  z-index:2;
+}
+.memory-book-page .memory-book-page-content[data-collage-layout="1"] > .memory-book-photo-unit.is-hero{top:2%!important;left:2%!important;right:auto!important;bottom:auto!important;transform:rotate(-2.2deg)!important}
+.memory-book-page .memory-book-page-content[data-collage-layout="1"] > .memory-book-photo-unit.is-accent{top:auto!important;left:auto!important;right:2%!important;bottom:2%!important;transform:rotate(3deg)!important}
+.memory-book-page .memory-book-page-content[data-collage-layout="2"] > .memory-book-photo-unit.is-hero{top:2%!important;right:2%!important;left:auto!important;bottom:auto!important;transform:rotate(2.1deg)!important}
+.memory-book-page .memory-book-page-content[data-collage-layout="2"] > .memory-book-photo-unit.is-accent{top:auto!important;left:2%!important;right:auto!important;bottom:2%!important;transform:rotate(-3deg)!important}
+.memory-book-page .memory-book-page-content[data-collage-layout="3"] > .memory-book-photo-unit.is-hero{top:auto!important;left:2%!important;right:auto!important;bottom:3%!important;transform:rotate(1.8deg)!important}
+.memory-book-page .memory-book-page-content[data-collage-layout="3"] > .memory-book-photo-unit.is-accent{top:2%!important;left:auto!important;right:2%!important;bottom:auto!important;transform:rotate(-3.1deg)!important}
+.memory-book-page .memory-book-page-content[data-collage-layout="4"] > .memory-book-photo-unit.is-hero{top:5%!important;left:10%!important;right:auto!important;bottom:auto!important;width:70%!important;height:57%!important;transform:rotate(-1.4deg)!important}
+.memory-book-page .memory-book-page-content[data-collage-layout="4"] > .memory-book-photo-unit.is-accent{top:auto!important;left:auto!important;right:3%!important;bottom:4%!important;width:53%!important;height:42%!important;transform:rotate(3.8deg)!important}
+.memory-book-page .memory-book-page-content[data-collage-layout="5"] > .memory-book-photo-unit.is-hero{top:14%!important;left:2%!important;right:auto!important;bottom:auto!important;width:70%!important;height:58%!important;transform:rotate(-3deg)!important}
+.memory-book-page .memory-book-page-content[data-collage-layout="5"] > .memory-book-photo-unit.is-accent{top:auto!important;left:auto!important;right:2%!important;bottom:2%!important;width:53%!important;height:42%!important;transform:rotate(2.7deg)!important}
+.memory-book-page .memory-book-page-content[data-collage-layout="6"] > .memory-book-photo-unit.is-hero{top:2%!important;left:auto!important;right:9%!important;bottom:auto!important;width:72%!important;height:58%!important;transform:rotate(2.7deg)!important}
+.memory-book-page .memory-book-page-content[data-collage-layout="6"] > .memory-book-photo-unit.is-accent{top:auto!important;left:2%!important;right:auto!important;bottom:3%!important;width:54%!important;height:42%!important;transform:rotate(-3.8deg)!important}
+.memory-book-page .memory-book-page-content > .memory-book-photo-unit.is-single{
+  top:2%!important;left:2%!important;right:2%!important;bottom:2%!important;
+  width:auto!important;height:auto!important;transform:rotate(-.5deg)!important;
+  z-index:2;
+}
+
+/* Photo labels live in the white print margin, rather than covering the image.
+   Different handwritten alignments keep each note feeling individually placed. */
+.memory-book-page .memory-book-photo-unit .memory-book-photo{
+  position:absolute!important;
+  inset:6px 6px 43px!important;
+  width:auto!important;height:auto!important;
+  overflow:hidden!important;
+}
+.memory-book-page .memory-book-photo-unit .memory-book-page-metadata{
+  position:absolute!important;
+  top:auto!important;
+  right:10px!important;
+  bottom:6px!important;
+  left:10px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:7px;
+  width:auto!important;
+  max-width:none!important;
+  min-height:26px!important;
+  padding:0 2px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  transform:none!important;
+}
+.memory-book-page .memory-book-photo-unit .memory-book-handwriting{
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:1px;
+}
+.memory-book-page .memory-book-photo-unit .memory-book-photo-caption{
+  max-width:100%;
+  margin:0;
+  font-size:clamp(14px,1.35vw,19px);
+  line-height:1.1;
+}
+.memory-book-page .memory-book-photo-unit .memory-book-photo-date{
+  margin:0;
+  font-size:clamp(10px,.95vw,13px);
+  line-height:1.12;
+}
+html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-caption{
+  font-size:clamp(10px,1.05vw,14px);
+  line-height:1.4;
+}
+html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-date{
+  font-size:clamp(9px,.85vw,11px);
+  line-height:1.25;
+}
+.memory-book-page .memory-book-photo-unit .memory-book-edit-photo{
+  flex:none;
+  min-height:19px;
+  margin:0;
+  padding:1px 6px;
+  border-radius:999px;
+  font-size:7px;
+}
+.memory-book-page .memory-book-photo-unit.memory-book-note-1 .memory-book-page-metadata{justify-content:flex-start!important}
+.memory-book-page .memory-book-photo-unit.memory-book-note-2 .memory-book-page-metadata{justify-content:flex-end!important;transform:rotate(1.5deg)!important}
+.memory-book-page .memory-book-photo-unit.memory-book-note-3 .memory-book-page-metadata{justify-content:center!important;transform:rotate(-1.2deg)!important}
+.memory-book-page .memory-book-photo-unit.memory-book-note-4 .memory-book-page-metadata{justify-content:flex-start!important;padding-left:16px!important;transform:rotate(1deg)!important}
+.memory-book-page .memory-book-photo-unit.memory-book-note-5 .memory-book-page-metadata{justify-content:flex-end!important;padding-right:16px!important;transform:rotate(-1.4deg)!important}
+
+/* Mobile single-page collage: separate upper/lower photo zones with only a
+   small visual overlap, so both memories remain easy to see. */
+@media(max-width:700px), (pointer:coarse) and (max-width:900px){
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-page-content > .memory-book-photo-unit.is-hero{
+    top:2%!important;left:2%!important;right:auto!important;bottom:auto!important;
+    width:92%!important;height:58%!important;transform:rotate(-1.8deg)!important;
+  }
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-page-content > .memory-book-photo-unit.is-accent{
+    top:auto!important;left:auto!important;right:1%!important;bottom:1%!important;
+    width:68%!important;height:39%!important;transform:rotate(2.6deg)!important;
+  }
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-page-content[data-collage-layout="2"] > .memory-book-photo-unit.is-hero{top:2%!important;right:2%!important;left:auto!important;bottom:auto!important;transform:rotate(1.8deg)!important}
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-page-content[data-collage-layout="2"] > .memory-book-photo-unit.is-accent{top:auto!important;left:1%!important;right:auto!important;bottom:1%!important;transform:rotate(-2.8deg)!important}
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-page-content[data-collage-layout="3"] > .memory-book-photo-unit.is-hero{top:auto!important;left:2%!important;right:auto!important;bottom:2%!important;transform:rotate(1.7deg)!important}
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-page-content[data-collage-layout="3"] > .memory-book-photo-unit.is-accent{top:1%!important;left:auto!important;right:1%!important;bottom:auto!important;transform:rotate(-2.6deg)!important}
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-page-content[data-collage-layout="4"] > .memory-book-photo-unit.is-hero{top:5%!important;left:6%!important;right:auto!important;bottom:auto!important;width:90%!important;height:56%!important;transform:rotate(-1.3deg)!important}
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-page-content[data-collage-layout="4"] > .memory-book-photo-unit.is-accent{top:auto!important;left:auto!important;right:1%!important;bottom:1%!important;width:67%!important;height:39%!important;transform:rotate(3deg)!important}
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-page-content[data-collage-layout="5"] > .memory-book-photo-unit.is-hero{top:3%!important;left:1%!important;right:auto!important;bottom:auto!important;width:88%!important;height:57%!important;transform:rotate(-2.2deg)!important}
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-page-content[data-collage-layout="5"] > .memory-book-photo-unit.is-accent{top:auto!important;left:auto!important;right:1%!important;bottom:1%!important;width:65%!important;height:39%!important;transform:rotate(2.6deg)!important}
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-page-content[data-collage-layout="6"] > .memory-book-photo-unit.is-hero{top:2%!important;left:auto!important;right:4%!important;bottom:auto!important;width:91%!important;height:58%!important;transform:rotate(2deg)!important}
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-page-content[data-collage-layout="6"] > .memory-book-photo-unit.is-accent{top:auto!important;left:1%!important;right:auto!important;bottom:1%!important;width:67%!important;height:39%!important;transform:rotate(-3deg)!important}
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-photo-unit .memory-book-photo{inset:5px 5px 37px!important}
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-photo-unit .memory-book-page-metadata{
+    left:8px!important;right:8px!important;bottom:5px!important;
+    min-height:24px!important;
+  }
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-photo-unit .memory-book-photo-caption{font-size:clamp(12px,3.1vw,16px)}
+  .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-photo-unit .memory-book-photo-date{font-size:clamp(9px,2.5vw,12px)}
+  html[lang="my"] .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-photo-unit .memory-book-photo-caption{font-size:clamp(10px,2.6vw,13px);line-height:1.4}
+  html[lang="my"] .memory-book-spread[data-layout="single"] .memory-book-page .memory-book-photo-unit .memory-book-photo-date{font-size:clamp(8px,2.2vw,10px)}
+}
+
+/* Honor reduced motion while keeping the paper itself readable. */
+@media(prefers-reduced-motion:reduce){
+  .memory-book-flip-leaf-next,.memory-book-flip-leaf-prev{animation-duration:.01ms!important}
+  .memory-book-flip-leaf{will-change:auto}
+}
