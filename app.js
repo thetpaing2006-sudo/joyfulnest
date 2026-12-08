@@ -387,18 +387,30 @@ function addAlbumActions(card,album){
 }
 function setupMobileMemoryScrollFocus(gallery){
  if(!gallery)return;
- if(gallery._memoryFocusHandler){
-  window.removeEventListener("scroll",gallery._memoryFocusHandler);
-  window.removeEventListener("resize",gallery._memoryFocusHandler);
-  gallery._memoryFocusHandler=null;
- }
- if(gallery._memoryFocusObserver){
-  gallery._memoryFocusObserver.disconnect();
-  gallery._memoryFocusObserver=null;
- }
- gallery.querySelectorAll(".memory-photo-card").forEach(card=>{
-  card.classList.remove("is-scroll-active","is-scroll-inactive");
+ if(gallery._memoryRevealObserver)gallery._memoryRevealObserver.disconnect();
+ const cards=[...gallery.querySelectorAll(".memory-photo-card")];
+ cards.forEach((card,index)=>{
+  card.classList.remove("is-scroll-active","is-scroll-inactive","memory-reveal");
+  card.style.removeProperty("--memory-reveal-delay");
+  if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+   card.classList.add("memory-reveal");
+   card.style.setProperty("--memory-reveal-delay",Math.min(index%8,7)*45+"ms");
+  }
  });
+ if(!("IntersectionObserver" in window)||window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+  cards.forEach(card=>card.classList.add("is-memory-visible"));
+  return;
+ }
+ const observer=new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{
+   if(entry.isIntersecting){
+    entry.target.classList.add("is-memory-visible");
+    observer.unobserve(entry.target);
+   }
+  });
+ },{root:null,rootMargin:"0px 0px -6% 0px",threshold:.08});
+ cards.forEach(card=>observer.observe(card));
+ gallery._memoryRevealObserver=observer;
 }
 async function loadApprovedMemories(){
  const gallery=document.getElementById("approvedMemoryGallery");if(!gallery)return;
