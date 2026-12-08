@@ -304,7 +304,7 @@ function memoryMediaPreview(item,alt){
  const makeVideoPoster=()=>{
   if(wrap.dataset.posterStarted||item.mediaType!=="video")return;
   wrap.dataset.posterStarted="1";
-  const video=document.createElement("video");video.muted=true;video.playsInline=true;video.preload="metadata";video.src=url+"/content";
+  const video=document.createElement("video");video.hidden=true;video.muted=true;video.playsInline=true;video.preload="metadata";video.src=url+"/content";wrap.append(video);
   video.addEventListener("loadedmetadata",()=>{try{video.currentTime=Math.min(.6,Math.max(0,(video.duration||1)*.08));}catch(error){}},{once:true});
   video.addEventListener("seeked",()=>{
    try{
@@ -317,7 +317,7 @@ function memoryMediaPreview(item,alt){
      const localUrl=URL.createObjectURL(blob);
      const poster=document.createElement("img");poster.alt=alt||item.fileName||"Family video";poster.loading="lazy";poster.decoding="async";poster.src=localUrl;
      const old=wrap.querySelector("img");if(old)old.replaceWith(poster);else{wrap.classList.remove("is-missing");wrap.replaceChildren(poster);}
-     video.removeAttribute("src");video.load();
+     video.removeAttribute("src");video.load();video.remove();
      // Persist a small WebP poster once, so older videos do not need to be decoded again.
      if(blob.size<=240*1024&&!item.thumbnailDriveFileId){
       const form=new FormData();form.append("thumbnail",blob,"thumbnail.webp");
