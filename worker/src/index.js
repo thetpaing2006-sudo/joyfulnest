@@ -1043,9 +1043,9 @@ async function writeMemoryAlbumPreparationIfCurrent(env, familyId, albumId, expe
   const result = await env.DB.prepare(`UPDATE app_settings
     SET value_json = ?, updated_at = ?
     WHERE key = ? AND family_id = ? AND scope = 'family'
-      AND CAST(json_extract(value_json, '$.pendingVersion') AS INTEGER) = ?
-      AND json_extract(value_json, '$.status') = ?
-      AND CAST(json_extract(value_json, '$.processedCount') AS INTEGER) = ?`)
+      AND COALESCE(CAST(json_extract(value_json, '$.pendingVersion') AS INTEGER), 0) = ?
+      AND COALESCE(json_extract(value_json, '$.status'), '') = ?
+      AND COALESCE(CAST(json_extract(value_json, '$.processedCount') AS INTEGER), 0) = ?`)
     .bind(
       JSON.stringify(value),
       now,
@@ -1059,26 +1059,44 @@ async function writeMemoryAlbumPreparationIfCurrent(env, familyId, albumId, expe
 }
 async function markMemoryAlbumNeedsBinding(env, familyId, albumId, reason = "Album content changed") {
   if (!albumId) return null;
-  const previous = await readMemoryAlbumPreparation(env, familyId, albumId) || {};
-  const next = {
-    status: previous.activeManifest ? "needs_binding" : "not_bound",
-    activeVersion: Number(previous.activeVersion) || 0,
-    activeManifest: previous.activeManifest || null,
-    pendingVersion: null,
-    pendingManifest: null,
-    workingPages: null,
-    processedCount: 0,
-    totalCount: 0,
-    progress: 0,
-    diff: null,
-    dirtyAt: new Date().toISOString(),
-    dirtyReason: String(reason || "Album content changed").slice(0, 180),
-    updatedAt: new Date().toISOString(),
-    error: null
-  };
-  await writeMemoryAlbumPreparation(env, familyId, albumId, next);
-  return next;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const previous = await readMemoryAlbumPreparation(env, familyId, albumId);
+    const source = previous || {};
+    const now = new Date().toISOString();
+    const next = {
+      status: source.activeManifest ? "needs_binding" : "not_bound",
+      activeVersion: Number(source.activeVersion) || 0,
+      activeManifest: source.activeManifest || null,
+      pendingVersion: null,
+      pendingManifest: null,
+      workingPages: null,
+      processedCount: 0,
+      totalCount: 0,
+      progress: 0,
+      diff: null,
+      dirtyAt: now,
+      dirtyReason: String(reason || "Album content changed").slice(0, 180),
+      updatedAt: now,
+      error: null
+    };
+    if (!previous) {
+      await writeMemoryAlbumPreparation(env, familyId, albumId, next);
+      return next;
+    }
+    const saved = await writeMemoryAlbumPreparationIfCurrent(
+      env,
+      familyId,
+      albumId,
+      Number(source.pendingVersion) || 0,
+      String(source.status || ""),
+      Number(source.processedCount) || 0,
+      next
+    );
+    if (saved) return next;
+  }
+  throw new Error("The album changed while saving its binding status. Please retry.");
 }
+
 async function beginMemoryAlbumPreparation(env, familyId, albumId) {
   const previous = await readMemoryAlbumPreparation(env, familyId, albumId) || {};
   const album = await env.DB.prepare("SELECT name, moment_date, about_notes, book_style FROM family_memory_albums WHERE id = ? AND family_id = ?")
