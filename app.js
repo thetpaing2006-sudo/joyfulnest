@@ -772,10 +772,12 @@ async function prepareMemoryAlbumBook(albumId){
   }else if(badge)badge.remove();
   if(activeMemoryAlbumId===albumId&&activeMemoryAlbum){activeMemoryAlbum.preparation=value;renderMemoryBookSpread();}
  };
+ let preparationVersion=null;
  try{
   const startResponse=await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"start"})});
   const startResult=await startResponse.json().catch(()=>({}));
   if(!startResponse.ok)throw new Error(startResult.error||"Could not start album preparation.");
+  preparationVersion=Number(startResult.preparation.pendingVersion);
   setPreparation(startResult.preparation);
   const mediaResponse=await fetch("/api/memories",{credentials:"same-origin"});
   if(!mediaResponse.ok)throw new Error("Could not load album photos for preparation.");
@@ -809,7 +811,7 @@ async function prepareMemoryAlbumBook(albumId){
   }
   return true;
  }catch(error){
-  await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"failed",error:error.message||"Album preparation failed."})}).catch(()=>null);
+  if(preparationVersion!==null)await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"failed",version:preparationVersion,error:error.message||"Album preparation failed."})}).catch(()=>null);
   console.error("Memory album preparation failed",error);
   const failed={status:"failed",activeVersion:album.preparation?.activeVersion||0,activeManifest:album.preparation?.activeManifest||null,error:error.message||"Album preparation failed."};
   setPreparation(failed);
@@ -857,6 +859,8 @@ function renderMemoryBookSpread(){
  }
  const hasPreparedVersion=Boolean(prep.activeManifest);
  const isPreparingWithoutBook=!hasPreparedVersion&&prep.status!=="ready";
+ const navigation=document.querySelector(".memory-book-navigation");
+ if(navigation)navigation.hidden=isPreparingWithoutBook;
  if(preparationState){
   preparationState.hidden=!isPreparingWithoutBook;
   preparationState.innerHTML='<span class="memory-book-preparing-icon" aria-hidden="true">✧</span><strong>'+(document.documentElement.lang==="my"?"အယ်လ်ဘမ်တည်ဆောက်နေပါသည်":"Album is under preparation")+'</strong><small>'+(document.documentElement.lang==="my"?"ရွေးချယ်ထားသော ဒီဇိုင်း၊ ဓာတ်ပုံများနှင့် စာမျက်နှာများကို ပြင်ဆင်နေပါသည်။":"Preparing your selected design, photos and book pages.")+'</small>';
