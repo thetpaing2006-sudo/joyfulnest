@@ -307,6 +307,10 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     });
   }
   if (!response.ok && response.status !== 206) return json({ error: "The private media file could not be loaded." }, 502);
+  if (kind === "thumbnail" && !isDriveGeneratedThumbnail) {
+    const storedThumbnailMime = String(response.headers.get("Content-Type") || "").split(";")[0].toLowerCase();
+    if (storedThumbnailMime.startsWith("image/")) thumbnailMimeType = storedThumbnailMime;
+  }
   const remaining = expiry - now - 30;
   const ttl = range || kind === "video" ? 0 : Math.max(0, Math.min(240, remaining));
   const headers = new Headers({
@@ -1298,7 +1302,8 @@ export default {
         const token=await getDriveAccessToken(env,session.family_id);
         const response=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(media.thumbnail_drive_file_id)+"?alt=media",{headers:{Authorization:"Bearer "+token}});
         if(!response.ok)return json({error:"Thumbnail unavailable."},502);
-        const result=new Response(response.body,{headers:{"Content-Type":"image/webp","Cache-Control":"private, max-age=3600","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
+        const thumbnailMimeType=String(response.headers.get("Content-Type")||"image/webp").split(";")[0].toLowerCase();
+        const result=new Response(response.body,{headers:{"Content-Type":thumbnailMimeType.startsWith("image/")?thumbnailMimeType:"image/webp","Cache-Control":"private, max-age=3600","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
         await writeFamilyMediaCache(request,session.family_id,memoryThumbnailMatch[1],"thumbnail",result);
         return result;
       }
