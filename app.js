@@ -328,7 +328,7 @@ function memoryMediaPreview(item,alt){
  wrap.className="memory-media-preview"+(item.mediaType==="video"?" is-video":"");
  const url="/api/memories/"+encodeURIComponent(item.id);
  const contentUrl=item.contentUrl||url+"/content";
- const thumbnailUrl=item.thumbnailUrl||(item.thumbnailDriveFileId?url+"/thumbnail":contentUrl);
+ const thumbnailUrl=item.mediaType==="image"?contentUrl:(item.thumbnailUrl||(item.thumbnailDriveFileId?url+"/thumbnail":contentUrl));
  const makeVideoPoster=()=>{
   if(wrap.dataset.posterStarted||item.mediaType!=="video")return;
   wrap.dataset.posterStarted="1";
