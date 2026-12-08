@@ -194,7 +194,11 @@ function showMemories(){
     tab.classList.toggle("is-active",active);
     tab.setAttribute("aria-selected",String(active));
   });
-  document.querySelectorAll("[data-memory-panel]").forEach(panel=>panel.hidden=panel.dataset.memoryPanel!=="all");
+  document.querySelectorAll("[data-memory-panel]").forEach(panel=>{
+    const active=panel.dataset.memoryPanel==="all";
+    panel.hidden=!active;
+    panel.style.setProperty("display",active?"":"none","important");
+  });
 }
 document.querySelectorAll("[data-open-memories]").forEach(card=>{
   card.addEventListener("click",showMemories);
@@ -212,7 +216,11 @@ document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
       item.classList.toggle("is-active",active);
       item.setAttribute("aria-selected",String(active));
     });
-    document.querySelectorAll("[data-memory-panel]").forEach(panel=>panel.hidden=panel.dataset.memoryPanel!==selected);
+    document.querySelectorAll("[data-memory-panel]").forEach(panel=>{
+      const active=panel.dataset.memoryPanel===selected;
+      panel.hidden=!active;
+      panel.style.setProperty("display",active?"":"none","important");
+    });
     requestAnimationFrame(()=>{
       const target=selected==="all"?document.getElementById("approvedMemoryGallery")
         :selected==="videos"?document.getElementById("memoryVideosGallery")
