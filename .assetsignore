@@ -1,0 +1,10 @@
+# Files in the repository root that must NOT be served as public static assets.
+# (wrangler.toml serves the repo root as the assets directory.)
+.git
+.gitignore
+.assetsignore
+.DS_Store
+README.md
+docs
+functions
+worker
