@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Serif+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261208-memory-viewer-center-7">
+  <link rel="stylesheet" href="./styles.css?v=20261208-memory-album-book-v1">
 </head>
 <body class="app-auth-pending">\n  <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
   <main class="page-shell">
@@ -194,17 +194,55 @@
 
         </section>
         <section class="memories-albums memories-albums-view" data-memory-panel="albums" hidden aria-label="Memory albums">
-          <div class="memories-section-title" id="memoryAlbumsHeading"><div><p class="card-kicker">YOUR FAMILY, IN CHAPTERS</p><h2>All albums</h2></div><span id="memoryAlbumTabCount">0 albums</span></div>
+          <div class="memory-albums-heading" id="memoryAlbumsHeading">
+            <div><p class="card-kicker">YOUR FAMILY, IN CHAPTERS</p><h2>Memory books</h2><p>Every chapter deserves its own little book.</p></div>
+            <div class="memory-albums-heading-actions"><span id="memoryAlbumTabCount">0 albums</span><button type="button" id="createMemoryAlbum" class="memory-album-create-button">＋ Create Album</button></div>
+          </div>
           <div id="memoryAlbumsOverview">
             <div class="memory-album-library" id="memoryAlbumsGallery"></div>
           </div>
-          <section class="memory-album-detail-inline" id="memoryAlbumDetailInline" hidden aria-label="Album contents">
+          <section class="memory-album-detail-inline" id="memoryAlbumDetailInline" hidden aria-label="About this moment">
             <div class="memory-album-detail-toolbar">
               <button type="button" id="memoryAlbumDetailInlineBack" class="memory-album-back">← All albums</button>
               <strong id="memoryAlbumDetailInlineTitle"></strong>
               <span id="memoryAlbumDetailInlineCount"></span>
             </div>
-            <div class="memories-gallery" id="memoryAlbumDetailGallery"></div>
+            <div class="memory-album-story book-style-classic" id="memoryAlbumStory">
+              <div class="memory-album-story-copy">
+                <p class="memory-album-story-kicker">ABOUT THE MOMENT</p>
+                <h2 id="memoryAlbumStoryTitle"></h2>
+                <time id="memoryAlbumStoryDate"></time>
+                <p id="memoryAlbumStoryNotes" class="memory-album-story-notes"></p>
+                <div class="memory-album-story-actions">
+                  <button type="button" id="memoryAlbumStoryViewPhotos" class="memory-album-view-photos">View Photos <span aria-hidden="true">↗</span></button>
+                  <button type="button" id="memoryAlbumStoryEdit" class="memory-album-story-edit">Edit story</button>
+                </div>
+              </div>
+              <div class="memory-album-story-art">
+                <div class="memory-album-story-collage" id="memoryAlbumStoryCollage"></div>
+                <span class="memory-album-story-art-label">A COLLECTION OF MOMENTS</span>
+              </div>
+            </div>
+            <div id="memoryAlbumDetailGallery" hidden></div>
+          </section>
+          <section class="memory-album-book" id="memoryAlbumBook" hidden aria-label="Photo book">
+            <div class="memory-album-book-toolbar">
+              <button type="button" id="memoryBookBackToStory" class="memory-album-back">← About the moment</button>
+              <div><p class="memory-album-story-kicker">YOUR MEMORY BOOK</p><strong id="memoryBookTitle"></strong></div>
+              <span id="memoryBookPageCount"></span>
+            </div>
+            <div class="memory-book-stage" id="memoryBookStage">
+              <div class="memory-book-spread" id="memoryBookSpread" data-style="classic">
+                <article class="memory-book-page memory-book-page-left" id="memoryBookLeft"></article>
+                <div class="memory-book-spine" aria-hidden="true"></div>
+                <article class="memory-book-page memory-book-page-right" id="memoryBookRight"></article>
+              </div>
+            </div>
+            <div class="memory-book-navigation">
+              <button type="button" id="memoryBookPrevious" aria-label="Previous pages">← Previous</button>
+              <span>TURN THE PAGE</span>
+              <button type="button" id="memoryBookNext" aria-label="Next pages">Next →</button>
+            </div>
           </section>
         </section>
         <section class="memories-videos" data-memory-panel="videos" hidden aria-label="Family videos">
@@ -235,6 +273,6 @@
     </section>ion>
 
   </main>
-  <script src="./app.js?v=20261208-memory-viewer-center-7"></script>
+  <script src="./app.js?v=20261208-memory-album-book-v1"></script>
 </body>
 </html>
