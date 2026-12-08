@@ -286,28 +286,47 @@ async function handleMemoryUpload(request, env, session) {
   if (!connection) return json({ error: "Connect the Family Owner's Google Drive before uploading." }, 409);
   const accessToken = await getDriveAccessToken(env, session.family_id);
   const album = await findOrCreateAlbumFolder(env, accessToken, session.family_id, connection.root_folder_id, albumName);
-  const uploadForm = new FormData();
-  uploadForm.append("metadata", new Blob([JSON.stringify({
-    name: String(file.name || "family-memory").slice(0, 180),
-    mimeType,
-    parents: [album.folderId]
-  })], { type: "application/json" }));
-  uploadForm.append("file", file, String(file.name || "family-memory"));
-  const uploadResponse = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,videoMediaMetadata", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + accessToken },
-    body: uploadForm
-  });
-  const uploaded = await uploadResponse.json();
-  if (!uploadResponse.ok || !uploaded.id) return json({ error: "Google Drive could not save this file." }, 502);
-  let thumbnailDriveFileId = null;
-  if(thumbnail instanceof File && thumbnail.size>0 && thumbnail.size<=250*1024 && thumbnail.type==="image/webp"){
-   try{
-    const tf=new FormData();tf.append("metadata",new Blob([JSON.stringify({name:"thumb-"+String(file.name||"memory").slice(0,150)+".webp",mimeType:"image/webp",parents:[album.folderId]})],{type:"application/json"}));tf.append("file",thumbnail,thumbnail.name||"thumbnail.webp");
-    const tr=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+accessToken},body:tf});
-    const tj=await tr.json();if(tr.ok&&tj.id)thumbnailDriveFileId=tj.id;
-   }catch(error){console.warn("Thumbnail upload skipped",{errorName:error?.name||"Error"});}
-  }
+  const originalUpload = async () => {
+    const uploadForm = new FormData();
+    uploadForm.append("metadata", new Blob([JSON.stringify({
+      name: String(file.name || "family-memory").slice(0, 180),
+      mimeType,
+      parents: [album.folderId]
+    })], { type: "application/json" }));
+    uploadForm.append("file", file, String(file.name || "family-memory"));
+    const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,videoMediaMetadata", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + accessToken },
+      body: uploadForm
+    });
+    const data = await response.json();
+    if (!response.ok || !data.id) throw new Error("Google Drive could not save this file.");
+    return data;
+  };
+  const thumbnailUpload = async () => {
+    if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 250 * 1024 || thumbnail.type !== "image/webp") return null;
+    try {
+      const tf = new FormData();
+      tf.append("metadata", new Blob([JSON.stringify({
+        name: "thumb-" + String(file.name || "memory").slice(0, 150) + ".webp",
+        mimeType: "image/webp",
+        parents: [album.folderId]
+      })], { type: "application/json" }));
+      tf.append("file", thumbnail, thumbnail.name || "thumbnail.webp");
+      const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + accessToken },
+        body: tf
+      });
+      const data = await response.json();
+      return response.ok && data.id ? data.id : null;
+    } catch (error) {
+      console.warn("Thumbnail upload skipped", { errorName: error?.name || "Error" });
+      return null;
+    }
+  };
+  // Save the original and its small preview concurrently instead of serially.
+  const [uploaded, thumbnailDriveFileId] = await Promise.all([originalUpload(), thumbnailUpload()]);
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   await env.DB.prepare(`
