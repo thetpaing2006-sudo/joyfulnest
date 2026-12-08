@@ -8,6 +8,25 @@ function json(data, status = 200, headers = {}) {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
   });
 }
+
+function familyMediaCacheKey(request, familyId, mediaId, kind) {
+  const origin = new URL(request.url).origin;
+  return new Request(origin + "/__joyfulnest_private_media_cache/" +
+    encodeURIComponent(familyId) + "/" + encodeURIComponent(mediaId) + "/" + kind);
+}
+async function readFamilyMediaCache(request, familyId, mediaId, kind) {
+  try { return await caches.default.match(familyMediaCacheKey(request, familyId, mediaId, kind)); }
+  catch (_) { return null; }
+}
+async function writeFamilyMediaCache(request, familyId, mediaId, kind, response) {
+  try {
+    const key = familyMediaCacheKey(request, familyId, mediaId, kind);
+    const headers = new Headers(response.headers);
+    headers.set("Cache-Control", "public, max-age=86400");
+    await caches.default.put(key, new Response(response.clone().body, { status: response.status, headers }));
+  } catch (_) {}
+}
+
 function randomBytes(length) {
   const bytes = new Uint8Array(length);
   crypto.getRandomValues(bytes);
@@ -380,7 +399,12 @@ async function handleModerateMemory(request, env, session, mediaId) {
 }
 
 
-async function handleServeApprovedMemory(env, session, mediaId) {
+async function handleServeApprovedMemory(request, env, session, mediaId) {
+  const cached = await readFamilyMediaCache(request, session.family_id, mediaId, "content");
+  if (cached) {
+    const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=3600");
+    return new Response(cached.body, { status: cached.status, headers });
+  }
   const media = await env.DB.prepare("SELECT drive_file_id, mime_type, file_name, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
   const canPreviewPending = session.role === "owner" && ["pending_review", "manual_review"].includes(media?.moderation_status);
@@ -392,16 +416,18 @@ async function handleServeApprovedMemory(env, session, mediaId) {
     headers: { Authorization: "Bearer " + accessToken }
   });
   if (!response.ok) return json({ error: "The private media file could not be loaded." }, 502);
-  return new Response(response.body, {
+  const result = new Response(response.body, {
     status: 200,
     headers: {
       "Content-Type": media.mime_type,
       "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(media.file_name),
-      "Cache-Control": "private, no-store",
+      "Cache-Control": "private, max-age=3600",
       "X-Content-Type-Options": "nosniff",
       "Cross-Origin-Resource-Policy": "same-origin"
     }
   });
+  await writeFamilyMediaCache(request, session.family_id, mediaId, "content", result);
+  return result;
 }
 
 
@@ -794,18 +820,22 @@ export default {
       const memoryThumbnailMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/thumbnail$/);
       if(memoryThumbnailMatch && request.method==="GET"){
         const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
+        const cached=await readFamilyMediaCache(request,session.family_id,memoryThumbnailMatch[1],"thumbnail");
+        if(cached){const headers=new Headers(cached.headers);headers.set("Cache-Control","private, max-age=3600");return new Response(cached.body,{status:cached.status,headers});}
         const media=await env.DB.prepare("SELECT thumbnail_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'").bind(memoryThumbnailMatch[1],session.family_id).first();
         if(!media?.thumbnail_drive_file_id)return json({error:"Thumbnail not found."},404);
         const token=await getDriveAccessToken(env,session.family_id);
         const response=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(media.thumbnail_drive_file_id)+"?alt=media",{headers:{Authorization:"Bearer "+token}});
         if(!response.ok)return json({error:"Thumbnail unavailable."},502);
-        return new Response(response.body,{headers:{"Content-Type":"image/webp","Cache-Control":"private, max-age=86400","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
+        const result=new Response(response.body,{headers:{"Content-Type":"image/webp","Cache-Control":"private, max-age=3600","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
+        await writeFamilyMediaCache(request,session.family_id,memoryThumbnailMatch[1],"thumbnail",result);
+        return result;
       }
       const memoryContentMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/content$/);
       if (memoryContentMatch && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
-        return await handleServeApprovedMemory(env, session, memoryContentMatch[1]);
+        return await handleServeApprovedMemory(request, env, session, memoryContentMatch[1]);
       }
       if (url.pathname === "/api/memories/moderation" && request.method === "GET") {
         const session = await getSession(request, env);
