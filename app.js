@@ -625,7 +625,7 @@ function putDriveUploadChunk(uploadUrl,file,start,chunkSize,onProgress){
  return new Promise((resolve,reject)=>{
   const xhr=new XMLHttpRequest();
   xhr.open("PUT",uploadUrl,true);
-  xhr.setRequestHeader("Content-Range","bytes "+start+"-"+(end-1)+"/"+file.size);
+  if(start>0||end<file.size)xhr.setRequestHeader("Content-Range","bytes "+start+"-"+(end-1)+"/"+file.size);
   xhr.upload.onprogress=event=>{if(event.lengthComputable)onProgress(start+event.loaded,file.size);};
   xhr.onload=()=>{
    if(xhr.status===200||xhr.status===201){
