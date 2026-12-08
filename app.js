@@ -524,13 +524,17 @@ function openUploadedMemoryAlbum(albumId){
     const element=item.querySelector("img,video");
     const source=element?.dataset.originalSrc||element?.src;
     const isVideo=item.classList.contains("memory-video-item")&&Boolean(element?.dataset.originalSrc);
+    const record=item._memoryItem;
     if(isVideo){
-      const video=document.createElement("video");video.src=source;video.controls=true;video.autoplay=true;video.playsInline=true;media.append(video);
+      const video=document.createElement("video");video.src=source;
+      video.onerror=()=>{if(record?.legacyContentUrl&&video.src!==record.legacyContentUrl)video.src=record.legacyContentUrl;};
+      video.controls=true;video.autoplay=true;video.playsInline=true;media.append(video);
     }else{
-      const img=document.createElement("img");img.src=source;img.alt="Family memory "+(activeIndex+1);media.append(img);
+      const img=document.createElement("img");img.src=source;
+      img.onerror=()=>{if(record?.legacyContentUrl&&img.src!==record.legacyContentUrl)img.src=record.legacyContentUrl;};
+      img.alt="Family memory "+(activeIndex+1);media.append(img);
     }
     viewer.querySelector(".memory-lightbox-count").textContent=(activeIndex+1)+" / "+items.length;
-    const record=item._memoryItem;
     viewer.querySelector(".memory-lightbox-caption").textContent=record?.caption||"";
     viewer.querySelector(".memory-lightbox-update").onclick=()=>openUpdateForm(record);
     viewer.querySelector(".memory-lightbox-delete").onclick=async()=>{if(!record)return;try{await deleteMemoryRecord(record.id);closeViewer();}catch(err){alert(err.message);}};
