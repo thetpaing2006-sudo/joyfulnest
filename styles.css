@@ -3849,3 +3849,9 @@ html[data-theme="dark"] #memoriesPage #memoryAlbumDetailGallery .memory-photo-ca
  #memoriesPage .memory-storage-top,#memoriesPage .memory-album-back,
  #memoriesPage #memoryAlbumDetailGallery .memory-photo-card{transition:none!important;animation:none!important}
 }
+
+/* Selected media metadata: keep the file type and actual size readable. */
+.memory-selected-item .memory-file-size{
+ display:block!important;padding:0 9px 8px!important;color:var(--muted)!important;
+ font-size:10px!important;font-variant-numeric:tabular-nums!important
+}
