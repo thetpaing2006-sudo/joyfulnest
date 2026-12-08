@@ -6681,3 +6681,7 @@ html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-dat
 @media(prefers-reduced-motion:reduce){
   .memory-book-engine-loading .memory-book-preparing-icon{animation:none}
 }
+
+
+/* Clear, non-destructive feedback when the shared Memories API cannot load. */
+.memory-load-error{margin:0 0 18px;padding:14px 16px;border:1px solid currentColor;border-radius:14px;background:transparent;color:inherit;font-size:.92rem;line-height:1.55;}
