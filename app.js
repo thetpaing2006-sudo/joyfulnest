@@ -375,7 +375,7 @@ function createMemoryMediaCard(item,albums){
   preview.append(play);
  }
  if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display memory-caption-overlay";caption.textContent=item.caption.trim();caption.setAttribute("aria-label",item.caption.trim());preview.append(caption);}
- card._memoryItem=item;return card;
+ card._memoryItem=item;addMemoryActions(card,item,albums||[]);return card;
 }
 function showAlbumEditor(album){
  let overlay=document.getElementById("memoryAlbumEditor");
@@ -460,7 +460,7 @@ function openUploadedMemoryAlbum(albumId){
  if(!detail||!detailGallery||!items.length)return;
  const albums=sourceGallery._memoryAlbums||[];
  const albumName=albums.find(album=>album.id===albumId)?.name||(albumId==="__unfiled__"?"Unfiled memories":"Family memories");
- detailGallery._memoryAlbums=albums;
+ detailGallery._memoryAlbums=albums;detailGallery.dataset.albumId=albumId;
  detailGallery.replaceChildren();
  items.forEach(item=>detailGallery.append(createMemoryMediaCard(item,albums)));
  document.getElementById("memoryAlbumDetailInlineTitle").textContent=albumName;
@@ -475,7 +475,7 @@ function openUploadedMemoryAlbum(albumId){
 (function(){
   const gallery=document.getElementById("approvedMemoryGallery");
   if(!gallery)return;
-  let items=[],activeIndex=0,viewer=null;
+  let items=[],activeIndex=0,viewer=null,activeGallery=gallery;
   function closeViewer(){
     if(viewer){viewer.remove();viewer=null;document.removeEventListener("keydown",onKey);}
   }
@@ -488,7 +488,7 @@ function openUploadedMemoryAlbum(albumId){
     const album=panel.querySelector(".memory-update-album");
     caption.value=record.caption||"";
     album.replaceChildren();
-    (gallery._memoryAlbums||[]).forEach(a=>{const option=document.createElement("option");option.value=a.id;option.textContent=a.name;option.selected=a.id===record.albumId;album.append(option);});
+    (activeGallery._memoryAlbums||gallery._memoryAlbums||[]).forEach(a=>{const option=document.createElement("option");option.value=a.id;option.textContent=a.name;option.selected=a.id===record.albumId;album.append(option);});
     if(!album.options.length){const option=document.createElement("option");option.value="";option.textContent="No albums available";option.disabled=true;album.append(option);}
     panel.hidden=false;
     caption.focus();
@@ -498,8 +498,12 @@ function openUploadedMemoryAlbum(albumId){
       const patch={caption:caption.value.trim()};if(album.value)patch.albumId=album.value;
       try{
         await updateMemoryRecord(record.id,patch);
+        const priorGallery=activeGallery;
         await loadApprovedMemories();
-        const refreshed=[...gallery.querySelectorAll(".memory-photo-card")];
+        if(priorGallery.id==="memoryAlbumDetailGallery"&&priorGallery.dataset.albumId)openUploadedMemoryAlbum(priorGallery.dataset.albumId);
+        const refreshedGallery=priorGallery.id==="memoryVideosGallery"?document.getElementById("memoryVideosGallery"):priorGallery.id==="memoryAlbumDetailGallery"?document.getElementById("memoryAlbumDetailGallery"):gallery;
+        activeGallery=refreshedGallery;
+        const refreshed=[...refreshedGallery.querySelectorAll(".memory-photo-card")];
         const next=refreshed.find(x=>x.dataset.mediaId===record.id);
         closeUpdateForm();
         if(next){items=refreshed;activeIndex=items.indexOf(next);showItem();}else closeViewer();
@@ -557,6 +561,7 @@ function openUploadedMemoryAlbum(albumId){
     const card=event.target.closest(".memory-photo-card");
     if(!card)return;
     const media=card.querySelector("img,video");if(!media)return;
+    activeGallery=sourceGallery;
     items=[...sourceGallery.querySelectorAll(".memory-photo-card")].filter(x=>x.querySelector("img,video"));
     activeIndex=items.indexOf(card);
     if(!viewer){
@@ -574,6 +579,7 @@ function openUploadedMemoryAlbum(albumId){
   }
   gallery.addEventListener("click",handleMemoryGalleryClick);
   document.getElementById("memoryAlbumDetailGallery")?.addEventListener("click",handleMemoryGalleryClick);
+  document.getElementById("memoryVideosGallery")?.addEventListener("click",handleMemoryGalleryClick);
 })();
 
 async function createMemoryThumbnail(file){
