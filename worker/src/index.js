@@ -559,15 +559,18 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
     .bind(session.family_id, driveFileId).first();
   if (existing) return json({ error: "This Drive file is already registered.", mediaId: existing.id }, 409);
   let thumbnailDriveFileId = null;
-  if (thumbnail instanceof File && thumbnail.size > 0 && thumbnail.size <= 250 * 1024 && thumbnail.type === "image/webp") {
+  const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
+  const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
+  if (thumbnail instanceof File && thumbnail.size > 0 && thumbnail.size <= 250 * 1024 &&
+      ["image/jpeg", "image/webp"].includes(thumbnailMimeType)) {
     try {
       const thumbnailForm = new FormData();
       thumbnailForm.append("metadata", new Blob([JSON.stringify({
-        name: "thumb-" + uploadSession.file_name.slice(0, 140) + ".webp",
-        mimeType: "image/webp",
+        name: "thumb-" + uploadSession.file_name.slice(0, 140) + thumbnailExtension,
+        mimeType: thumbnailMimeType,
         parents: [uploadSession.drive_folder_id]
       })], { type: "application/json" }));
-      thumbnailForm.append("file", thumbnail, "thumbnail.webp");
+      thumbnailForm.append("file", thumbnail, thumbnail.name || ("thumbnail" + thumbnailExtension));
       const thumbnailResponse = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
         method: "POST",
         headers: { Authorization: "Bearer " + token },
@@ -636,15 +639,18 @@ async function handleMemoryUpload(request, env, session) {
     return data;
   };
   const thumbnailUpload = async () => {
-    if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 250 * 1024 || thumbnail.type !== "image/webp") return null;
+    const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
+    const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
+    if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 250 * 1024 ||
+        !["image/jpeg", "image/webp"].includes(thumbnailMimeType)) return null;
     try {
       const tf = new FormData();
       tf.append("metadata", new Blob([JSON.stringify({
-        name: "thumb-" + String(file.name || "memory").slice(0, 150) + ".webp",
-        mimeType: "image/webp",
+        name: "thumb-" + String(file.name || "memory").slice(0, 150) + thumbnailExtension,
+        mimeType: thumbnailMimeType,
         parents: [album.folderId]
       })], { type: "application/json" }));
-      tf.append("file", thumbnail, thumbnail.name || "thumbnail.webp");
+      tf.append("file", thumbnail, thumbnail.name || ("thumbnail" + thumbnailExtension));
       const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
         method: "POST",
         headers: { Authorization: "Bearer " + accessToken },
@@ -761,8 +767,11 @@ async function handleModerateMemory(request, env, session, mediaId) {
 async function handleSaveMemoryThumbnail(request, env, session, mediaId) {
   const form = await request.formData();
   const thumbnail = form.get("thumbnail");
-  if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 240 * 1024 || thumbnail.type !== "image/webp") {
-    return json({ error: "A WebP thumbnail up to 240 KB is required." }, 400);
+  const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
+  const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
+  if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 240 * 1024 ||
+      !["image/jpeg", "image/webp"].includes(thumbnailMimeType)) {
+    return json({ error: "A JPEG or WebP thumbnail up to 240 KB is required." }, 400);
   }
   const media = await env.DB.prepare(`
     SELECT fm.thumbnail_drive_file_id, fm.media_type, fm.file_name, a.drive_folder_id
@@ -782,11 +791,11 @@ async function handleSaveMemoryThumbnail(request, env, session, mediaId) {
   const token = await getDriveAccessToken(env, session.family_id);
   const upload = new FormData();
   upload.append("metadata", new Blob([JSON.stringify({
-    name: "thumb-" + String(media.file_name || "family-video").slice(0, 140) + ".webp",
-    mimeType: "image/webp",
+    name: "thumb-" + String(media.file_name || "family-video").slice(0, 140) + thumbnailExtension,
+    mimeType: thumbnailMimeType,
     parents: [parentId]
   })], { type: "application/json" }));
-  upload.append("file", thumbnail, "thumbnail.webp");
+  upload.append("file", thumbnail, thumbnail.name || ("thumbnail" + thumbnailExtension));
   const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
     method: "POST",
     headers: { Authorization: "Bearer " + token },
