@@ -224,7 +224,8 @@ document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
     requestAnimationFrame(()=>{
       const target=selected==="all"?document.getElementById("approvedMemoryGallery")
         :selected==="videos"?document.getElementById("memoryVideosGallery")
-        :!document.getElementById("memoryAlbumDetailInline")?.hidden?document.getElementById("memoryAlbumDetailGallery"):null;
+        :!document.getElementById("memoryAlbumBook")?.hidden?document.getElementById("memoryBookSpread")
+        :!document.getElementById("memoryAlbumDetailInline")?.hidden?document.getElementById("memoryAlbumStory"):document.getElementById("memoryAlbumsGallery");
       if(target)setupMobileMemoryScrollFocus(target);
     });
   });
@@ -407,23 +408,124 @@ function createMemoryMediaCard(item,albums){
  if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display memory-caption-overlay";caption.textContent=item.caption.trim();caption.setAttribute("aria-label",item.caption.trim());preview.append(caption);}
  card._memoryItem=item;return card;
 }
+function formatAlbumDate(value){
+ if(!value)return "Date not set";
+ const raw=String(value);
+ const date=new Date(raw.length===10?raw+"T00:00:00":raw);
+ if(Number.isNaN(date.getTime()))return raw.slice(0,10);
+ try{return new Intl.DateTimeFormat(language==="my"?"my-MM":"en-US",{dateStyle:"long"}).format(date);}
+ catch(error){return raw.slice(0,10);}
+}
+function memoryPhotoDateValue(item){
+ const value=String(item?.photoDate||item?.createdAt||"");
+ return value?value.slice(0,10):"";
+}
+function memoryAlbumStyle(value){
+ return ["classic","scrapbook","editorial"].includes(value)?value:"classic";
+}
+function buildAlbumCollage(container,items,seed,limit){
+ container.replaceChildren();
+ const available=(items||[]).filter(item=>item.thumbnailUrl||item.legacyThumbnailUrl);
+ const score=item=>{
+  const source=String(seed)+"|"+String(item.id||item.fileName||"");
+  let hash=7;
+  for(let i=0;i<source.length;i++)hash=(hash*31+source.charCodeAt(i))>>>0;
+  return hash;
+ };
+ const chosen=available.slice().sort((a,b)=>score(a)-score(b)).slice(0,limit||4);
+ if(!chosen.length){
+  const empty=document.createElement("div");empty.className="memory-album-collage-empty";
+  empty.innerHTML='<span aria-hidden="true">✦</span><small>MEMORIES TO COME</small>';
+  container.append(empty);return;
+ }
+ chosen.forEach((item,index)=>{
+  const tile=document.createElement("div");
+  tile.className="memory-album-collage-tile collage-tile-"+(index+1);
+  const image=document.createElement("img");
+  image.src=item.thumbnailUrl||item.legacyThumbnailUrl;
+  image.alt=item.fileName||"Album memory";
+  image.loading="lazy";image.decoding="async";
+  image.onerror=()=>tile.classList.add("is-missing");
+  tile.append(image);
+  if(isMemoryVideo(item)){
+   const badge=document.createElement("span");badge.className="memory-album-collage-video";badge.textContent="▶";tile.append(badge);
+  }
+  container.append(tile);
+ });
+}
 function showAlbumEditor(album){
  let overlay=document.getElementById("memoryAlbumEditor");
  if(!overlay){
   overlay=document.createElement("div");overlay.id="memoryAlbumEditor";overlay.className="memory-album-editor-overlay";overlay.hidden=true;
-  overlay.innerHTML='<form class="memory-album-editor" role="dialog" aria-modal="true" aria-labelledby="memoryAlbumEditorTitle"><button type="button" class="memory-album-editor-close" aria-label="Close">×</button><small>ALBUM SETTINGS</small><h3 id="memoryAlbumEditorTitle">Edit album</h3><label for="memoryAlbumEditorName">Album name</label><input id="memoryAlbumEditorName" maxlength="80" required><div class="memory-album-editor-actions"><button type="button" class="memory-album-editor-delete">Delete album</button><span></span><button type="button" class="memory-album-editor-cancel">Cancel</button><button type="submit" class="memory-album-editor-save">Save changes</button></div></form>';
-  document.body.append(overlay);const close=()=>{overlay.hidden=true;};
-  overlay.querySelector(".memory-album-editor-close").onclick=close;overlay.querySelector(".memory-album-editor-cancel").onclick=close;
-  overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
-  overlay.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const name=overlay.querySelector("#memoryAlbumEditorName").value.trim();if(name.length<2){alert("Album name must be at least 2 characters.");return;}try{const r=await fetch("/api/memory-albums/"+encodeURIComponent(overlay.dataset.albumId),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({name})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not update album.");close();await loadApprovedMemories();}catch(err){alert(err.message);}});
-  overlay.querySelector(".memory-album-editor-delete").onclick=async()=>{if(!confirm("Delete this album and permanently delete all its media from Google Drive?"))return;try{const r=await fetch("/api/memory-albums/"+encodeURIComponent(overlay.dataset.albumId),{method:"DELETE",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not delete album.");close();await loadApprovedMemories();}catch(err){alert(err.message);}};
+  overlay.innerHTML='<form class="memory-album-editor memory-album-editor-book" role="dialog" aria-modal="true" aria-labelledby="memoryAlbumEditorTitle"><button type="button" class="memory-album-editor-close" aria-label="Close">×</button><small>CREATE YOUR MEMORY BOOK</small><h3 id="memoryAlbumEditorTitle">New album</h3><label for="memoryAlbumEditorName">Album name</label><input id="memoryAlbumEditorName" maxlength="80" placeholder="e.g. Our December Together" required><div class="memory-album-editor-grid"><div><label for="memoryAlbumEditorDate">Moment date</label><input id="memoryAlbumEditorDate" type="date"></div><div><label for="memoryAlbumEditorStyle">Book style</label><input id="memoryAlbumEditorStyle" type="hidden"></div></div><label for="memoryAlbumEditorNotes">About the moment</label><textarea id="memoryAlbumEditorNotes" rows="4" maxlength="5000" placeholder="Write the story behind this album..."></textarea><div class="memory-book-style-picker" role="radiogroup" aria-label="Choose album book style"><label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="classic" checked><span class="memory-book-style-swatch style-classic"></span><strong>Classic Hardcover</strong><small>Timeless · Linen · Elegant</small></label><label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="scrapbook"><span class="memory-book-style-swatch style-scrapbook"></span><strong>Scrapbook</strong><small>Warm · Handmade · Playful</small></label><label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="editorial"><span class="memory-book-style-swatch style-editorial"></span><strong>Editorial</strong><small>Modern · Minimal · Clean</small></label></div><div class="memory-album-editor-actions"><button type="button" class="memory-album-editor-delete">Delete album</button><span></span><button type="button" class="memory-album-editor-cancel">Cancel</button><button type="submit" class="memory-album-editor-save">Create album</button></div><p class="memory-album-editor-status" aria-live="polite"></p></form>';
+  document.body.append(overlay);
+  const close=()=>{overlay.hidden=true;};
+  overlay.querySelector(".memory-album-editor-close").onclick=close;
+  overlay.querySelector(".memory-album-editor-cancel").onclick=close;
+  overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+  overlay.querySelector("form").addEventListener("submit",async event=>{
+   event.preventDefault();
+   const form=event.currentTarget;
+   const status=overlay.querySelector(".memory-album-editor-status");
+   const save=overlay.querySelector(".memory-album-editor-save");
+   const albumId=overlay.dataset.albumId||"";
+   const name=overlay.querySelector("#memoryAlbumEditorName").value.trim();
+   const momentDate=overlay.querySelector("#memoryAlbumEditorDate").value||null;
+   const aboutNotes=overlay.querySelector("#memoryAlbumEditorNotes").value.trim();
+   const bookStyle=overlay.querySelector('input[name="memoryBookStyle"]:checked')?.value||"classic";
+   if(name.length<2){status.textContent="Album name must be at least 2 characters.";return;}
+   save.disabled=true;status.textContent="Saving your memory book...";
+   try{
+    const response=await fetch(albumId?"/api/memory-albums/"+encodeURIComponent(albumId):"/api/memory-albums",{
+     method:albumId?"PATCH":"POST",credentials:"same-origin",
+     headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({name,momentDate,aboutNotes,bookStyle})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||"Could not save this album.");
+    close();
+    await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
+    if(albumId&&activeMemoryAlbumId===albumId)openUploadedMemoryAlbum(albumId);
+   }catch(error){status.textContent=error.message||"Could not save this album.";}
+   finally{save.disabled=false;}
+  });
+  overlay.querySelector(".memory-album-editor-delete").onclick=async()=>{
+   const albumId=overlay.dataset.albumId;
+   if(!albumId)return;
+   if(!confirm("Delete this album and permanently delete its media from Google Drive?"))return;
+   const status=overlay.querySelector(".memory-album-editor-status");
+   try{
+    const response=await fetch("/api/memory-albums/"+encodeURIComponent(albumId),{method:"DELETE",credentials:"same-origin"});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||"Could not delete album.");
+    overlay.hidden=true;activeMemoryAlbumId=null;activeMemoryAlbumItems=[];
+    await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
+    document.getElementById("memoryAlbumDetailInline").hidden=true;
+    document.getElementById("memoryAlbumBook").hidden=true;
+    document.getElementById("memoryAlbumsOverview").hidden=false;
+    document.getElementById("memoryAlbumsHeading").hidden=false;
+   }catch(error){status.textContent=error.message||"Could not delete album.";}
+  };
  }
- overlay.dataset.albumId=album.id;overlay.querySelector("#memoryAlbumEditorName").value=album.name;overlay.hidden=false;overlay.querySelector("#memoryAlbumEditorName").focus();
+ const isEdit=Boolean(album?.id);
+ overlay.dataset.albumId=isEdit?album.id:"";
+ overlay.querySelector("#memoryAlbumEditorTitle").textContent=isEdit?"Edit memory book":"Create a memory book";
+ overlay.querySelector("#memoryAlbumEditorName").value=album?.name||"";
+ overlay.querySelector("#memoryAlbumEditorDate").value=album?.momentDate||"";
+ overlay.querySelector("#memoryAlbumEditorNotes").value=album?.aboutNotes||"";
+ overlay.querySelectorAll('input[name="memoryBookStyle"]').forEach(input=>{input.checked=input.value===memoryAlbumStyle(album?.bookStyle);});
+ overlay.querySelector(".memory-album-editor-delete").hidden=!isEdit;
+ overlay.querySelector(".memory-album-editor-save").textContent=isEdit?"Save changes":"Create album";
+ overlay.querySelector(".memory-album-editor-status").textContent="";
+ overlay.hidden=false;overlay.querySelector("#memoryAlbumEditorName").focus();
 }
 function addAlbumActions(card,album){
  const edit=document.createElement("button");edit.type="button";edit.className="memory-album-edit-trigger";edit.textContent="···";edit.setAttribute("aria-label","Edit album");
- edit.addEventListener("click",e=>{e.stopPropagation();showAlbumEditor(album);});card.append(edit);
+ edit.addEventListener("click",event=>{event.stopPropagation();showAlbumEditor(album);});
+ card.append(edit);
 }
+document.getElementById("createMemoryAlbum")?.addEventListener("click",()=>showAlbumEditor(null));
+
 function setupMobileMemoryScrollFocus(gallery){
  if(!gallery)return;
  if(gallery._memoryRevealObserver)gallery._memoryRevealObserver.disconnect();
@@ -462,45 +564,199 @@ async function loadApprovedMemories(){
   gallery.hidden=!gallery.children.length;
   const count=document.getElementById("memoryAlbumCount");if(count)count.textContent=memories.length+" memories";
   const ag=document.getElementById("memoryAlbumsGallery");
-  if(ag){ag.replaceChildren();albums.forEach(album=>{
-   const items=grouped.get(album.id)||[];const card=document.createElement("article");card.className="memory-album-card memory-uploaded-album-card";card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","Open album "+album.name);
-   const cover=document.createElement("div");cover.className="memory-album-cover";
-   const coverItem=items.find(item=>!isMemoryVideo(item))||items[0];
-   if(coverItem){
-    const preview=memoryMediaPreview({...coverItem,mediaType:isMemoryVideo(coverItem)?"video":"image"},album.name+" cover");
-    preview.classList.add("memory-album-cover-media");cover.append(preview);
-   }else{
-    const empty=document.createElement("div");empty.className="memory-album-empty-cover";empty.textContent="✦";cover.append(empty);
+  if(ag){
+   ag.replaceChildren();
+   albums.forEach(album=>{
+    const items=grouped.get(album.id)||[];
+    const card=document.createElement("article");
+    card.className="memory-album-card memory-album-book-card memory-uploaded-album-card book-style-"+memoryAlbumStyle(album.bookStyle);
+    card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");
+    card.setAttribute("aria-label","Open album "+album.name);
+    const cover=document.createElement("div");
+    cover.className="memory-album-book-cover";
+    cover.dataset.style=memoryAlbumStyle(album.bookStyle);
+    const collage=document.createElement("div");collage.className="memory-album-collage";
+    buildAlbumCollage(collage,items,album.id,4);cover.append(collage);
+    const coverLabel=document.createElement("span");coverLabel.className="memory-album-book-label";
+    coverLabel.textContent=memoryAlbumStyle(album.bookStyle)==="classic"?"FAMILY MEMORIES":memoryAlbumStyle(album.bookStyle)==="scrapbook"?"LITTLE MOMENTS":"MEMORY EDITION";
+    cover.append(coverLabel);
+    const countBadge=document.createElement("span");countBadge.className="memory-album-cover-count";
+    countBadge.textContent=items.length+" "+(items.length===1?"memory":"memories");cover.append(countBadge);
+    card.append(cover);
+    const info=document.createElement("div");info.className="memory-album-book-info";
+    const title=document.createElement("strong");title.textContent=album.name;
+    const meta=document.createElement("small");meta.textContent=formatAlbumDate(album.momentDate||album.createdAt)+" · "+items.length+" memories";
+    info.append(title,meta);card.append(info);addAlbumActions(card,album);ag.append(card);
+   });
+   if(!albums.length){
+    const empty=document.createElement("div");empty.className="memory-albums-empty";
+    empty.innerHTML='<span aria-hidden="true">✦</span><strong>Your family story starts here</strong><p>Create your first memory book and keep the moments together.</p><button type="button" class="memory-album-empty-create">Create your first album</button>';
+    empty.querySelector("button").addEventListener("click",()=>showAlbumEditor(null));ag.append(empty);
    }
-   const shade=document.createElement("div");shade.className="memory-album-cover-shade";cover.append(shade);
-   const count=document.createElement("span");count.className="memory-album-cover-count";count.textContent=items.length+" "+(items.length===1?"memory":"memories");cover.append(count);
-   card.append(cover);
-   const info=document.createElement("div"),title=document.createElement("strong"),n=document.createElement("small");title.textContent=album.name;n.textContent=items.length+" memories";info.append(title,n);card.append(info);addAlbumActions(card,album);ag.append(card);
-  });if(!albums.length){const p=document.createElement("p");p.className="memory-empty-state";p.textContent="No albums yet. Create your first album when you add a memory.";ag.append(p);}const tc=document.getElementById("memoryAlbumTabCount");if(tc)tc.textContent=albums.length+" albums";}
+   const tc=document.getElementById("memoryAlbumTabCount");if(tc)tc.textContent=albums.length+" albums";
+  }
   const vg=document.getElementById("memoryVideosGallery");
   if(vg){vg.replaceChildren();const videos=memories.filter(isMemoryVideo);videos.forEach(item=>vg.append(createMemoryMediaCard(item,albums)));if(!videos.length){const p=document.createElement("p");p.className="memory-empty-state";p.textContent="No videos uploaded yet.";vg.append(p);}const vc=document.getElementById("memoryVideoCount");if(vc)vc.textContent=videos.length+" videos";}
   setupMobileMemoryScrollFocus(gallery);setupMobileMemoryScrollFocus(vg);
  }catch(error){console.error("Could not load family memories",error);}
 }
+let activeMemoryAlbumId=null;
+let activeMemoryAlbum=null;
+let activeMemoryAlbumItems=[];
+let activeBookSpreadIndex=0;
+function renderMemoryBookPage(pageElement,item,itemIndex,sideLabel){
+ pageElement.replaceChildren();
+ pageElement.dataset.empty=item?"false":"true";
+ if(!item){
+  const empty=document.createElement("div");empty.className="memory-book-page-empty";
+  empty.innerHTML='<span aria-hidden="true">✦</span><small>THE NEXT MEMORY</small>';
+  pageElement.append(empty);return;
+ }
+ const photo=document.createElement("div");photo.className="memory-book-photo";
+ const image=document.createElement("img");
+ image.alt=item.caption||item.fileName||"Family memory";
+ image.loading="lazy";image.decoding="async";
+ image.src=item.viewerUrl||item.thumbnailUrl||item.legacyThumbnailUrl||"";
+ image.onerror=()=>{
+  const fallback=item.thumbnailUrl||item.legacyThumbnailUrl||"";
+  if(fallback&&image.src!==fallback)image.src=fallback;
+  else photo.classList.add("is-missing");
+ };
+ photo.append(image);
+ if(isMemoryVideo(item)){
+  const videoLabel=document.createElement("span");videoLabel.className="memory-book-video-label";videoLabel.textContent="VIDEO";photo.append(videoLabel);
+ }
+ const metadata=document.createElement("div");metadata.className="memory-book-page-metadata";
+ const caption=document.createElement("p");caption.className="memory-book-photo-caption";
+ caption.textContent=item.caption||item.fileName||"A family moment";
+ const date=document.createElement("time");date.className="memory-book-photo-date";
+ date.dateTime=memoryPhotoDateValue(item);date.textContent=formatAlbumDate(memoryPhotoDateValue(item));
+ const edit=document.createElement("button");edit.type="button";edit.className="memory-book-edit-photo";edit.textContent="Edit caption & date";
+ metadata.append(caption,date,edit);
+ const editor=document.createElement("form");editor.className="memory-book-page-editor";editor.hidden=true;
+ const captionLabel=document.createElement("label");captionLabel.textContent="Caption";
+ const captionInput=document.createElement("textarea");captionInput.rows=2;captionInput.maxLength=500;captionInput.value=item.caption||"";
+ captionLabel.append(captionInput);
+ const dateLabel=document.createElement("label");dateLabel.textContent="Photo date";
+ const dateInput=document.createElement("input");dateInput.type="date";dateInput.value=memoryPhotoDateValue(item);dateLabel.append(dateInput);
+ const editorActions=document.createElement("div");editorActions.className="memory-book-page-editor-actions";
+ const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";
+ const save=document.createElement("button");save.type="submit";save.textContent="Save";
+ editorActions.append(cancel,save);editor.append(captionLabel,dateLabel,editorActions);
+ edit.addEventListener("click",()=>{editor.hidden=!editor.hidden;captionInput.value=item.caption||"";dateInput.value=memoryPhotoDateValue(item);});
+ cancel.addEventListener("click",()=>{editor.hidden=true;});
+ editor.addEventListener("submit",async event=>{
+  event.preventDefault();save.disabled=true;
+  try{
+   await updateMemoryRecord(item.id,{caption:captionInput.value.trim(),photoDate:dateInput.value||null});
+   item.caption=captionInput.value.trim();item.photoDate=dateInput.value||null;
+   caption.textContent=item.caption||item.fileName||"A family moment";
+   date.dateTime=dateInput.value||"";date.textContent=formatAlbumDate(dateInput.value);
+   editor.hidden=true;
+  }catch(error){alert(error.message||"Could not update photo details.");}
+  finally{save.disabled=false;}
+ });
+ pageElement.append(photo,metadata,editor);
+}
+function renderMemoryBookSpread(direction){
+ const spread=document.getElementById("memoryBookSpread");
+ if(!spread)return;
+ const left=document.getElementById("memoryBookLeft");
+ const right=document.getElementById("memoryBookRight");
+ renderMemoryBookPage(left,activeMemoryAlbumItems[activeBookSpreadIndex]||null,activeBookSpreadIndex,"left");
+ renderMemoryBookPage(right,activeMemoryAlbumItems[activeBookSpreadIndex+1]||null,activeBookSpreadIndex+1,"right");
+ spread.dataset.style=memoryAlbumStyle(activeMemoryAlbum?.bookStyle);
+ spread.classList.remove("is-turning-next","is-turning-prev");
+ if(direction){
+  void spread.offsetWidth;
+  spread.classList.add(direction==="next"?"is-turning-next":"is-turning-prev");
+  window.setTimeout(()=>spread.classList.remove("is-turning-next","is-turning-prev"),700);
+ }
+ const total=activeMemoryAlbumItems.length;
+ const start=total?activeBookSpreadIndex+1:0;
+ const end=Math.min(activeBookSpreadIndex+2,total);
+ const count=document.getElementById("memoryBookPageCount");
+ if(count)count.textContent=total?(start+"–"+end+" of "+total+" memories"):"No photos yet";
+ const previous=document.getElementById("memoryBookPrevious");
+ const next=document.getElementById("memoryBookNext");
+ if(previous)previous.disabled=activeBookSpreadIndex<=0;
+ if(next)next.disabled=activeBookSpreadIndex+2>=total;
+}
+function bindMemoryBookControls(){
+ const book=document.getElementById("memoryAlbumBook");
+ if(!book||book.dataset.bound==="1")return;
+ book.dataset.bound="1";
+ document.getElementById("memoryBookPrevious").addEventListener("click",()=>{
+  if(activeBookSpreadIndex<=0)return;
+  activeBookSpreadIndex=Math.max(0,activeBookSpreadIndex-2);renderMemoryBookSpread("prev");
+ });
+ document.getElementById("memoryBookNext").addEventListener("click",()=>{
+  if(activeBookSpreadIndex+2>=activeMemoryAlbumItems.length)return;
+  activeBookSpreadIndex+=2;renderMemoryBookSpread("next");
+ });
+ document.getElementById("memoryBookBackToStory").addEventListener("click",()=>{
+  book.hidden=true;document.getElementById("memoryAlbumDetailInline").hidden=false;
+ });
+ const spread=document.getElementById("memoryBookSpread");
+ let touchStartX=null;
+ spread.addEventListener("touchstart",event=>{touchStartX=event.changedTouches?.[0]?.clientX??null;},{passive:true});
+ spread.addEventListener("touchend",event=>{
+  if(touchStartX===null)return;
+  const delta=(event.changedTouches?.[0]?.clientX??touchStartX)-touchStartX;touchStartX=null;
+  if(Math.abs(delta)<48)return;
+  if(delta<0)document.getElementById("memoryBookNext").click();
+  else document.getElementById("memoryBookPrevious").click();
+ },{passive:true});
+ document.addEventListener("keydown",event=>{
+  if(book.hidden)return;
+  if(event.key==="ArrowRight")document.getElementById("memoryBookNext").click();
+  if(event.key==="ArrowLeft")document.getElementById("memoryBookPrevious").click();
+ });
+}
+function openMemoryAlbumBook(){
+ if(!activeMemoryAlbum)return;
+ activeBookSpreadIndex=0;
+ document.getElementById("memoryAlbumDetailInline").hidden=true;
+ const book=document.getElementById("memoryAlbumBook");
+ book.hidden=false;book.dataset.style=memoryAlbumStyle(activeMemoryAlbum.bookStyle);
+ document.getElementById("memoryBookTitle").textContent=activeMemoryAlbum.name;
+ bindMemoryBookControls();renderMemoryBookSpread();
+}
 function openUploadedMemoryAlbum(albumId){
  const sourceGallery=document.getElementById("approvedMemoryGallery");
  const detail=document.getElementById("memoryAlbumDetailInline");
- const detailGallery=document.getElementById("memoryAlbumDetailGallery");
- const items=sourceGallery?._memoryGroups?.get(albumId)||[];
- if(!detail||!detailGallery)return;
+ const book=document.getElementById("memoryAlbumBook");
+ if(!sourceGallery||!detail||!book)return;
  const albums=sourceGallery._memoryAlbums||[];
- const albumName=albums.find(album=>album.id===albumId)?.name||(albumId==="__unfiled__"?"Unfiled memories":"Family memories");
- detailGallery._memoryAlbums=albums;detailGallery.dataset.albumId=albumId;
- detailGallery.replaceChildren();
- items.forEach(item=>detailGallery.append(createMemoryMediaCard(item,albums)));
- if(!items.length){const empty=document.createElement("p");empty.className="memory-empty-state";empty.textContent="This album is empty. Add a memory to start filling it.";detailGallery.append(empty);}
- document.getElementById("memoryAlbumDetailInlineTitle").textContent=albumName;
- document.getElementById("memoryAlbumDetailInlineCount").textContent=items.length+" memories";
+ const album=albums.find(entry=>entry.id===albumId);
+ if(!album)return;
+ activeMemoryAlbumId=albumId;activeMemoryAlbum=album;
+ activeMemoryAlbumItems=sourceGallery._memoryGroups?.get(albumId)||[];
+ document.getElementById("memoryAlbumDetailInlineTitle").textContent=album.name;
+ document.getElementById("memoryAlbumDetailInlineCount").textContent=activeMemoryAlbumItems.length+" memories";
+ document.getElementById("memoryAlbumStoryTitle").textContent=album.name;
+ document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(album.momentDate||album.createdAt);
+ document.getElementById("memoryAlbumStoryNotes").textContent=String(album.aboutNotes||"").trim()||"This moment is waiting for its story. Add a few words about what made this day special.";
+ document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!String(album.aboutNotes||"").trim());
+ const story=document.getElementById("memoryAlbumStory");
+ story.dataset.style=memoryAlbumStyle(album.bookStyle);
+ const collage=document.getElementById("memoryAlbumStoryCollage");
+ buildAlbumCollage(collage,activeMemoryAlbumItems,album.id,4);
+ const editButton=document.getElementById("memoryAlbumStoryEdit");
+ editButton.onclick=()=>showAlbumEditor(activeMemoryAlbum);
+ document.getElementById("memoryAlbumStoryViewPhotos").onclick=openMemoryAlbumBook;
  document.getElementById("memoryAlbumsOverview").hidden=true;
  document.getElementById("memoryAlbumsHeading").hidden=true;
- detail.hidden=false;
- setupMobileMemoryScrollFocus(detailGallery);
+ detail.hidden=false;book.hidden=true;
+ document.getElementById("memoryAlbumDetailGallery").replaceChildren();
 }
+document.getElementById("memoryAlbumDetailInlineBack").addEventListener("click",()=>{
+ document.getElementById("memoryAlbumDetailInline").hidden=true;
+ document.getElementById("memoryAlbumBook").hidden=true;
+ document.getElementById("memoryAlbumsOverview").hidden=false;
+ document.getElementById("memoryAlbumsHeading").hidden=false;
+ activeMemoryAlbumId=null;activeMemoryAlbum=null;activeMemoryAlbumItems=[];
+});
 
 // Accessible full-screen memory viewer. Clicking a gallery photo opens it.
 (function(){
