@@ -2819,43 +2819,44 @@ html[data-theme="dark"] #memoriesPage .memory-photo-card{
   }
 }
 
-/* Scroll focus: keep every photo full-size; highlight the one nearest the reading line. */
+/* Scroll focus: clearly emphasize the photo nearest the centre of the screen. */
 @media(max-width:650px) and (hover:none){
   #memoriesPage #approvedMemoryGallery .memory-photo-card,
   #memoriesPage #memoryVideosGallery .memory-photo-card,
   #memoriesPage #memoryAlbumDetailGallery .memory-photo-card{
-    opacity:1 !important;
-    transform:none !important;
-    filter:none !important;
-    transition:box-shadow .42s cubic-bezier(.2,.8,.2,1),background-color .42s ease !important;
-    will-change:box-shadow;
-  }
-  #memoriesPage #approvedMemoryGallery .memory-photo-card .memory-media-preview>img,
-  #memoriesPage #memoryVideosGallery .memory-photo-card .memory-media-preview>img,
-  #memoriesPage #memoryAlbumDetailGallery .memory-photo-card .memory-media-preview>img{
-    transform:scale(1) !important;
-    transition:transform .65s cubic-bezier(.2,.8,.2,1),filter .5s ease !important;
+    opacity:.76 !important;
+    transform:scale(.975) translateY(7px) !important;
+    transform-origin:center center !important;
+    filter:saturate(.88) !important;
+    transition:opacity .48s ease,transform .58s cubic-bezier(.2,.8,.2,1),filter .48s ease,box-shadow .48s ease !important;
+    will-change:opacity,transform;
   }
   #memoriesPage #approvedMemoryGallery .memory-photo-card.is-scroll-active,
   #memoriesPage #memoryVideosGallery .memory-photo-card.is-scroll-active,
   #memoriesPage #memoryAlbumDetailGallery .memory-photo-card.is-scroll-active{
     opacity:1 !important;
-    transform:none !important;
-    filter:none !important;
+    transform:scale(1) translateY(0) !important;
+    filter:saturate(1.04) !important;
     box-shadow:0 15px 38px rgba(38,48,35,.16) !important;
+  }
+  #memoriesPage #approvedMemoryGallery .memory-photo-card.is-scroll-inactive,
+  #memoriesPage #memoryVideosGallery .memory-photo-card.is-scroll-inactive,
+  #memoriesPage #memoryAlbumDetailGallery .memory-photo-card.is-scroll-inactive{
+    opacity:.76 !important;
+    transform:scale(.975) translateY(7px) !important;
+    filter:saturate(.88) !important;
+  }
+  #memoriesPage #approvedMemoryGallery .memory-photo-card .memory-media-preview>img,
+  #memoriesPage #memoryVideosGallery .memory-photo-card .memory-media-preview>img,
+  #memoriesPage #memoryAlbumDetailGallery .memory-photo-card .memory-media-preview>img{
+    transform:scale(1) !important;
+    transition:transform .58s cubic-bezier(.2,.8,.2,1),filter .48s ease !important;
   }
   #memoriesPage #approvedMemoryGallery .memory-photo-card.is-scroll-active .memory-media-preview>img,
   #memoriesPage #memoryVideosGallery .memory-photo-card.is-scroll-active .memory-media-preview>img,
   #memoriesPage #memoryAlbumDetailGallery .memory-photo-card.is-scroll-active .memory-media-preview>img{
     transform:scale(1.025) !important;
     filter:saturate(1.06) contrast(1.015) !important;
-  }
-  #memoriesPage #approvedMemoryGallery .memory-photo-card.is-scroll-inactive,
-  #memoriesPage #memoryVideosGallery .memory-photo-card.is-scroll-inactive,
-  #memoriesPage #memoryAlbumDetailGallery .memory-photo-card.is-scroll-inactive{
-    opacity:1 !important;
-    transform:none !important;
-    filter:none !important;
   }
 }
 @media(prefers-reduced-motion:reduce){
