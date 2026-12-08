@@ -626,6 +626,8 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
     env.DB.prepare("UPDATE memory_upload_sessions SET status = 'complete', media_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND user_id = ?")
       .bind(mediaId, now, sessionId, session.family_id, session.user_id)
   ]);
+  await markMemoryAlbumNeedsBinding(env, session.family_id, uploadSession.album_id, "New photos or videos were added");
+  await clearFamilyMemoryListCaches(request, session.family_id);
   return json({ ok: true, mediaId, fileName: metadata.name || uploadSession.file_name, moderationStatus: "approved" }, 201);
 }
 
@@ -724,6 +726,8 @@ async function handleMemoryUpload(request, env, session) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
   `).bind(id, session.family_id, session.user_id, uploaded.id, thumbnailDriveFileId, viewerDriveFileId, album.albumId,
     uploaded.name || file.name || "Family memory", caption, mimeType, mediaType, now, now).run();
+  await markMemoryAlbumNeedsBinding(env, session.family_id, album.albumId, "New photos or videos were added");
+  await clearFamilyMemoryListCaches(request, session.family_id);
   return json({
     ok: true,
     mediaId: id,
@@ -978,7 +982,11 @@ async function handleUpdateMemory(request, env, session, mediaId) {
         .bind(albumId, now, mediaId, session.family_id).run();
     }
   }
+  const currentMedia = await env.DB.prepare("SELECT album_id FROM family_media WHERE id = ? AND family_id = ?")
+    .bind(mediaId, session.family_id).first();
+  const affectedAlbums = [...new Set([media.album_id, currentMedia?.album_id].filter(Boolean))];
   await Promise.all([
+    ...affectedAlbums.map(id => markMemoryAlbumNeedsBinding(env, session.family_id, id, "Photo details or album membership changed")),
     clearFamilyMediaCache(request, session.family_id, mediaId),
     clearFamilyMemoryListCaches(request, session.family_id)
   ]);
@@ -1011,16 +1019,59 @@ async function writeMemoryAlbumPreparation(env, familyId, albumId, value) {
       family_id = excluded.family_id, updated_at = excluded.updated_at`)
     .bind(memoryAlbumPreparationKey(familyId, albumId), JSON.stringify(value), familyId, now).run();
 }
+async function markMemoryAlbumNeedsBinding(env, familyId, albumId, reason = "Album content changed") {
+  if (!albumId) return null;
+  const previous = await readMemoryAlbumPreparation(env, familyId, albumId) || {};
+  const next = {
+    status: previous.activeManifest ? "needs_binding" : "not_bound",
+    activeVersion: Number(previous.activeVersion) || 0,
+    activeManifest: previous.activeManifest || null,
+    pendingVersion: null,
+    pendingManifest: null,
+    workingPages: null,
+    processedCount: 0,
+    totalCount: 0,
+    progress: 0,
+    diff: null,
+    dirtyAt: new Date().toISOString(),
+    dirtyReason: String(reason || "Album content changed").slice(0, 180),
+    updatedAt: new Date().toISOString(),
+    error: null
+  };
+  await writeMemoryAlbumPreparation(env, familyId, albumId, next);
+  return next;
+}
 async function beginMemoryAlbumPreparation(env, familyId, albumId) {
   const previous = await readMemoryAlbumPreparation(env, familyId, albumId) || {};
+  const album = await env.DB.prepare("SELECT name, moment_date, about_notes, book_style FROM family_memory_albums WHERE id = ? AND family_id = ?")
+    .bind(albumId, familyId).first();
+  if (!album) throw new Error("Album not found.");
+  const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'")
+    .bind(familyId, albumId).first();
+  const totalCount = Math.max(0, Number(count?.total) || 0);
   const now = new Date().toISOString();
   const next = {
     status: "preparing",
     activeVersion: Number(previous.activeVersion) || 0,
     activeManifest: previous.activeManifest || null,
     pendingVersion: Math.max(Number(previous.activeVersion) || 0, Number(previous.pendingVersion) || 0) + 1,
+    pendingManifest: null,
+    workingPages: [],
+    processedCount: 0,
+    totalCount,
+    progress: totalCount ? 0 : 100,
+    changedPages: 0,
+    reusedPages: 0,
+    removedPages: 0,
+    bookSignature: JSON.stringify({
+      name: album.name || "",
+      momentDate: album.moment_date || "",
+      aboutNotes: album.about_notes || "",
+      style: album.book_style || "classic"
+    }),
     startedAt: now,
     updatedAt: now,
+    dirtyReason: previous.dirtyReason || "New album",
     error: null
   };
   await writeMemoryAlbumPreparation(env, familyId, albumId, next);
@@ -1041,88 +1092,146 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
   if (!album) return json({ error: "Album not found." }, 404);
   if (request.method === "GET") {
     const preparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
-    return json({ preparation: preparation || { status: "not_prepared", activeVersion: 0, activeManifest: null } });
+    return json({ preparation: preparation || { status: "not_bound", activeVersion: 0, activeManifest: null } });
   }
   const body = await readJson(request);
   const action = String(body.action || "");
   if (action === "start") {
-    const preparation = await beginMemoryAlbumPreparation(env, session.family_id, albumId);
+    const preparation = await markMemoryAlbumNeedsBinding(env, session.family_id, albumId, "Album settings changed");
     await clearFamilyMemoryListCaches(request, session.family_id);
     return json({ ok: true, preparation }, 202);
   }
   const preparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
-  if (!preparation || preparation.status !== "preparing" || !preparation.pendingVersion) {
-    return json({ error: "There is no active album preparation to complete." }, 409);
+  if (!preparation || !preparation.pendingVersion ||
+      Number(body.version) !== Number(preparation.pendingVersion)) {
+    return json({ error: "This album preparation is no longer current. Please start again." }, 409);
   }
-  if (action === "prepare") {
-    if (Number(body.version) !== Number(preparation.pendingVersion)) {
-      return json({ error: "A newer album preparation has already started. Please use the latest version." }, 409);
+  if (action === "chunk") {
+    if (preparation.status !== "preparing") {
+      return json({ error: "This album is not accepting more preparation pages." }, 409);
     }
-    const albumDetails = await env.DB.prepare("SELECT book_style FROM family_memory_albums WHERE id = ? AND family_id = ?")
-      .bind(albumId, session.family_id).first();
-    const mediaRows = await env.DB.prepare(`SELECT id FROM family_media
-      WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'
-      ORDER BY created_at DESC`).bind(session.family_id, albumId).all();
-    const items = mediaRows.results || [];
-    const pages = [];
-    for (let startIndex = 0; startIndex < items.length; startIndex += 2) {
-      const pageItems = items.slice(startIndex, startIndex + 2);
-      const pageKey = [albumId, startIndex, "page"].join("|");
-      const heroIndex = pageItems.length > 1 ? (memoryBookLayoutHash(pageKey + "|hero") % 2) : 0;
-      const notePositions = {};
-      for (const item of pageItems) {
-        notePositions[item.id] = (memoryBookLayoutHash(pageKey + "|" + item.id + "|note") % 5) + 1;
-      }
-      pages.push({
-        startIndex,
-        mediaIds: pageItems.map(item => item.id),
-        layout: (memoryBookLayoutHash(pageKey) % 6) + 1,
-        heroId: pageItems[heroIndex]?.id || null,
-        notePositions
+    const offset = Math.max(0, Number(preparation.processedCount) || 0);
+    const rows = await env.DB.prepare(`SELECT id, caption, photo_date, viewer_drive_file_id, thumbnail_drive_file_id, updated_at
+      FROM family_media WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'
+      ORDER BY created_at ASC, id ASC LIMIT 24 OFFSET ?`)
+      .bind(session.family_id, albumId, offset).all();
+    const media = rows.results || [];
+    const oldPages = new Map((preparation.activeManifest?.pages || []).map(page => [page.pageKey, page]));
+    const workingPages = Array.isArray(preparation.workingPages) ? preparation.workingPages.slice() : [];
+    let changedPages = Number(preparation.changedPages) || 0;
+    let reusedPages = Number(preparation.reusedPages) || 0;
+    const style = preparation.bookSignature ? JSON.parse(preparation.bookSignature).style || "classic" : "classic";
+    for (let index = 0; index < media.length; index += 2) {
+      const pageItems = media.slice(index, index + 2);
+      const mediaIds = pageItems.map(item => item.id);
+      const pageKey = mediaIds.join("::");
+      const fingerprint = JSON.stringify({
+        style,
+        items: pageItems.map(item => ({
+          id: item.id,
+          caption: item.caption || "",
+          photoDate: item.photo_date || "",
+          viewer: item.viewer_drive_file_id || "",
+          thumbnail: item.thumbnail_drive_file_id || "",
+          updatedAt: item.updated_at || ""
+        }))
       });
+      const oldPage = oldPages.get(pageKey);
+      const startIndex = offset + index;
+      if (oldPage && oldPage.fingerprint === fingerprint) {
+        workingPages.push({
+          ...oldPage,
+          startIndex,
+          mediaIds,
+          reused: true
+        });
+        reusedPages++;
+      } else {
+        const heroIndex = pageItems.length > 1 ? (memoryBookLayoutHash(albumId + "|" + pageKey + "|hero") % 2) : 0;
+        const notePositions = {};
+        for (const item of pageItems) {
+          notePositions[item.id] = (memoryBookLayoutHash(albumId + "|" + pageKey + "|" + item.id + "|note") % 5) + 1;
+        }
+        workingPages.push({
+          pageKey,
+          fingerprint,
+          startIndex,
+          mediaIds,
+          layout: (memoryBookLayoutHash(albumId + "|" + pageKey + "|" + style) % 6) + 1,
+          heroId: pageItems[heroIndex]?.id || null,
+          notePositions,
+          mediaSnapshots: pageItems.map(item => ({
+            id: item.id,
+            caption: item.caption || "",
+            photoDate: item.photo_date || null
+          })),
+          reused: false
+        });
+        changedPages++;
+      }
     }
-    if (pages.length > 1000) return json({ error: "This album has too many pages to prepare at once." }, 413);
-    const manifest = {
-      schemaVersion: 1,
-      version: preparation.pendingVersion,
-      albumId,
-      style: albumDetails?.book_style || "classic",
-      preparedAt: new Date().toISOString(),
-      memoryCount: items.length,
-      pages
-    };
+    const processedCount = offset + media.length;
+    const totalCount = Number(preparation.totalCount) || 0;
+    const isComplete = processedCount >= totalCount || media.length === 0;
     const next = {
-      status: "ready",
-      activeVersion: preparation.pendingVersion,
-      activeManifest: manifest,
-      pendingVersion: null,
-      startedAt: preparation.startedAt || null,
-      updatedAt: new Date().toISOString(),
-      error: null
+      ...preparation,
+      workingPages,
+      processedCount,
+      progress: totalCount ? Math.min(99, Math.floor(processedCount / totalCount * 100)) : 100,
+      changedPages,
+      reusedPages,
+      updatedAt: new Date().toISOString()
     };
+    if (isComplete) {
+      const oldKeys = new Set((preparation.activeManifest?.pages || []).map(page => page.pageKey));
+      const newKeys = new Set(workingPages.map(page => page.pageKey));
+      const removedPages = [...oldKeys].filter(key => !newKeys.has(key)).length;
+      const style = preparation.bookSignature ? JSON.parse(preparation.bookSignature).style || "classic" : "classic";
+      const manifest = {
+        schemaVersion: 1,
+        version: preparation.pendingVersion,
+        albumId,
+        style,
+        bookSignature: preparation.bookSignature || "",
+        preparedAt: new Date().toISOString(),
+        memoryCount: totalCount,
+        pages: workingPages.map(({ reused, ...page }) => page)
+      };
+      if (JSON.stringify(manifest).length > 450000) return json({ error: "This album layout is too large to bind in one book." }, 413);
+      next.status = "awaiting_bind";
+      next.pendingManifest = manifest;
+      next.workingPages = null;
+      next.progress = 100;
+      next.removedPages = removedPages;
+      next.diff = {
+        changedPages,
+        reusedPages,
+        removedPages,
+        metadataChanged: (preparation.activeManifest?.bookSignature || "") !== (preparation.bookSignature || "")
+      };
+    }
     await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
-    await clearFamilyMemoryListCaches(request, session.family_id);
     return json({ ok: true, preparation: next });
   }
-  if (action === "complete") {
-    if (Number(body.version) !== Number(preparation.pendingVersion)) {
-      return json({ error: "A newer album preparation has already started. Please use the latest version." }, 409);
+  if (action === "bind") {
+    if (preparation.status !== "awaiting_bind" || !preparation.pendingManifest) {
+      return json({ error: "The prepared book is not ready to bind yet." }, 409);
     }
-    const manifest = body.manifest;
-    if (!manifest || manifest.schemaVersion !== 1 || !Array.isArray(manifest.pages) ||
-        manifest.pages.length > 300 || manifest.pages.some(page => !Number.isInteger(page.startIndex) ||
-        !Array.isArray(page.mediaIds) || page.mediaIds.length > 2 ||
-        page.mediaIds.some(id => typeof id !== "string" || id.length > 128))) {
-      return json({ error: "The prepared album layout is invalid." }, 400);
-    }
-    if (JSON.stringify(manifest).length > 300000) return json({ error: "The prepared album layout is too large." }, 413);
     const next = {
       status: "ready",
       activeVersion: preparation.pendingVersion,
-      activeManifest: manifest,
+      activeManifest: preparation.pendingManifest,
       pendingVersion: null,
-      startedAt: preparation.startedAt || null,
+      pendingManifest: null,
+      workingPages: null,
+      processedCount: preparation.totalCount || 0,
+      totalCount: preparation.totalCount || 0,
+      progress: 100,
+      diff: preparation.diff || null,
+      boundAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      dirtyAt: null,
+      dirtyReason: null,
       error: null
     };
     await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
@@ -1130,11 +1239,16 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
     return json({ ok: true, preparation: next });
   }
   if (action === "failed") {
-    if (Number(body.version) !== Number(preparation.pendingVersion)) {
-      return json({ error: "A newer album preparation has already started." }, 409);
-    }
-    const next = { ...preparation, status: "failed", pendingVersion: null,
-      updatedAt: new Date().toISOString(), error: String(body.error || "Album preparation failed.").slice(0, 240) };
+    const next = {
+      ...preparation,
+      status: preparation.activeManifest ? "needs_binding" : "not_bound",
+      pendingVersion: null,
+      pendingManifest: null,
+      workingPages: null,
+      progress: 0,
+      updatedAt: new Date().toISOString(),
+      error: String(body.error || "Album preparation failed.").slice(0, 240)
+    };
     await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
     await clearFamilyMemoryListCaches(request, session.family_id);
     return json({ ok: true, preparation: next });
@@ -1188,7 +1302,7 @@ async function handleCreateMemoryAlbum(request, env, session) {
     if (winner) return json({ error: "An album with this name already exists." }, 409);
     throw error;
   }
-  await beginMemoryAlbumPreparation(env, session.family_id, id);
+  await markMemoryAlbumNeedsBinding(env, session.family_id, id, "New album");
   await clearFamilyMemoryListCaches(request, session.family_id);
   return json({
     ok: true,
@@ -1241,7 +1355,7 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
   return json({ ok: true, album: { id: albumId, name, aboutNotes, momentDate, bookStyle, updatedAt: now } });
 }
 async function handleDeleteMemory(request, env, session, mediaId, ctx) {
-  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
+  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
   if (!media) return json({ error: "Memory not found." }, 404);
   const existingJob = media.moderation_status === "deleting"
@@ -1258,6 +1372,7 @@ async function handleDeleteMemory(request, env, session, mediaId, ctx) {
     ]);
   }
   await Promise.all([
+    media.album_id ? markMemoryAlbumNeedsBinding(env, session.family_id, media.album_id, "A memory was removed") : Promise.resolve(),
     clearFamilyMediaCache(request, session.family_id, mediaId),
     clearFamilyMemoryListCaches(request, session.family_id),
     purgeFamilyMediaWorkerCache(ctx, session.family_id, [mediaId])
