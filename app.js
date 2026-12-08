@@ -370,36 +370,51 @@ function addAlbumActions(card,album){
 }
 function setupMobileMemoryScrollFocus(gallery){
  if(!gallery)return;
- if(gallery._memoryFocusHandler)document.removeEventListener("scroll",gallery._memoryFocusHandler,true);
- if(gallery._memoryFocusResize)window.removeEventListener("resize",gallery._memoryFocusResize);
+ const scroller=gallery.closest(".memories-content");
+ if(gallery._memoryFocusHandler&&gallery._memoryFocusScroller){
+  gallery._memoryFocusScroller.removeEventListener("scroll",gallery._memoryFocusHandler);
+  window.removeEventListener("scroll",gallery._memoryFocusHandler);
+  window.removeEventListener("resize",gallery._memoryFocusHandler);
+ }
  const cards=()=>[...gallery.querySelectorAll(".memory-photo-card")];
  const clear=()=>cards().forEach(card=>card.classList.remove("is-scroll-active","is-scroll-inactive"));
  const update=()=>{
+  const all=cards();
   if(!window.matchMedia("(max-width:650px)").matches||!window.matchMedia("(hover:none)").matches){clear();return;}
-  const all=cards();if(!all.length)return;
-  // Layout offsets do not change when the visual scale animation runs.
-  const rows=new Map();
-  all.forEach(card=>{const key=Math.round(card.offsetTop/5);if(!rows.has(key))rows.set(key,[]);rows.get(key).push(card);});
-  const viewportCenter=window.innerHeight*.54;
-  const galleryBottom=gallery.getBoundingClientRect().bottom;
-  const atGalleryEnd=galleryBottom<=window.innerHeight+36&&gallery.getBoundingClientRect().top<0;
+  if(!all.length)return;
+  const bounds=scroller?scroller.getBoundingClientRect():{top:0,bottom:window.innerHeight};
+  const visibleTop=Math.max(0,bounds.top);
+  const visibleBottom=Math.min(window.innerHeight,bounds.bottom);
+  const focusLine=visibleTop+(visibleBottom-visibleTop)*.46;
   let active=null,bestDistance=Infinity;
-  rows.forEach(row=>{
-   const center=row.reduce((sum,card)=>{const r=card.getBoundingClientRect();return sum+(r.top+r.bottom)/2;},0)/row.length;
-   const distance=Math.abs(center-viewportCenter);
-   if(distance<bestDistance){bestDistance=distance;active=row;}
+  all.forEach(card=>{
+   const rect=card.getBoundingClientRect();
+   const center=(rect.top+rect.bottom)/2;
+   const distance=Math.abs(center-focusLine);
+   if(distance<bestDistance){bestDistance=distance;active=card;}
   });
-  // At the gallery's lower edge, deliberately activate the final row so the last image never remains dimmed.
-  if(atGalleryEnd)active=[...rows.values()].at(-1)||active;
-  const activeCards=new Set(active||[]);
-  all.forEach(card=>{const on=activeCards.has(card);card.classList.toggle("is-scroll-active",on);card.classList.toggle("is-scroll-inactive",!on);});
+  all.forEach(card=>{
+   const on=card===active;
+   card.classList.toggle("is-scroll-active",on);
+   card.classList.toggle("is-scroll-inactive",!on);
+  });
  };
  let frame=0;
- const schedule=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;update();});};
- gallery._memoryFocusHandler=schedule;gallery._memoryFocusResize=schedule;
+ const schedule=()=>{
+  if(frame)return;
+  frame=requestAnimationFrame(()=>{frame=0;update();});
+ };
+ gallery._memoryFocusHandler=schedule;
+ gallery._memoryFocusScroller=scroller;
  if(gallery._memoryFocusObserver)gallery._memoryFocusObserver.disconnect();
- if("IntersectionObserver" in window){gallery._memoryFocusObserver=new IntersectionObserver(schedule,{threshold:[0,.15,.35,.65,1]});cards().forEach(card=>gallery._memoryFocusObserver.observe(card));}
- document.addEventListener("scroll",schedule,{passive:true,capture:true});
+ if("IntersectionObserver" in window){
+  gallery._memoryFocusObserver=new IntersectionObserver(schedule,{
+   root:scroller||null,rootMargin:"-8% 0px -8% 0px",threshold:[0,.15,.35,.65,1]
+  });
+  cards().forEach(card=>gallery._memoryFocusObserver.observe(card));
+ }
+ if(scroller)scroller.addEventListener("scroll",schedule,{passive:true});
+ window.addEventListener("scroll",schedule,{passive:true});
  window.addEventListener("resize",schedule,{passive:true});
  schedule();
 }
@@ -786,7 +801,28 @@ document.getElementById("backToSite").addEventListener("click",event=>{
   showLandingPage();
 });
 async function checkExistingSession(){
-  try{const response=await fetch("/api/auth/me",{credentials:"same-origin"});if(response.ok){const data=await response.json();if(data.authenticated){showDashboard(data.user);if(window.joyfulnestDriveCallback==="connected"){showMemories();refreshDriveConnectionStatus();}else if(window.joyfulnestDriveCallback){showMemories();document.getElementById("drivePreviewMessage").textContent="Google Drive connection could not be completed. Please check the setup and try again.";driveOverlay.hidden=false;}}}}catch(error){}
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),4500);
+  try{
+    const response=await fetch("/api/auth/me",{credentials:"same-origin",signal:controller.signal});
+    if(response.ok){
+      const data=await response.json();
+      if(data.authenticated){
+        showDashboard(data.user);
+        if(window.joyfulnestDriveCallback==="connected"){showMemories();refreshDriveConnectionStatus();}
+        else if(window.joyfulnestDriveCallback){
+          showMemories();
+          document.getElementById("drivePreviewMessage").textContent="Google Drive connection could not be completed. Please check the setup and try again.";
+          driveOverlay.hidden=false;
+        }
+      }
+    }
+  }catch(error){
+    // A failed session lookup falls back to the public landing page.
+  }finally{
+    clearTimeout(timeout);
+    document.body.classList.remove("app-auth-pending");
+  }
 }
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   const button=document.getElementById("logoutButton");button.disabled=true;
