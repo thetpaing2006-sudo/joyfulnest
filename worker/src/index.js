@@ -281,15 +281,15 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     return json({ error: "Invalid private media link." }, 403);
   }
   const media = await env.DB.prepare(`
-    SELECT drive_file_id, thumbnail_drive_file_id, mime_type, file_name, moderation_status
+    SELECT drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, mime_type, file_name, moderation_status, media_type
     FROM family_media WHERE id = ? AND family_id = ?
   `).bind(mediaId, familyId).first();
   if (!media || media.moderation_status !== "approved") return json({ error: "Memory not found or not available." }, 404);
-  if (kind !== "thumbnail" && kind !== media.media_type) return json({ error: "Media type does not match this link." }, 404);
+  if (kind !== "thumbnail" && kind !== "viewer" && kind !== media.media_type) return json({ error: "Media type does not match this link." }, 404);
   const isDriveGeneratedThumbnail = kind === "thumbnail" && !media.thumbnail_drive_file_id;
   const driveFileId = kind === "thumbnail"
     ? (media.thumbnail_drive_file_id || media.drive_file_id)
-    : media.drive_file_id;
+    : kind === "viewer" ? (media.viewer_drive_file_id || media.drive_file_id) : media.drive_file_id;
   if (!driveFileId) return json({ error: "Media file not found." }, 404);
   const token = await getDriveAccessToken(env, familyId);
   const driveHeaders = { Authorization: "Bearer " + token };
@@ -327,8 +327,8 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
   const remaining = expiry - now - 30;
   const ttl = range || kind === "video" ? 0 : Math.max(0, Math.min(240, remaining));
   const headers = new Headers({
-    "Content-Type": kind === "thumbnail" ? thumbnailMimeType : media.mime_type,
-    "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(kind === "thumbnail" ? "thumbnail" : media.file_name),
+    "Content-Type": kind === "thumbnail" ? thumbnailMimeType : kind === "viewer" ? "image/jpeg" : media.mime_type,
+    "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(kind === "thumbnail" ? "thumbnail" : kind === "viewer" ? "viewer.jpg" : media.file_name),
     "X-Content-Type-Options": "nosniff",
     "Cross-Origin-Resource-Policy": "same-origin",
     "Accept-Ranges": "bytes"
@@ -1246,7 +1246,7 @@ export default {
       }
 
 
-      const signedMediaMatch = url.pathname.match(/^\/media\/family\/([^/]+)\/([^/]+)\/(image|video|thumbnail)\/(\d+)\/([A-Za-z0-9_-]+)$/);
+      const signedMediaMatch = url.pathname.match(/^\/media\/family\/([^/]+)\/([^/]+)\/(image|video|thumbnail|viewer)\/(\d+)\/([A-Za-z0-9_-]+)$/);
       if (signedMediaMatch && request.method === "GET") {
         return await handleServeSignedFamilyMedia(request, env, signedMediaMatch[1], signedMediaMatch[2], signedMediaMatch[3], signedMediaMatch[4], signedMediaMatch[5]);
       }
