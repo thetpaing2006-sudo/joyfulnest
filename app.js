@@ -590,7 +590,9 @@ async function loadApprovedMemories(){
     const prep=album.preparation||{};
     if(prep.status==="preparing"||prep.status==="failed"){
      const prepBadge=document.createElement("span");prepBadge.className="memory-album-preparation-badge";
-     prepBadge.textContent=prep.status==="failed"?"PREPARATION FAILED":prep.activeManifest?"UPDATING ALBUM":"IS UNDER PREPARATION";
+     prepBadge.textContent=document.documentElement.lang==="my"
+      ?(prep.status==="failed"?"ပြင်ဆင်မှု မအောင်မြင်ပါ":prep.activeManifest?"အယ်လ်ဘမ်ကို ပြန်လည်ပြင်ဆင်နေပါသည်":"အယ်လ်ဘမ်တည်ဆောက်နေပါသည်")
+      :(prep.status==="failed"?"PREPARATION FAILED":prep.activeManifest?"UPDATING ALBUM":"IS UNDER PREPARATION");
      cover.append(prepBadge);
     }
     card.append(cover);
@@ -768,7 +770,9 @@ async function prepareMemoryAlbumBook(albumId){
   let badge=cover?.querySelector(".memory-album-preparation-badge");
   if(cover&&(value.status==="preparing"||value.status==="failed")){
    if(!badge){badge=document.createElement("span");badge.className="memory-album-preparation-badge";cover.append(badge);}
-   badge.textContent=value.status==="failed"?"PREPARATION FAILED":value.activeManifest?"UPDATING ALBUM":"IS UNDER PREPARATION";
+   badge.textContent=document.documentElement.lang==="my"
+    ?(value.status==="failed"?"ပြင်ဆင်မှု မအောင်မြင်ပါ":value.activeManifest?"အယ်လ်ဘမ်ကို ပြန်လည်ပြင်ဆင်နေပါသည်":"အယ်လ်ဘမ်တည်ဆောက်နေပါသည်")
+    :(value.status==="failed"?"PREPARATION FAILED":value.activeManifest?"UPDATING ALBUM":"IS UNDER PREPARATION");
   }else if(badge)badge.remove();
   if(activeMemoryAlbumId===albumId&&activeMemoryAlbum){activeMemoryAlbum.preparation=value;renderMemoryBookSpread();}
  };
