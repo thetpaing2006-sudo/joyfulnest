@@ -4138,3 +4138,55 @@ html[data-theme="dark"] #memoriesPage .memories-add-button{
 @media(prefers-reduced-motion:reduce){
   .memory-lightbox .memory-lightbox-media img{transition:none!important;filter:none!important;transform:none!important;}
 }
+
+
+/* Fixed viewport image layers: smooth crossfade without portrait/landscape reflow. */
+.memory-lightbox .memory-lightbox-media{
+  display:grid!important;
+  place-items:center!important;
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:hidden!important;
+}
+.memory-lightbox .memory-lightbox-media img.memory-viewer-frame{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  opacity:0!important;
+  transform:scale(1.012)!important;
+  filter:blur(2px)!important;
+  border-radius:14px!important;
+  animation:none!important;
+  pointer-events:none!important;
+  will-change:opacity,transform,filter;
+  backface-visibility:hidden;
+  transition:
+    opacity 520ms cubic-bezier(.22,.72,.18,1),
+    transform 680ms cubic-bezier(.2,.75,.25,1),
+    filter 520ms cubic-bezier(.22,.72,.18,1)!important;
+}
+.memory-lightbox .memory-lightbox-media img.memory-viewer-frame.memory-viewer-active{
+  z-index:2!important;
+  opacity:1!important;
+  transform:scale(1)!important;
+  filter:blur(0)!important;
+}
+.memory-lightbox .memory-lightbox-media img.memory-viewer-frame.memory-viewer-leaving{
+  z-index:1!important;
+  opacity:0!important;
+  transform:scale(.992)!important;
+  filter:blur(2px)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .memory-lightbox .memory-lightbox-media img.memory-viewer-frame{
+    transition:none!important;
+    transform:none!important;
+    filter:none!important;
+  }
+}
