@@ -3288,7 +3288,7 @@ html[data-theme="dark"] #memoriesPage .memory-album-stack-photo{border-color:#20
   #memoriesPage #approvedMemoryGallery,
   #memoriesPage #memoryAlbumDetailGallery,
   #memoriesPage #memoryVideosGallery{gap:15px!important}
-  #memoriesPage #approvedMemoryGallery:not([data-grid-columns]),
+  #memoriesPage #approvedMemoryGallery[data-grid-columns="3"],
   #memoriesPage #memoryAlbumDetailGallery,
   #memoriesPage #memoryVideosGallery{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
