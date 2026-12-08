@@ -487,6 +487,8 @@ function showAlbumEditor(album){
     if(!response.ok)throw new Error(result.error||"Could not save this album.");
     close();
     await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
+    const savedAlbumId=result.album?.id||albumId;
+    if(savedAlbumId)await prepareMemoryAlbumBook(savedAlbumId);
     if(albumId&&activeMemoryAlbumId===albumId)openUploadedMemoryAlbum(albumId);
    }catch(error){status.textContent=error.message||"Could not save this album.";}
    finally{save.disabled=false;}
@@ -746,12 +748,66 @@ function memoryBookLayoutHash(value){
  for(let i=0;i<source.length;i++){hash^=source.charCodeAt(i);hash=Math.imul(hash,16777619);}
  return hash>>>0;
 }
+async function prepareMemoryAlbumBook(albumId){
+ const gallery=document.getElementById("approvedMemoryGallery");
+ const album=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===albumId);
+ if(!album)return;
+ const endpoint="/api/memory-albums/"+encodeURIComponent(albumId)+"/preparation";
+ const setPreparation=value=>{
+  album.preparation=value;
+  if(activeMemoryAlbumId===albumId&&activeMemoryAlbum){activeMemoryAlbum.preparation=value;renderMemoryBookSpread();}
+ };
+ try{
+  const startResponse=await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"start"})});
+  const startResult=await startResponse.json().catch(()=>({}));
+  if(!startResponse.ok)throw new Error(startResult.error||"Could not start album preparation.");
+  setPreparation(startResult.preparation);
+  const mediaResponse=await fetch("/api/memories",{credentials:"same-origin"});
+  if(!mediaResponse.ok)throw new Error("Could not load album photos for preparation.");
+  const memories=(await mediaResponse.json()).memories||[];
+  const items=memories.filter(item=>item.albumId===albumId);
+  const pages=[];
+  for(let startIndex=0;startIndex<items.length;startIndex+=2){
+   const pageItems=items.slice(startIndex,startIndex+2);
+   const pageKey=[albumId,startIndex,"page"].join("|");
+   const heroIndex=pageItems.length>1?(memoryBookLayoutHash(pageKey+"|hero")%2):0;
+   const notePositions={};
+   pageItems.forEach(item=>{notePositions[item.id]=(memoryBookLayoutHash(pageKey+"|"+item.id+"|note")%5)+1;});
+   pages.push({startIndex,mediaIds:pageItems.map(item=>item.id),layout:(memoryBookLayoutHash(pageKey)%6)+1,heroId:pageItems[heroIndex]?.id||null,notePositions});
+  }
+  const manifest={schemaVersion:1,albumId,style:memoryAlbumStyle(album.bookStyle),preparedAt:new Date().toISOString(),memoryCount:items.length,pages};
+  const completeResponse=await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"complete",manifest})});
+  const completeResult=await completeResponse.json().catch(()=>({}));
+  if(!completeResponse.ok)throw new Error(completeResult.error||"Could not finish album preparation.");
+  setPreparation(completeResult.preparation);
+  if(activeMemoryAlbumId===albumId){
+   activeMemoryAlbumItems=items;
+   const current=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===albumId)||album;
+   activeMemoryAlbum=current;activeMemoryAlbum.preparation=completeResult.preparation;
+   renderMemoryBookSpread();
+  }
+  await loadApprovedMemories();
+  if(activeMemoryAlbumId===albumId){
+   activeMemoryAlbum=(gallery._memoryAlbums||[]).find(item=>item.id===albumId)||activeMemoryAlbum;
+   activeMemoryAlbumItems=gallery._memoryGroups?.get(albumId)||items;
+   renderMemoryBookSpread();
+  }
+  return true;
+ }catch(error){
+  await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"failed",error:error.message||"Album preparation failed."})}).catch(()=>null);
+  console.error("Memory album preparation failed",error);
+  const failed={status:"failed",activeVersion:album.preparation?.activeVersion||0,activeManifest:album.preparation?.activeManifest||null,error:error.message||"Album preparation failed."};
+  setPreparation(failed);
+  return false;
+ }
+}
 function renderMemoryBookPage(pageElement,items,startIndex,sideLabel){
  const pageItems=(Array.isArray(items)?items:[items]).filter(Boolean).slice(0,2);
  pageElement.replaceChildren();
  pageElement.dataset.empty=pageItems.length?"false":"true";
- const pageKey=[activeMemoryAlbum?.id||"family",startIndex,sideLabel].join("|");
- const pageLayout=(memoryBookLayoutHash(pageKey)%6)+1;
+ const preparedPage=activeMemoryAlbum?.preparation?.activeManifest?.pages?.find(page=>page.startIndex===startIndex);
+ const pageKey=[activeMemoryAlbum?.id||"family",startIndex,"page"].join("|");
+ const pageLayout=preparedPage?.layout||((memoryBookLayoutHash([activeMemoryAlbum?.id||"family",startIndex,sideLabel].join("|"))%6)+1);
  const content=document.createElement("div");
  content.className="memory-book-page-content";
  content.dataset.collageLayout=String(pageLayout);
@@ -760,11 +816,11 @@ function renderMemoryBookPage(pageElement,items,startIndex,sideLabel){
   empty.innerHTML='<span aria-hidden="true">✦</span><small>THE NEXT MEMORY</small>';
   content.append(empty);
  }else{
-  const heroIndex=pageItems.length>1?(memoryBookLayoutHash(pageKey+"|hero")%2):0;
+  const heroId=preparedPage?.heroId||pageItems[pageItems.length>1?(memoryBookLayoutHash(pageKey+"|hero")%2):0]?.id;
   pageItems.forEach((item,index)=>{
    const unit=renderMemoryBookPhotoUnit(item,startIndex+index);
-   unit.classList.add(index===heroIndex?"is-hero":"is-accent");
-   const notePosition=(memoryBookLayoutHash(pageKey+"|"+item.id+"|note")%5)+1;
+   unit.classList.add(item.id===heroId?"is-hero":"is-accent");
+   const notePosition=preparedPage?.notePositions?.[item.id]||((memoryBookLayoutHash(pageKey+"|"+item.id+"|note")%5)+1);
    unit.classList.add("memory-book-note-"+notePosition);
    if(pageItems.length===1)unit.classList.add("is-single");
    content.append(unit);
@@ -776,6 +832,21 @@ let memoryBookTurning=false;
 function renderMemoryBookSpread(){
  const spread=document.getElementById("memoryBookSpread");
  if(!spread)return;
+ const stage=document.getElementById("memoryBookStage");
+ const prep=activeMemoryAlbum?.preparation||{status:"not_prepared",activeManifest:null};
+ let preparationState=document.getElementById("memoryBookPreparingState");
+ if(!preparationState&&stage){
+  preparationState=document.createElement("div");preparationState.id="memoryBookPreparingState";
+  preparationState.className="memory-book-preparing-state";preparationState.hidden=true;
+  stage.prepend(preparationState);
+ }
+ const hasPreparedVersion=Boolean(prep.activeManifest);
+ const isPreparingWithoutBook=!hasPreparedVersion&&prep.status!=="ready";
+ if(preparationState){
+  preparationState.hidden=!isPreparingWithoutBook;
+  preparationState.innerHTML='<span class="memory-book-preparing-icon" aria-hidden="true">✧</span><strong>'+(document.documentElement.lang==="my"?"အယ်လ်ဘမ်တည်ဆောက်နေပါသည်":"Album is under preparation")+'</strong><small>'+(document.documentElement.lang==="my"?"ရွေးချယ်ထားသော ဒီဇိုင်း၊ ဓာတ်ပုံများနှင့် စာမျက်နှာများကို ပြင်ဆင်နေပါသည်။":"Preparing your selected design, photos and book pages.")+'</small>';
+ }
+ spread.hidden=isPreparingWithoutBook;
  const singlePage=isMemoryBookSinglePage();
  const step=memoryBookImagesPerPageTurn();
  const left=document.getElementById("memoryBookLeft");
@@ -969,6 +1040,7 @@ function openMemoryAlbumBook(){
  book.hidden=false;book.dataset.style=memoryAlbumStyle(activeMemoryAlbum.bookStyle);
  document.getElementById("memoryBookTitle").textContent=activeMemoryAlbum.name;
  bindMemoryBookControls();renderMemoryBookSpread();
+ if(!activeMemoryAlbum.preparation?.activeManifest&&activeMemoryAlbum.preparation?.status!=="ready")prepareMemoryAlbumBook(activeMemoryAlbum.id);
 }
 function openUploadedMemoryAlbum(albumId){
  const sourceGallery=document.getElementById("approvedMemoryGallery");
@@ -1604,6 +1676,8 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
     if(errors.length)status.textContent+=" First issue: "+errors[0];
     if(uploaded){
       await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
+      const uploadedAlbum=(document.getElementById("approvedMemoryGallery")._memoryAlbums||[]).find(album=>album.name===albumName);
+      if(uploadedAlbum)await prepareMemoryAlbumBook(uploadedAlbum.id);
       if(albumSelect.value==="__new__")albumSelect.value=albumName;
       document.getElementById("newMemoryAlbumName").hidden=true;
     }
