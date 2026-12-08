@@ -2112,3 +2112,13 @@ body.memory-composer-open{overflow:hidden!important}
  .memory-album-stack-photo{border-width:2px;border-radius:9px}
  .memory-album-card>div:not(.memory-album-stack):not(.memory-item-actions){padding:8px 9px 9px}
 }
+
+
+/* Add Memory selected-file preview tiles */
+.memory-selected-preview{gap:10px}
+.memory-selected-item{border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 4px 13px rgba(35,45,35,.06)}
+.memory-selected-item img,.memory-selected-item>span{height:auto;aspect-ratio:1.15/1}
+.memory-selected-item img{object-fit:cover;border-radius:13px 13px 0 0}
+.memory-selected-item>span{border-radius:13px 13px 0 0;background:var(--surface-soft)}
+.memory-selected-item small{padding:7px 9px;font-size:9px}
+.memory-selected-item textarea{box-sizing:border-box;width:calc(100% - 12px);margin:0 6px 7px;border-radius:9px}
