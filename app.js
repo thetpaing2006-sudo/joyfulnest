@@ -833,50 +833,88 @@ function memoryBookLayoutHash(value){
  for(let i=0;i<source.length;i++){hash^=source.charCodeAt(i);hash=Math.imul(hash,16777619);}
  return hash>>>0;
 }
-async function prepareMemoryAlbumBook(albumId){
+async function bindMemoryAlbumBook(albumId){
+ if(memoryAlbumBindInFlight)return false;
  const gallery=document.getElementById("approvedMemoryGallery");
- const album=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===albumId);
- if(!album)return;
+ let album=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===albumId);
+ if(!album)return false;
+ memoryAlbumBindInFlight=true;
+ updateMemoryAlbumBindPanel(album);
+ const button=document.getElementById("memoryAlbumBindButton");
+ if(button)button.disabled=true;
  const endpoint="/api/memory-albums/"+encodeURIComponent(albumId)+"/preparation";
- const setPreparation=value=>{
-  album.preparation=value;
-  const card=[...document.querySelectorAll(".memory-album-book-card[data-album-id]")].find(node=>node.dataset.albumId===albumId);
-  const cover=card?.querySelector(".memory-album-book-cover");
-  let badge=cover?.querySelector(".memory-album-preparation-badge");
-  if(cover&&(value.status==="preparing"||value.status==="failed")){
-   if(!badge){badge=document.createElement("span");badge.className="memory-album-preparation-badge";cover.append(badge);}
-   badge.textContent=document.documentElement.lang==="my"
-    ?(value.status==="failed"?"ပြင်ဆင်မှု မအောင်မြင်ပါ":value.activeManifest?"အယ်လ်ဘမ်ကို ပြန်လည်ပြင်ဆင်နေပါသည်":"အယ်လ်ဘမ်တည်ဆောက်နေပါသည်")
-    :(value.status==="failed"?"PREPARATION FAILED":value.activeManifest?"UPDATING ALBUM":"IS UNDER PREPARATION");
-  }else if(badge)badge.remove();
-  if(activeMemoryAlbumId===albumId&&activeMemoryAlbum){activeMemoryAlbum.preparation=value;renderMemoryBookSpread();}
- };
  let preparationVersion=null;
  try{
   const startResponse=await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"start"})});
   const startResult=await startResponse.json().catch(()=>({}));
-  if(!startResponse.ok)throw new Error(startResult.error||"Could not start album preparation.");
+  if(!startResponse.ok)throw new Error(startResult.error||"Could not start album binding.");
   preparationVersion=Number(startResult.preparation.pendingVersion);
-  setPreparation(startResult.preparation);
-  const prepareResponse=await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"prepare",version:preparationVersion})});
-  const prepareResult=await prepareResponse.json().catch(()=>({}));
-  if(!prepareResponse.ok)throw new Error(prepareResult.error||"Could not finish album preparation.");
-  setPreparation(prepareResult.preparation);
-  await loadApprovedMemories();
-  if(activeMemoryAlbumId===albumId){
-   activeMemoryAlbum=(gallery._memoryAlbums||[]).find(item=>item.id===albumId)||activeMemoryAlbum;
-   activeMemoryAlbumItems=gallery._memoryGroups?.get(albumId)||[];
-   renderMemoryBookSpread();
+  album.preparation=startResult.preparation;
+  if(activeMemoryAlbumId===albumId&&activeMemoryAlbum)activeMemoryAlbum.preparation=startResult.preparation;
+  updateMemoryAlbumBindPanel(album);
+  let preparation=startResult.preparation;
+  let firstChunk=true;
+  while(firstChunk||preparation.status==="preparing"){
+   firstChunk=false;
+   const chunkResponse=await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"chunk",version:preparationVersion})});
+   const chunkResult=await chunkResponse.json().catch(()=>({}));
+   if(!chunkResponse.ok)throw new Error(chunkResult.error||"Could not prepare album pages.");
+   preparation=chunkResult.preparation;
+   album.preparation=preparation;
+   if(activeMemoryAlbumId===albumId&&activeMemoryAlbum)activeMemoryAlbum.preparation=preparation;
+   updateMemoryAlbumBindPanel(album);
+   if(preparation.status==="awaiting_bind")break;
+   if(preparation.status!=="preparing")throw new Error("Album preparation stopped unexpectedly.");
   }
+  const bindResponse=await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"bind",version:preparationVersion})});
+  const bindResult=await bindResponse.json().catch(()=>({}));
+  if(!bindResponse.ok)throw new Error(bindResult.error||"The prepared book could not be bound.");
+  await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
+  album=(gallery._memoryAlbums||[]).find(item=>item.id===albumId)||album;
+  if(activeMemoryAlbumId===albumId){
+   activeMemoryAlbum=album;
+   activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,gallery);
+   document.getElementById("memoryAlbumDetailInlineTitle").textContent=album.name;
+   document.getElementById("memoryAlbumStoryTitle").textContent=album.name;
+   document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(album.momentDate);
+   document.getElementById("memoryAlbumStoryNotes").textContent=String(album.aboutNotes||"").trim()||"This moment is waiting for its story. Add a few words about what made this day special.";
+   document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!String(album.aboutNotes||"").trim());
+   if(!document.getElementById("memoryAlbumBook").hidden){
+    activeBookSpreadIndex=0;renderMemoryBookSpread();
+   }
+  }
+  updateMemoryAlbumBindPanel(album,"done");
   return true;
  }catch(error){
-  if(preparationVersion!==null)await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"failed",version:preparationVersion,error:error.message||"Album preparation failed."})}).catch(()=>null);
-  console.error("Memory album preparation failed",error);
-  const failed={status:"failed",activeVersion:album.preparation?.activeVersion||0,activeManifest:album.preparation?.activeManifest||null,error:error.message||"Album preparation failed."};
-  setPreparation(failed);
+  if(preparationVersion!==null){
+   await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"failed",version:preparationVersion,error:error.message||"Album binding failed."})}).catch(()=>null);
+  }
+  console.error("Could not bind memory album",error);
+  const latest=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===albumId);
+  album.preparation={
+   status:album.preparation?.activeManifest?"needs_binding":"not_bound",
+   activeVersion:album.preparation?.activeVersion||0,
+   activeManifest:album.preparation?.activeManifest||null,
+   error:error.message||"Album binding failed."
+  };
+  if(latest)latest.preparation=album.preparation;
+  if(activeMemoryAlbumId===albumId&&activeMemoryAlbum)activeMemoryAlbum.preparation=album.preparation;
+  updateMemoryAlbumBindPanel(album);
+  const title=document.getElementById("memoryAlbumBindTitle");
+  const message=document.getElementById("memoryAlbumBindMessage");
+  if(title)title.textContent=document.documentElement.lang==="my"?"စာအုပ်တည်ဆောက်မှု မအောင်မြင်ပါ":"Book binding could not be completed";
+  if(message)message.textContent=error.message||"Please try binding the book again.";
   return false;
+ }finally{
+  memoryAlbumBindInFlight=false;
+  const latest=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===albumId)||album;
+  updateMemoryAlbumBindPanel(latest);
  }
 }
+document.getElementById("memoryAlbumBindButton")?.addEventListener("click",()=>{
+ if(activeMemoryAlbumId)bindMemoryAlbumBook(activeMemoryAlbumId);
+});
+
 function renderMemoryBookPage(pageElement,items,startIndex,sideLabel){
  const pageItems=(Array.isArray(items)?items:[items]).filter(Boolean).slice(0,2);
  pageElement.replaceChildren();
@@ -1117,8 +1155,14 @@ function openMemoryAlbumBook(){
  const book=document.getElementById("memoryAlbumBook");
  book.hidden=false;book.dataset.style=memoryAlbumStyle(activeMemoryAlbum.bookStyle);
  document.getElementById("memoryBookTitle").textContent=activeMemoryAlbum.name;
+ if(!activeMemoryAlbum.preparation?.activeManifest){
+  document.getElementById("memoryAlbumBook").hidden=true;
+  document.getElementById("memoryAlbumDetailInline").hidden=false;
+  updateMemoryAlbumBindPanel(activeMemoryAlbum);
+  document.getElementById("memoryAlbumBindPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
+  return;
+ }
  bindMemoryBookControls();renderMemoryBookSpread();
- if(!activeMemoryAlbum.preparation?.activeManifest&&activeMemoryAlbum.preparation?.status!=="ready")prepareMemoryAlbumBook(activeMemoryAlbum.id);
 }
 function openUploadedMemoryAlbum(albumId){
  const sourceGallery=document.getElementById("approvedMemoryGallery");
@@ -1129,7 +1173,7 @@ function openUploadedMemoryAlbum(albumId){
  const album=albums.find(entry=>entry.id===albumId);
  if(!album)return;
  activeMemoryAlbumId=albumId;activeMemoryAlbum=album;
- activeMemoryAlbumItems=sourceGallery._memoryGroups?.get(albumId)||[];
+ activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,sourceGallery);
  document.getElementById("memoryAlbumDetailInlineTitle").textContent=album.name;
  document.getElementById("memoryAlbumDetailInlineCount").textContent=activeMemoryAlbumItems.length+" memories";
  document.getElementById("memoryAlbumStoryTitle").textContent=album.name;
@@ -1143,6 +1187,7 @@ function openUploadedMemoryAlbum(albumId){
  const editButton=document.getElementById("memoryAlbumStoryEdit");
  editButton.onclick=()=>showAlbumEditor(activeMemoryAlbum);
  document.getElementById("memoryAlbumStoryViewPhotos").onclick=openMemoryAlbumBook;
+ updateMemoryAlbumBindPanel(album);
  document.getElementById("memoryAlbumsOverview").hidden=true;
  document.getElementById("memoryAlbumsHeading").hidden=true;
  detail.hidden=false;book.hidden=true;
