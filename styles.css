@@ -3572,3 +3572,78 @@ html[data-theme="dark"] #memoriesPage .memory-photo-card>div:not(.memory-media-p
 html[data-theme="dark"] #memoriesPage .memory-media-preview{background:rgba(255,255,255,.035)!important}
 html[data-theme="dark"] #memoriesPage .memory-album-library .memory-uploaded-album-card{color:var(--journal-ink)!important}
 @media(prefers-reduced-motion:reduce){#memoriesPage .memory-video-play{transition:none!important}}
+
+
+/* Keep data-panel visibility authoritative: component display rules must not reveal hidden tabs. */
+#memoriesPage [data-memory-panel][hidden]{display:none!important}
+#memoriesPage .memories-albums-view[hidden],
+#memoriesPage .memories-videos[hidden],
+#memoriesPage .memories-all-view[hidden]{display:none!important}
+#memoriesPage .memories-videos:not([hidden]){display:block!important;width:100%!important;min-width:0!important}
+#memoriesPage .memories-videos:not([hidden]) .memory-video-library{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ width:100%!important;gap:clamp(14px,1.5vw,22px)!important;align-items:start!important
+}
+@media(max-width:900px){
+ #memoriesPage .memories-videos:not([hidden]) .memory-video-library{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:520px){
+ #memoriesPage .memories-videos:not([hidden]) .memory-video-library{grid-template-columns:1fr!important;gap:14px!important}
+}
+/* Album covers: one deliberate editorial cover image, no awkward fanned mini-photos. */
+#memoriesPage .memory-album-library{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:clamp(16px,2vw,26px)!important;align-items:stretch!important
+}
+#memoriesPage .memory-uploaded-album-card{
+ position:relative!important;display:flex!important;flex-direction:column!important;
+ padding:0!important;overflow:hidden!important;border-radius:22px!important;
+ border:1px solid rgba(225,237,222,.24)!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.045))!important;
+ box-shadow:0 14px 34px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.22)!important;
+ -webkit-backdrop-filter:blur(20px) saturate(145%)!important;backdrop-filter:blur(20px) saturate(145%)!important;
+ transition:transform .3s ease,box-shadow .3s ease!important
+}
+#memoriesPage .memory-uploaded-album-card:hover{transform:translateY(-4px)!important;box-shadow:0 22px 46px rgba(0,0,0,.22)!important}
+#memoriesPage .memory-album-cover{position:relative!important;width:100%!important;aspect-ratio:16/10!important;overflow:hidden!important;background:linear-gradient(135deg,#667b68,#263b31)!important}
+#memoriesPage .memory-album-cover .memory-media-preview,
+#memoriesPage .memory-album-cover .memory-media-preview>img{
+ position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+ max-width:none!important;aspect-ratio:auto!important;border:0!important;border-radius:0!important;
+ object-fit:cover!important;padding:0!important;margin:0!important
+}
+#memoriesPage .memory-album-cover-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,18,12,.02) 35%,rgba(8,18,12,.62) 100%);pointer-events:none}
+#memoriesPage .memory-album-cover-count{position:absolute;left:14px;bottom:13px;z-index:2;color:#fff;font-size:10px;letter-spacing:.08em;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+#memoriesPage .memory-uploaded-album-card>div:not(.memory-album-cover):not(.memory-item-actions){
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:5px!important;
+ padding:15px 17px 17px!important;background:transparent!important
+}
+#memoriesPage .memory-uploaded-album-card strong{font-family:var(--font-english-heading,"DM Serif Display"),Georgia,serif!important;font-size:18px!important;font-weight:500!important;color:var(--ink)!important}
+#memoriesPage .memory-uploaded-album-card small{font-size:10px!important;color:var(--muted)!important}
+#memoriesPage .memory-uploaded-album-card .memory-album-edit-trigger{position:absolute;right:12px;bottom:12px;z-index:4}
+@media(max-width:650px){
+ #memoriesPage .memory-album-library{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+ #memoriesPage .memory-uploaded-album-card{border-radius:17px!important}
+ #memoriesPage .memory-uploaded-album-card>div:not(.memory-album-cover):not(.memory-item-actions){padding:11px 12px 13px!important}
+ #memoriesPage .memory-uploaded-album-card strong{font-size:14px!important}
+}
+@media(max-width:380px){#memoriesPage .memory-album-library{grid-template-columns:1fr!important}}
+/* Play button uses a geometric CSS triangle; no font glyph alignment issues. */
+#memoriesPage .memory-video-play{
+ position:absolute!important;left:50%!important;top:50%!important;
+ transform:translate(-50%,-50%)!important;display:grid!important;place-items:center!important;
+ width:54px!important;height:54px!important;padding:0!important;margin:0!important;
+ border:1px solid rgba(255,255,255,.78)!important;border-radius:50%!important;
+ background:rgba(20,31,25,.48)!important;color:transparent!important;font-size:0!important;line-height:0!important;
+ box-shadow:0 8px 24px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.38)!important;
+ -webkit-backdrop-filter:blur(16px) saturate(155%)!important;backdrop-filter:blur(16px) saturate(155%)!important
+}
+#memoriesPage .memory-video-play:before{
+ content:""!important;display:block!important;width:0!important;height:0!important;
+ margin-left:4px!important;border-top:8px solid transparent!important;border-bottom:8px solid transparent!important;
+ border-left:12px solid #fff!important;transform:none!important
+}
+#memoriesPage .memory-video-play:after{content:none!important}
+#memoriesPage .memory-video-item>.memory-media-preview{position:relative!important;overflow:hidden!important}
+#memoriesPage .memory-video-item>.memory-media-preview>img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+#memoriesPage .memory-video-item>video[controls]{display:block!important;width:100%!important;aspect-ratio:16/9!important;height:auto!important;object-fit:contain!important;background:#080d0a!important;border-radius:20px!important}
