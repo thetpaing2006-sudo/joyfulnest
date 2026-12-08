@@ -1325,7 +1325,7 @@ async function animateMemoryBookTurn(direction){
  if(singlePage){
   renderMemoryBookPage(right,backItems,backStart,backSide);
  }else if(direction==="next"){
-  renderMemoryBookPage(right,nextImages,target+2,"right");
+  renderMemoryBookPage(right,nextImages,target+1,"right");
  }else{
   renderMemoryBookPage(left,nextImages,target,"left");
  }
