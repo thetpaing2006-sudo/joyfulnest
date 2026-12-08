@@ -355,13 +355,22 @@ function createMemoryMediaCard(item,albums){
  if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display";caption.textContent=item.caption.trim();card.append(caption);}
  card._memoryItem=item;return card;
 }
+function showAlbumEditor(album){
+ let overlay=document.getElementById("memoryAlbumEditor");
+ if(!overlay){
+  overlay=document.createElement("div");overlay.id="memoryAlbumEditor";overlay.className="memory-album-editor-overlay";overlay.hidden=true;
+  overlay.innerHTML='<form class="memory-album-editor" role="dialog" aria-modal="true" aria-labelledby="memoryAlbumEditorTitle"><button type="button" class="memory-album-editor-close" aria-label="Close">×</button><small>ALBUM SETTINGS</small><h3 id="memoryAlbumEditorTitle">Edit album</h3><label for="memoryAlbumEditorName">Album name</label><input id="memoryAlbumEditorName" maxlength="80" required><div class="memory-album-editor-actions"><button type="button" class="memory-album-editor-delete">Delete album</button><span></span><button type="button" class="memory-album-editor-cancel">Cancel</button><button type="submit" class="memory-album-editor-save">Save changes</button></div></form>';
+  document.body.append(overlay);const close=()=>{overlay.hidden=true;};
+  overlay.querySelector(".memory-album-editor-close").onclick=close;overlay.querySelector(".memory-album-editor-cancel").onclick=close;
+  overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+  overlay.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const name=overlay.querySelector("#memoryAlbumEditorName").value.trim();if(name.length<2){alert("Album name must be at least 2 characters.");return;}try{const r=await fetch("/api/memory-albums/"+encodeURIComponent(overlay.dataset.albumId),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({name})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not update album.");close();await loadApprovedMemories();}catch(err){alert(err.message);}});
+  overlay.querySelector(".memory-album-editor-delete").onclick=async()=>{if(!confirm("Delete this album and permanently delete all its media from Google Drive?"))return;try{const r=await fetch("/api/memory-albums/"+encodeURIComponent(overlay.dataset.albumId),{method:"DELETE",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not delete album.");close();await loadApprovedMemories();}catch(err){alert(err.message);}};
+ }
+ overlay.dataset.albumId=album.id;overlay.querySelector("#memoryAlbumEditorName").value=album.name;overlay.hidden=false;overlay.querySelector("#memoryAlbumEditorName").focus();
+}
 function addAlbumActions(card,album){
- const actions=document.createElement("div");actions.className="memory-item-actions memory-album-actions";
- const rename=document.createElement("button");rename.type="button";rename.textContent="Rename";
- rename.addEventListener("click",async e=>{e.stopPropagation();const name=prompt("New album name:",album.name);if(name===null)return;try{const r=await fetch("/api/memory-albums/"+encodeURIComponent(album.id),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({name})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Rename failed.");await loadApprovedMemories();}catch(err){alert(err.message);}});
- const remove=document.createElement("button");remove.type="button";remove.className="memory-delete-action";remove.textContent="Delete album";
- remove.addEventListener("click",async e=>{e.stopPropagation();if(!confirm("Delete this album and permanently delete all its media from Google Drive?"))return;try{const r=await fetch("/api/memory-albums/"+encodeURIComponent(album.id),{method:"DELETE",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Delete failed.");await loadApprovedMemories();}catch(err){alert(err.message);}});
- actions.append(rename,remove);card.append(actions);
+ const edit=document.createElement("button");edit.type="button";edit.className="memory-album-edit-trigger";edit.textContent="···";edit.setAttribute("aria-label","Edit album");
+ edit.addEventListener("click",e=>{e.stopPropagation();showAlbumEditor(album);});card.append(edit);
 }
 async function loadApprovedMemories(){
  const gallery=document.getElementById("approvedMemoryGallery");if(!gallery)return;
