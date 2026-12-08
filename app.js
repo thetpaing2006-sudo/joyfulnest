@@ -761,6 +761,37 @@ async function createMemoryThumbnail(file){
   URL.revokeObjectURL(url);
  }
 }
+async function createMemoryViewerImage(file){
+ const mime=memoryFileMime(file);
+ if(!mime.startsWith("image/"))return null;
+ const url=URL.createObjectURL(file);
+ try{
+  const image=new Image();
+  const ready=waitForMediaEvent(image,"load","error",12000);
+  image.src=url;
+  await ready;
+  const width=image.naturalWidth,height=image.naturalHeight;
+  if(!width||!height)return null;
+  const scale=Math.min(1,1920/Math.max(width,height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(width*scale));
+  canvas.height=Math.max(1,Math.round(height*scale));
+  const context=canvas.getContext("2d",{alpha:false});
+  if(!context)return null;
+  context.drawImage(image,0,0,canvas.width,canvas.height);
+  for(const quality of [.88,.84,.8,.76]){
+   const blob=await new Promise(resolve=>{
+    let settled=false;
+    const timer=setTimeout(()=>{settled=true;resolve(null);},6000);
+    try{canvas.toBlob(result=>{if(!settled){settled=true;clearTimeout(timer);resolve(result);}},"image/jpeg",quality);}
+    catch(error){clearTimeout(timer);resolve(null);}
+   });
+   if(blob&&blob.type==="image/jpeg"&&blob.size<=1024*1024)return new File([blob],"viewer.jpg",{type:"image/jpeg"});
+  }
+  return null;
+ }finally{URL.revokeObjectURL(url);}
+}
+
 
 function formatMemoryFileSize(bytes){
  const size=Number(bytes)||0;
@@ -880,17 +911,19 @@ async function uploadThroughWorkerRelay(file,uploadSession,onProgress){
  if(state.complete&&state.driveFileId)return state.driveFileId;
  throw new Error("Google Drive has not confirmed the completed upload.");
 }
-async function finalizeDriveUpload(sessionId,driveFileId,thumbnail){
+async function finalizeDriveUpload(sessionId,driveFileId,thumbnail,viewerImage){
  const form=new FormData();form.append("driveFileId",driveFileId);
  if(thumbnail)form.append("thumbnail",thumbnail,thumbnail.name||"thumbnail.jpg");
+ if(viewerImage)form.append("viewerImage",viewerImage,viewerImage.name||"viewer.jpg");
  const response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(sessionId)+"/complete",{method:"POST",credentials:"same-origin",body:form});
  const result=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(result.error||"Drive upload could not be finalized.");
  return result;
 }
-async function uploadMemoryViaWorker(file,albumName,caption,thumbnail){
+async function uploadMemoryViaWorker(file,albumName,caption,thumbnail,viewerImage){
  const form=new FormData();const mime=memoryFileMime(file);const normalizedFile=file.type===mime?file:new File([file],file.name,{type:mime,lastModified:file.lastModified});form.append("file",normalizedFile,file.name);form.append("albumName",albumName);form.append("caption",caption);
  if(thumbnail)form.append("thumbnail",thumbnail,thumbnail.name);
+ if(viewerImage)form.append("viewerImage",viewerImage,viewerImage.name||"viewer.jpg");
  const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
  const result=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(result.error||"Upload failed.");
@@ -977,13 +1010,15 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
     try{
       // Generate a lightweight poster for large videos too; the original video remains unchanged.
       const thumbnailPromise=createMemoryThumbnail(file).catch(()=>null);
+      const viewerPromise=createMemoryViewerImage(file).catch(()=>null);
       let uploadSession;
       try{
         uploadSession=await createDriveUploadSession(file,albumName,captions[index]);
       }catch(startError){
         if(file.size>16*1024*1024)throw new Error(startError.message||"Could not start a large-file Drive upload.");
         const thumbnail=await thumbnailPromise;
-        await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail);
+        const viewerImage=await viewerPromise;
+        await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail,viewerImage);
         progress[index]=file.size;
         uploaded++;
         return;
@@ -997,7 +1032,8 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
         driveFileId=await uploadThroughWorkerRelay(file,uploadSession,(loaded)=>updateProgress(index,loaded));
       }
       const thumbnail=await thumbnailPromise;
-      await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail);
+      const viewerImage=await viewerPromise;
+      await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail,viewerImage);
       uploaded++;
     }catch(error){
       failed++;
