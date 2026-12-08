@@ -6622,8 +6622,8 @@ html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-dat
 .memory-book-engine-loading strong{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:22px}
 .memory-book-engine-loading small{max-width:300px;color:#858b7f;font-size:11px;line-height:1.6}
 .memory-book-flip-page{
-  box-sizing:border-box!important;position:relative!important;width:100%;height:100%;
-  overflow:hidden!important;display:flex!important;flex-direction:column!important;
+  box-sizing:border-box!important;width:100%;height:100%;
+  overflow:hidden!important;
   padding:clamp(15px,2.7vw,34px)!important;
   background:linear-gradient(105deg,#fffef9,#fbfaf3 75%,#f3f0e7)!important;
   border:1px solid rgba(139,132,111,.18)!important;
