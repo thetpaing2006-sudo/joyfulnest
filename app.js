@@ -367,7 +367,7 @@ function memoryMediaPreview(item,alt){
   });
   video.src=contentUrl;wrap.append(video);
  };
- if(item.thumbnailDriveFileId||item.mediaType!=="video"){
+ if(item.thumbnailUrl||item.thumbnailDriveFileId||item.mediaType!=="video"){
   const img=document.createElement("img");img.src=thumbnailUrl;img.dataset.originalSrc=contentUrl;img.alt=alt||item.fileName||"Family memory";img.loading="lazy";img.decoding="async";img.fetchPriority="low";
   img.onerror=()=>{if(item.legacyContentUrl&&img.src!==item.legacyContentUrl){img.src=item.legacyContentUrl;return;}if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}if(img.dataset.fallbackTried)return;img.dataset.fallbackTried="1";img.src=url+"/content";};
   wrap.append(img);
