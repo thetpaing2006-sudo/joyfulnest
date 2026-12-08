@@ -583,16 +583,12 @@ function openUploadedMemoryAlbum(albumId){
       video.addEventListener("loadeddata",()=>{if(viewer.dataset.mediaRequest===requestId)media.replaceChildren(video);},{once:true});
       if(!media.querySelector("video"))media.replaceChildren(video);
     }else{
-      // Keep the currently displayed full-size photo visible while the next
-      // full-size photo is loaded and decoded. Two absolute image layers are
-      // used only during the crossfade, so portrait/landscape never reflow.
-      let current=media.querySelector("img.memory-viewer-frame.memory-viewer-active");
-      if(current){
-        current.classList.remove("memory-viewer-leaving");
-        current.classList.add("memory-viewer-active");
-      }
-      media.querySelectorAll("img.memory-viewer-frame").forEach(image=>{
-        if(image!==current)image.remove();
+      // Use exactly one visible image element. The fixed viewport frame keeps
+      // portrait and landscape dimensions from changing the viewer layout.
+      let current=media.querySelector("img.memory-viewer-frame");
+      if(current)current.className="memory-viewer-frame";
+      Array.from(media.children).forEach(child=>{
+        if(child!==current)child.remove();
       });
 
       const displayNextImage=async()=>{
@@ -608,41 +604,34 @@ function openUploadedMemoryAlbum(albumId){
         if(viewer.dataset.mediaRequest!==requestId)return;
         if(!record?.viewerUrl)backfillMemoryViewerImage(record,nextImage,element);
 
-        // The preloaded, decoded image itself becomes the incoming layer.
-        // No thumbnail is inserted and the current photo is not blanked first.
+        // A cached image that is already on screen needs no transition.
         if(nextImage===current&&current?.isConnected){
-          current.className="memory-viewer-frame memory-viewer-active";
+          current.className="memory-viewer-frame";
           viewer.dataset.hasShownMedia="1";
           return;
         }
-        nextImage.alt="Family memory "+(activeIndex+1);
-        nextImage.className="memory-viewer-frame memory-viewer-entering";
-        media.append(nextImage);
-        void nextImage.offsetWidth;
 
+        // Fade the old photo away, then swap in the already-decoded image.
+        // There is never a second visible image layer or an intrinsic-size reflow.
+        if(current&&current.isConnected){
+          current.className="memory-viewer-frame memory-viewer-switching";
+          await new Promise(resolve=>window.setTimeout(resolve,135));
+          if(viewer.dataset.mediaRequest!==requestId)return;
+        }
+        nextImage.alt="Family memory "+(activeIndex+1);
+        nextImage.className="memory-viewer-frame memory-viewer-revealing";
+        media.replaceChildren(nextImage);
+        void nextImage.offsetWidth;
         requestAnimationFrame(()=>{
-          if(viewer.dataset.mediaRequest!==requestId){
-            if(nextImage.isConnected&&nextImage!==media.querySelector(".memory-viewer-active"))nextImage.remove();
-            return;
+          if(viewer.dataset.mediaRequest===requestId&&nextImage.isConnected){
+            nextImage.classList.remove("memory-viewer-revealing");
           }
-          nextImage.classList.remove("memory-viewer-entering");
-          nextImage.classList.add("memory-viewer-active");
-          if(current&&current!==nextImage&&current.isConnected){
-            current.classList.remove("memory-viewer-active");
-            current.classList.add("memory-viewer-leaving");
-          }
-          // Remove the outgoing image after the fade, unless a newer
-          // navigation has already normalised the two image layers.
-          window.setTimeout(()=>{
-            if(viewer?.dataset.mediaRequest===requestId&&current?.isConnected)current.remove();
-          },620);
         });
         viewer.dataset.hasShownMedia="1";
       };
       displayNextImage();
 
       // Warm adjacent full-size images in the background at low priority.
-      // They are decoded before navigation whenever the browser has time.
       for(const offset of [-1,1]){
         const adjacent=items[(activeIndex+offset+items.length)%items.length];
         if(!adjacent||adjacent.classList.contains("memory-video-item"))continue;
