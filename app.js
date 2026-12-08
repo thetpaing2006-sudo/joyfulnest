@@ -548,8 +548,9 @@ function openUploadedMemoryAlbum(albumId){
     const media=viewer.querySelector(".memory-lightbox-media");
     const element=item.querySelector("img,video");
     const source=element?.dataset.originalSrc||element?.src;
-    const isVideo=item.classList.contains("memory-video-item")&&Boolean(element?.dataset.originalSrc);
     const record=item._memoryItem;
+    const viewerSource=element?.dataset.viewerSrc||record?.viewerUrl||source;
+    const isVideo=item.classList.contains("memory-video-item")&&Boolean(element?.dataset.originalSrc);
     const requestId=String((Number(viewer.dataset.mediaRequest)||0)+1);
     viewer.dataset.mediaRequest=requestId;
     if(isVideo){
