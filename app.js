@@ -212,6 +212,12 @@ document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
       item.setAttribute("aria-selected",String(active));
     });
     document.querySelectorAll("[data-memory-panel]").forEach(panel=>panel.hidden=panel.dataset.memoryPanel!==selected);
+    requestAnimationFrame(()=>{
+      const target=selected==="all"?document.getElementById("approvedMemoryGallery")
+        :selected==="videos"?document.getElementById("memoryVideosGallery")
+        :!document.getElementById("memoryAlbumDetailInline")?.hidden?document.getElementById("memoryAlbumDetailGallery"):null;
+      if(target)setupMobileMemoryScrollFocus(target);
+    });
   });
 });
 async function loadMemoryAlbums(){
