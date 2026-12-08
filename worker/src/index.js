@@ -1018,7 +1018,7 @@ async function beginMemoryAlbumPreparation(env, familyId, albumId) {
     status: "preparing",
     activeVersion: Number(previous.activeVersion) || 0,
     activeManifest: previous.activeManifest || null,
-    pendingVersion: (Number(previous.activeVersion) || 0) + 1,
+    pendingVersion: Math.max(Number(previous.activeVersion) || 0, Number(previous.pendingVersion) || 0) + 1,
     startedAt: now,
     updatedAt: now,
     error: null
@@ -1046,6 +1046,9 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
     return json({ error: "There is no active album preparation to complete." }, 409);
   }
   if (action === "complete") {
+    if (Number(body.version) !== Number(preparation.pendingVersion)) {
+      return json({ error: "A newer album preparation has already started. Please use the latest version." }, 409);
+    }
     const manifest = body.manifest;
     if (!manifest || manifest.schemaVersion !== 1 || !Array.isArray(manifest.pages) ||
         manifest.pages.length > 300 || manifest.pages.some(page => !Number.isInteger(page.startIndex) ||
