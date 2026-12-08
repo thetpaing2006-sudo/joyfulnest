@@ -278,21 +278,40 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
   `).bind(mediaId, familyId).first();
   if (!media || media.moderation_status !== "approved") return json({ error: "Memory not found or not available." }, 404);
   if (kind !== "thumbnail" && kind !== media.media_type) return json({ error: "Media type does not match this link." }, 404);
-  const driveFileId = kind === "thumbnail" ? media.thumbnail_drive_file_id : media.drive_file_id;
+  const isDriveGeneratedThumbnail = kind === "thumbnail" && !media.thumbnail_drive_file_id;
+  const driveFileId = kind === "thumbnail"
+    ? (media.thumbnail_drive_file_id || media.drive_file_id)
+    : media.drive_file_id;
   if (!driveFileId) return json({ error: "Media file not found." }, 404);
   const token = await getDriveAccessToken(env, familyId);
   const driveHeaders = { Authorization: "Bearer " + token };
   const range = request.headers.get("Range");
-  if (range) driveHeaders.Range = range;
-  const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(driveFileId) + "?alt=media", {
-    headers: driveHeaders
-  });
+  let response;
+  let thumbnailMimeType = "image/webp";
+  if (isDriveGeneratedThumbnail) {
+    // Drive can generate a preview for videos even when the browser cannot decode their codec.
+    const metadataResponse = await fetch(
+      "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(driveFileId) + "?fields=thumbnailLink",
+      { headers: driveHeaders }
+    );
+    const metadata = await metadataResponse.json().catch(() => ({}));
+    if (!metadataResponse.ok) return json({ error: "Google Drive could not retrieve the video preview." }, 502);
+    if (!metadata.thumbnailLink) return json({ error: "Google Drive has not generated a video preview yet." }, 404);
+    response = await fetch(metadata.thumbnailLink, { headers: driveHeaders });
+    thumbnailMimeType = String(response.headers.get("Content-Type") || "image/jpeg").split(";")[0];
+    if (!thumbnailMimeType.startsWith("image/")) return json({ error: "Google Drive returned an unsupported video preview." }, 502);
+  } else {
+    if (range) driveHeaders.Range = range;
+    response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(driveFileId) + "?alt=media", {
+      headers: driveHeaders
+    });
+  }
   if (!response.ok && response.status !== 206) return json({ error: "The private media file could not be loaded." }, 502);
   const remaining = expiry - now - 30;
   const ttl = range || kind === "video" ? 0 : Math.max(0, Math.min(240, remaining));
   const headers = new Headers({
-    "Content-Type": kind === "thumbnail" ? "image/webp" : media.mime_type,
-    "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(kind === "thumbnail" ? "thumbnail.webp" : media.file_name),
+    "Content-Type": kind === "thumbnail" ? thumbnailMimeType : media.mime_type,
+    "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(kind === "thumbnail" ? "thumbnail" : media.file_name),
     "X-Content-Type-Options": "nosniff",
     "Cross-Origin-Resource-Policy": "same-origin",
     "Accept-Ranges": "bytes"
@@ -967,7 +986,7 @@ async function handleListApprovedMemories(request, env, session) {
   const signingKey = await getFamilyMediaSigningKey(env);
   const memories = await Promise.all((rows.results || []).map(async item => {
     const contentPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, item.mediaType === "video" ? "video" : "image", expiry);
-    const thumbnailPath = item.thumbnailDriveFileId
+    const thumbnailPath = item.thumbnailDriveFileId || item.mediaType === "video"
       ? await signFamilyMediaPath(signingKey, session.family_id, item.id, "thumbnail", expiry)
       : null;
     return {
