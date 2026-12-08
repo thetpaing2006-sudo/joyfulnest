@@ -486,7 +486,7 @@ async function handleMemoryUploadSessionChunk(request, env, session, sessionId) 
   }
   if (row.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired. Please start again." }, 410);
   const contentRange = request.headers.get("Content-Range") || "";
-  const match = contentRange.match(/^bytes (\\d+)-(\\d+)\\/(\\d+)$/);
+  const match = contentRange.match(/^bytes (\d+)-(\d+)\/(\d+)$/);
   if (!match) return json({ error: "A valid Content-Range header is required." }, 400);
   const start = Number(match[1]), end = Number(match[2]), total = Number(match[3]);
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || !Number.isSafeInteger(total) ||
@@ -504,7 +504,7 @@ async function handleMemoryUploadSessionChunk(request, env, session, sessionId) 
   });
   if (response.status === 308) {
     const range = response.headers.get("Range") || "";
-    const received = range.match(/bytes=0-(\\d+)/i);
+    const received = range.match(/bytes=0-(\d+)/i);
     return json({ complete: false, nextOffset: received ? Number(received[1]) + 1 : 0, totalBytes: row.file_size });
   }
   if (response.status === 404) return json({ error: "Google Drive upload session expired. Please start again." }, 410);
