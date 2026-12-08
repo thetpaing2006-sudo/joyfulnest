@@ -2,6 +2,9 @@ name = "joyfulnest"
 main = "src/index.js"
 compatibility_date = "2026-12-07"
 
+[cache]
+enabled = true
+
 [vars]
 APP_ORIGIN = "https://joyfulnest.thetpaing2006.workers.dev"
 
