@@ -324,7 +324,9 @@ function memoryMediaPreview(item,alt){
  const makeVideoPoster=()=>{
   if(wrap.dataset.posterStarted||item.mediaType!=="video")return;
   wrap.dataset.posterStarted="1";
-  const video=document.createElement("video");video.hidden=true;video.muted=true;video.playsInline=true;video.preload="auto";
+  const video=document.createElement("video");video.muted=true;video.playsInline=true;video.preload="auto";
+  video.setAttribute("aria-hidden","true");video.tabIndex=-1;
+  Object.assign(video.style,{position:"absolute",width:"1px",height:"1px",opacity:"0",pointerEvents:"none",left:"-9999px"});
   let captured=false;
   const captureFrame=()=>{
    if(captured||video.readyState<2)return;
@@ -369,7 +371,7 @@ function memoryMediaPreview(item,alt){
  };
  if(item.thumbnailUrl||item.thumbnailDriveFileId||item.mediaType!=="video"){
   const img=document.createElement("img");img.src=thumbnailUrl;img.dataset.originalSrc=contentUrl;img.alt=alt||item.fileName||"Family memory";img.loading="lazy";img.decoding="async";img.fetchPriority="low";
-  img.onerror=()=>{if(item.legacyContentUrl&&img.src!==item.legacyContentUrl){img.src=item.legacyContentUrl;return;}if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}if(img.dataset.fallbackTried)return;img.dataset.fallbackTried="1";img.src=url+"/content";};
+  img.onerror=()=>{if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}if(item.legacyContentUrl&&img.src!==item.legacyContentUrl){img.src=item.legacyContentUrl;return;}if(img.dataset.fallbackTried)return;img.dataset.fallbackTried="1";img.src=url+"/content";};
   wrap.append(img);
  }else{
   wrap.classList.add("is-missing");wrap.innerHTML='<span class="memory-preview-symbol">▶</span><small>Video</small>';
