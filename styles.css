@@ -6258,3 +6258,209 @@ html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-dat
   .memory-book-flip-leaf-next,.memory-book-flip-leaf-prev{animation-duration:.01ms!important}
   .memory-book-flip-leaf{will-change:auto}
 }
+
+
+/* Cinematic hardcover turn — layered light, paper curl and a continuous hinge. */
+/* Keep the full 3D scene intact; only the moving leaf receives its own layer. */
+.memory-book-stage{
+  perspective:2400px;
+  perspective-origin:50% 48%;
+}
+.memory-book-spread{
+  perspective:2200px;
+  perspective-origin:50% 50%;
+  transform-style:preserve-3d!important;
+  isolation:isolate;
+}
+.memory-book-flip-leaf{
+  z-index:24!important;
+  transform:translate3d(0,0,0) rotateY(0deg);
+  transform-style:preserve-3d!important;
+  -webkit-transform-style:preserve-3d!important;
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+  transform-origin:left center;
+  border-radius:1px 2px 2px 1px;
+  box-shadow:
+    0 12px 28px rgba(34,39,30,.15),
+    0 3px 8px rgba(34,39,30,.09);
+  will-change:transform;
+}
+.memory-book-flip-leaf-next{transform-origin:left center}
+.memory-book-flip-leaf-prev{transform-origin:right center}
+.memory-book-flip-leaf-next,
+.memory-book-flip-leaf-prev{
+  animation:none!important;
+}
+.memory-book-flip-leaf-next.is-turning{
+  animation:memoryBookTurnForward 1.12s cubic-bezier(.43,.02,.2,1) both!important;
+}
+.memory-book-flip-leaf-prev.is-turning{
+  animation:memoryBookTurnBackward 1.12s cubic-bezier(.43,.02,.2,1) both!important;
+}
+.memory-book-flip-face{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  overflow:hidden!important;
+  box-sizing:border-box;
+  transform-style:preserve-3d!important;
+  -webkit-transform-style:preserve-3d!important;
+  backface-visibility:hidden!important;
+  -webkit-backface-visibility:hidden!important;
+  border:1px solid rgba(137,127,104,.19);
+}
+.memory-book-flip-front{
+  transform:translate3d(0,0,.8px);
+  background:
+    radial-gradient(ellipse at 14% 11%,rgba(255,255,255,.76),transparent 43%),
+    linear-gradient(105deg,#fffefa 0%,#fbfaf4 64%,#efede4 100%)!important;
+  box-shadow:
+    inset -18px 0 25px -22px rgba(39,42,32,.42),
+    inset 0 1px 0 rgba(255,255,255,.9);
+}
+.memory-book-flip-back{
+  transform:rotateY(180deg) translate3d(0,0,.8px);
+  background:
+    radial-gradient(ellipse at 88% 12%,rgba(255,255,255,.62),transparent 44%),
+    linear-gradient(255deg,#fffefa 0%,#fbfaf3 64%,#eeece2 100%)!important;
+  box-shadow:
+    inset 18px 0 25px -22px rgba(39,42,32,.36),
+    inset 0 1px 0 rgba(255,255,255,.85);
+}
+
+/* The inner hinge gets a soft, curved shadow that appears as the sheet lifts. */
+.memory-book-flip-front:before,
+.memory-book-flip-back:before{
+  content:"";
+  position:absolute;
+  z-index:18;
+  top:0;
+  bottom:0;
+  width:20%;
+  pointer-events:none;
+  opacity:.22;
+}
+.memory-book-flip-front:before{
+  left:0;
+  background:linear-gradient(90deg,rgba(45,48,37,.2),rgba(45,48,37,.055) 38%,transparent);
+}
+.memory-book-flip-back:before{
+  right:0;
+  background:linear-gradient(270deg,rgba(45,48,37,.16),rgba(45,48,37,.045) 42%,transparent);
+}
+
+/* A broad, restrained paper sheen moves over both sides without repainting
+   the photographs or captions. */
+.memory-book-flip-front:after,
+.memory-book-flip-back:after{
+  content:"";
+  position:absolute;
+  z-index:19;
+  inset:0;
+  pointer-events:none;
+  opacity:0;
+}
+.memory-book-flip-front:after{
+  background:
+    linear-gradient(104deg,
+      rgba(35,39,29,.17) 0%,
+      rgba(35,39,29,.045) 17%,
+      transparent 36%,
+      rgba(255,255,255,.10) 56%,
+      rgba(255,255,255,.42) 76%,
+      rgba(58,55,43,.07) 100%);
+}
+.memory-book-flip-back:after{
+  background:
+    linear-gradient(76deg,
+      rgba(53,49,37,.12) 0%,
+      rgba(255,255,255,.02) 26%,
+      rgba(255,255,255,.38) 64%,
+      rgba(44,47,36,.09) 100%);
+}
+.memory-book-flip-leaf:before{
+  content:"";
+  position:absolute;
+  z-index:22;
+  top:1px;
+  bottom:1px;
+  width:4px;
+  pointer-events:none;
+  background:linear-gradient(90deg,
+    rgba(115,105,83,.34),
+    rgba(255,255,255,.96) 26%,
+    rgba(246,243,231,.96) 55%,
+    rgba(121,111,89,.28));
+  box-shadow:0 0 4px rgba(45,43,34,.12);
+  transform:translateZ(1.7px);
+}
+.memory-book-flip-leaf-next:before{left:0;right:auto}
+.memory-book-flip-leaf-prev:before{right:0;left:auto}
+.memory-book-flip-leaf:after{display:none!important;animation:none!important}
+
+@keyframes memoryBookTurnForward{
+  0%{transform:translate3d(0,0,0) rotateY(0deg) rotateX(0deg) rotateZ(0deg)}
+  10%{transform:translate3d(0,-.5px,1px) rotateY(-11deg) rotateX(.25deg) rotateZ(-.12deg)}
+  23%{transform:translate3d(0,-1px,3px) rotateY(-29deg) rotateX(.65deg) rotateZ(-.28deg)}
+  38%{transform:translate3d(0,-1.5px,6px) rotateY(-58deg) rotateX(1.05deg) rotateZ(-.55deg)}
+  51%{transform:translate3d(0,-1px,10px) rotateY(-91deg) rotateX(1.45deg) rotateZ(-.7deg)}
+  64%{transform:translate3d(0,-.5px,8px) rotateY(-124deg) rotateX(1.1deg) rotateZ(-.5deg)}
+  81%{transform:translate3d(0,0,4px) rotateY(-158deg) rotateX(.55deg) rotateZ(-.22deg)}
+  94%{transform:translate3d(0,0,1px) rotateY(-176deg) rotateX(.12deg) rotateZ(-.04deg)}
+  100%{transform:translate3d(0,0,0) rotateY(-180deg) rotateX(0deg) rotateZ(0deg)}
+}
+@keyframes memoryBookTurnBackward{
+  0%{transform:translate3d(0,0,0) rotateY(0deg) rotateX(0deg) rotateZ(0deg)}
+  10%{transform:translate3d(0,-.5px,1px) rotateY(11deg) rotateX(.25deg) rotateZ(.12deg)}
+  23%{transform:translate3d(0,-1px,3px) rotateY(29deg) rotateX(.65deg) rotateZ(.28deg)}
+  38%{transform:translate3d(0,-1.5px,6px) rotateY(58deg) rotateX(1.05deg) rotateZ(.55deg)}
+  51%{transform:translate3d(0,-1px,10px) rotateY(91deg) rotateX(1.45deg) rotateZ(.7deg)}
+  64%{transform:translate3d(0,-.5px,8px) rotateY(124deg) rotateX(1.1deg) rotateZ(.5deg)}
+  81%{transform:translate3d(0,0,4px) rotateY(158deg) rotateX(.55deg) rotateZ(.22deg)}
+  94%{transform:translate3d(0,0,1px) rotateY(176deg) rotateX(.12deg) rotateZ(.04deg)}
+  100%{transform:translate3d(0,0,0) rotateY(180deg) rotateX(0deg) rotateZ(0deg)}
+}
+@keyframes memoryBookFrontSheen{
+  0%{opacity:0}
+  18%{opacity:.12}
+  43%{opacity:.48}
+  59%{opacity:.3}
+  82%{opacity:.12}
+  100%{opacity:0}
+}
+@keyframes memoryBookBackSheen{
+  0%{opacity:0}
+  26%{opacity:.05}
+  49%{opacity:.38}
+  72%{opacity:.28}
+  100%{opacity:0}
+}
+.memory-book-flip-leaf-next.is-turning .memory-book-flip-front:after,
+.memory-book-flip-leaf-prev.is-turning .memory-book-flip-front:after{
+  animation:memoryBookFrontSheen 1.12s ease-in-out both;
+}
+.memory-book-flip-leaf-next.is-turning .memory-book-flip-back:after,
+.memory-book-flip-leaf-prev.is-turning .memory-book-flip-back:after{
+  animation:memoryBookBackSheen 1.12s ease-in-out both;
+}
+
+/* The same dimensional turn is kept on the single mobile sheet. */
+@media(max-width:700px), (pointer:coarse) and (max-width:900px){
+  .memory-book-stage{perspective:1900px}
+  .memory-book-spread[data-layout="single"]{
+    perspective:1900px;
+    transform-style:preserve-3d!important;
+  }
+  .memory-book-spread[data-layout="single"] .memory-book-flip-leaf{
+    border-radius:2px;
+  }
+}
+
+/* Users who explicitly request reduced motion still get a clear page change. */
+@media(prefers-reduced-motion:reduce){
+  .memory-book-flip-leaf-next.is-turning,
+  .memory-book-flip-leaf-prev.is-turning{animation-duration:.01ms!important}
+  .memory-book-flip-front:after,
+  .memory-book-flip-back:after{animation-duration:.01ms!important}
+}
