@@ -324,32 +324,48 @@ function memoryMediaPreview(item,alt){
  const makeVideoPoster=()=>{
   if(wrap.dataset.posterStarted||item.mediaType!=="video")return;
   wrap.dataset.posterStarted="1";
-  const video=document.createElement("video");video.hidden=true;video.muted=true;video.playsInline=true;video.preload="metadata";video.src=contentUrl;video.addEventListener("error",()=>{if(item.legacyContentUrl){video.src=item.legacyContentUrl;}},{once:true});wrap.append(video);
-  video.addEventListener("loadedmetadata",()=>{try{video.currentTime=Math.min(.6,Math.max(0,(video.duration||1)*.08));}catch(error){}},{once:true});
-  video.addEventListener("seeked",()=>{
+  const video=document.createElement("video");video.hidden=true;video.muted=true;video.playsInline=true;video.preload="auto";
+  let captured=false;
+  const captureFrame=()=>{
+   if(captured||video.readyState<2)return;
+   const width=video.videoWidth,height=video.videoHeight;if(!width||!height)return;
+   captured=true;
    try{
-    const width=video.videoWidth,height=video.videoHeight;if(!width||!height)return;
     const scale=Math.min(1,360/Math.max(width,height)),canvas=document.createElement("canvas");
-    canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
-    canvas.getContext("2d",{alpha:false}).drawImage(video,0,0,canvas.width,canvas.height);
-    canvas.toBlob(async blob=>{
-     if(!blob)return;
+    canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+    const context=canvas.getContext("2d",{alpha:false});if(!context)throw new Error("Canvas unavailable");
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    encodeMemoryThumbnail(canvas).then(async blob=>{
+     if(!blob){wrap.classList.add("is-missing");return;}
      const localUrl=URL.createObjectURL(blob);
      const poster=document.createElement("img");poster.alt=alt||item.fileName||"Family video";poster.loading="lazy";poster.decoding="async";poster.src=localUrl;
      const old=wrap.querySelector("img");if(old)old.replaceWith(poster);else{wrap.classList.remove("is-missing");wrap.replaceChildren(poster);}
      video.removeAttribute("src");video.load();video.remove();
-     // Persist a small WebP poster once, so older videos do not need to be decoded again.
-     if(blob.size<=240*1024&&!item.thumbnailDriveFileId){
+     if(!item.thumbnailDriveFileId){
       const form=new FormData();form.append("thumbnail",blob,"thumbnail.webp");
       try{
        const response=await fetch(url+"/thumbnail",{method:"POST",credentials:"same-origin",body:form});
        if(response.ok){const result=await response.json();if(result.thumbnailDriveFileId)item.thumbnailDriveFileId=result.thumbnailDriveFileId;}
       }catch(error){}
      }
-    },"image/webp",.58);
+    }).catch(()=>wrap.classList.add("is-missing"));
    }catch(error){wrap.classList.add("is-missing");}
+  };
+  video.addEventListener("loadedmetadata",()=>{
+   try{
+    const duration=Number.isFinite(video.duration)?video.duration:0;
+    const target=duration>.2?Math.min(1,Math.max(.1,duration*.15)):0;
+    if(target>0)video.currentTime=target;
+    else captureFrame();
+   }catch(error){captureFrame();}
   },{once:true});
-  video.addEventListener("error",()=>wrap.classList.add("is-missing"),{once:true});
+  video.addEventListener("loadeddata",captureFrame,{once:true});
+  video.addEventListener("seeked",captureFrame,{once:true});
+  video.addEventListener("error",()=>{
+   if(item.legacyContentUrl&&video.src!==item.legacyContentUrl){video.src=item.legacyContentUrl;return;}
+   wrap.classList.add("is-missing");
+  });
+  video.src=contentUrl;wrap.append(video);
  };
  if(item.thumbnailDriveFileId||item.mediaType!=="video"){
   const img=document.createElement("img");img.src=thumbnailUrl;img.dataset.originalSrc=contentUrl;img.alt=alt||item.fileName||"Family memory";img.loading="lazy";img.decoding="async";img.fetchPriority="low";
@@ -611,30 +627,64 @@ function waitForMediaEvent(element,successEvent,failureEvent,timeoutMs=8000){
   element.addEventListener(failureEvent,onFailure,{once:true});
  });
 }
-async function createMemoryThumbnail(file){
- const fileMime=memoryFileMime(file),videoFile=fileMime.startsWith("video/");if(!videoFile&&!fileMime.startsWith("image/"))return null;
- const url=URL.createObjectURL(file);
- try{
-  let el;
-  if(videoFile){
-   el=document.createElement("video");el.muted=true;el.playsInline=true;el.preload="metadata";
-   const metadataReady=waitForMediaEvent(el,"loadedmetadata","error",8000);el.src=url;
-   await metadataReady;
-   const t=Math.min(.5,(el.duration||0)/2);
-   if(t>0){const seek=waitForMediaEvent(el,"seeked","error",5000);el.currentTime=t;await seek;}
-  }else{
-   el=new Image();const imageReady=waitForMediaEvent(el,"load","error",8000);el.src=url;await imageReady;
-  }
-  const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight;if(!w||!h)return null;
-  const scale=Math.min(1,360/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*scale);c.height=Math.round(h*scale);
-  c.getContext("2d",{alpha:false}).drawImage(el,0,0,c.width,c.height);
+async function encodeMemoryThumbnail(canvas){
+ const qualities=[.58,.48,.4,.32];
+ const maxEdges=[360,300,240,180];
+ let lastBlob=null;
+ for(let i=0;i<maxEdges.length;i++){
+  const edge=maxEdges[i],scale=Math.min(1,edge/Math.max(canvas.width,canvas.height));
+  const output=document.createElement("canvas");
+  output.width=Math.max(1,Math.round(canvas.width*scale));
+  output.height=Math.max(1,Math.round(canvas.height*scale));
+  const context=output.getContext("2d",{alpha:false});
+  if(!context)return null;
+  context.drawImage(canvas,0,0,output.width,output.height);
   const blob=await new Promise(resolve=>{
    let settled=false;
    const timer=setTimeout(()=>{settled=true;resolve(null);},5000);
-   c.toBlob(result=>{if(!settled){settled=true;clearTimeout(timer);resolve(result);}},"image/webp",.62);
+   try{
+    output.toBlob(result=>{if(!settled){settled=true;clearTimeout(timer);resolve(result);}},"image/webp",qualities[i]);
+   }catch(error){clearTimeout(timer);resolve(null);}
   });
+  if(blob&&blob.type==="image/webp"){
+   lastBlob=blob;
+   if(blob.size<=220*1024)return blob;
+  }
+ }
+ return lastBlob&&lastBlob.size<=250*1024?lastBlob:null;
+}
+async function createMemoryThumbnail(file){
+ const fileMime=memoryFileMime(file),videoFile=fileMime.startsWith("video/");if(!videoFile&&!fileMime.startsWith("image/"))return null;
+ const url=URL.createObjectURL(file);
+ let el;
+ try{
+  if(videoFile){
+   el=document.createElement("video");el.muted=true;el.playsInline=true;el.preload="auto";
+   const metadataReady=waitForMediaEvent(el,"loadedmetadata","error",12000);el.src=url;
+   await metadataReady;
+   const duration=Number.isFinite(el.duration)?el.duration:0;
+   const target=duration>.2?Math.min(1,Math.max(.1,duration*.15)):0;
+   if(target>0){
+    const seekReady=waitForMediaEvent(el,"seeked","error",8000);
+    try{el.currentTime=target;await seekReady;}
+    catch(error){if(el.readyState<2)await waitForMediaEvent(el,"loadeddata","error",8000);}
+   }
+   if(el.readyState<2)await waitForMediaEvent(el,"loadeddata","error",10000);
+  }else{
+   el=new Image();const imageReady=waitForMediaEvent(el,"load","error",10000);el.src=url;await imageReady;
+  }
+  const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight;
+  if(!w||!h)return null;
+  const scale=Math.min(1,360/Math.max(w,h)),canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+  const context=canvas.getContext("2d",{alpha:false});if(!context)return null;
+  context.drawImage(el,0,0,canvas.width,canvas.height);
+  const blob=await encodeMemoryThumbnail(canvas);
   return blob?new File([blob],"thumbnail.webp",{type:"image/webp"}):null;
- }finally{URL.revokeObjectURL(url);}
+ }finally{
+  if(el&&el.tagName==="VIDEO"){el.removeAttribute("src");el.load();}
+  URL.revokeObjectURL(url);
+ }
 }
 
 function formatMemoryFileSize(bytes){
@@ -890,13 +940,16 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
     }
     status.textContent="Finished: "+uploaded+" uploaded"+(failed?", "+failed+" failed":"")+". Memories are now visible in your family gallery.";
     if(errors.length)status.textContent+=" First issue: "+errors[0];
-    memoryFileInput.value="";
-    document.getElementById("memorySelectedPreview").replaceChildren();
-    document.getElementById("memorySelectedCount").textContent="";
     if(uploaded){
       await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
       if(albumSelect.value==="__new__")albumSelect.value=albumName;
       document.getElementById("newMemoryAlbumName").hidden=true;
+    }
+    if(uploaded>0&&failed===0){
+      memoryFileInput.value="";
+      document.getElementById("memorySelectedPreview").replaceChildren();
+      document.getElementById("memorySelectedCount").textContent="";
+      closeMemoryComposer();
     }
   }finally{button.disabled=false;}
 });
