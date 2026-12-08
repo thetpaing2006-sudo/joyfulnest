@@ -362,13 +362,17 @@ function setupMobileMemoryScrollFocus(gallery){
   // Layout offsets do not change when the visual scale animation runs.
   const rows=new Map();
   all.forEach(card=>{const key=Math.round(card.offsetTop/5);if(!rows.has(key))rows.set(key,[]);rows.get(key).push(card);});
-  const viewportCenter=window.innerHeight/2;
+  const viewportCenter=window.innerHeight*.54;
+  const galleryBottom=gallery.getBoundingClientRect().bottom;
+  const atGalleryEnd=galleryBottom<=window.innerHeight+36;
   let active=null,bestDistance=Infinity;
   rows.forEach(row=>{
    const center=row.reduce((sum,card)=>{const r=card.getBoundingClientRect();return sum+(r.top+r.bottom)/2;},0)/row.length;
-   const distance=center<0?-center:center>window.innerHeight?center-window.innerHeight:Math.abs(center-viewportCenter);
+   const distance=Math.abs(center-viewportCenter);
    if(distance<bestDistance){bestDistance=distance;active=row;}
   });
+  // At the gallery's lower edge, deliberately activate the final row so the last image never remains dimmed.
+  if(atGalleryEnd)active=[...rows.values()].at(-1)||active;
   const activeCards=new Set(active||[]);
   all.forEach(card=>{const on=activeCards.has(card);card.classList.toggle("is-scroll-active",on);card.classList.toggle("is-scroll-inactive",!on);});
  };
