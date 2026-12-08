@@ -873,7 +873,7 @@ async function handleServeApprovedMemory(request, env, session, mediaId) {
 
 async function handleUpdateMemory(request, env, session, mediaId) {
   const body = await readJson(request);
-  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, album_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
+  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
     .bind(mediaId, session.family_id).first();
   if (!media) return json({ error: "Memory not found." }, 404);
   const now = new Date().toISOString();
@@ -890,7 +890,7 @@ async function handleUpdateMemory(request, env, session, mediaId) {
     if (!destination) return json({ error: "Destination album not found." }, 404);
     if (albumId !== media.album_id) {
       const token = await getDriveAccessToken(env, session.family_id);
-      for (const fileId of [media.drive_file_id, media.thumbnail_drive_file_id].filter(Boolean)) {
+      for (const fileId of [media.drive_file_id, media.thumbnail_drive_file_id, media.viewer_drive_file_id].filter(Boolean)) {
         const metaResponse = await googleApi(token, "/files/" + encodeURIComponent(fileId) + "?fields=id,parents");
         const meta = await metaResponse.json();
         if (!metaResponse.ok) throw new Error("Could not read Drive file location.");
@@ -921,7 +921,7 @@ async function handleRenameMemoryAlbum(request, env, session, albumId) {
   return json({ ok: true, name });
 }
 async function handleDeleteMemory(request, env, session, mediaId, ctx) {
-  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
+  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
   if (!media) return json({ error: "Memory not found." }, 404);
   const existingJob = media.moderation_status === "deleting"
@@ -982,10 +982,10 @@ async function processMemoryDeleteJobs(env) {
     try {
       const token = await getDriveAccessToken(env, job.family_id);
       if (job.job_type === "media") {
-        const media = await env.DB.prepare("SELECT drive_file_id, thumbnail_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'")
+        const media = await env.DB.prepare("SELECT drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'")
           .bind(job.media_id, job.family_id).first();
         if (media) {
-          for (const fileId of [media.drive_file_id, media.thumbnail_drive_file_id].filter(Boolean)) {
+          for (const fileId of [media.drive_file_id, media.thumbnail_drive_file_id, media.viewer_drive_file_id].filter(Boolean)) {
             const duplicate = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND id <> ? AND (drive_file_id = ? OR thumbnail_drive_file_id = ?) AND moderation_status <> 'deleting'")
               .bind(job.family_id, job.media_id, fileId, fileId).first();
             const referenced = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media_references WHERE family_id = ? AND drive_file_id = ?")
@@ -1030,7 +1030,7 @@ async function handleListApprovedMemories(request, env, session) {
   `).bind(new Date().toISOString(), session.family_id).run();
   const rows = await env.DB.prepare(`
     SELECT id, drive_file_id AS driveFileId, thumbnail_drive_file_id AS thumbnailDriveFileId,
-           album_id AS albumId, file_name AS fileName, caption, mime_type AS mimeType,
+           viewer_drive_file_id AS viewerDriveFileId, album_id AS albumId, file_name AS fileName, caption, mime_type AS mimeType,
            media_type AS mediaType, created_at AS createdAt
     FROM family_media
     WHERE family_id = ? AND moderation_status = 'approved'
@@ -1042,9 +1042,11 @@ async function handleListApprovedMemories(request, env, session) {
   const memories = await Promise.all((rows.results || []).map(async item => {
     const contentPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, item.mediaType === "video" ? "video" : "image", expiry);
     const thumbnailPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, "thumbnail", expiry);
+    const viewerPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, "viewer", expiry);
     return {
       ...item,
       contentUrl: new URL(contentPath, request.url).toString(),
+      viewerUrl: item.viewerDriveFileId ? new URL(viewerPath, request.url).toString() : null,
       thumbnailUrl: thumbnailPath ? new URL(thumbnailPath, request.url).toString() : null,
       legacyContentUrl: "/api/memories/" + encodeURIComponent(item.id) + "/content",
       legacyThumbnailUrl: "/api/memories/" + encodeURIComponent(item.id) + "/thumbnail"
