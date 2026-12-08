@@ -6464,3 +6464,33 @@ html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-dat
   .memory-book-flip-front:after,
   .memory-book-flip-back:after{animation-duration:.01ms!important}
 }
+
+/* Album preparation state: keep the previous prepared book visible during updates. */
+.memory-book-stage{position:relative}
+.memory-book-preparing-state{
+  position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;padding:36px 24px;
+  text-align:center;border:1px solid rgba(169,148,111,.25);border-radius:8px;
+  color:#4d594f;background:
+    radial-gradient(ellipse at 50% 35%,rgba(221,205,169,.34),transparent 56%),
+    linear-gradient(145deg,#f8f4e9,#eee7d8 55%,#f7f2e7);
+  box-shadow:inset 0 0 48px rgba(130,106,73,.08);
+}
+.memory-book-preparing-state[hidden]{display:none!important}
+.memory-book-preparing-state strong{font-family:"DM Serif Display",Georgia,serif;font-size:clamp(22px,3vw,30px);font-weight:400;letter-spacing:.01em}
+.memory-book-preparing-state small{max-width:360px;color:#7d8176;font-size:13px;line-height:1.7}
+.memory-book-preparing-icon{display:grid;place-items:center;width:58px;height:58px;border:1px solid rgba(169,148,111,.42);border-radius:50%;font-size:30px;color:#a78a5c;animation:memoryBookPreparePulse 2.2s ease-in-out infinite}
+@keyframes memoryBookPreparePulse{0%,100%{transform:scale(.94);opacity:.72}50%{transform:scale(1.06);opacity:1}}
+.memory-album-book-cover{position:relative}
+.memory-album-preparation-badge{
+  position:absolute;top:12px;left:12px;z-index:5;max-width:calc(100% - 24px);
+  padding:7px 10px;border:1px solid rgba(255,255,255,.48);border-radius:999px;
+  color:#fff;background:rgba(47,58,49,.72);backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);font-size:9px;font-weight:700;letter-spacing:.1em;
+  line-height:1.35;text-align:center;box-shadow:0 5px 18px rgba(24,31,25,.16)
+}
+@media(max-width:700px){
+  .memory-book-preparing-state{min-height:360px;padding:28px 20px}
+  .memory-book-preparing-state small{font-size:12px}
+  .memory-album-preparation-badge{top:8px;left:8px;padding:6px 8px;font-size:8px}
+}
