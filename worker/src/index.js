@@ -859,6 +859,54 @@ async function handleSaveMemoryThumbnail(request, env, session, mediaId) {
   return json({ ok: true, thumbnailDriveFileId: result.id }, 201);
 }
 
+async function handleSaveMemoryViewerImage(request, env, session, mediaId) {
+  const form = await request.formData();
+  const viewerImage = form.get("viewerImage");
+  if (!(viewerImage instanceof File) || !viewerImage.size || viewerImage.size > 1024 * 1024 ||
+      String(viewerImage.type || "").toLowerCase() !== "image/jpeg") {
+    return json({ error: "A JPEG viewer image up to 1 MB is required." }, 400);
+  }
+  const media = await env.DB.prepare(`
+    SELECT fm.viewer_drive_file_id, fm.media_type, fm.file_name, a.drive_folder_id
+    FROM family_media fm
+    LEFT JOIN family_memory_albums a ON a.id = fm.album_id AND a.family_id = fm.family_id
+    WHERE fm.id = ? AND fm.family_id = ? AND fm.moderation_status = 'approved'
+  `).bind(mediaId, session.family_id).first();
+  if (!media || media.media_type !== "image") return json({ error: "Photo not found." }, 404);
+  if (media.viewer_drive_file_id) {
+    const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
+    const key = await getFamilyMediaSigningKey(env);
+    const path = await signFamilyMediaPath(key, session.family_id, mediaId, "viewer", expiry);
+    return json({ ok: true, viewerUrl: new URL(path, request.url).toString(), existing: true });
+  }
+  let parentId = media.drive_folder_id;
+  if (!parentId) {
+    const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?").bind(session.family_id).first();
+    parentId = connection?.root_folder_id;
+  }
+  if (!parentId) return json({ error: "Family Drive folder not found." }, 409);
+  const token = await getDriveAccessToken(env, session.family_id);
+  const upload = new FormData();
+  upload.append("metadata", new Blob([JSON.stringify({
+    name: "viewer-" + String(media.file_name || "family-photo").slice(0, 140) + ".jpg",
+    mimeType: "image/jpeg", parents: [parentId]
+  })], { type: "application/json" }));
+  upload.append("file", viewerImage, viewerImage.name || "viewer.jpg");
+  const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+    method: "POST", headers: { Authorization: "Bearer " + token }, body: upload
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.id) return json({ error: "Google Drive could not save the viewer image." }, 502);
+  await env.DB.prepare("UPDATE family_media SET viewer_drive_file_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND viewer_drive_file_id IS NULL")
+    .bind(result.id, new Date().toISOString(), mediaId, session.family_id).run();
+  const saved = await env.DB.prepare("SELECT viewer_drive_file_id FROM family_media WHERE id = ? AND family_id = ?")
+    .bind(mediaId, session.family_id).first();
+  const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
+  const key = await getFamilyMediaSigningKey(env);
+  const path = await signFamilyMediaPath(key, session.family_id, mediaId, "viewer", expiry);
+  return json({ ok: true, viewerUrl: new URL(path, request.url).toString(), viewerDriveFileId: saved?.viewer_drive_file_id || result.id }, 201);
+}
+
 async function handleServeApprovedMemory(request, env, session, mediaId) {
   const cached = await readFamilyMediaCache(request, session.family_id, mediaId, "content");
   if (cached) {
@@ -1321,6 +1369,12 @@ export default {
         return result;
       }
 
+      const viewerImageMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/viewer$/);
+      if (viewerImageMatch && request.method === "POST") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleSaveMemoryViewerImage(request, env, session, viewerImageMatch[1]);
+      }
       const mediaEditMatch = url.pathname.match(/^\/api\/memories\/([^/]+)$/);
       if (mediaEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemory(request, env, session, mediaEditMatch[1]); }
       if (mediaEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemory(request, env, session, mediaEditMatch[1], ctx); }
