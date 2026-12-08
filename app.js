@@ -342,7 +342,7 @@ function createMemoryMediaCard(item,albums){
   const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");play.textContent="▶";play.addEventListener("click",e=>{e.stopPropagation();const v=document.createElement("video");v.src=source;v.controls=true;v.autoplay=true;v.playsInline=true;preview.replaceWith(v);play.remove();});card.append(play);
  }
  if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display";caption.textContent=item.caption.trim();card.append(caption);}
- addMemoryActions(card,item,albums);return card;
+ card._memoryItem=item;return card;
 }
 function addAlbumActions(card,album){
  const actions=document.createElement("div");actions.className="memory-item-actions memory-album-actions";
@@ -393,7 +393,7 @@ function openUploadedMemoryAlbum(albumId){
       const img=document.createElement("img");img.src="/api/memories/"+encodeURIComponent(item.id)+(item.thumbnailDriveFileId?"/thumbnail":"/content");img.alt=item.fileName||"Family memory";img.loading="lazy";img.dataset.originalSrc=source;card.append(img);
     }
     if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display";caption.textContent=item.caption.trim();card.append(caption);}
-    addMemoryActions(card,item,albums);
+    card._memoryItem=item;
     gallery.append(card);
   });
   document.getElementById("memoryAlbumDetailTitle").textContent=albumName;
@@ -422,8 +422,15 @@ function openUploadedMemoryAlbum(albumId){
       const img=document.createElement("img");img.src=source;img.alt="Family memory "+(activeIndex+1);media.append(img);
     }
     viewer.querySelector(".memory-lightbox-count").textContent=(activeIndex+1)+" / "+items.length;
-    const caption=item.querySelector(":scope > div");
-    viewer.querySelector(".memory-lightbox-caption").textContent=caption?.textContent||"";
+    const record=item._memoryItem;
+    viewer.querySelector(".memory-lightbox-caption").textContent=record?.caption||"";
+    viewer.querySelector(".memory-lightbox-update").onclick=async()=>{
+      if(!record)return;
+      const caption=prompt("Update caption (leave blank to clear):",record.caption||"");
+      if(caption===null)return;
+      try{await updateMemoryRecord(record.id,{caption});await loadApprovedMemories();const refreshed=[...gallery.querySelectorAll(".memory-photo-card")];const next=refreshed.find(x=>x.dataset.mediaId===record.id);if(next){items=refreshed;activeIndex=items.indexOf(next);showItem();}else closeViewer();}catch(err){alert(err.message);}
+    };
+    viewer.querySelector(".memory-lightbox-delete").onclick=async()=>{if(!record)return;try{await deleteMemoryRecord(record.id);closeViewer();}catch(err){alert(err.message);}};
     viewer.querySelector(".memory-lightbox-prev").disabled=items.length<2;
     viewer.querySelector(".memory-lightbox-next").disabled=items.length<2;
   }
@@ -454,7 +461,7 @@ function openUploadedMemoryAlbum(albumId){
     activeIndex=items.indexOf(card);
     if(!viewer){
       viewer=document.createElement("div");viewer.className="memory-lightbox";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Family photo viewer");
-      viewer.innerHTML='<button class="memory-lightbox-close" type="button" aria-label="Close">×</button><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><div class="memory-lightbox-content"><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><span class="memory-lightbox-caption"></span><span class="memory-lightbox-count"></span></div></div><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button>';
+      viewer.innerHTML='<button class="memory-lightbox-close" type="button" aria-label="Close">×</button><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><div class="memory-lightbox-content"><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><span class="memory-lightbox-caption"></span><span class="memory-lightbox-count"></span></div><div class="memory-lightbox-actions"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></div><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button>';
       viewer.addEventListener("click",e=>{if(e.target===viewer||e.target.closest(".memory-lightbox-close"))closeViewer();});
       viewer.querySelector(".memory-lightbox-prev").addEventListener("click",()=>{activeIndex=(activeIndex-1+items.length)%items.length;showItem();});
       viewer.querySelector(".memory-lightbox-next").addEventListener("click",()=>{activeIndex=(activeIndex+1)%items.length;showItem();});
