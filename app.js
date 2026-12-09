@@ -862,7 +862,10 @@ function createMemoryBookCoverPage(album,isBack=false){
  const mark=document.createElement("span");mark.className="memory-book-cover-mark";mark.textContent="✧";
  const kicker=document.createElement("small");kicker.className="memory-book-cover-kicker";kicker.textContent="A FAMILY MEMORY BOOK";
  const title=document.createElement("strong");title.className="memory-book-cover-title";title.textContent=metadata.name||album?.name||"Family Memories";
- const date=document.createElement("small");date.className="memory-book-cover-date";date.textContent=formatAlbumDate(metadata.momentDate||album?.momentDate)||"A COLLECTION OF MOMENTS";
+ const date=document.createElement("small");date.className="memory-book-cover-date";
+ const rawCoverDate=metadata.momentDate||album?.momentDate||"";
+ date.textContent=rawCoverDate?formatAlbumDate(rawCoverDate):"";
+ date.hidden=!rawCoverDate;
  content.append(mark,kicker,title,date);page.append(content);return page;
 }
 function createMemoryBookBlankPage(){
@@ -997,6 +1000,43 @@ function playMemoryBookFlipSound(){
   source.connect(filter);filter.connect(gain);gain.connect(context.destination);source.start();
  }catch(error){}
 }
+let memoryBookFullscreenFallback=false;
+async function toggleMemoryBookFullscreen(){
+ const stage=document.getElementById("memoryBookStage");
+ const button=document.getElementById("memoryBookFullscreenToggle");
+ if(!stage)return;
+ if(memoryBookFullscreenFallback){
+  memoryBookFullscreenFallback=false;stage.classList.remove("is-fullscreen-fallback");
+  document.body.classList.remove("memory-book-fullscreen-fallback");
+  if(button){button.textContent="⛶ Fullscreen";button.setAttribute("aria-pressed","false");}
+  requestAnimationFrame(()=>{memoryBookPageFlip?.update();applyMemoryBookReaderZoom();});
+  return;
+ }
+ if(document.fullscreenElement===stage){
+  try{await document.exitFullscreen();}catch(error){}
+  return;
+ }
+ try{
+  if(typeof stage.requestFullscreen!=="function")throw new Error("Fullscreen API is unavailable");
+  await stage.requestFullscreen({navigationUI:"hide"});
+ }catch(error){
+  memoryBookFullscreenFallback=true;
+  stage.classList.add("is-fullscreen-fallback");
+  document.body.classList.add("memory-book-fullscreen-fallback");
+  if(button){button.textContent="× Exit fullscreen";button.setAttribute("aria-pressed","true");}
+  requestAnimationFrame(()=>{memoryBookPageFlip?.update();applyMemoryBookReaderZoom();});
+ }
+}
+document.addEventListener("fullscreenchange",()=>{
+ const stage=document.getElementById("memoryBookStage");
+ const button=document.getElementById("memoryBookFullscreenToggle");
+ const active=Boolean(stage&&document.fullscreenElement===stage);
+ if(button&&!memoryBookFullscreenFallback){
+  button.textContent=active?"× Exit fullscreen":"⛶ Fullscreen";
+  button.setAttribute("aria-pressed",String(active));
+ }
+ requestAnimationFrame(()=>{if(!stage)return;memoryBookPageFlip?.update();applyMemoryBookReaderZoom();});
+});
 function applyMemoryBookReaderZoom(){
  const host=document.getElementById("memoryBookFlipbook");
  if(!host)return;
@@ -1028,6 +1068,12 @@ function updateMemoryBookPageFlipNavigation(){
  if(progressFill)progressFill.style.transform="scaleX("+(progressValue/100)+")";
  const backIndex=pageCount-1;
  const isBackCover=pageCount>1&&pageIndex>=backIndex;
+ const flipHost=document.getElementById("memoryBookFlipbook");
+ const landscape=orientation==="landscape";
+ if(flipHost){
+  flipHost.classList.toggle("is-front-cover",pageIndex===0&&landscape);
+  flipHost.classList.toggle("is-back-cover",isBackCover&&landscape);
+ }
  if(pageIndex<=0){
   if(count)count.textContent=document.documentElement.lang==="my"?"စာအုပ်အဖုံး":"Book cover";
   activeBookSpreadIndex=0;
@@ -1127,20 +1173,20 @@ function renderMemoryBookFlipbook(pageOverride){
   host.append(root);
   const compact=isMemoryBookSinglePage();
   const pdfSpread=memoryBookPdfMode&&!compact;
-  const availableWidth=Math.max(280,host.clientWidth||520);
+  const availableWidth=Math.max(260,Math.min(1100,host.clientWidth||520));
   const availableHeight=Math.max(360,host.clientHeight||640);
-  const height=Math.max(360,Math.min(700,Math.floor(availableHeight-8)));
-  const width=pdfSpread
-   ?Math.max(280,Math.min(1040,availableWidth-12,Math.floor(height*1.58)))
-   :compact
-    ?Math.max(260,Math.min(420,availableWidth-12,Math.floor(height*.72)))
-    :Math.max(340,Math.min(500,Math.floor(availableWidth/2)-8,Math.floor(height*.74)));
+  const height=Math.max(360,Math.min(680,Math.floor(availableHeight-4)));
+  // Desktop uses two portrait leaves whose combined width follows a 16:10 spread.
+  // Mobile stays a single portrait page.
+  const width=compact
+   ?Math.max(250,Math.min(420,availableWidth-8,Math.floor(height*.66)))
+   :Math.max(280,Math.min(550,Math.floor(availableWidth/2)-6,Math.floor(height*.8)));
   memoryBookPageFlip=new window.St.PageFlip(root,{
-   width,height,size:"stretch",minWidth:pdfSpread?280:compact?260:180,maxWidth:pdfSpread?1040:compact?420:520,minHeight:360,maxHeight:700,
+   width,height,size:"stretch",minWidth:compact?250:280,maxWidth:compact?420:550,minHeight:360,maxHeight:680,
    startPage:0,drawShadow:true,flippingTime:980,usePortrait:true,autoSize:false,
    maxShadowOpacity:.26,showCover:true,mobileScrollSupport:true,clickEventForward:true,
    useMouseEvents:true,swipeDistance:26,showPageCorners:true,disableFlipByClick:false,
-   usePortrait:pdfSpread||compact
+   usePortrait:compact
   });
   memoryBookPageFlipAlbumId=activeMemoryAlbumId;
   memoryBookPageFlip.on("init",()=>{memoryBookTurning=false;updateMemoryBookPageFlipNavigation();});
@@ -1732,11 +1778,7 @@ function bindMemoryBookControls(){
   const button=event.currentTarget;button.textContent=memoryBookSoundMuted?"♫ Sound off":"♫ Sound on";
   button.classList.toggle("is-active",memoryBookSoundMuted);button.setAttribute("aria-pressed",String(memoryBookSoundMuted));
  });
- document.getElementById("memoryBookFullscreenToggle")?.addEventListener("click",()=>{
-  const target=document.getElementById("memoryAlbumBook");
-  if(!document.fullscreenElement)target?.requestFullscreen?.().catch(()=>{});
-  else document.exitFullscreen?.();
- });
+ document.getElementById("memoryBookFullscreenToggle")?.addEventListener("click",toggleMemoryBookFullscreen);
  const zoomStage=document.getElementById("memoryBookStage");
  zoomStage?.addEventListener("pointerdown",event=>{
   if(memoryBookReaderZoom<=1||event.target.closest("button,input,textarea,select"))return;
@@ -1752,6 +1794,12 @@ function bindMemoryBookControls(){
  ["pointerup","pointercancel","lostpointercapture"].forEach(type=>zoomStage?.addEventListener(type,()=>{memoryBookReaderPanPointer=null;}));
  const closeReader=()=>{
   if(memoryBookTurning)return;
+  if(memoryBookFullscreenFallback){
+   memoryBookFullscreenFallback=false;
+   document.getElementById("memoryBookStage")?.classList.remove("is-fullscreen-fallback");
+   document.body.classList.remove("memory-book-fullscreen-fallback");
+  }
+  if(document.fullscreenElement===document.getElementById("memoryBookStage"))document.exitFullscreen?.().catch(()=>{});
   book.hidden=true;
   document.documentElement.classList.remove("memory-reader-open");
   document.body.classList.remove("memory-reader-open");
@@ -1764,6 +1812,16 @@ function bindMemoryBookControls(){
  document.addEventListener("keydown",event=>{
   if(book.hidden||event.target?.closest?.("input,textarea,select,video,[contenteditable=true]"))return;
   if(event.key==="Escape"){
+   const stage=document.getElementById("memoryBookStage");
+   if(memoryBookFullscreenFallback){
+    event.preventDefault();memoryBookFullscreenFallback=false;
+    stage?.classList.remove("is-fullscreen-fallback");
+    document.body.classList.remove("memory-book-fullscreen-fallback");
+    const button=document.getElementById("memoryBookFullscreenToggle");
+    if(button){button.textContent="⛶ Fullscreen";button.setAttribute("aria-pressed","false");}
+    requestAnimationFrame(()=>{memoryBookPageFlip?.update();applyMemoryBookReaderZoom();});
+    return;
+   }
    if(document.fullscreenElement)return;
    event.preventDefault();closeReader();return;
   }
