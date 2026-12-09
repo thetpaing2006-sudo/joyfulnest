@@ -105,7 +105,8 @@ async function applyBookStyle() {
   state.theme = saved.theme || "linen";
   state.language = saved.language === "en" ? "en" : "my";
   const fonts = getMemoryBookV3Fonts(state.language);
-  state.font = fonts.some(font => font.family === saved.font) ? saved.font : (fonts[0]?.family || "sans-serif");
+  const preferredFont = state.language === "en" ? "DM Serif Display" : "JNNotoSansMyanmar";
+  state.font = fonts.some(font => font.family === saved.font) ? saved.font : (fonts.find(font => font.family === preferredFont)?.family || fonts[0]?.family || "sans-serif");
   const theme = getMemoryBookV3Theme(state.theme);
   const root = document.documentElement;
   root.style.setProperty("--paper", theme.paper);
@@ -243,10 +244,27 @@ function renderBackCover() {
   cover.append(copy);
   $("book-stage").replaceChildren(cover);
 }
+function appendPageFace(container, pageIndex, sideClass) {
+  const page = pageIndex === null ? makeBlankPage() : renderPageElement(state.pages[pageIndex], pageIndex);
+  page.classList.add("turn-face", sideClass);
+  container.append(page);
+}
+function makeTurningSheet(frontIndex, backIndex, direction, mobile = false) {
+  const sheet = document.createElement("div");
+  sheet.className = "turning-sheet " + (mobile ? "mobile-turn " : "desktop-turn ") +
+    (direction === "next" ? "turn-forward" : "turn-backward");
+  sheet.setAttribute("aria-hidden", "true");
+  appendPageFace(sheet, frontIndex, "front-face");
+  appendPageFace(sheet, backIndex, "back-face");
+  sheet.addEventListener("animationend", event => {
+    if (event.target === sheet) sheet.remove();
+  }, { once: true });
+  return sheet;
+}
 function renderDesktopSpread(direction) {
   const spread = state.spreads[state.spreadIndex];
   const book = document.createElement("div");
-  book.className = "book-open" + (direction ? " turn-" + direction : "");
+  book.className = "book-open";
   const left = document.createElement("div");
   left.className = "book-leaf left";
   left.append(spread.left === null ? makeBlankPage() : renderPageElement(state.pages[spread.left], spread.left));
@@ -254,16 +272,28 @@ function renderDesktopSpread(direction) {
   right.className = "book-leaf right";
   right.append(spread.right === null ? makeBlankPage() : renderPageElement(state.pages[spread.right], spread.right));
   book.append(left, right);
+  if (direction === "next" && state.spreadIndex > 0) {
+    const previousSpread = state.spreads[state.spreadIndex - 1];
+    if (previousSpread) book.append(makeTurningSheet(previousSpread.right, spread.left, "next"));
+  } else if (direction === "prev" && state.spreadIndex < state.spreads.length - 1) {
+    const followingSpread = state.spreads[state.spreadIndex + 1];
+    if (followingSpread) book.append(makeTurningSheet(followingSpread.left, spread.right, "prev"));
+  }
   $("book-stage").replaceChildren(book);
 }
 function renderMobilePage(direction) {
   const pageIndex = state.mobilePageIndex;
   const book = document.createElement("div");
-  book.className = "book-open" + (direction ? " turn-" + direction : "");
+  book.className = "book-open";
   const leaf = document.createElement("div");
   leaf.className = "book-leaf mobile-visible";
   leaf.append(renderPageElement(state.pages[pageIndex], pageIndex));
   book.append(leaf);
+  if (direction === "next" && pageIndex > 0) {
+    book.append(makeTurningSheet(pageIndex - 1, pageIndex, "next", true));
+  } else if (direction === "prev" && pageIndex < state.pages.length - 1) {
+    book.append(makeTurningSheet(pageIndex + 1, pageIndex, "prev", true));
+  }
   $("book-stage").replaceChildren(book);
 }
 function currentPagePosition() {
