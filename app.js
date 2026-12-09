@@ -804,6 +804,7 @@ function updateMemoryAlbumBindPanel(album,mode){
 
 const memoryBookImagePreloads=new Map();
 let memoryBookPageFlip=null;
+let memoryBookPdfMode=false;
 let memoryBookPageFlipAlbumId=null;
 let memoryBookFlipEnginePromise=null;
 let memoryBookPageElements=[];
@@ -886,6 +887,14 @@ function updateMemoryBookPageFlipNavigation(){
  const next=document.getElementById("memoryBookNext");
  const count=document.getElementById("memoryBookPageCount");
  const isBackCover=pageCount>1&&pageIndex>=pageCount-1;
+ if(memoryBookPdfMode){
+  if(pageIndex<=0){if(count)count.textContent=document.documentElement.lang==="my"?"စာအုပ်အဖုံး":"Book cover";}
+  else if(isBackCover){if(count)count.textContent=document.documentElement.lang==="my"?"နောက်ဖုံး":"Back cover";}
+  else if(count)count.textContent=(document.documentElement.lang==="my"?"စာမျက်နှာ ":"Page ")+(pageIndex+1)+" / "+pageCount;
+  if(previous)previous.disabled=pageIndex<=0||memoryBookTurning;
+  if(next)next.disabled=pageIndex>=pageCount-1||memoryBookTurning;
+  return;
+ }
  if(pageIndex<=0){
   if(count)count.textContent=document.documentElement.lang==="my"?"စာအုပ်အဖုံး":"Book cover";
   activeBookSpreadIndex=0;
@@ -902,7 +911,47 @@ function updateMemoryBookPageFlipNavigation(){
  if(previous)previous.disabled=pageIndex<=0||memoryBookTurning;
  if(next)next.disabled=pageIndex>=pageCount-1||memoryBookTurning;
 }
-function renderMemoryBookFlipbook(){
+async function loadMemoryBookPdfViewerEngine(){
+ if(window.pdfjsLib?.getDocument)return window.pdfjsLib;
+ await new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+  script.async=true;
+  script.onload=()=>window.pdfjsLib?.getDocument?resolve():reject(new Error("PDF reader did not initialize."));
+  script.onerror=()=>reject(new Error("Could not load the PDF page reader."));
+  document.head.append(script);
+ });
+ window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+ return window.pdfjsLib;
+}
+async function createMemoryBookPdfFlipPages(album){
+ const pdfjs=await loadMemoryBookPdfViewerEngine();
+ const url="/api/memory-albums/"+encodeURIComponent(album.id)+"/book.pdf";
+ const documentTask=pdfjs.getDocument({url,withCredentials:true});
+ const pdf=await documentTask.promise;
+ const pages=[];
+ for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
+  const pdfPage=await pdf.getPage(pageNumber);
+  const base=pdfPage.getViewport({scale:1});
+  const scale=Math.min(1.5,900/base.width);
+  const viewport=pdfPage.getViewport({scale});
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  await pdfPage.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+  const element=document.createElement("article");
+  element.className="memory-book-page memory-book-flip-page memory-book-pdf-page";
+  element.dataset.density=(pageNumber===1||pageNumber===pdf.numPages)?"hard":"soft";
+  const image=document.createElement("img");
+  image.className="memory-book-pdf-page-image";
+  image.alt="Memory book page "+pageNumber;
+  image.src=canvas.toDataURL("image/jpeg",.9);
+  element.append(image);pages.push(element);
+  canvas.width=1;canvas.height=1;
+  pdfPage.cleanup();
+ }
+ return pages;
+}
+function renderMemoryBookFlipbook(pageOverride){
  const host=document.getElementById("memoryBookFlipbook");
  const fallback=document.getElementById("memoryBookSpread");
  const loading=document.getElementById("memoryBookEngineLoading");
@@ -911,7 +960,7 @@ function renderMemoryBookFlipbook(){
   try{memoryBookPageFlip.destroy();}catch(error){}
   memoryBookPageFlip=null;memoryBookPageFlipAlbumId=null;
  }
- const pages=createMemoryBookFlipPages();
+ const pages=Array.isArray(pageOverride)?pageOverride:createMemoryBookFlipPages();
  host.hidden=false;
  fallback.hidden=true;
  if(loading)loading.hidden=true;
@@ -1450,7 +1499,17 @@ async function openMemoryAlbumBook(){
  try{
   await loadMemoryBookFlipEngine();
   if(book.hidden||activeMemoryAlbumId!==activeMemoryAlbum?.id)return;
-  renderMemoryBookSpread();
+  const savedPdf=activeMemoryAlbum.preparation?.pdfExport;
+  if(savedPdf?.fileId&&Number(savedPdf.version)===Number(activeMemoryAlbum.preparation?.activeVersion)){
+   if(loading)loading.querySelector("small").textContent=document.documentElement.lang==="my"?"PDF စာမျက်နှာများကို ဖတ်ရှုနေပါသည်":"Loading the finished PDF pages…";
+   const pdfPages=await createMemoryBookPdfFlipPages(activeMemoryAlbum);
+   if(book.hidden||activeMemoryAlbumId!==activeMemoryAlbum?.id)return;
+   memoryBookPdfMode=true;
+   renderMemoryBookFlipbook(pdfPages);
+  }else{
+   memoryBookPdfMode=false;
+   renderMemoryBookSpread();
+  }
  }catch(error){
   showMemoryBookEngineError(error);
  }
