@@ -1091,28 +1091,34 @@ function updateMemoryBookThumbnailSelection(){
   if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
  });
 }
+function memoryBookIsFinalSpread(pageIndex,pageCount){
+ if(pageCount<=0)return false;
+ const isLandscape=memoryBookPageFlip?.getOrientation?.()==="landscape";
+ const finalSpreadStart=isLandscape?(pageCount%2===0?pageCount-1:pageCount-2):pageCount-1;
+ return pageIndex>=Math.max(0,finalSpreadStart);
+}
 function updateMemoryBookClosedBackCover(pageIndex,pageCount){
  const overlay=document.getElementById("memoryBookBackCoverClosed");
  if(!overlay)return;
  const isLandscape=memoryBookPageFlip?.getOrientation?.()==="landscape";
- const isFinalPage=pageCount>0&&pageIndex===pageCount-1;
- overlay.hidden=!(isLandscape&&isFinalPage&&!memoryBookTurning);
+ overlay.hidden=!(isLandscape&&memoryBookIsFinalSpread(pageIndex,pageCount)&&!memoryBookTurning);
 }
 function updateMemoryBookPageFlipNavigation(){
  if(!memoryBookPageFlip)return;
  const pageIndex=memoryBookPageFlip.getCurrentPageIndex()||0;
  const pageCount=memoryBookPageFlip.getPageCount()||0;
+ const atBackCover=memoryBookIsFinalSpread(pageIndex,pageCount);
  const previous=document.getElementById("memoryBookPrevious");
  const next=document.getElementById("memoryBookNext");
  const count=document.getElementById("memoryBookPageCount");
  const fill=document.getElementById("memoryBookProgressFill");
- const progress=pageCount>1?Math.round(pageIndex/(pageCount-1)*100):0;
+ const progress=atBackCover?100:pageCount>1?Math.round(pageIndex/(pageCount-1)*100):0;
  if(fill)fill.style.width=progress+"%";
  const track=document.querySelector("#memory-book-modal .jn-book-progress");
  if(track)track.setAttribute("aria-valuenow",String(progress));
- if(count)count.textContent=pageIndex===0?"Cover":pageIndex===pageCount-1?"Back cover":"Page "+(pageIndex+1)+" / "+pageCount;
+ if(count)count.textContent=pageIndex===0?"Cover":atBackCover?"Back cover":"Page "+(pageIndex+1)+" / "+pageCount;
  if(previous)previous.disabled=pageIndex<=0||memoryBookTurning;
- if(next)next.disabled=pageIndex>=pageCount-1||memoryBookTurning;
+ if(next)next.disabled=atBackCover||memoryBookTurning;
  const slider=document.getElementById("memoryBookPageSlider");
  if(slider){slider.max=String(Math.max(1,pageCount-1));slider.value=String(pageIndex);}
  updateMemoryBookClosedBackCover(pageIndex,pageCount);
@@ -1825,6 +1831,27 @@ async function createMemoryBookPdfPage(pdfDoc,album,items,pageIndex,layout,cover
  const page=pdfDoc.addPage([432,576]);
  page.drawImage(embeddedImage,{x:0,y:0,width:432,height:576});
 }
+async function createMemoryBookEndpaperPdfPage(pdfDoc,style="automatic"){
+ const canvas=document.createElement("canvas");canvas.width=900;canvas.height=1200;
+ const ctx=canvas.getContext("2d");
+ const palettes={
+  scrapbook:{paper:"#f6ead4",edge:"#d6b889"},
+  editorial:{paper:"#f3f4ef",edge:"#c8cec8"},
+  botanical:{paper:"#f2f4e9",edge:"#c8d1bb"},
+  automatic:{paper:"#f7f3e9",edge:"#d9cdb7"},
+  classic:{paper:"#f7f3e9",edge:"#d9cdb7"}
+ };
+ const palette=palettes[style]||palettes.automatic;
+ ctx.fillStyle=palette.paper;ctx.fillRect(0,0,900,1200);
+ ctx.fillStyle=palette.edge;ctx.fillRect(46,46,808,1108);
+ ctx.fillStyle=palette.paper;ctx.fillRect(60,60,780,1080);
+ ctx.strokeStyle=palette.edge;ctx.lineWidth=1;ctx.strokeRect(78,78,744,1044);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.9));
+ if(!blob)throw new Error("Could not prepare the album endpaper.");
+ const image=await pdfDoc.embedJpg(await blob.arrayBuffer());
+ const page=pdfDoc.addPage([432,576]);
+ page.drawImage(image,{x:0,y:0,width:432,height:576});
+}
 async function exportMemoryAlbumPdf(){
  if(memoryBookPdfInFlight||!activeMemoryAlbum)return;
  const album=activeMemoryAlbum;
@@ -1884,6 +1911,8 @@ async function exportMemoryAlbumPdf(){
    await createMemoryBookPdfPage(pdf,bookAlbum,page.items,i+2,page.layout,false,false,style);
    if(message)message.textContent="Rendering photo page "+(i+1)+" of "+bookPages.length+"…";
   }
+  // Keep the PDF page count even so StPageFlip treats the final back cover as a single hard page.
+  if((bookPages.length+3)%2===1)await createMemoryBookEndpaperPdfPage(pdf,style);
   await createMemoryBookPdfPage(pdf,bookAlbum,[],bookPages.length+2,"single",false,true,style);
   const bytes=await pdf.save({useObjectStreams:true});
   if(bytes.byteLength>40*1024*1024)throw new Error("This book is larger than the current storage limit. Please split this album into smaller books.");
