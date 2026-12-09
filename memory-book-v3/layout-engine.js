@@ -80,10 +80,10 @@ const TEMPLATES = Object.freeze([
   {
     id: "mosaic-hero", count: 4, family: "mosaic", weight: 0.69,
     slots: [
-      { x: 0.075, y: 0.13, w: 0.52, h: 0.72, caption: { x: 0.075, y: 0.86, w: 0.52, h: 0.06 }, fit: "cover" },
-      { x: 0.635, y: 0.13, w: 0.29, h: 0.32, caption: { x: 0.635, y: 0.46, w: 0.29, h: 0.055 }, fit: "contain" },
-      { x: 0.635, y: 0.535, w: 0.29, h: 0.32, caption: { x: 0.635, y: 0.865, w: 0.29, h: 0.055 }, fit: "contain" },
-      { x: 0.075, y: 0.935, w: 0.85, h: 0.025, caption: null, fit: "contain" }
+      { x: 0.075, y: 0.13, w: 0.39, h: 0.52, caption: { x: 0.075, y: 0.66, w: 0.39, h: 0.06 }, fit: "cover" },
+      { x: 0.535, y: 0.13, w: 0.39, h: 0.32, caption: { x: 0.535, y: 0.46, w: 0.39, h: 0.055 }, fit: "contain" },
+      { x: 0.075, y: 0.75, w: 0.39, h: 0.20, caption: { x: 0.075, y: 0.955, w: 0.39, h: 0.04 }, fit: "contain" },
+      { x: 0.535, y: 0.535, w: 0.39, h: 0.32, caption: { x: 0.535, y: 0.865, w: 0.39, h: 0.055 }, fit: "cover" }
     ]
   }
 ]);
