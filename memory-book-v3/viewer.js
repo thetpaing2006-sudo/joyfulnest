@@ -342,7 +342,7 @@ function renderMobilePage(direction) {
   if (direction === "next" && pageIndex > 0) {
     book.append(makeTurningSheet(pageIndex - 1 === 0 ? -1 : pageIndex - 2, pageIndex === 0 ? -1 : pageIndex - 1, "next", true));
   } else if (direction === "prev" && pageIndex < state.pages.length) {
-    book.append(makeTurningSheet(pageIndex === 0 ? -1 : pageIndex, pageIndex === 0 ? -1 : pageIndex - 1, "prev", true));
+    book.append(makeTurningSheet(pageIndex - 1, pageIndex - 2, "prev", true));
   }
   $("book-stage").replaceChildren(book);
 }
