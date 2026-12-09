@@ -226,6 +226,9 @@ test("renders a complete PDF object sequence and embeds each original photo only
         toBlob(callback,type){callback(new Blob([new Uint8Array([1,2,3])],{type:type||"image/png"}));}
       };
     },
+    async loadTexture(){
+      return {bytes:new Uint8Array([9,8,7]),mimeType:"image/png"};
+    },
     async loadAsset(photo){
       loaded.push(photo.id);
       return {
@@ -241,7 +244,7 @@ test("renders a complete PDF object sequence and embeds each original photo only
   assert.deepEqual([...new Set(loaded)].sort(),["photo-2","photo-3","photo-cover"]);
   assert.equal(loaded.length,3);
   assert.equal(jpgEmbeds,2);
-  assert.equal(pngEmbeds,6); // five text overlays plus the original PNG photo
+  assert.equal(pngEmbeds,8); // five text overlays, original PNG photo, paper texture and sticky-note texture
   assert.deepEqual(tiltedImages.map(item=>item.rotate.angle),[-3.6,3.6,-2.8]);
   assert.equal(rotatedRectangles.length,6); // shadow and white mat for each tilted print
   assert.equal(noteRectangles.length,3); // two captions on the two-up page and one on the single-photo page
