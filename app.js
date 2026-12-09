@@ -2021,6 +2021,8 @@ function openUploadedMemoryAlbum(albumId){
  const editButton=document.getElementById("memoryAlbumStoryEdit");
  editButton.onclick=()=>showAlbumEditor(activeMemoryAlbum);
  document.getElementById("memoryAlbumStoryViewAlbum").onclick=openMemoryAlbumBook;
+ const v2PreviewButton=document.getElementById("memoryAlbumStoryPreviewV2");
+ if(v2PreviewButton)v2PreviewButton.dataset.albumId=album.id;
  document.getElementById("memoryAlbumStoryViewPhotos").onclick=showMemoryAlbumPhotos;
  updateMemoryAlbumBindPanel(album);
  document.getElementById("memoryAlbumsOverview").hidden=true;
