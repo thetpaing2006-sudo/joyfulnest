@@ -1203,18 +1203,14 @@ async function handleReadMemoryAlbumV2Source(env, session, albumId) {
   `).bind(albumId, session.family_id).first();
   if (!album) return json({ error: "Album not found." }, 404);
 
-  const [bookConfig, count, rows] = await Promise.all([
+  const [bookConfig, rows] = await Promise.all([
     readMemoryAlbumBookConfig(env, session.family_id, albumId),
     env.DB.prepare(`
-      SELECT COUNT(*) AS total
-      FROM family_media
-      WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'
-    `).bind(session.family_id, albumId).first(),
-    env.DB.prepare(`
       SELECT id, caption, photo_date AS photoDate, mime_type AS mimeType,
-             media_type AS mediaType, file_name AS fileName,
+             media_type AS mediaType,
              CASE WHEN thumbnail_drive_file_id IS NOT NULL THEN 1 ELSE 0 END AS hasThumbnail,
-             created_at AS createdAt
+             created_at AS createdAt,
+             COUNT(*) OVER() AS totalCount
       FROM family_media
       WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'
       ORDER BY created_at ASC, id ASC
@@ -1223,7 +1219,8 @@ async function handleReadMemoryAlbumV2Source(env, session, albumId) {
   ]);
 
   const media = rows.results || [];
-  const totalMedia = Math.max(0, Number(count?.total) || 0);
+  // A window count keeps the total and the bounded page of media from one SQLite read.
+  const totalMedia = Math.max(0, Number(media[0]?.totalCount) || 0);
   return json({
     sourceVersion: 1,
     album: {
