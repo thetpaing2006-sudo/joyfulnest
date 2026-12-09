@@ -77,6 +77,7 @@ export async function previewMemoryBookV2(albumId,preopenedWindow=null) {
       fontFamily,
       language,
       paperTexture:source.album?.bookConfig?.paperTexture||"paper-fiber",
+      stickyTexture:source.album?.bookConfig?.stickyTexture||"paper-fiber",
       onProgress(progress) {
         setStatus(view,"Rendering page "+progress.pageNumber+" of "+progress.totalPages+"…");
       }
