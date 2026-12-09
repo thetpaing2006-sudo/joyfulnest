@@ -161,7 +161,10 @@ export function buildMemoryBookManifestFromAlbum(source={},options={}) {
     language:options.language==="my" ? "my" : "en",
     generatedAt:options.generatedAt,
     cover:{
-      style:text(config.coverStyle) || "heirloom",
+      style:text(config.coverTheme || config.coverStyle) || "heirloom",
+      theme:text(config.coverTheme || config.coverStyle) || "heirloom",
+      format:text(config.coverFormat) || "classic-frame",
+      notes:text(album.aboutNotes || album.about_notes || album.description || ""),
       subtitle:text(config.coverSubtitle || album.coverSubtitle || ""),
       photoId:coverPhotoId
     },
