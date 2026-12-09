@@ -337,7 +337,7 @@ function renderMobilePage(direction) {
   book.className = "book-open";
   const leaf = document.createElement("div");
   leaf.className = "book-leaf mobile-visible";
-  leaf.append(pageIndex === 0 ? renderStoryPage() : renderPageElement(state.pages[pageIndex - 1], pageIndex));
+  leaf.append(pageIndex === 0 ? renderStoryPage() : renderPageElement(state.pages[pageIndex - 1], pageIndex - 1));
   book.append(leaf);
   if (direction === "next" && pageIndex > 0) {
     book.append(makeTurningSheet(pageIndex - 1 === 0 ? -1 : pageIndex - 2, pageIndex === 0 ? -1 : pageIndex - 1, "next", true));
