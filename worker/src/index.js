@@ -1216,22 +1216,47 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
       return json({ error: "This album is not accepting more preparation pages." }, 409);
     }
     const offset = Math.max(0, Number(preparation.processedCount) || 0);
-    const rows = await env.DB.prepare(`SELECT id, caption, photo_date, viewer_drive_file_id, thumbnail_drive_file_id, updated_at
+    const rows = await env.DB.prepare(`SELECT id, caption, photo_date, viewer_drive_file_id, thumbnail_drive_file_id, updated_at, created_at
       FROM family_media WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'
-      ORDER BY created_at ASC, id ASC LIMIT 24 OFFSET ?`)
-      .bind(session.family_id, albumId, offset).all();
-    const media = rows.results || [];
+      ORDER BY created_at ASC, id ASC`)
+      .bind(session.family_id, albumId).all();
+    const allMedia = rows.results || [];
+    const signature = (() => { try { return JSON.parse(preparation.bookSignature || "{}"); } catch (_) { return {}; } })();
+    const style = String(signature.style || "automatic");
+    const bookConfig = normalizeMemoryBookConfig(signature.bookConfig || { font: signature.font });
+    const orderRank = new Map(bookConfig.photoOrder.map((id, index) => [id, index]));
+    const media = allMedia.slice().sort((a, b) => {
+      const rankA = orderRank.has(a.id) ? orderRank.get(a.id) : Number.MAX_SAFE_INTEGER;
+      const rankB = orderRank.has(b.id) ? orderRank.get(b.id) : Number.MAX_SAFE_INTEGER;
+      return rankA - rankB || String(a.created_at || "").localeCompare(String(b.created_at || "")) ||
+        String(a.id || "").localeCompare(String(b.id || ""));
+    });
+    const pagePlan = [];
+    let cursor = 0;
+    let pageIndex = 0;
+    while (cursor < media.length) {
+      const requestedLayout = bookConfig.pageLayouts[pageIndex];
+      const layout = MEMORY_BOOK_LAYOUT_VALUES.has(requestedLayout)
+        ? requestedLayout : memoryBookDefaultPageLayout(style, pageIndex);
+      const pageItems = media.slice(cursor, cursor + memoryBookLayoutPhotoCount(layout));
+      pagePlan.push({ startIndex: cursor, items: pageItems, layout });
+      cursor += pageItems.length;
+      pageIndex++;
+    }
+    const chunkPages = pagePlan.filter(page => page.startIndex >= offset).slice(0, 8);
     const oldPages = new Map((preparation.activeManifest?.pages || []).map(page => [page.pageKey, page]));
     const workingPages = Array.isArray(preparation.workingPages) ? preparation.workingPages.slice() : [];
     let changedPages = Number(preparation.changedPages) || 0;
     let reusedPages = Number(preparation.reusedPages) || 0;
-    const style = preparation.bookSignature ? JSON.parse(preparation.bookSignature).style || "automatic" : "classic";
-    for (let index = 0; index < media.length; index += 2) {
-      const pageItems = media.slice(index, index + 2);
+
+    for (const group of chunkPages) {
+      const pageItems = group.items;
       const mediaIds = pageItems.map(item => item.id);
       const pageKey = mediaIds.join("::");
       const fingerprint = JSON.stringify({
         style,
+        font: bookConfig.font,
+        layout: group.layout,
         items: pageItems.map(item => ({
           id: item.id,
           caption: item.caption || "",
@@ -1242,17 +1267,13 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
         }))
       });
       const oldPage = oldPages.get(pageKey);
-      const startIndex = offset + index;
       if (oldPage && oldPage.fingerprint === fingerprint) {
-        workingPages.push({
-          ...oldPage,
-          startIndex,
-          mediaIds,
-          reused: true
-        });
+        workingPages.push({ ...oldPage, startIndex: group.startIndex, mediaIds, layout: group.layout, reused: true });
         reusedPages++;
       } else {
-        const heroIndex = pageItems.length > 1 ? (memoryBookLayoutHash(albumId + "|" + pageKey + "|hero") % 2) : 0;
+        const heroIndex = pageItems.length > 1
+          ? memoryBookLayoutHash(albumId + "|" + pageKey + "|hero") % pageItems.length
+          : 0;
         const notePositions = {};
         for (const item of pageItems) {
           notePositions[item.id] = (memoryBookLayoutHash(albumId + "|" + pageKey + "|" + item.id + "|note") % 5) + 1;
@@ -1260,9 +1281,9 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
         workingPages.push({
           pageKey,
           fingerprint,
-          startIndex,
+          startIndex: group.startIndex,
           mediaIds,
-          layout: (memoryBookLayoutHash(albumId + "|" + pageKey + "|" + style) % 6) + 1,
+          layout: group.layout,
           heroId: pageItems[heroIndex]?.id || null,
           notePositions,
           mediaSnapshots: pageItems.map(item => ({
@@ -1275,9 +1296,11 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
         changedPages++;
       }
     }
-    const processedCount = offset + media.length;
+
+    const lastGroup = chunkPages[chunkPages.length - 1];
+    const processedCount = lastGroup ? lastGroup.startIndex + lastGroup.items.length : offset;
     const totalCount = Number(preparation.totalCount) || 0;
-    const isComplete = processedCount >= totalCount || media.length === 0;
+    const isComplete = processedCount >= totalCount || chunkPages.length === 0;
     const next = {
       ...preparation,
       workingPages,
@@ -1291,12 +1314,13 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
       const oldKeys = new Set((preparation.activeManifest?.pages || []).map(page => page.pageKey));
       const newKeys = new Set(workingPages.map(page => page.pageKey));
       const removedPages = [...oldKeys].filter(key => !newKeys.has(key)).length;
-      const style = preparation.bookSignature ? JSON.parse(preparation.bookSignature).style || "automatic" : "classic";
       const manifest = {
-        schemaVersion: 1,
+        schemaVersion: 2,
         version: preparation.pendingVersion,
         albumId,
         style,
+        font: bookConfig.font,
+        bookConfig,
         bookSignature: preparation.bookSignature || "",
         preparedAt: new Date().toISOString(),
         memoryCount: totalCount,
