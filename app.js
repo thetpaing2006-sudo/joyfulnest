@@ -1405,10 +1405,28 @@ function bindMemoryBookControls(){
 async function openMemoryAlbumBook(){
  if(!activeMemoryAlbum)return;
  const book=document.getElementById("memory-book-modal");if(!book)return;
- const version=Number(activeMemoryAlbum.preparation?.activeVersion||0);
- const pdf=activeMemoryAlbum.preparation?.pdfExport;
- if(activeMemoryAlbum.preparation?.status!=="ready"||!pdf?.fileId||Number(pdf.version)!==version){
-  alert("Finish or update the album book first so the latest PDF is ready to read.");
+ // Refresh preparation metadata before deciding whether a saved book can be read.
+ // A cached album list can lag behind a completed bind/PDF export.
+ let preparation=activeMemoryAlbum.preparation||{};
+ try{
+  const response=await fetch("/api/memory-albums/"+encodeURIComponent(activeMemoryAlbum.id)+"/preparation",{
+   credentials:"same-origin",cache:"no-store"
+  });
+  const result=await response.json().catch(()=>({}));
+  if(response.ok&&result.preparation&&typeof result.preparation==="object"){
+   preparation=result.preparation;
+   activeMemoryAlbum.preparation=preparation;
+   const gallery=document.getElementById("approvedMemoryGallery");
+   const cachedAlbum=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===activeMemoryAlbum.id);
+   if(cachedAlbum)cachedAlbum.preparation=preparation;
+  }
+ }catch(error){
+  console.warn("Could not refresh memory book status before opening",error);
+ }
+ // The last successfully saved PDF remains readable while a newer update is being prepared.
+ // Do not require status=ready or pdfExport.version=activeVersion here.
+ if(!preparation.pdfExport?.fileId){
+  alert("This album does not have a saved Memory Book PDF yet. Finish the book first.");
   updateMemoryAlbumBindPanel(activeMemoryAlbum);return;
  }
  memoryBookTurning=false;activeBookSpreadIndex=0;
