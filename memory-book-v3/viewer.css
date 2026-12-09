@@ -246,3 +246,19 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
   55%{transform:rotateY(98deg);box-shadow:12px 6px 15px rgba(43,32,19,.2)}
   100%{transform:rotateY(180deg);box-shadow:0 2px 5px rgba(43,32,19,.08)}
 }
+
+
+/* Do not replay the whole-book entrance animation on every page navigation.
+   The moving leaf is the only animated object during a page turn. */
+.book-open.is-turning{
+  animation:none!important;
+}
+@media(max-width:700px){
+  .book-open.is-turning{
+    animation:none!important;
+    transform:none!important;
+  }
+  .turning-sheet.mobile-turn.turn-backward{
+    transform-origin:left center!important;
+  }
+}
