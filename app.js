@@ -495,12 +495,13 @@ function memoryBookStoryText(metadata,album){
 
 function memoryBookConfigForAlbum(album){
  const saved=album?.bookConfig&&typeof album.bookConfig==="object"?album.bookConfig:{};
- const coverStyle=["heirloom","scrapbook","editorial","botanical"].includes(saved.coverStyle)?saved.coverStyle:"heirloom";
+ const coverStyle=["heirloom","scrapbook","editorial","botanical"].includes(saved.coverTheme||saved.coverStyle)?(saved.coverTheme||saved.coverStyle):"heirloom";
+ const coverFormat=["classic-frame","photo-led","editorial-minimal"].includes(saved.coverFormat)?saved.coverFormat:"classic-frame";
  const paperTexture=["paper-fiber","canson-charcoal","kraft-atelier","golden-parchment","snow-cotton"].includes(saved.paperTexture)?saved.paperTexture:"paper-fiber";
  const stickyTexture=["paper-fiber","canson-charcoal","kraft-atelier","golden-parchment","snow-cotton"].includes(saved.stickyTexture)?saved.stickyTexture:"paper-fiber";
  return {
   font:memoryBookFontMap.has(saved.font)?saved.font:memoryBookDefaultFont,
-  coverStyle,
+  coverStyle,coverTheme:coverStyle,coverFormat,
   paperTexture,
   stickyTexture,
   photoOrder:Array.isArray(saved.photoOrder)?saved.photoOrder.slice():[],
@@ -659,13 +660,21 @@ function showAlbumEditor(album,options={}){
         <label class="memory-book-paper-option"><input type="radio" name="memoryBookStickyTexture" value="snow-cotton"><span class="memory-book-paper-swatch paper-snow-swatch"></span><strong>Snow Cotton</strong><small>Clean white · Fine cotton grain</small></label>
       </div>
     </section>
-    <section class="memory-book-cover-picker" role="radiogroup" aria-label="Choose the front cover design">
-      <div class="memory-book-cover-picker-heading"><strong>Front cover design</strong><small>Choose the look of the outside cover. This is separate from the interior page style.</small></div>
+    <section class="memory-book-cover-picker" role="radiogroup" aria-label="Choose front cover format">
+      <div class="memory-book-cover-picker-heading"><strong>Cover Format</strong><small>Choose how the title, cover photo and date are arranged.</small></div>
       <div class="memory-book-cover-options">
-        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverStyle" value="heirloom" checked><span class="memory-book-cover-swatch cover-heirloom"><i></i></span><strong>Heirloom Linen</strong><small>Classic cloth · Gold frame</small></label>
-        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverStyle" value="scrapbook"><span class="memory-book-cover-swatch cover-scrapbook"><i></i></span><strong>Scrapbook</strong><small>Warm paper · Keepsake layers</small></label>
-        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverStyle" value="editorial"><span class="memory-book-cover-swatch cover-editorial"><i></i></span><strong>Quiet Editorial</strong><small>Minimal · Refined typography</small></label>
-        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverStyle" value="botanical"><span class="memory-book-cover-swatch cover-botanical"><i></i></span><strong>Botanical Cover</strong><small>Pressed leaves · Natural paper</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverFormat" value="classic-frame" checked><span class="memory-book-cover-swatch cover-heirloom"><i></i></span><strong>Classic Framed</strong><small>Title above · Framed photo · Date below</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverFormat" value="photo-led"><span class="memory-book-cover-swatch cover-scrapbook"><i></i></span><strong>Photo-led</strong><small>Large photo · Title and notes below</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverFormat" value="editorial-minimal"><span class="memory-book-cover-swatch cover-editorial"><i></i></span><strong>Editorial Minimal</strong><small>Open spacing · Refined typography</small></label>
+      </div>
+    </section>
+    <section class="memory-book-cover-picker" role="radiogroup" aria-label="Choose front cover theme">
+      <div class="memory-book-cover-picker-heading"><strong>Cover Themes</strong><small>Choose the visual mood and colour palette independently from the format.</small></div>
+      <div class="memory-book-cover-options">
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="heirloom" checked><span class="memory-book-cover-swatch cover-heirloom"><i></i></span><strong>Heirloom Linen</strong><small>Warm ivory · Antique gold</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="scrapbook"><span class="memory-book-cover-swatch cover-scrapbook"><i></i></span><strong>Scrapbook</strong><small>Warm handmade · Keepsake brown</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="editorial"><span class="memory-book-cover-swatch cover-editorial"><i></i></span><strong>Quiet Editorial</strong><small>Soft grey · Deep green</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="botanical"><span class="memory-book-cover-swatch cover-botanical"><i></i></span><strong>Botanical</strong><small>Sage · Natural foliage mood</small></label>
       </div>
     </section>
     <div class="memory-book-font-field"><label for="memoryAlbumEditorFont">Book typography · Myanmar & English</label><select id="memoryAlbumEditorFont"></select><small>Choose from the custom fonts already included in Joyfulnest.</small><p id="memoryAlbumEditorFontSample" lang="my" style="margin:10px 0 0;padding:12px 14px;border:1px solid #e2d8c8;border-radius:10px;background:#fbf8f1;font-size:20px;line-height:1.6">မိသားစုအမှတ်တရများ · Together, Always</p></div>
@@ -717,7 +726,9 @@ function showAlbumEditor(album,options={}){
    const bookStyle=overlay.querySelector('input[name="memoryBookStyle"]:checked')?.value||"automatic";
    const bookConfig={
     font:overlay.querySelector("#memoryAlbumEditorFont")?.value||memoryBookDefaultFont,
-    coverStyle:overlay.querySelector('input[name="memoryBookCoverStyle"]:checked')?.value||"heirloom",
+    coverStyle:overlay.querySelector('input[name="memoryBookCoverTheme"]:checked')?.value||"heirloom",
+    coverTheme:overlay.querySelector('input[name="memoryBookCoverTheme"]:checked')?.value||"heirloom",
+    coverFormat:overlay.querySelector('input[name="memoryBookCoverFormat"]:checked')?.value||"classic-frame",
     paperTexture:overlay.querySelector('input[name="memoryBookPaperTexture"]:checked')?.value||"paper-fiber",
     stickyTexture:overlay.querySelector('input[name="memoryBookStickyTexture"]:checked')?.value||"paper-fiber",
     photoOrder:(overlay._memoryBookEditorItems||[]).map(item=>item.id),
@@ -790,7 +801,8 @@ function showAlbumEditor(album,options={}){
  overlay.querySelector("#memoryAlbumEditorNotes").value=album?.aboutNotes||"";
  overlay.querySelectorAll('input[name="memoryBookStyle"]').forEach(input=>{input.checked=input.value===memoryAlbumStyle(album?.bookStyle);});
  const editorConfig=memoryBookConfigForAlbum(album);
- overlay.querySelectorAll('input[name="memoryBookCoverStyle"]').forEach(input=>{input.checked=input.value===editorConfig.coverStyle;});
+ overlay.querySelectorAll('input[name="memoryBookCoverTheme"]').forEach(input=>{input.checked=input.value===editorConfig.coverTheme;});
+ overlay.querySelectorAll('input[name="memoryBookCoverFormat"]').forEach(input=>{input.checked=input.value===editorConfig.coverFormat;});
  overlay.querySelectorAll('input[name="memoryBookPaperTexture"]').forEach(input=>{input.checked=input.value===editorConfig.paperTexture;});
  overlay.querySelectorAll('input[name="memoryBookStickyTexture"]').forEach(input=>{input.checked=input.value===editorConfig.stickyTexture;});
  const fontSelect=overlay.querySelector("#memoryAlbumEditorFont");
