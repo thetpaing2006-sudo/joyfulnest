@@ -767,6 +767,15 @@ function addAlbumActions(card,album){
  const edit=document.createElement("button");edit.type="button";edit.className="memory-album-edit-trigger";edit.textContent="···";edit.setAttribute("aria-label","Edit album");
  edit.addEventListener("click",event=>{event.stopPropagation();showAlbumEditor(album);});
  card.append(edit);
+ const preview=document.createElement("button");
+ preview.type="button";
+ preview.className="memory-album-card-v2-preview";
+ preview.dataset.memoryBookV2Preview="true";
+ preview.dataset.albumId=album.id;
+ preview.textContent=document.documentElement.lang==="my"?"V2 စာအုပ် Preview":"Preview new book (V2)";
+ preview.setAttribute("aria-label",(document.documentElement.lang==="my"?"ဒီအယ်လ်ဘမ်၏ V2 စာအုပ် Preview":"Preview Memory Book V2 for ")+album.name);
+ preview.addEventListener("click",event=>event.stopPropagation());
+ card.append(preview);
 }
 document.getElementById("createMemoryAlbum")?.addEventListener("click",()=>showAlbumEditor(null));
 
