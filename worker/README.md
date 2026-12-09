@@ -49,3 +49,11 @@ This is an initial authentication foundation, not a complete production identity
 - Files are transferred in 8 MiB resumable chunks. If the browser blocks direct Google Drive upload, it can send each chunk through the authenticated `POST /api/memories/upload-sessions/:id/chunk` endpoint.
 - The legacy multipart Worker upload remains a fallback for files up to 16 MB only; larger files use the resumable upload flow.
 - iOS `.mov` extension detection takes precedence over a misleading browser MIME type.
+## Private family memory book PDF exports
+
+- The browser renders the bound album manifest into a finished PDF using the optimized, private Drive-backed image URLs. The original family media remains in the family's connected Google Drive.
+- POST /api/memory-albums/:id/book.pdf validates the PDF signature, album ownership, and active bound-book version, then uploads the export directly into that album's Google Drive folder using the family's Drive connection.
+- GET /api/memory-albums/:id/book.pdf streams the current export only to an authenticated member of the owning family. The PDF is not copied to R2 or another central media bucket.
+- The album reader renders the saved PDF pages with PDF.js and uses StPageFlip for the physical page-turn effect. The PDF remains the authoritative, pre-bound book content.
+- The current export endpoint accepts PDF files up to 40 MiB. Larger books should be split into smaller albums before export.
+- Re-exporting a newer bound version replaces the previous PDF in the same family Drive folder. Old exports are deleted only after the new Drive upload succeeds.
