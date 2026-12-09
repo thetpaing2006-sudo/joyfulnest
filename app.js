@@ -615,12 +615,56 @@ function showAlbumEditor(album){
  let overlay=document.getElementById("memoryAlbumEditor");
  if(!overlay){
   overlay=document.createElement("div");overlay.id="memoryAlbumEditor";overlay.className="memory-album-editor-overlay";overlay.hidden=true;
-  overlay.innerHTML='<form class="memory-album-editor memory-album-editor-book" role="dialog" aria-modal="true" aria-labelledby="memoryAlbumEditorTitle"><button type="button" class="memory-album-editor-close" aria-label="Close">×</button><small>CREATE YOUR MEMORY BOOK</small><h3 id="memoryAlbumEditorTitle">New album</h3><label for="memoryAlbumEditorName">Album name</label><input id="memoryAlbumEditorName" maxlength="80" placeholder="e.g. Our December Together" required><div class="memory-album-editor-grid"><div><label for="memoryAlbumEditorDate">Moment date</label><input id="memoryAlbumEditorDate" type="date"></div></div><label for="memoryAlbumEditorNotes">About the moment</label><textarea id="memoryAlbumEditorNotes" rows="4" maxlength="5000" placeholder="Write the story behind this album..."></textarea><div class="memory-book-style-picker" role="radiogroup" aria-label="Choose album book style"><label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="automatic" checked><span class="memory-book-style-swatch style-automatic"></span><strong>Automatic Layout</strong><small>Random · Balanced · Personal</small></label><label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="classic"><span class="memory-book-style-swatch style-classic"></span><strong>Classic Hardcover</strong><small>Timeless · Linen · Elegant</small></label><label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="scrapbook"><span class="memory-book-style-swatch style-scrapbook"></span><strong>Scrapbook</strong><small>Warm · Handmade · Playful</small></label><label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="editorial"><span class="memory-book-style-swatch style-editorial"></span><strong>Editorial</strong><small>Modern · Minimal · Clean</small></label></div><div class="memory-album-editor-bind-note" id="memoryAlbumEditorBindNote" role="note"></div><div class="memory-album-editor-actions"><button type="button" class="memory-album-editor-delete">Delete album</button><span></span><button type="button" class="memory-album-editor-cancel">Cancel</button><button type="submit" class="memory-album-editor-save">Create album</button></div><p class="memory-album-editor-status" aria-live="polite"></p></form>';
+  overlay.innerHTML=`<form class="memory-album-editor memory-album-editor-book" role="dialog" aria-modal="true" aria-labelledby="memoryAlbumEditorTitle">
+    <button type="button" class="memory-album-editor-close" aria-label="Close">×</button>
+    <small>CREATE YOUR MEMORY BOOK</small><h3 id="memoryAlbumEditorTitle">New album</h3>
+    <label for="memoryAlbumEditorName">Album name</label><input id="memoryAlbumEditorName" maxlength="80" placeholder="e.g. Our December Together" required>
+    <div class="memory-album-editor-grid"><div><label for="memoryAlbumEditorDate">Moment date</label><input id="memoryAlbumEditorDate" type="date"></div></div>
+    <label for="memoryAlbumEditorNotes">About the moment</label><textarea id="memoryAlbumEditorNotes" rows="4" maxlength="5000" placeholder="Write the story behind this album..."></textarea>
+    <div class="memory-book-style-picker" role="radiogroup" aria-label="Choose album book style">
+      <label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="automatic" checked><span class="memory-book-style-swatch style-automatic"></span><strong>Automatic Balanced</strong><small>Varied feature, duo and collage pages</small></label>
+      <label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="classic"><span class="memory-book-style-swatch style-classic"></span><strong>Heirloom Corner Holders</strong><small>Embossed prints · Linen keepsake</small></label>
+      <label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="scrapbook"><span class="memory-book-style-swatch style-scrapbook"></span><strong>Polaroid Scrapbook</strong><small>Warm · Handmade · Playful</small></label>
+      <label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="editorial"><span class="memory-book-style-swatch style-editorial"></span><strong>Quiet Luxury Editorial</strong><small>Modern · Minimal · Clean</small></label>
+      <label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="botanical"><span class="memory-book-style-swatch style-botanical"></span><strong>Botanical Keepsake</strong><small>Soft foliage · Natural paper</small></label>
+    </div>
+    <div class="memory-book-font-field"><label for="memoryAlbumEditorFont">Memory Book font</label><select id="memoryAlbumEditorFont"></select><small>Choose a typeface from the fonts included in this repository.</small></div>
+    <section class="memory-book-arrangement-editor" aria-label="Arrange book photos">
+      <div class="memory-book-arrangement-title"><strong>Arrange the pages</strong><small>Move photos up or down. Choose a one-, two- or three-photo layout for each page. Captions and dates are shown from this album.</small></div>
+      <div id="memoryBookArrangementPages"></div>
+    </section>
+    <div class="memory-album-editor-bind-note" id="memoryAlbumEditorBindNote" role="note"></div>
+    <div class="memory-album-editor-actions"><button type="button" class="memory-album-editor-delete">Delete album</button><span></span><button type="button" class="memory-album-editor-cancel">Cancel</button><button type="submit" class="memory-album-editor-save">Create album</button></div>
+    <p class="memory-album-editor-status" aria-live="polite"></p>
+  </form>`;
+
   document.body.append(overlay);
   const close=()=>{overlay.hidden=true;};
   overlay.querySelector(".memory-album-editor-close").onclick=close;
   overlay.querySelector(".memory-album-editor-cancel").onclick=close;
-  overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+  overlay.addEventListener("click",event=>{
+   if(event.target===overlay){close();return;}
+   const move=event.target.closest("[data-book-move-index]");
+   if(!move)return;
+   const index=Number(move.dataset.bookMoveIndex),delta=Number(move.dataset.bookMoveDelta);
+   const items=overlay._memoryBookEditorItems||[],target=index+delta;
+   if(index<0||target<0||target>=items.length)return;
+   [items[index],items[target]]=[items[target],items[index]];
+   overlay._memoryBookPageLayouts=(overlay._memoryBookPageLayouts||[]).slice();
+   renderMemoryBookArrangementEditor(overlay);
+  });
+  overlay.querySelector("#memoryBookArrangementPages")?.addEventListener("change",event=>{
+   const select=event.target.closest("[data-book-layout-index]");
+   if(!select)return;
+   const index=Number(select.dataset.bookLayoutIndex);
+   overlay._memoryBookPageLayouts=(overlay._memoryBookPageLayouts||[]).slice();
+   overlay._memoryBookPageLayouts[index]=select.value;
+   renderMemoryBookArrangementEditor(overlay);
+  });
+  overlay.querySelector(".memory-book-style-picker")?.addEventListener("change",()=>{
+   overlay._memoryBookPageLayouts=[];
+   renderMemoryBookArrangementEditor(overlay);
+  });
   overlay.querySelector("form").addEventListener("submit",async event=>{
    event.preventDefault();
    const form=event.currentTarget;
@@ -630,14 +674,19 @@ function showAlbumEditor(album){
    const name=overlay.querySelector("#memoryAlbumEditorName").value.trim();
    const momentDate=overlay.querySelector("#memoryAlbumEditorDate").value||null;
    const aboutNotes=overlay.querySelector("#memoryAlbumEditorNotes").value.trim();
-   const bookStyle=overlay.querySelector('input[name="memoryBookStyle"]:checked')?.value||"classic";
+   const bookStyle=overlay.querySelector('input[name="memoryBookStyle"]:checked')?.value||"automatic";
+   const bookConfig={
+    font:overlay.querySelector("#memoryAlbumEditorFont")?.value||memoryBookDefaultFont,
+    photoOrder:(overlay._memoryBookEditorItems||[]).map(item=>item.id),
+    pageLayouts:(overlay._memoryBookPageLayouts||[])
+   };
    if(name.length<2){status.textContent="Album name must be at least 2 characters.";return;}
    save.disabled=true;status.textContent="Saving your memory book...";
    try{
     const response=await fetch(albumId?"/api/memory-albums/"+encodeURIComponent(albumId):"/api/memory-albums",{
      method:albumId?"PATCH":"POST",credentials:"same-origin",
      headers:{"Content-Type":"application/json"},
-     body:JSON.stringify({name,momentDate,aboutNotes,bookStyle})
+     body:JSON.stringify({name,momentDate,aboutNotes,bookStyle,bookConfig})
     });
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||"Could not save this album.");
@@ -673,6 +722,11 @@ function showAlbumEditor(album){
  overlay.querySelector("#memoryAlbumEditorDate").value=album?.momentDate||"";
  overlay.querySelector("#memoryAlbumEditorNotes").value=album?.aboutNotes||"";
  overlay.querySelectorAll('input[name="memoryBookStyle"]').forEach(input=>{input.checked=input.value===memoryAlbumStyle(album?.bookStyle);});
+ const editorConfig=memoryBookConfigForAlbum(album);
+ memoryBookPopulateFontSelect(overlay.querySelector("#memoryAlbumEditorFont"),editorConfig.font);
+ overlay._memoryBookEditorItems=isEdit?memoryBookAlbumPhotoItems(album):[];
+ overlay._memoryBookPageLayouts=editorConfig.pageLayouts.slice();
+ renderMemoryBookArrangementEditor(overlay);
  overlay.querySelector(".memory-album-editor-delete").hidden=!isEdit;
  overlay.querySelector(".memory-album-editor-save").textContent=isEdit?"Save changes":"Create album";
  const bindNote=overlay.querySelector("#memoryAlbumEditorBindNote");
