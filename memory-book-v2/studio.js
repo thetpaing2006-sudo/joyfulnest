@@ -43,7 +43,7 @@ function getQueryAlbumId() {
   return new URLSearchParams(location.search).get("album") || "";
 }
 function titleFor(album) {
-  return String(album?.name || "Family Memories");
+  return String(album?.name || album?.title || "Family Memories");
 }
 function setBusy(busy) {
   generateButton.disabled = busy || !albumSelect.value;
