@@ -641,7 +641,7 @@ function showAlbumEditor(album,options={}){
       <label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="botanical"><span class="memory-book-style-swatch style-botanical"></span><strong>Botanical Keepsake</strong><small>Soft foliage · Natural paper</small></label>
     </div>
     <section class="memory-book-paper-picker" role="radiogroup" aria-label="Choose interior paper texture">
-      <div class="memory-book-cover-picker-heading"><strong>Interior paper texture</strong><small>Choose the real paper surface used on the book pages and caption notes.</small></div>
+      <div class="memory-book-cover-picker-heading"><strong>Interior paper texture</strong><small>The selected texture image supplies its own paper colour, grain and speckles. No separate paper colour is applied.</small></div>
       <div class="memory-book-paper-options">
         <label class="memory-book-paper-option"><input type="radio" name="memoryBookPaperTexture" value="paper-fiber" checked><span class="memory-book-paper-swatch paper-fiber-swatch"></span><strong>Natural Fiber</strong><small>Soft neutral · Fine handmade grain</small></label>
         <label class="memory-book-paper-option"><input type="radio" name="memoryBookPaperTexture" value="canson-charcoal"><span class="memory-book-paper-swatch paper-charcoal-swatch"></span><strong>Charcoal Canvas</strong><small>Deep grey · Rich woven grain</small></label>
@@ -651,7 +651,7 @@ function showAlbumEditor(album,options={}){
       </div>
     </section>
     <section class="memory-book-paper-picker" role="radiogroup" aria-label="Choose sticky note paper texture">
-      <div class="memory-book-cover-picker-heading"><strong>Sticky note paper texture</strong><small>Choose a separate paper surface for the photo captions. This does not change the interior pages.</small></div>
+      <div class="memory-book-cover-picker-heading"><strong>Sticky note texture</strong><small>Uses the complete selected texture image, including its original colour and visible grain.</small></div>
       <div class="memory-book-paper-options">
         <label class="memory-book-paper-option"><input type="radio" name="memoryBookStickyTexture" value="paper-fiber" checked><span class="memory-book-paper-swatch paper-fiber-swatch"></span><strong>Natural Fiber</strong><small>Soft neutral · Fine handmade grain</small></label>
         <label class="memory-book-paper-option"><input type="radio" name="memoryBookStickyTexture" value="canson-charcoal"><span class="memory-book-paper-swatch paper-charcoal-swatch"></span><strong>Charcoal Canvas</strong><small>Deep grey · Woven grain</small></label>
@@ -664,17 +664,17 @@ function showAlbumEditor(album,options={}){
       <div class="memory-book-cover-picker-heading"><strong>Cover Format</strong><small>Choose how the title, cover photo and date are arranged.</small></div>
       <div class="memory-book-cover-options">
         <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverFormat" value="classic-frame" checked><span class="memory-book-cover-swatch cover-heirloom"><i></i></span><strong>Classic Framed</strong><small>Title above · Framed photo · Date below</small></label>
-        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverFormat" value="photo-led"><span class="memory-book-cover-swatch cover-scrapbook"><i></i></span><strong>Photo-led</strong><small>Large photo · Title and notes below</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverFormat" value="photo-led"><span class="memory-book-cover-swatch cover-scrapbook"><i></i></span><strong>Keepsake Window</strong><small>Small framed photo · Title and notes remain prominent</small></label>
         <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverFormat" value="editorial-minimal"><span class="memory-book-cover-swatch cover-editorial"><i></i></span><strong>Editorial Minimal</strong><small>Open spacing · Refined typography</small></label>
       </div>
     </section>
     <section class="memory-book-cover-picker" role="radiogroup" aria-label="Choose front cover theme">
-      <div class="memory-book-cover-picker-heading"><strong>Cover Themes</strong><small>Choose the visual mood and colour palette independently from the format.</small></div>
+      <div class="memory-book-cover-picker-heading"><strong>Cover Design Themes</strong><small>These are real cover designs with their own ornaments, framing and hardcover details — not just colour palettes.</small></div>
       <div class="memory-book-cover-options">
-        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="heirloom" checked><span class="memory-book-cover-swatch cover-heirloom"><i></i></span><strong>Heirloom Linen</strong><small>Warm ivory · Antique gold</small></label>
-        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="scrapbook"><span class="memory-book-cover-swatch cover-scrapbook"><i></i></span><strong>Scrapbook</strong><small>Warm handmade · Keepsake brown</small></label>
-        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="editorial"><span class="memory-book-cover-swatch cover-editorial"><i></i></span><strong>Quiet Editorial</strong><small>Soft grey · Deep green</small></label>
-        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="botanical"><span class="memory-book-cover-swatch cover-botanical"><i></i></span><strong>Botanical</strong><small>Sage · Natural foliage mood</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="heirloom" checked><span class="memory-book-cover-swatch cover-heirloom"><i></i></span><strong>Heirloom Hardcover</strong><small>Embossed double frame · Gold title plate · Corner ornaments</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="scrapbook"><span class="memory-book-cover-swatch cover-scrapbook"><i></i></span><strong>Vintage Keepsake</strong><small>Layered title plate · Tape details · Handmade accents</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="editorial"><span class="memory-book-cover-swatch cover-editorial"><i></i></span><strong>Modern Library</strong><small>Bound spine · Vertical band · Refined title panel</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="botanical"><span class="memory-book-cover-swatch cover-botanical"><i></i></span><strong>Botanical Garden</strong><small>Leaf branches · Fine double border · Nature ornament</small></label>
       </div>
     </section>
     <div class="memory-book-font-field"><label for="memoryAlbumEditorFont">Book typography · Myanmar & English</label><select id="memoryAlbumEditorFont"></select><small>Choose from the custom fonts already included in Joyfulnest.</small><p id="memoryAlbumEditorFontSample" lang="my" style="margin:10px 0 0;padding:12px 14px;border:1px solid #e2d8c8;border-radius:10px;background:#fbf8f1;font-size:20px;line-height:1.6">မိသားစုအမှတ်တရများ · Together, Always</p></div>
