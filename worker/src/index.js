@@ -1332,10 +1332,18 @@ async function handleMemoryBookV3AICaption(request, env) {
   const question = language === "my"
     ? "ဤဓာတ်ပုံကို အခြေခံပြီး မိသားစု Memory Book အတွက် သဘာဝကျသော မြန်မာစာ caption တစ်ကြောင်းတိုတို ရေးပါ။ ပုံထဲတွင် အမှန်တကယ်မြင်ရသော အရာများကိုသာ ဖော်ပြပါ။ လူ၏အမည်၊ ဆွေမျိုးတော်စပ်မှု၊ ရက်စွဲ၊ နေရာ သို့မဟုတ် မမြင်ရသောခံစားချက်များကို မခန့်မှန်းပါနှင့်။ Caption တစ်ကြောင်းသာ ပြန်ပေးပါ။"
     : "Write one short, warm English caption for a family memory book based only on clearly visible details. Do not guess names, relationships, dates, locations, or emotions. Return only the caption.";
+  const model = "@cf/moondream/moondream3.1-9B-A2B";
+  const task = language === "en" ? "caption" : "query";
   let result;
   try {
-    result = await env.AI.run("@cf/moondream/moondream3.1-9B-A2B", {
-      task: "query",
+    result = await env.AI.run(model, task === "caption" ? {
+      task,
+      image: dataUrl,
+      caption_length: "short",
+      max_tokens: 64,
+      stream: false
+    } : {
+      task,
       image: dataUrl,
       question,
       reasoning: false,
@@ -1344,15 +1352,28 @@ async function handleMemoryBookV3AICaption(request, env) {
       stream: false
     });
   } catch (error) {
-    console.error("V3 AI caption inference failed", { name: error?.name || "Error", message: error?.message || String(error) });
+    console.error("V3 AI caption inference failed", {
+      model, task, language,
+      name: error?.name || "Error",
+      message: error?.message || String(error)
+    });
     return json({ error: "Workers AI could not generate a caption. The test slot has been reserved; please check the Preview logs before retrying." }, 502);
   }
-  const caption = String(result?.answer || result?.caption || "").replace(/^["'\s]+|["'\s]+$/g, "").slice(0, 500);
-  if (!caption) return json({ error: "The vision model returned an empty caption." }, 502);
+  const caption = String(task === "caption" ? result?.caption || "" : result?.answer || "").replace(/^[\"'\\s]+|[\"'\\s]+$/g, "").slice(0, 500);
+  if (!caption) {
+    console.error("V3 AI caption returned empty output", {
+      model, task, language,
+      outputKeys: result && typeof result === "object" ? Object.keys(result) : [],
+      finishReason: result?.finish_reason || null,
+      metrics: result?.metrics || null
+    });
+    return json({ error: "The vision model returned an empty caption." }, 502);
+  }
   return json({
     ok: true,
     caption,
-    model: "@cf/moondream/moondream3.1-9B-A2B",
+    model,
+    task,
     language,
     dailyLimit: 20,
     dailyUsed: used + 1,
