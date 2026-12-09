@@ -1346,10 +1346,10 @@ async function createMemoryBookPdfPage(pdfDoc,album,item,index,layout,cover=fals
  let image=null;
  if(item&&!cover&&!back){
   const source=memoryBookImageSource(item);
-  if(source){
-   try{image=await memoryBookCanvasImage(source);}
-   catch(error){console.warn("Memory book PDF image unavailable",item.id);}
-  }
+  if(!source)throw new Error("A photo is missing from this album. Refresh the album and try again.");
+  try{image=await memoryBookCanvasImage(source);}
+  catch(error){throw new Error("A photo could not be loaded for the PDF book. Check your Google Drive connection and try again.");}
+  if(!image?.naturalWidth)throw new Error("A photo could not be decoded for the PDF book.");
  }
  drawMemoryBookPdfPage(canvas,album,item,index,layout,cover,back,image);
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.84));
