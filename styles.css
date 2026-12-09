@@ -5454,3 +5454,19 @@ html:lang(my) #memoriesPage .memories-albums-view #memoryAlbumsGallery .memory-a
   .memory-book-cover-options{grid-template-columns:1fr}
   .memory-book-cover-option{min-height:66px}
 }
+
+
+/* Memory Book V2 preview action is available directly on every album card,
+   including narrow mobile layouts, without opening the album first. */
+.memory-album-card-v2-preview{
+  position:absolute;z-index:7;left:10px;top:10px;min-height:34px;
+  max-width:calc(100% - 58px);padding:0 11px;border:1px solid rgba(255,255,255,.7);
+  border-radius:999px;background:rgba(38,58,43,.88);color:#fff;
+  font:inherit;font-size:10px;font-weight:750;letter-spacing:.01em;
+  box-shadow:0 3px 12px rgba(0,0,0,.2);backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);cursor:pointer;
+}
+.memory-album-card-v2-preview:disabled{opacity:.72;cursor:wait}
+@media(max-width:640px){
+  .memory-album-card-v2-preview{left:8px;top:8px;min-height:36px;font-size:10px;padding:0 10px}
+}
