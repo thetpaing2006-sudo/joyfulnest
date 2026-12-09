@@ -162,6 +162,7 @@ export function buildMemoryBookManifestFromAlbum(source={},options={}) {
     generatedAt:options.generatedAt,
     cover:{
       style:text(config.coverStyle) || "heirloom",
+      subtitle:text(config.coverSubtitle || album.coverSubtitle || ""),
       photoId:coverPhotoId
     },
     photos,
