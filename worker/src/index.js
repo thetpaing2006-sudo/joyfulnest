@@ -1469,6 +1469,7 @@ async function handleCreateMemoryAlbum(request, env, session) {
   const momentDate = body.momentDate ? String(body.momentDate).trim() : null;
   const aboutNotes = String(body.aboutNotes || "").trim().slice(0, 5000) || null;
   const bookStyle = normalizeMemoryBookStyle(body.bookStyle);
+  const bookConfig = normalizeMemoryBookConfig(body.bookConfig);
   if (name.length < 2) return json({ error: "Album name must be 2–80 characters." }, 400);
   if (!isValidMemoryDate(momentDate)) return json({ error: "Choose a valid moment date." }, 400);
   if (!bookStyle) return json({ error: "Choose a supported album book style." }, 400);
@@ -1507,11 +1508,12 @@ async function handleCreateMemoryAlbum(request, env, session) {
     if (winner) return json({ error: "An album with this name already exists." }, 409);
     throw error;
   }
+  await writeMemoryAlbumBookConfig(env, session.family_id, id, bookConfig);
   await markMemoryAlbumNeedsBinding(env, session.family_id, id, "New album");
   await clearFamilyMemoryListCaches(request, session.family_id);
   return json({
     ok: true,
-    album: { id, name, aboutNotes, momentDate, bookStyle, createdAt: now, updatedAt: now }
+    album: { id, name, aboutNotes, momentDate, bookStyle, bookConfig, createdAt: now, updatedAt: now }
   }, 201);
 }
 async function handleUpdateMemoryAlbum(request, env, session, albumId) {
@@ -1519,6 +1521,7 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
   const album = await env.DB.prepare("SELECT id, name, drive_folder_id, about_notes, moment_date, book_style FROM family_memory_albums WHERE id = ? AND family_id = ?")
     .bind(albumId, session.family_id).first();
   if (!album) return json({ error: "Album not found." }, 404);
+  const storedBookConfig = await readMemoryAlbumBookConfig(env, session.family_id, albumId);
 
   const name = Object.prototype.hasOwnProperty.call(body, "name")
     ? String(body.name || "").trim().slice(0, 80)
@@ -1532,6 +1535,9 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
   const bookStyle = Object.prototype.hasOwnProperty.call(body, "bookStyle")
     ? normalizeMemoryBookStyle(body.bookStyle)
     : normalizeMemoryBookStyle(album.book_style);
+  const bookConfig = Object.prototype.hasOwnProperty.call(body, "bookConfig")
+    ? normalizeMemoryBookConfig(body.bookConfig) : storedBookConfig;
+  const bookConfigChanged = JSON.stringify(bookConfig) !== JSON.stringify(storedBookConfig);
   if (name.length < 2) return json({ error: "Album name must be 2–80 characters." }, 400);
   if (!isValidMemoryDate(momentDate)) return json({ error: "Choose a valid moment date." }, 400);
   if (!bookStyle) return json({ error: "Choose a supported album book style." }, 400);
@@ -1552,7 +1558,7 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
   const albumSettingsChanged = name !== album.name ||
     aboutNotes !== (album.about_notes || null) ||
     momentDate !== (album.moment_date || null) ||
-    bookStyle !== normalizeMemoryBookStyle(album.book_style);
+    bookStyle !== normalizeMemoryBookStyle(album.book_style) || bookConfigChanged;
   if (albumSettingsChanged) {
     try {
       await env.DB.prepare("UPDATE family_memory_albums SET name = ?, about_notes = ?, moment_date = ?, book_style = ?, updated_at = ? WHERE id = ? AND family_id = ?")
@@ -1560,10 +1566,11 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
     } catch (error) {
       return json({ error: "Could not save this album. Check whether its name is already used." }, 409);
     }
+    if (bookConfigChanged) await writeMemoryAlbumBookConfig(env, session.family_id, albumId, bookConfig);
     await markMemoryAlbumNeedsBinding(env, session.family_id, albumId, "Album settings changed");
     await clearFamilyMemoryListCaches(request, session.family_id);
   }
-  return json({ ok: true, album: { id: albumId, name, aboutNotes, momentDate, bookStyle, updatedAt: now } });
+  return json({ ok: true, album: { id: albumId, name, aboutNotes, momentDate, bookStyle, bookConfig, updatedAt: now } });
 }
 async function handleDeleteMemory(request, env, session, mediaId, ctx) {
   const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
@@ -1989,6 +1996,14 @@ export default {
         if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
         const rows = await env.DB.prepare("SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate, a.book_style AS bookStyle, a.created_at AS createdAt, a.updated_at AS updatedAt FROM family_memory_albums a WHERE a.family_id = ? AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
           .bind(session.family_id).all();
+        const configPrefix = "memory_album_config:" + session.family_id + ":";
+        const configRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND substr(key, 1, ?) = ?")
+          .bind(session.family_id, configPrefix.length, configPrefix).all();
+        const bookConfigs = new Map();
+        for (const row of configRows.results || []) {
+          const albumId = row.key.slice(configPrefix.length);
+          try { bookConfigs.set(albumId, normalizeMemoryBookConfig(JSON.parse(row.value_json))); } catch (_) {}
+        }
         const albumBookPrefix = "memory_album_book:" + session.family_id + ":";
         const prepRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND substr(key, 1, ?) = ?")
           .bind(session.family_id, albumBookPrefix.length, albumBookPrefix).all();
@@ -2004,7 +2019,7 @@ export default {
             ? { ...stored, status: stored.activeManifest ? "needs_binding" : "not_bound",
                 pendingVersion: null, pendingManifest: null, error: null }
             : stored;
-          return { ...album, preparation };
+          return { ...album, bookConfig: bookConfigs.get(album.id) || normalizeMemoryBookConfig({}), preparation };
         });
         const result = json({ albums });
         await writeFamilyMediaCache(request, session.family_id, "all", "album-list", result, 15);
