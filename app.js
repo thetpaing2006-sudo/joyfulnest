@@ -1354,9 +1354,9 @@ async function createMemoryBookPdfPage(pdfDoc,album,item,index,layout,cover=fals
  drawMemoryBookPdfPage(canvas,album,item,index,layout,cover,back,image);
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.84));
  if(!blob)throw new Error("Could not render a PDF page.");
- const image=await pdfDoc.embedJpg(await blob.arrayBuffer());
+ const embeddedImage=await pdfDoc.embedJpg(await blob.arrayBuffer());
  const page=pdfDoc.addPage([432,576]);
- page.drawImage(image,{x:0,y:0,width:432,height:576});
+ page.drawImage(embeddedImage,{x:0,y:0,width:432,height:576});
 }
 async function exportMemoryAlbumPdf(){
  if(memoryBookPdfInFlight||!activeMemoryAlbum)return;
