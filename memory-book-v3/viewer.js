@@ -360,7 +360,7 @@ function makeTurningSheet(frontIndex, backIndex, direction, mobile = false) {
 function renderDesktopSpread(direction) {
   const spread = state.spreads[state.spreadIndex];
   const book = document.createElement("div");
-  book.className = "book-open";
+  book.className = "book-open" + (direction ? " is-turning" : "");
   const left = document.createElement("div");
   left.className = "book-leaf left";
   left.append(spread.left === null ? makeBlankPage() : spread.left === -1 ? renderStoryPage() : renderPageElement(state.pages[spread.left], spread.left));
@@ -380,7 +380,7 @@ function renderDesktopSpread(direction) {
 function renderMobilePage(direction) {
   const pageIndex = state.mobilePageIndex;
   const book = document.createElement("div");
-  book.className = "book-open";
+  book.className = "book-open" + (direction ? " is-turning" : "");
   const leaf = document.createElement("div");
   leaf.className = "book-leaf mobile-visible";
   leaf.append(pageIndex === 0 ? renderStoryPage() : renderPageElement(state.pages[pageIndex - 1], pageIndex - 1));
