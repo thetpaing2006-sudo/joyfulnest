@@ -746,7 +746,7 @@ function updateMemoryAlbumBindPanel(album,mode){
  const isUpdate=Number(prep.activeVersion)>0;
  button.hidden=done||(!needsBinding&&!needsBookSave&&!running);
  button.disabled=running||memoryAlbumBindInFlight;
- button.textContent=my?(isUpdate?"Bind the Book · စာအုပ်အပ်ဒိတ်လုပ်ရန်":"Bind the Album · အယ်လ်ဘမ်ချိတ်ဆက်ရန်"):(isUpdate?"Bind the Book":"Bind the Album");
+ button.textContent=my?"Bind the Album · အယ်လ်ဘမ်ကို စာအုပ်အဖြစ် အပြီးသတ်ရန်":"Bind the Album";
  if(done){
   title.textContent=my?"စာအုပ်ကို အောင်မြင်စွာ အပ်ဒိတ်လုပ်ပြီးပါပြီ":"Your book is now up to date";
   const diff=prep.diff||{};
@@ -761,7 +761,7 @@ function updateMemoryAlbumBindPanel(album,mode){
    ?(my?"စာအုပ်တည်ဆောက်ရာတွင် အမှားဖြစ်ခဲ့သည် — "+failure+"။ Bind ခလုတ်ကို ထပ်နှိပ်ပြီး ပြန်ကြိုးစားနိုင်ပါသည်။":"The book could not be prepared: "+failure+". Press Bind to retry.")
    :my
     ?(isUpdate?"ပြင်ဆင်ချက်များ သိမ်းဆည်းပြီးပါပြီ။ Bind the Book ကိုနှိပ်မှသာ အယ်လ်ဘမ်စာအုပ်ကို အပ်ဒိတ်လုပ်ပါမည်။ မပြောင်းလဲသော စာမျက်နှာများကို ပြန်မတည်ဆောက်ပါ။":"ဓာတ်ပုံများ၊ Caption များနှင့် Design ကို စာအုပ်အဖြစ် တည်ဆောက်ရန် Bind the Album ကိုနှိပ်ပါ။")
-    :(isUpdate?"Your edits are saved, but the published book remains unchanged. Press Bind the Book to apply them. Only changed pages will be rebuilt.":"Press Bind the Album to prepare the selected design, photos and captions as a finished memory book.");
+    :(isUpdate?"Your edits are saved, but the published book remains unchanged. Press Bind the Album to apply them. Only changed pages will be rebuilt.":"Press Bind the Album to prepare the selected design, photos and captions as a finished memory book.");
  }
  progress.hidden=!running&&!done;
  const cover=[...document.querySelectorAll(".memory-album-book-card[data-album-id]")].find(node=>node.dataset.albumId===album.id)?.querySelector(".memory-album-book-cover");
@@ -1367,12 +1367,12 @@ async function createMemoryBookPdfPage(pdfDoc,album,items,pageIndex,layout,cover
   const source=isMemoryVideo(item)?(item.thumbnailUrl||item.legacyThumbnailUrl||item.viewerUrl||""):memoryBookImageSource(item);
   if(!source)throw new Error("A photo or video thumbnail is missing from this album. Refresh the album and try again.");
   try{images.push(await memoryBookCanvasImage(source));}
-  catch(error){throw new Error("A photo could not be loaded for the PDF book. Check your Google Drive connection and try again.");}
-  if(!images[images.length-1]?.naturalWidth)throw new Error("A photo could not be decoded for the PDF book.");
+  catch(error){throw new Error("A photo could not be loaded for your book. Check your Google Drive connection and try again.");}
+  if(!images[images.length-1]?.naturalWidth)throw new Error("A photo could not be prepared for your book.");
  }
  drawMemoryBookPdfPage(canvas,album,photoItems,pageIndex,layout,cover,back,images,style);
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.86));
- if(!blob)throw new Error("Could not render a PDF page.");
+ if(!blob)throw new Error("Could not prepare a book page.");
  const embeddedImage=await pdfDoc.embedJpg(await blob.arrayBuffer());
  const page=pdfDoc.addPage([432,576]);
  page.drawImage(embeddedImage,{x:0,y:0,width:432,height:576});
@@ -1383,7 +1383,7 @@ async function exportMemoryAlbumPdf(){
  const manifest=album.preparation?.activeManifest;
  const version=Number(album.preparation?.activeVersion||0);
  if(!manifest||!version){alert("Bind the album before finishing the book.");return;}
- if(!activeMemoryAlbumItems.length){alert("Add at least one approved photo before creating the PDF.");return;}
+ if(!activeMemoryAlbumItems.length){alert("Add at least one approved photo before binding the album.");return;}
  memoryBookPdfInFlight=true;
  const button=null;
  const title=document.getElementById("memoryAlbumBindTitle");
@@ -1415,12 +1415,12 @@ async function exportMemoryAlbumPdf(){
   }
   await createMemoryBookPdfPage(pdf,album,[],bookPages.length+1,1,false,true,style);
   const bytes=await pdf.save({useObjectStreams:true});
-  if(bytes.byteLength>40*1024*1024)throw new Error("The PDF is larger than 40 MB. Please split this album into smaller books.");
+  if(bytes.byteLength>40*1024*1024)throw new Error("This book is larger than the current storage limit. Please split this album into smaller books.");
   const file=new File([bytes],(album.name||"Family Memories")+" - Memory Book.pdf",{type:"application/pdf"});
   const form=new FormData();form.append("file",file);form.append("version",String(version));
   const response=await fetch("/api/memory-albums/"+encodeURIComponent(album.id)+"/book.pdf",{method:"POST",credentials:"same-origin",body:form});
   const result=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(result.error||"Google Drive could not save the PDF.");
+  if(!response.ok)throw new Error(result.error||"Google Drive could not save your finished book.");
   album.preparation.pdfExport=result.pdfExport;
   const my=document.documentElement.lang==="my";
   if(title)title.textContent=my?"စာအုပ်ကို အောင်မြင်စွာ အပြီးသတ်ပြီးပါပြီ":"Your memory book is ready";
