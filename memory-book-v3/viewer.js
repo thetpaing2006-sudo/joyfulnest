@@ -174,7 +174,7 @@ function renderPageElement(page, pageIndex) {
   }
   const folio = document.createElement("div");
   folio.className = "folio";
-  folio.textContent = String(pageIndex + 1).padStart(2, "0");
+  folio.textContent = String(pageIndex + 2).padStart(2, "0");
   sheet.append(folio);
   const ornament = document.createElement("div");
   ornament.className = "page-ornament";
@@ -295,7 +295,7 @@ function renderBackCover() {
   $("book-stage").replaceChildren(cover);
 }
 function appendPageFace(container, pageIndex, sideClass) {
-  const page = pageIndex === null ? makeBlankPage() : pageIndex === -1 ? renderStoryPage() : renderPageElement(state.pages[pageIndex], pageIndex + 1);
+  const page = pageIndex === null ? makeBlankPage() : pageIndex === -1 ? renderStoryPage() : renderPageElement(state.pages[pageIndex], pageIndex);
   page.classList.add("turn-face", sideClass);
   container.append(page);
 }
@@ -317,7 +317,7 @@ function renderDesktopSpread(direction) {
   book.className = "book-open";
   const left = document.createElement("div");
   left.className = "book-leaf left";
-  left.append(spread.left === null ? makeBlankPage() : spread.left === -1 ? renderStoryPage() : renderPageElement(state.pages[spread.left], spread.left + 1));
+  left.append(spread.left === null ? makeBlankPage() : spread.left === -1 ? renderStoryPage() : renderPageElement(state.pages[spread.left], spread.left));
   const right = document.createElement("div");
   right.className = "book-leaf right";
   right.append(spread.right === null ? makeBlankPage() : renderPageElement(state.pages[spread.right], spread.right));
