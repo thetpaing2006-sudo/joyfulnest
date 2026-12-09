@@ -2153,6 +2153,22 @@ function openUploadedMemoryAlbum(albumId){
    window.location.assign("/memory-book-v2/studio.html?album="+encodeURIComponent(album.id));
   };
   v2PreviewButton.insertAdjacentElement("afterend",studioButton);
+
+  let v3LabButton=document.getElementById("memoryAlbumStoryV3Lab");
+  if(!v3LabButton){
+   v3LabButton=document.createElement("button");
+   v3LabButton.type="button";
+   v3LabButton.id="memoryAlbumStoryV3Lab";
+   v3LabButton.className="memory-album-view-photos";
+  }
+  v3LabButton.textContent=document.documentElement.lang==="my"?"V3 Design Lab စမ်းကြည့်ရန်":"Preview new V3 design";
+  v3LabButton.dataset.albumId=album.id;
+  v3LabButton.onclick=event=>{
+   event.preventDefault();
+   event.stopPropagation();
+   window.location.assign("/memory-book-v3/lab.html?album="+encodeURIComponent(album.id));
+  };
+  studioButton.insertAdjacentElement("afterend",v3LabButton);
  }
  updateMemoryAlbumBindPanel(album);
  document.getElementById("memoryAlbumsOverview").hidden=true;
