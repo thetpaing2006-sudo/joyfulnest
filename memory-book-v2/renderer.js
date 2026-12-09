@@ -497,20 +497,33 @@ export function validateMemoryBookPdfBytes(value,options={}) {
   return Object.freeze({valid:true,byteLength:bytes.byteLength,hasPdfSignature:true,hasEndMarker:true});
 }
 
-export async function verifyMemoryBookPdfWithPdfJs(bytes,pdfjs,expectedPageCount) {
+export async function verifyMemoryBookPdfWithPdfJs(bytes,pdfjs,expectedPageCount,options={}) {
   validateMemoryBookPdfBytes(bytes);
   if (!pdfjs?.getDocument) throw new TypeError("PDF.js is required to verify the rendered Memory Book.");
   const copy=toUint8Array(bytes).slice();
   const task=pdfjs.getDocument({data:copy});
   const documentProxy=await task.promise;
+  const renderedPages=[];
   try {
     if (!documentProxy.numPages) throw new Error("The rendered Memory Book has no pages.");
     if (Number.isInteger(expectedPageCount)&&documentProxy.numPages!==expectedPageCount) {
       throw new Error("The rendered PDF page count does not match the expected page sequence.");
     }
-    await documentProxy.getPage(1);
-    await documentProxy.getPage(documentProxy.numPages);
-    return Object.freeze({valid:true,pageCount:documentProxy.numPages});
+    const scale=Math.max(0.12,Math.min(0.35,Number(options.scale)||0.18));
+    // Render every page at low resolution before a preview can be shown or an export accepted.
+    for (let pageNumber=1;pageNumber<=documentProxy.numPages;pageNumber++) {
+      const pdfPage=await documentProxy.getPage(pageNumber);
+      const viewport=pdfPage.getViewport({scale});
+      const canvas=makeCanvas(Math.ceil(viewport.width),Math.ceil(viewport.height),options.canvasFactory);
+      const context=canvas.getContext("2d",{alpha:false});
+      if (!context) throw new Error("PDF.js could not create a verification canvas for page "+pageNumber+".");
+      await pdfPage.render({canvasContext:context,viewport}).promise;
+      renderedPages.push(pageNumber);
+      // Release each raster immediately; larger books must not retain all verification canvases.
+      canvas.width=1;
+      canvas.height=1;
+    }
+    return Object.freeze({valid:true,pageCount:documentProxy.numPages,renderedPageCount:renderedPages.length});
   } finally {
     await documentProxy.destroy?.();
   }
