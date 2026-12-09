@@ -4703,7 +4703,7 @@ html[data-theme="dark"] #memoriesPage .memories-add-button{
   padding:8px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.35);
   cursor:pointer;transition:border-color .2s ease,background .2s ease,transform .2s ease;
 }
-.memory-book-style-option input{position:absolute;top:8px;right:8px;width:14px;height:14px;min-height:0;accent-color:var(--sage-deep)}
+.memory-album-editor .memory-book-style-option input{position:absolute;top:8px;right:8px;width:17px;height:17px;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;accent-color:var(--sage-deep);cursor:pointer}
 .memory-book-style-option:has(input:checked){border-color:var(--sage-deep);background:rgba(117,145,112,.11);transform:translateY(-2px)}
 .memory-book-style-option strong{font-size:9px;color:var(--ink);line-height:1.3}
 .memory-book-style-option small{font-size:7px;color:var(--muted);line-height:1.35}
@@ -7279,4 +7279,36 @@ html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-dat
  user-select:none!important;
  -webkit-user-drag:none!important;
  pointer-events:none!important;
+}
+
+
+/* Final album editor and tab-state safeguards */
+.memory-album-editor-overlay{align-items:center}
+.memory-album-editor{
+ max-height:calc(100dvh - 28px);
+ overflow-y:auto;
+ overscroll-behavior:contain;
+ scrollbar-width:thin;
+}
+.memory-album-editor .memory-book-style-picker{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.memory-album-editor .memory-book-style-option{min-height:104px;padding:10px 30px 10px 10px}
+.memory-album-editor .memory-book-style-option input{z-index:2}
+.memory-album-editor .memory-book-style-option strong{font-size:11px}
+.memory-album-editor .memory-book-style-option small{font-size:9px}
+.memory-album-editor .memory-book-style-swatch{height:48px;width:100%}
+#memoriesPage [data-memory-panel][hidden],
+#memoriesPage .memories-all-view[hidden],
+#memoriesPage .memories-albums-view[hidden],
+#memoriesPage .memory-album-detail-inline[hidden],
+#memoriesPage #memoryAlbumsOverview[hidden],
+#memoriesPage #memoryAlbumsHeading[hidden],
+#memoriesPage #memoryAlbumBook[hidden],
+#memoriesPage #memoryAlbumDetailGallery[hidden],
+#memoriesPage #approvedMemoryGallery[hidden],
+#memoriesPage #memoryVideosGallery[hidden]{display:none!important}
+@media(max-width:650px){
+ .memory-album-editor-overlay{align-items:flex-start;padding:12px}
+ .memory-album-editor{max-height:calc(100dvh - 24px);padding:20px 16px 18px}
+ .memory-album-editor .memory-book-style-picker{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .memory-album-editor .memory-book-style-option{min-height:98px;padding:9px 27px 9px 9px}
 }
