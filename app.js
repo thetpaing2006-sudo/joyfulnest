@@ -1290,15 +1290,38 @@ function memoryBookCanvasImage(source){
   if(image.complete&&image.naturalWidth)resolve(image);
  });
 }
-function drawMemoryBookPdfPage(canvas,album,item,index,layout,isCover=false,isBack=false,image=null){
+function drawMemoryBookPdfCard(ctx,item,image,box,rotation=0,style="automatic"){
+ const {x,y,w,h}=box;
+ ctx.save();ctx.translate(x,y);ctx.rotate(rotation);
+ ctx.shadowColor="rgba(35,38,29,.18)";ctx.shadowBlur=style==="scrapbook"?22:16;ctx.shadowOffsetY=10;
+ ctx.fillStyle=style==="scrapbook"?"#fffdf7":"#fff";ctx.fillRect(-w/2,-h/2,w,h);
+ ctx.shadowColor="transparent";
+ const inset=style==="editorial"?18:24;
+ const captionHeight=style==="editorial"?76:96;
+ const frameW=w-inset*2,frameH=h-inset*2-captionHeight;
+ ctx.fillStyle="#eee9df";ctx.fillRect(-frameW/2,-h/2+inset,frameW,frameH);
+ if(image&&image.naturalWidth){
+  const scale=Math.min(frameW/image.naturalWidth,frameH/image.naturalHeight);
+  const drawW=image.naturalWidth*scale,drawH=image.naturalHeight*scale;
+  ctx.drawImage(image,-drawW/2,-h/2+inset+(frameH-drawH)/2,drawW,drawH);
+ }
+ const caption=String(item?.caption||"").trim();
+ ctx.textAlign="center";ctx.fillStyle="#455344";
+ ctx.font=(style==="editorial"?"500 23px":"500 25px")+' "Noto Sans Myanmar",sans-serif';
+ if(caption)ctx.fillText(caption,0,h/2-captionHeight+28,w-inset*2);
+ ctx.fillStyle="#858574";ctx.font='18px "Noto Sans Myanmar",sans-serif';
+ ctx.fillText(memoryPhotoDateDisplay(item),0,h/2-18,w-inset*2);
+ ctx.restore();
+}
+function drawMemoryBookPdfPage(canvas,album,items,pageIndex,layout,isCover=false,isBack=false,images=[],style="automatic"){
  const ctx=canvas.getContext("2d");
  const W=900,H=1200;
  canvas.width=W;canvas.height=H;
- ctx.fillStyle="#f7f3e9";ctx.fillRect(0,0,W,H);
- ctx.fillStyle="#d9cdb7";ctx.fillRect(58,58,W-116,H-116);
+ ctx.fillStyle=style==="scrapbook"?"#f3ecdc":"#f7f3e9";ctx.fillRect(0,0,W,H);
+ ctx.fillStyle=style==="editorial"?"#e7e5dc":"#d9cdb7";ctx.fillRect(58,58,W-116,H-116);
  ctx.fillStyle="#fbf8f0";ctx.fillRect(64,64,W-128,H-128);
- ctx.textAlign="center";ctx.fillStyle="#6c705d";
  if(isCover||isBack){
+  ctx.textAlign="center";ctx.fillStyle="#6c705d";
   ctx.font='600 24px "Noto Sans Myanmar",sans-serif';ctx.fillText("✧  JOYFULNEST  ✧",W/2,310);
   ctx.fillStyle="#34483b";ctx.font='600 54px "Noto Sans Myanmar",sans-serif';
   const title=isBack?"YOUR FAMILY · YOUR MEMORIES":String(album?.name||"Family Memories");
@@ -1308,51 +1331,43 @@ function drawMemoryBookPdfPage(canvas,album,item,index,layout,isCover=false,isBa
   if(!isBack)ctx.fillText(formatAlbumDate(album?.momentDate)||"A COLLECTION OF MOMENTS",W/2,650,700);
   if(!isBack&&String(album?.aboutNotes||"").trim()){
    ctx.font='22px "Noto Sans Myanmar",sans-serif';
-   const note=String(album.aboutNotes).trim().slice(0,110);
-   ctx.fillText(note,W/2,760,680);
+   ctx.fillText(String(album.aboutNotes).trim().slice(0,110),W/2,760,680);
   }
   return;
  }
- const margin=layout%3===0?108:layout%3===1?88:72;
- const photoW=W-margin*2;
- const photoH=layout%2===0?760:820;
- const rotation=[-0.025,0.018,-0.032,0.026,0.012,-0.02][(layout-1)%6];
- const centerX=W/2+(layout%2?10:-8);
- const centerY=505+(layout%3-1)*18;
- ctx.save();ctx.translate(centerX,centerY);ctx.rotate(rotation);
- ctx.shadowColor="rgba(35,38,29,.20)";ctx.shadowBlur=28;ctx.shadowOffsetY=14;
- ctx.fillStyle="#fff";ctx.fillRect(-photoW/2-18,-photoH/2-18,photoW+36,photoH+36);
- ctx.shadowColor="transparent";
- if(image&&image.naturalWidth){
-  const scale=Math.min(photoW/image.naturalWidth,photoH/image.naturalHeight);
-  const dw=image.naturalWidth*scale,dh=image.naturalHeight*scale;
-  ctx.fillStyle="#f2eee5";ctx.fillRect(-photoW/2,-photoH/2,photoW,photoH);
-  ctx.drawImage(image,-dw/2,-dh/2,dw,dh);
- }else{
-  ctx.fillStyle="#e9e3d6";ctx.fillRect(-photoW/2,-photoH/2,photoW,photoH);
-  ctx.fillStyle="#87907b";ctx.font='56px sans-serif';ctx.textAlign="center";ctx.fillText("✧",0,20);
+ const photoItems=Array.isArray(items)?items.slice(0,2):[];
+ const photos=Array.isArray(images)?images:[];
+ const tilt=[-.026,.018,-.032,.024,.012,-.02][(layout-1)%6];
+ if(photoItems.length===1){
+  const box=layout%3===0?{x:450,y:555,w:740,h:900}:layout%3===1?{x:450,y:540,w:700,h:850}:{x:450,y:520,w:770,h:820};
+  drawMemoryBookPdfCard(ctx,photoItems[0],photos[0],box,tilt,style);
+ }else if(photoItems.length===2){
+  const arrangements=[
+   [{x:450,y:360,w:700,h:490,r:-.012},{x:450,y:835,w:650,h:420,r:.018}],
+   [{x:385,y:490,w:610,h:790,r:-.025},{x:660,y:850,w:360,h:440,r:.035}],
+   [{x:265,y:570,w:340,h:790,r:-.018},{x:635,y:570,w:340,h:790,r:.018}],
+   [{x:335,y:475,w:470,h:640,r:-.035},{x:620,y:760,w:440,h:590,r:.03}],
+   [{x:450,y:350,w:680,h:430,r:.012},{x:450,y:820,w:680,h:430,r:-.014}],
+   [{x:420,y:500,w:690,h:760,r:-.02},{x:660,y:870,w:350,h:390,r:.028}]
+  ];
+  arrangements[(layout-1)%6].forEach((box,i)=>drawMemoryBookPdfCard(ctx,photoItems[i],photos[i],box,box.r,style));
  }
- ctx.restore();
- ctx.textAlign="center";ctx.fillStyle="#455344";
- ctx.font='500 30px "Noto Sans Myanmar",sans-serif';
- const caption=String(item?.caption||"").trim();
- if(caption)ctx.fillText(caption,W/2,1000,720);
- ctx.fillStyle="#858574";ctx.font='22px "Noto Sans Myanmar",sans-serif';
- ctx.fillText(memoryPhotoDateDisplay(item),W/2,1050,720);
- ctx.fillStyle="#b3aa98";ctx.font="18px sans-serif";ctx.fillText(String(index+1).padStart(2,"0"),W/2,1110);
+ ctx.textAlign="center";ctx.fillStyle="#b3aa98";ctx.font="18px sans-serif";
+ ctx.fillText(String(pageIndex+1).padStart(2,"0"),W/2,1120);
 }
-async function createMemoryBookPdfPage(pdfDoc,album,item,index,layout,cover=false,back=false){
+async function createMemoryBookPdfPage(pdfDoc,album,items,pageIndex,layout,cover=false,back=false,style="automatic"){
  const canvas=document.createElement("canvas");
- let image=null;
- if(item&&!cover&&!back){
+ const photoItems=Array.isArray(items)?items:[];
+ const images=[];
+ for(const item of photoItems){
   const source=memoryBookImageSource(item);
   if(!source)throw new Error("A photo is missing from this album. Refresh the album and try again.");
-  try{image=await memoryBookCanvasImage(source);}
+  try{images.push(await memoryBookCanvasImage(source));}
   catch(error){throw new Error("A photo could not be loaded for the PDF book. Check your Google Drive connection and try again.");}
-  if(!image?.naturalWidth)throw new Error("A photo could not be decoded for the PDF book.");
+  if(!images[images.length-1]?.naturalWidth)throw new Error("A photo could not be decoded for the PDF book.");
  }
- drawMemoryBookPdfPage(canvas,album,item,index,layout,cover,back,image);
- const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.84));
+ drawMemoryBookPdfPage(canvas,album,photoItems,pageIndex,layout,cover,back,images,style);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.86));
  if(!blob)throw new Error("Could not render a PDF page.");
  const embeddedImage=await pdfDoc.embedJpg(await blob.arrayBuffer());
  const page=pdfDoc.addPage([432,576]);
@@ -1377,15 +1392,24 @@ async function exportMemoryAlbumPdf(){
   if(document.fonts?.ready)await document.fonts.ready;
   const pdf=await PDFLib.PDFDocument.create();
   pdf.setTitle(album.name||"Family Memories");pdf.setSubject("Joyfulnest Family Memory Book");pdf.setCreator("Joyfulnest");
-  await createMemoryBookPdfPage(pdf,album,null,0,1,true,false);
-  for(let i=0;i<activeMemoryAlbumItems.length;i++){
-   const item=activeMemoryAlbumItems[i];
-   const manifestPage=(manifest.pages||[]).find(p=>(p.mediaIds||[]).includes(item.id));
-   const layout=Number(manifestPage?.layout)||((memoryBookLayoutHash(album.id+"|"+item.id)%6)+1);
-   await createMemoryBookPdfPage(pdf,album,item,i,layout,false,false);
-   if(message)message.textContent="Rendering page "+(i+1)+" of "+activeMemoryAlbumItems.length+"…";
+  const style=memoryAlbumStyle(manifest.style||album.bookStyle);
+  const itemById=new Map(activeMemoryAlbumItems.map(item=>[item.id,item]));
+  const bookPages=(manifest.pages||[]).map(page=>({
+   items:(page.mediaIds||[]).map(id=>itemById.get(id)).filter(Boolean),
+   layout:Number(page.layout)||((memoryBookLayoutHash(album.id+"|"+page.pageKey)%6)+1)
+  }));
+  if(!bookPages.length){
+   for(let i=0;i<activeMemoryAlbumItems.length;i+=2)bookPages.push({items:activeMemoryAlbumItems.slice(i,i+2),layout:(memoryBookLayoutHash(album.id+"|"+i)%6)+1});
   }
-  await createMemoryBookPdfPage(pdf,album,null,activeMemoryAlbumItems.length,1,false,true);
+  const exportedIds=bookPages.flatMap(page=>page.items.map(item=>item.id));
+  if(exportedIds.length!==activeMemoryAlbumItems.length||new Set(exportedIds).size!==activeMemoryAlbumItems.length)throw new Error("The bound book pages do not match the current album photos. Bind the album again before exporting.");
+  await createMemoryBookPdfPage(pdf,album,[],0,1,true,false,style);
+  for(let i=0;i<bookPages.length;i++){
+   const page=bookPages[i];
+   await createMemoryBookPdfPage(pdf,album,page.items,i+1,page.layout,false,false,style);
+   if(message)message.textContent="Rendering page "+(i+1)+" of "+bookPages.length+"…";
+  }
+  await createMemoryBookPdfPage(pdf,album,[],bookPages.length+1,1,false,true,style);
   const bytes=await pdf.save({useObjectStreams:true});
   if(bytes.byteLength>40*1024*1024)throw new Error("The PDF is larger than 40 MB. Please split this album into smaller books.");
   const file=new File([bytes],(album.name||"Family Memories")+" - Memory Book.pdf",{type:"application/pdf"});
@@ -1396,7 +1420,7 @@ async function exportMemoryAlbumPdf(){
   album.preparation.pdfExport=result.pdfExport;
   const my=document.documentElement.lang==="my";
   if(title)title.textContent=my?"PDF စာအုပ်ကို Google Drive ထဲ သိမ်းပြီးပါပြီ":"Your PDF book is saved in Google Drive";
-  if(message)message.textContent=my?"စာမျက်နှာ "+activeMemoryAlbumItems.length+" မျက်နှာပါ PDF ကို Album folder ထဲမှာ သိမ်းထားပါပြီ။":"Saved "+activeMemoryAlbumItems.length+" photo pages in this album's private Google Drive folder.";
+  if(message)message.textContent=my?"စာမျက်နှာ "+bookPages.length+" မျက်နှာပါ PDF ကို Album folder ထဲမှာ သိမ်းထားပါပြီ။":"Saved "+bookPages.length+" designed pages in this album's private Google Drive folder.";
   if(button){button.textContent=my?"PDF ကို Drive မှ ဖွင့်ရန်":"Open PDF in Google Drive";button.disabled=false;button.onclick=()=>{if(result.pdfExport?.webViewLink)window.open(result.pdfExport.webViewLink,"_blank","noopener");};}
  }catch(error){
   if(title)title.textContent="PDF export could not be completed";
