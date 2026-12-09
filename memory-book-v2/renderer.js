@@ -373,6 +373,7 @@ export async function renderMemoryBookPdf(options={}) {
   if (errors.length) throw new TypeError(errors.join(" "));
   const pageSize=assertPageSize(options.pageSize||MEMORY_BOOK_PAGE_SIZE);
   const theme=getTheme(manifest,options.theme);
+  const coverTheme=getTheme(manifest,manifest.cover?.style||options.theme);
   const fontFamily=String(options.fontFamily||"Noto Sans Myanmar");
   const language=options.language||manifest.language||"my";
   const textScale=Number(options.textScale)||DEFAULT_TEXT_SCALE;
@@ -416,29 +417,30 @@ export async function renderMemoryBookPdf(options={}) {
     const item=renderPlan[index];
     const page=pdfDoc.addPage([pageSize.width,pageSize.height]);
     if (item.type==="cover") {
-      drawBasePage(PDFLib,page,theme,pageSize,{border:false});
-      drawCoverDecoration(PDFLib,page,theme,pageSize);
+      drawBasePage(PDFLib,page,coverTheme,pageSize,{border:false});
+      drawCoverDecoration(PDFLib,page,coverTheme,pageSize);
       if (item.photoId) {
         const image=await getEmbedded(item.photoId);
         const box={x:42,top:166,width:pageSize.width-84,height:pageSize.height-282};
-        drawPhotoFrame(PDFLib,page,box,pageSize,theme);
+        drawPhotoFrame(PDFLib,page,box,pageSize,coverTheme);
         await drawPlacedImage(PDFLib,page,image,box,pageSize,"contain");
       }
       await addTextOverlay(PDFLib,pdfDoc,page,[
-        {text:"JOYFULNEST FAMILY MEMORIES",x:42,top:42,width:pageSize.width-84,fontSize:9,minFontSize:8,weight:600,color:theme.accent,align:"center",maxLines:1},
-        {text:manifest.title,x:42,top:66,width:pageSize.width-84,fontSize:27,minFontSize:18,weight:600,color:theme.ink,align:"center",maxLines:2,lineHeight:31},
-        {text:String(manifest.momentDate||""),x:42,top:pageSize.height-102,width:pageSize.width-84,fontSize:10,minFontSize:9,color:theme.muted,align:"center",maxLines:1}
+        {text:"JOYFULNEST FAMILY MEMORIES",x:42,top:42,width:pageSize.width-84,fontSize:9,minFontSize:8,weight:600,color:coverTheme.accent,align:"center",maxLines:1},
+        {text:manifest.title,x:42,top:66,width:pageSize.width-84,fontSize:27,minFontSize:18,weight:600,color:coverTheme.ink,align:"center",maxLines:2,lineHeight:31},
+        {text:manifest.cover?.subtitle||"",x:42,top:134,width:pageSize.width-84,fontSize:9,minFontSize:8,color:coverTheme.muted,align:"center",maxLines:1},
+        {text:String(manifest.momentDate||""),x:42,top:pageSize.height-102,width:pageSize.width-84,fontSize:10,minFontSize:9,color:coverTheme.muted,align:"center",maxLines:1}
       ],{pageSize,fontFamily,language,textScale,canvasFactory:options.canvasFactory});
     } else if (item.type==="endpaper") {
       drawBasePage(PDFLib,page,theme,pageSize,{border:false});
       page.drawRectangle({x:36,y:36,width:pageSize.width-72,height:pageSize.height-72,borderColor:pdfColor(PDFLib,theme.edge),borderWidth:0.55});
       page.drawLine({start:{x:pageSize.width/2,y:42},end:{x:pageSize.width/2,y:pageSize.height-42},color:pdfColor(PDFLib,theme.edge),thickness:0.25});
     } else if (item.type==="back-cover") {
-      drawBasePage(PDFLib,page,theme,pageSize,{border:false});
-      drawCoverDecoration(PDFLib,page,theme,pageSize);
+      drawBasePage(PDFLib,page,coverTheme,pageSize,{border:false});
+      drawCoverDecoration(PDFLib,page,coverTheme,pageSize);
       await addTextOverlay(PDFLib,pdfDoc,page,[
-        {text:"JOYFULNEST",x:42,top:pageSize.height/2-24,width:pageSize.width-84,fontSize:22,minFontSize:18,weight:600,color:theme.ink,align:"center",maxLines:1},
-        {text:"YOUR FAMILY  ·  YOUR MEMORIES",x:42,top:pageSize.height/2+16,width:pageSize.width-84,fontSize:9,minFontSize:8,color:theme.muted,align:"center",maxLines:1}
+        {text:"JOYFULNEST",x:42,top:pageSize.height/2-24,width:pageSize.width-84,fontSize:22,minFontSize:18,weight:600,color:coverTheme.ink,align:"center",maxLines:1},
+        {text:"YOUR FAMILY  ·  YOUR MEMORIES",x:42,top:pageSize.height/2+16,width:pageSize.width-84,fontSize:9,minFontSize:8,color:coverTheme.muted,align:"center",maxLines:1}
       ],{pageSize,fontFamily,language,textScale,canvasFactory:options.canvasFactory});
     } else if (item.type==="story") {
       drawBasePage(PDFLib,page,theme,pageSize);
