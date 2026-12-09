@@ -124,3 +124,25 @@
  #memory-book-modal .jn-book-footer-mark{display:none}
  #memory-book-modal .jn-book-footer{grid-template-columns:1fr}
 }
+
+/* A centered, closed-back-cover presentation replaces StPageFlip's left-docked final page. */
+#memory-book-modal .jn-book-back-cover-closed[hidden]{display:none!important}
+#memory-book-modal .jn-book-back-cover-closed{
+ position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;
+ box-sizing:border-box;padding:14px;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 45%,#586457 0%,#3a4b40 52%,#27382e 100%);
+ pointer-events:auto;touch-action:pan-y;cursor:grab;
+}
+#memory-book-modal .jn-book-back-cover-closed:active{cursor:grabbing}
+#memory-book-modal .jn-book-back-cover-closed canvas{
+ display:block;width:auto;height:calc(100% - 12px);max-width:calc(100% - 12px);
+ max-height:100%;aspect-ratio:3/4;object-fit:contain;
+ border:1px solid rgba(125,112,83,.28);background:#f7f3e9;
+ box-shadow:0 18px 42px rgba(8,14,10,.38),0 3px 8px rgba(8,14,10,.2);
+}
+@media(max-width:700px){
+ #memory-book-modal .jn-book-back-cover-closed{padding:7px}
+ #memory-book-modal .jn-book-back-cover-closed canvas{
+  height:calc(100% - 8px);max-width:calc(100% - 8px);
+ }
+}
