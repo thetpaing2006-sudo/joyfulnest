@@ -38,3 +38,13 @@ The planner returns normalized page coordinates in points at 432 × 576 by defau
 - No album or Drive data is mutated by the planner.
 - Do not delete V2 or existing Drive PDFs during the V3 build.
 - The V3 planner is not yet connected to the Studio or Bind workflow; this is an isolated first milestone.
+
+
+## Preview-only AI caption experiment
+
+- The V3 Design Lab can request up to 20 blank-photo captions per UTC day through the Preview Worker using Cloudflare Workers AI model `@cf/moondream/moondream3.1-9B-A2B`.
+- The test uses the existing authenticated production album read endpoints to verify album membership and read the private thumbnail; the photo is then processed by Cloudflare Workers AI.
+- Captions are held in the browser session only. They are not written to the family database or Google Drive, and existing user captions are never replaced.
+- The endpoint is available only when `PREVIEW_READ_ONLY=1`; production deployments return 404. The daily test counter uses the Preview edge cache as a best-effort guard; Cloudflare's Workers AI daily allowance remains the account-level quota.
+- Before the first request, the Design Lab displays a privacy confirmation explaining that selected private photos are sent to Cloudflare Workers AI for processing.
+- The Admin Console feature toggle, durable cross-region quota accounting, and paid-user billing controls are not part of this initial experiment and must be implemented before any production release.
