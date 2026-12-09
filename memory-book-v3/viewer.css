@@ -85,3 +85,5 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
  .viewer-controls{margin-top:6px}.viewer-hint{margin-top:4px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.viewer-heading #viewer-status.error{color:#a34f43}
