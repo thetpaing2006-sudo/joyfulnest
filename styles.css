@@ -5128,3 +5128,70 @@ html[data-theme="dark"] #memoriesPage .memory-album-photo-view{background:#26372
 }
 @media(prefers-reduced-motion:reduce){
 }
+
+
+/* Albums Grid only: remove the oversized blurred preparation capsule and restore image clarity.
+   The separate full-screen reader remains isolated under #memoryAlbumBook. */
+#memoriesPage .memories-albums-view #memoryAlbumsGallery .memory-album-book-cover{
+  isolation:isolate!important;
+  filter:none!important;
+  opacity:1!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+#memoriesPage .memories-albums-view #memoryAlbumsGallery .memory-album-book-cover::after{
+  content:none!important;
+  display:none!important;
+}
+#memoriesPage .memories-albums-view #memoryAlbumsGallery .memory-album-book-cover img,
+#memoriesPage .memories-albums-view #memoryAlbumsGallery .memory-album-collage-tile{
+  opacity:1!important;
+  filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+#memoriesPage .memories-albums-view #memoryAlbumsGallery .memory-album-preparation-badge{
+  top:10px!important;
+  right:10px!important;
+  bottom:auto!important;
+  left:auto!important;
+  z-index:8!important;
+  display:block!important;
+  width:auto!important;
+  max-width:min(58%,220px)!important;
+  min-width:0!important;
+  padding:6px 9px!important;
+  overflow:hidden!important;
+  border:1px solid rgba(255,255,255,.55)!important;
+  border-radius:8px!important;
+  background:rgba(34,48,38,.88)!important;
+  color:#fff!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  box-shadow:0 3px 10px rgba(10,20,12,.16)!important;
+  font-size:8px!important;
+  line-height:1.35!important;
+  letter-spacing:.02em!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+  text-overflow:ellipsis!important;
+  writing-mode:horizontal-tb!important;
+  transform:none!important;
+}
+#memoriesPage .memories-albums-view .memory-album-library-intro{
+  border:1px solid rgba(102,123,96,.24)!important;
+  background:linear-gradient(105deg,#e5ecdf 0%,#f8f5eb 100%)!important;
+  box-shadow:0 8px 22px rgba(42,57,42,.07)!important;
+  opacity:1!important;
+  filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+#memoriesPage .memories-albums-view .memory-album-library-intro strong{color:#344b39!important}
+#memoriesPage .memories-albums-view .memory-album-library-intro span{color:#5e6f60!important}
+#memoriesPage .memories-albums-view #memoryAlbumsGallery .memory-album-book-card{
+  opacity:1!important;
+  filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
