@@ -122,3 +122,88 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
 @media(max-width:700px){
   .turning-sheet.mobile-turn{top:7px;bottom:7px;left:7px;right:7px;width:auto}
 }
+
+
+/* Refined rigid-leaf book physics: controlled spine rotation, not a rubbery curl. */
+.turning-sheet{
+  z-index:12;
+  transform-style:preserve-3d;
+  backface-visibility:visible;
+  -webkit-backface-visibility:visible;
+  transform:translateZ(0);
+  box-shadow:0 5px 10px rgba(43,32,19,.13);
+}
+.turning-sheet.desktop-turn.turn-forward{
+  animation:book-leaf-forward 1.12s cubic-bezier(.42,0,.18,1) both;
+}
+.turning-sheet.desktop-turn.turn-backward{
+  animation:book-leaf-backward 1.12s cubic-bezier(.42,0,.18,1) both;
+}
+.turning-sheet.mobile-turn.turn-forward{
+  animation:book-leaf-forward 1.08s cubic-bezier(.42,0,.18,1) both;
+}
+.turning-sheet.mobile-turn.turn-backward{
+  animation:book-leaf-backward 1.08s cubic-bezier(.42,0,.18,1) both;
+}
+.turning-sheet .turn-face{
+  border-radius:1px;
+  transform-style:preserve-3d;
+}
+.turning-sheet .turn-face.front-face{
+  box-shadow:inset -1px 0 2px rgba(58,43,25,.12);
+}
+.turning-sheet .turn-face.back-face{
+  box-shadow:inset 1px 0 3px rgba(58,43,25,.13);
+}
+.turning-sheet:after{
+  opacity:.34;
+  background:linear-gradient(90deg,rgba(47,35,20,.18),transparent 13%,rgba(255,255,255,.10) 52%,rgba(48,35,18,.11));
+}
+@keyframes book-leaf-forward{
+  0%{transform:rotateY(0deg) translateZ(0);box-shadow:0 3px 6px rgba(43,32,19,.10)}
+  24%{transform:rotateY(-28deg) translateZ(2px);box-shadow:4px 5px 9px rgba(43,32,19,.15)}
+  50%{transform:rotateY(-90deg) translateZ(4px);box-shadow:12px 7px 16px rgba(43,32,19,.21)}
+  76%{transform:rotateY(-151deg) translateZ(2px);box-shadow:5px 5px 10px rgba(43,32,19,.14)}
+  100%{transform:rotateY(-180deg) translateZ(0);box-shadow:0 2px 5px rgba(43,32,19,.09)}
+}
+@keyframes book-leaf-backward{
+  0%{transform:rotateY(0deg) translateZ(0);box-shadow:0 3px 6px rgba(43,32,19,.10)}
+  24%{transform:rotateY(28deg) translateZ(2px);box-shadow:4px 5px 9px rgba(43,32,19,.15)}
+  50%{transform:rotateY(90deg) translateZ(4px);box-shadow:12px 7px 16px rgba(43,32,19,.21)}
+  76%{transform:rotateY(151deg) translateZ(2px);box-shadow:5px 5px 10px rgba(43,32,19,.14)}
+  100%{transform:rotateY(180deg) translateZ(0);box-shadow:0 2px 5px rgba(43,32,19,.09)}
+}
+.story-page{display:flex;align-items:center;justify-content:center;padding:0;box-sizing:border-box}
+.story-inner{position:relative;z-index:1;width:72%;max-height:76%;margin:auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.story-kicker{font:700 7px/1.5 Inter,sans-serif;letter-spacing:.19em;color:#9b8058;text-transform:uppercase;margin-bottom:18px}
+.story-title{font:400 clamp(23px,2.7vw,34px)/1.25 var(--book-font,"JNNotoSansMyanmar"),serif;color:#394b3e;margin:0;max-width:100%;overflow-wrap:anywhere}
+.story-rule{width:42px;height:1px;background:#b89a6c;margin:18px 0 22px}
+.story-copy{width:100%;color:#625f53;font-family:var(--book-font,"JNNotoSansMyanmar"),serif;font-size:13px;line-height:1.95;letter-spacing:0}
+.story-copy p{margin:0 0 1.05em;white-space:pre-wrap;overflow-wrap:anywhere}
+.story-copy p:last-child{margin-bottom:0}
+.story-copy .story-lead:first-letter{float:left;font:400 2.6em/1 "DM Serif Display",Georgia,serif;color:#9c7b4c;padding:.08em .12em 0 0}
+.story-short .story-inner{width:68%;max-height:70%}
+.story-short .story-copy{font-size:14px;line-height:2.05}
+.story-short .story-copy p{text-align:center}
+.story-short .story-inner{align-items:center;text-align:center}
+.story-short .story-title{text-align:center}
+.story-short .story-rule{margin:19px auto 23px}
+.story-medium .story-copy{font-size:12.5px;line-height:1.9}
+.story-long .story-inner{width:76%;max-height:82%}
+.story-long .story-kicker{margin-bottom:12px}
+.story-long .story-title{font-size:clamp(20px,2.25vw,28px)}
+.story-long .story-rule{margin:12px 0 15px}
+.story-long .story-copy{font-size:11px;line-height:1.72}
+.story-long .story-copy p{margin-bottom:.75em}
+.story-note{color:#88816f;font-style:italic}
+@media(max-width:700px){
+  .story-inner{width:76%;max-height:80%}
+  .story-kicker{font-size:6px;margin-bottom:14px}
+  .story-title{font-size:25px}
+  .story-copy{font-size:12px;line-height:1.9}
+  .story-short .story-copy{font-size:13px}
+  .story-long .story-copy{font-size:10px;line-height:1.68}
+}
+@media(prefers-reduced-motion:reduce){
+  .turning-sheet.desktop-turn,.turning-sheet.mobile-turn{animation-duration:.01ms!important}
+}
