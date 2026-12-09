@@ -7339,3 +7339,15 @@ html[data-theme="dark"] #memoriesPage .memory-album-story-actions .memory-album-
  #memoriesPage .memory-album-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 }
 @media(max-width:380px){#memoriesPage .memory-album-photo-grid{grid-template-columns:1fr}}
+
+/* Real open-book presentation for the official PageFlip reader. */
+#memoryBookStage{position:relative!important;isolation:isolate!important;border:1px solid rgba(214,202,174,.22)!important;border-radius:22px!important;box-shadow:0 24px 60px rgba(7,16,10,.24),inset 0 1px 0 rgba(255,255,255,.1)!important;overflow:hidden!important}
+#memoryBookStage:after{content:"";position:absolute;z-index:8;top:5%;bottom:5%;left:50%;width:28px;transform:translateX(-50%);pointer-events:none;background:linear-gradient(90deg,transparent,rgba(16,25,18,.2) 38%,rgba(255,255,255,.22) 50%,rgba(16,25,18,.18) 62%,transparent);mix-blend-mode:multiply;opacity:.72}
+.memory-book-flipbook .stf__item.--soft{box-shadow:0 8px 22px rgba(18,27,20,.2)!important}
+.memory-book-flipbook .stf__item.--hard{box-shadow:0 13px 34px rgba(5,13,8,.34)!important}
+.memory-book-pdf-page{background:#f7f3e9!important;box-shadow:inset 0 0 24px rgba(91,82,62,.08)!important}
+.memory-book-pdf-page-image{image-rendering:auto!important}
+@media(max-width:700px),(pointer:coarse) and (max-width:900px){
+ #memoryBookStage:after{display:none}
+ #memoryBookStage{border-radius:17px!important}
+}
