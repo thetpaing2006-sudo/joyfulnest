@@ -166,6 +166,7 @@ async function generateAICaptions() {
   const candidates = state.photos.filter(photo => !String(photo.caption || "").trim()).slice(0, 20);
   if (!candidates.length) {
     setStatus("All preview photos already have captions. No AI request was made.");
+    button.disabled = true;
     return;
   }
   if (!sessionStorage.getItem("jn-v3-ai-privacy-notice")) {
@@ -176,9 +177,11 @@ async function generateAICaptions() {
     sessionStorage.setItem("jn-v3-ai-privacy-notice", "1");
   }
   button.disabled = true;
-  const originalLabel = button.textContent;
+  const originalLabel = "✨ Generate sample captions · up to 20";
   let completed = 0;
   let failed = 0;
+  let limitReached = false;
+  const errors = [];
   for (let i = 0; i < candidates.length; i++) {
     const photo = candidates[i];
     setStatus("AI caption test: " + (i + 1) + " of " + candidates.length + " photos…");
@@ -189,39 +192,53 @@ async function generateAICaptions() {
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ albumId, mediaId: photo.id, language: state.language })
       });
-      const result = await response.json().catch(() => ({}));
+      const rawBody = await response.text();
+      let result = {};
+      try { result = rawBody ? JSON.parse(rawBody) : {}; }
+      catch { result = { error: rawBody.slice(0, 500) || "The server returned a non-JSON response." }; }
       if (!response.ok) {
+        const message = String(result.error || result.message || "Caption generation failed.");
+        errors.push("Photo " + (i + 1) + " · HTTP " + response.status + ": " + message);
+        failed++;
         if (response.status === 429) {
-          setStatus(result.error || "Today's Preview AI test limit has been reached.", true);
+          limitReached = true;
           break;
         }
-        throw new Error(result.error || "Caption generation failed (" + response.status + ").");
+        if (failed >= 3) break;
+        continue;
       }
       photo.caption = String(result.caption || "").trim();
-      if (!photo.caption) throw new Error("The AI returned an empty caption.");
+      if (!photo.caption) throw new Error("HTTP " + response.status + ": The AI returned an empty caption.");
       photo.captionSource = "ai-preview";
       sessionStorage.setItem("jn-v3-ai-caption:" + albumId + ":" + photo.id, photo.caption);
       completed++;
     } catch (error) {
       failed++;
-      console.warn("V3 preview caption failed for one photo", { photoId: photo.id, message: error?.message || String(error) });
-      if (failed >= 3) {
-        setStatus("Stopped after 3 errors. " + completed + " caption(s) generated; " + (candidates.length - i - 1) + " photo(s) skipped.", true);
-        break;
-      }
+      const message = error?.message || String(error);
+      errors.push("Photo " + (i + 1) + ": " + message);
+      console.warn("V3 preview caption failed for one photo", { photoId: photo.id, message });
+      if (failed >= 3) break;
     }
   }
   const plan = planIntelligentMemoryBook(state.photos);
   state.pages = plan.pages;
   state.currentPage = 0;
   renderCurrentPage();
-  button.textContent = completed ? "Captions generated in this preview" : originalLabel;
-  button.disabled = true;
-  if (completed || failed) {
-    setStatus(completed + " AI caption(s) generated for preview only." +
-      (failed ? " " + failed + " photo(s) failed." : "") +
-      " Nothing was saved to Google Drive or the family album.");
+
+  if (completed && !failed) {
+    button.textContent = "Captions generated in this preview";
+    button.disabled = true;
+    setStatus(completed + " AI caption(s) generated for preview only. Nothing was saved to Google Drive or the family album.");
+    return;
   }
+
+  button.textContent = originalLabel;
+  button.disabled = limitReached;
+  let summary = completed + " AI caption(s) generated for preview only. " + failed + " photo(s) failed.";
+  if (limitReached) summary += " Today's Preview test limit has been reached; no more requests were sent.";
+  summary += "\n\nError details:\n" + (errors.length ? errors.join("\n") : "No detailed error was returned.");
+  summary += "\n\nFailed attempts may still count toward today's Preview test limit. Nothing was saved to Google Drive or the family album.";
+  setStatus(summary, failed > 0);
 }
 
 async function initialize() {
