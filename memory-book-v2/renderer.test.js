@@ -7,6 +7,7 @@ import {
   calculateContainedImagePlacement,
   calculateCoverImagePlacement,
   calculateScrapbookPhotoComposition,
+  calculateCaptionStickyNote,
   getMemoryBookScrapbookPhotoFrames,
   calculateTightPhotoFrame,
   buildMemoryBookRenderPlan,
@@ -73,6 +74,20 @@ test("uses most of the page for single and two-photo scrapbook compositions",()=
     assert.ok(item.note.x>=0&&item.note.x+item.note.width<=432);
     assert.ok(item.note.top+item.note.height<=518);
   });
+});
+
+test("keeps sticky-note width fixed across narrow and wide caption layouts",()=>{
+  for(const captionWidth of [140,176,215,368]){
+    const note=calculateCaptionStickyNote({x:40,top:250,width:captionWidth,height:42});
+    assert.equal(note.width,184);
+    assert.equal(note.x+note.width/2,40+captionWidth/2);
+    assert.equal(note.height,38);
+    assert.equal(note.top,251);
+  }
+  const taller=calculateCaptionStickyNote({x:20,top:100,width:368,height:72});
+  assert.equal(taller.width,184);
+  assert.equal(taller.height,68);
+  assert.equal(taller.x,112);
 });
 
 test("uses two full-width alternating rows for the vertical scrapbook layout",()=>{
