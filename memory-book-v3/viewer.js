@@ -1,0 +1,427 @@
+import {
+  planIntelligentMemoryBook,
+  getMemoryBookV3Theme,
+  getMemoryBookV3Fonts,
+  MEMORY_BOOK_V3_PAGE
+} from "./layout-engine.js";
+
+const $ = id => document.getElementById(id);
+const albumId = new URLSearchParams(location.search).get("album");
+const state = {
+  albumTitle: "မိသားစုအမှတ်တရများ",
+  photos: [],
+  pages: [],
+  spreads: [],
+  urls: [],
+  view: "cover",
+  spreadIndex: 0,
+  mobilePageIndex: 0,
+  theme: "linen",
+  language: "my",
+  font: "JNStudioMasterpiece",
+  direction: "next"
+};
+
+function setStatus(message, error = false) {
+  $("viewer-status").textContent = message;
+  $("viewer-status").classList.toggle("error", error);
+}
+function isMobile() {
+  return window.matchMedia("(max-width: 700px)").matches;
+}
+function supportedMedia(item) {
+  const type = String(item.mediaType || "").toLowerCase();
+  const mime = String(item.mimeType || "").toLowerCase();
+  return type === "image" || mime.startsWith("image/") ||
+    (type === "video" && Boolean(item.hasThumbnail));
+}
+async function detectFocalPoint(image) {
+  if ("FaceDetector" in window) {
+    try {
+      const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 8 });
+      const faces = await detector.detect(image);
+      if (faces.length) {
+        const weighted = faces.map(face => {
+          const b = face.boundingBox;
+          const area = Math.max(1, b.width * b.height);
+          return {
+            x: (b.x + b.width / 2) / image.naturalWidth,
+            y: (b.y + b.height / 2) / image.naturalHeight,
+            weight: area
+          };
+        });
+        const total = weighted.reduce((sum, face) => sum + face.weight, 0);
+        return {
+          x: weighted.reduce((sum, face) => sum + face.x * face.weight, 0) / total,
+          y: weighted.reduce((sum, face) => sum + face.y * face.weight, 0) / total
+        };
+      }
+    } catch { /* Use a centered crop when face detection is unavailable. */ }
+  }
+  return { x: 0.5, y: 0.5 };
+}
+async function loadPhoto(item, index) {
+  const base = "/api/memories/" + encodeURIComponent(item.id);
+  let response = await fetch(base + "/thumbnail", {
+    credentials: "same-origin", cache: "no-store", headers: { Accept: "image/*" }
+  });
+  if (!response.ok && String(item.mediaType || "").toLowerCase() !== "video") {
+    response = await fetch(base + "/content", {
+      credentials: "same-origin", cache: "no-store", headers: { Accept: "image/*" }
+    });
+  }
+  if (!response.ok) throw new Error("Photo " + (index + 1) + " could not be loaded (" + response.status + ").");
+  const blob = await response.blob();
+  if (!blob.type.startsWith("image/")) throw new Error("Photo " + (index + 1) + " is not a supported image.");
+  const url = URL.createObjectURL(blob);
+  state.urls.push(url);
+  const image = new Image();
+  image.decoding = "async";
+  image.src = url;
+  await image.decode();
+  const focalPoint = await detectFocalPoint(image);
+  let draft = "";
+  try {
+    draft = sessionStorage.getItem("jn-v3-caption-draft:" + albumId + ":" + item.id) || "";
+  } catch { /* The source caption remains available without session storage. */ }
+  return {
+    id: item.id,
+    width: image.naturalWidth || 1,
+    height: image.naturalHeight || 1,
+    focalX: focalPoint.x,
+    focalY: focalPoint.y,
+    caption: item.caption || draft,
+    photoDate: item.photoDate || "",
+    order: index,
+    url,
+    image
+  };
+}
+async function applyBookStyle() {
+  let saved = {};
+  try {
+    saved = JSON.parse(sessionStorage.getItem("jn-v3-book-settings:" + albumId) || "{}");
+  } catch { saved = {}; }
+  state.theme = saved.theme || "linen";
+  state.language = saved.language === "en" ? "en" : "my";
+  const fonts = getMemoryBookV3Fonts(state.language);
+  state.font = fonts.some(font => font.family === saved.font) ? saved.font : (fonts[0]?.family || "sans-serif");
+  const theme = getMemoryBookV3Theme(state.theme);
+  const root = document.documentElement;
+  root.style.setProperty("--paper", theme.paper);
+  root.style.setProperty("--ink", theme.ink);
+  root.style.setProperty("--accent", theme.accent);
+  root.style.setProperty("--muted", theme.muted);
+  document.body.dataset.texture = theme.texture;
+  const font = fonts.find(item => item.family === state.font);
+  if (font?.src && "FontFace" in window) {
+    try {
+      const face = new FontFace(font.family, 'url("' + font.src + '")');
+      await face.load();
+      document.fonts.add(face);
+    } catch { /* Browser fallback fonts are used if the selected font is unavailable. */ }
+  }
+  root.style.setProperty("--book-font", '"' + state.font.replace(/["\\]/g, "") + '", "JNNotoSansMyanmar", sans-serif');
+}
+function makePhotoCard(placement, photo) {
+  const box = document.createElement("figure");
+  box.className = "photo-slot";
+  const geometry = placement.box;
+  box.style.left = (geometry.x / MEMORY_BOOK_V3_PAGE.width * 100) + "%";
+  box.style.top = (geometry.y / MEMORY_BOOK_V3_PAGE.height * 100) + "%";
+  box.style.width = (geometry.width / MEMORY_BOOK_V3_PAGE.width * 100) + "%";
+  box.style.height = (geometry.height / MEMORY_BOOK_V3_PAGE.height * 100) + "%";
+  box.dataset.frame = geometry.frameStyle || "gallery";
+  box.style.setProperty("--photo-tilt", (geometry.rotation || 0) + "deg");
+  const image = document.createElement("img");
+  image.src = photo.url;
+  image.alt = photo.caption || "Family memory";
+  image.loading = "eager";
+  image.decoding = "async";
+  image.style.objectFit = geometry.fit === "cover" ? "cover" : "contain";
+  image.style.objectPosition = geometry.objectPosition || "50% 50%";
+  box.append(image);
+  return box;
+}
+function makeCaption(placement, photo) {
+  const text = String(photo?.caption || "").trim();
+  if (!placement.caption || !text) return null;
+  const caption = document.createElement("p");
+  caption.className = "caption sticky-note";
+  caption.textContent = text;
+  const tilt = [...String(placement.photoId || "")].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 3 - 1;
+  caption.style.setProperty("--note-tilt", (tilt * 0.7) + "deg");
+  caption.style.left = (placement.caption.x / MEMORY_BOOK_V3_PAGE.width * 100) + "%";
+  caption.style.top = (placement.caption.y / MEMORY_BOOK_V3_PAGE.height * 100) + "%";
+  caption.style.width = (placement.caption.width / MEMORY_BOOK_V3_PAGE.width * 100) + "%";
+  caption.style.height = (placement.caption.height / MEMORY_BOOK_V3_PAGE.height * 100) + "%";
+  return caption;
+}
+function renderPageElement(page, pageIndex) {
+  const sheet = document.createElement("article");
+  sheet.className = "book-page layout-" + page.family;
+  sheet.dataset.layout = page.layout;
+  for (const placement of page.placements) {
+    const photo = state.photos.find(item => item.id === placement.photoId);
+    if (!photo) continue;
+    sheet.append(makePhotoCard(placement, photo));
+    const caption = makeCaption(placement, photo);
+    if (caption) sheet.append(caption);
+  }
+  const folio = document.createElement("div");
+  folio.className = "folio";
+  folio.textContent = String(pageIndex + 1).padStart(2, "0");
+  sheet.append(folio);
+  const ornament = document.createElement("div");
+  ornament.className = "page-ornament";
+  ornament.textContent = "✦";
+  sheet.append(ornament);
+  return sheet;
+}
+function makeBlankPage() {
+  const page = document.createElement("article");
+  page.className = "book-page blank-page";
+  const mark = document.createElement("div");
+  mark.className = "endpaper-mark";
+  mark.textContent = "✦";
+  page.append(mark);
+  return page;
+}
+function buildSpreads() {
+  const spreads = [];
+  if (!state.pages.length) return spreads;
+  spreads.push({ left: null, right: 0 });
+  for (let index = 1; index < state.pages.length; index += 2) {
+    spreads.push({ left: index, right: index + 1 < state.pages.length ? index + 1 : null });
+  }
+  return spreads;
+}
+function renderCover() {
+  const cover = document.createElement("section");
+  cover.className = "book-cover";
+  const fallback = document.createElement("div");
+  fallback.className = "cover-fallback";
+  cover.append(fallback);
+  const photo = state.photos[0];
+  if (photo) {
+    const image = document.createElement("img");
+    image.className = "cover-photo";
+    image.src = photo.url;
+    image.alt = "";
+    image.style.objectPosition = (photo.focalX * 100) + "% " + (photo.focalY * 100) + "%";
+    cover.append(image);
+  }
+  const copy = document.createElement("div");
+  copy.className = "cover-copy";
+  const brand = document.createElement("div");
+  brand.className = "cover-brand";
+  brand.textContent = "JOYFULNEST · FAMILY MEMORIES";
+  const title = document.createElement("div");
+  title.className = "cover-title";
+  title.textContent = state.albumTitle;
+  const rule = document.createElement("div");
+  rule.className = "cover-rule";
+  const subtitle = document.createElement("div");
+  subtitle.className = "cover-subtitle";
+  subtitle.textContent = state.language === "en" ? "A collection of family memories" : "မိသားစုရဲ့ အဖိုးတန်အမှတ်တရများ";
+  const count = document.createElement("div");
+  count.className = "cover-count";
+  count.textContent = state.photos.length + " PHOTOGRAPHS  ·  " + state.pages.length + " PAGES";
+  copy.append(brand, title, rule, subtitle, count);
+  cover.append(copy);
+  $("book-stage").replaceChildren(cover);
+}
+function renderBackCover() {
+  const cover = document.createElement("section");
+  cover.className = "back-cover";
+  const copy = document.createElement("div");
+  copy.className = "back-cover-copy";
+  copy.append(document.createTextNode("JOYFULNEST"));
+  const small = document.createElement("span");
+  small.textContent = "KEEP YOUR MEMORIES CLOSE";
+  copy.append(small);
+  cover.append(copy);
+  $("book-stage").replaceChildren(cover);
+}
+function renderDesktopSpread(direction) {
+  const spread = state.spreads[state.spreadIndex];
+  const book = document.createElement("div");
+  book.className = "book-open" + (direction ? " turn-" + direction : "");
+  const left = document.createElement("div");
+  left.className = "book-leaf left";
+  left.append(spread.left === null ? makeBlankPage() : renderPageElement(state.pages[spread.left], spread.left));
+  const right = document.createElement("div");
+  right.className = "book-leaf right";
+  right.append(spread.right === null ? makeBlankPage() : renderPageElement(state.pages[spread.right], spread.right));
+  book.append(left, right);
+  $("book-stage").replaceChildren(book);
+}
+function renderMobilePage(direction) {
+  const pageIndex = state.mobilePageIndex;
+  const book = document.createElement("div");
+  book.className = "book-open" + (direction ? " turn-" + direction : "");
+  const leaf = document.createElement("div");
+  leaf.className = "book-leaf mobile-visible";
+  leaf.append(renderPageElement(state.pages[pageIndex], pageIndex));
+  book.append(leaf);
+  $("book-stage").replaceChildren(book);
+}
+function currentPagePosition() {
+  if (isMobile()) return state.mobilePageIndex;
+  const spread = state.spreads[state.spreadIndex];
+  return spread?.left === null ? spread?.right || 0 : spread?.left || 0;
+}
+function renderViewer(direction) {
+  if (state.view === "cover") {
+    renderCover();
+  } else if (state.view === "back") {
+    renderBackCover();
+  } else if (isMobile()) {
+    renderMobilePage(direction);
+  } else {
+    renderDesktopSpread(direction);
+  }
+  const isCover = state.view === "cover";
+  const isBack = state.view === "back";
+  $("previous").disabled = isCover;
+  $("next").disabled = isBack;
+  if (isCover) {
+    $("page-label").textContent = "မျက်နှာဖုံး";
+    $("next").innerHTML = "<b>စာအုပ်ဖွင့်ကြည့်ရန်</b><span>→</span>";
+    $("progress-fill").style.width = "0%";
+  } else if (isBack) {
+    $("page-label").textContent = "နောက်ဖုံး";
+    $("next").innerHTML = "<b>ပြီးပါပြီ</b><span>✓</span>";
+    $("progress-fill").style.width = "100%";
+  } else if (isMobile()) {
+    $("page-label").textContent = "စာမျက်နှာ " + (state.mobilePageIndex + 1) + " / " + state.pages.length;
+    $("next").innerHTML = state.mobilePageIndex === state.pages.length - 1
+      ? "<b>နောက်ဖုံးသို့</b><span>→</span>" : "<b>ရှေ့ဆက်ရန်</b><span>→</span>";
+    $("progress-fill").style.width = ((state.mobilePageIndex + 1) / (state.pages.length + 1) * 100) + "%";
+  } else {
+    $("page-label").textContent = "မျက်နှာနှစ်ဖက် " + (state.spreadIndex + 1) + " / " + state.spreads.length;
+    $("next").innerHTML = state.spreadIndex === state.spreads.length - 1
+      ? "<b>နောက်ဖုံးသို့</b><span>→</span>" : "<b>ရှေ့ဆက်ရန်</b><span>→</span>";
+    $("progress-fill").style.width = ((state.spreadIndex + 1) / (state.spreads.length + 1) * 100) + "%";
+  }
+  $("previous").innerHTML = "<span>←</span><b>နောက်ပြန်</b>";
+}
+function goNext() {
+  if (state.view === "cover") {
+    state.view = "pages";
+    state.spreadIndex = 0;
+    state.mobilePageIndex = 0;
+  } else if (state.view === "pages" && isMobile()) {
+    if (state.mobilePageIndex < state.pages.length - 1) state.mobilePageIndex++;
+    else state.view = "back";
+  } else if (state.view === "pages") {
+    if (state.spreadIndex < state.spreads.length - 1) state.spreadIndex++;
+    else state.view = "back";
+  }
+  state.direction = "next";
+  renderViewer("next");
+}
+function goPrevious() {
+  if (state.view === "back") {
+    state.view = "pages";
+    if (isMobile()) state.mobilePageIndex = state.pages.length - 1;
+    else state.spreadIndex = state.spreads.length - 1;
+  } else if (state.view === "pages" && isMobile()) {
+    if (state.mobilePageIndex > 0) state.mobilePageIndex--;
+    else state.view = "cover";
+  } else if (state.view === "pages") {
+    if (state.spreadIndex > 0) state.spreadIndex--;
+    else state.view = "cover";
+  }
+  state.direction = "prev";
+  renderViewer("prev");
+}
+function onViewportChange() {
+  if (state.view !== "pages") return;
+  if (isMobile()) {
+    state.mobilePageIndex = currentPagePosition();
+  } else {
+    const page = state.mobilePageIndex;
+    state.spreadIndex = page === 0 ? 0 : 1 + Math.floor((page - 1) / 2);
+  }
+  renderViewer();
+}
+async function initialize() {
+  if (!albumId) throw new Error("Open this book from one selected family album.");
+  setStatus("အယ်လ်ဘမ်ရဲ့ ဓာတ်ပုံများကို ဖတ်နေပါတယ်…");
+  await applyBookStyle();
+  const response = await fetch("/api/memory-albums/" + encodeURIComponent(albumId) + "/v2-source", {
+    credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" }
+  });
+  const source = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(source.error || "The selected album could not be loaded.");
+  if (source.truncated) throw new Error("ဓာတ်ပုံအားလုံးကို မရရှိသေးသောကြောင့် စာအုပ်အပြည့်အစုံကို မပြသနိုင်ပါ။");
+  const media = (source.media || []).filter(supportedMedia);
+  if (!media.length) throw new Error("ဒီအယ်လ်ဘမ်မှာ ပြသနိုင်တဲ့ ဓာတ်ပုံမရှိသေးပါ။");
+  state.albumTitle = source.album?.name || "မိသားစုအမှတ်တရများ";
+  $("album-title").textContent = state.albumTitle;
+  setStatus(media.length + " ပုံကို အပြည့်အစုံ Render လုပ်နေပါတယ်…");
+  const loaded = [];
+  const failures = [];
+  for (let index = 0; index < media.length; index += 4) {
+    const batch = media.slice(index, index + 4);
+    const results = await Promise.all(batch.map((item, offset) =>
+      loadPhoto(item, index + offset).catch(error => {
+        failures.push(error);
+        return null;
+      })
+    ));
+    loaded.push(...results.filter(Boolean));
+  }
+  if (failures.length) {
+    throw new Error(failures.length + " ပုံကို မဖတ်နိုင်သေးပါ။ ပုံအားလုံး အောင်မြင်မှ စာအုပ်အပြည့်အစုံကို ဖွင့်ပေးပါမယ်။");
+  }
+  state.photos = loaded;
+  const plan = planIntelligentMemoryBook(loaded);
+  state.pages = plan.pages;
+  state.spreads = buildSpreads();
+  if (!state.pages.length) throw new Error("စာအုပ်စာမျက်နှာများကို မဖန်တီးနိုင်ပါ။");
+  $("viewer-status").textContent = loaded.length + " ပုံ · " + state.pages.length + " စာမျက်နှာ · စာအုပ်အပြည့်အစုံ";
+  $("next").disabled = false;
+  renderViewer();
+}
+$("previous").addEventListener("click", goPrevious);
+$("next").addEventListener("click", goNext);
+$("fullscreen").addEventListener("click", async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch (error) {
+    setStatus("ဒီ Browser မှာ Full screen mode ကို မရနိုင်ပါ။", true);
+  }
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "ArrowRight") { event.preventDefault(); goNext(); }
+  if (event.key === "ArrowLeft") { event.preventDefault(); goPrevious(); }
+  if (event.key === "Home") { event.preventDefault(); state.view = "cover"; renderViewer(); }
+  if (event.key === "End" && state.pages.length) {
+    event.preventDefault();
+    state.view = "back";
+    renderViewer();
+  }
+});
+let swipeStart = null;
+$("book-stage").addEventListener("pointerdown", event => { swipeStart = event.clientX; });
+$("book-stage").addEventListener("pointerup", event => {
+  if (swipeStart === null) return;
+  const delta = event.clientX - swipeStart;
+  swipeStart = null;
+  if (Math.abs(delta) > 42) {
+    if (delta < 0) goNext();
+    else goPrevious();
+  }
+});
+window.matchMedia("(max-width: 700px)").addEventListener?.("change", onViewportChange);
+window.addEventListener("pagehide", () => state.urls.forEach(url => URL.revokeObjectURL(url)));
+initialize().catch(error => {
+  console.error("Memory Book full viewer failed", error);
+  setStatus(error?.message || "စာအုပ်ကို ပြင်ဆင်ရာတွင် ပြဿနာရှိနေပါတယ်။", true);
+  $("book-stage").innerHTML = '<div class="viewer-loading">စာအုပ်ကို ဖွင့်မရသေးပါ။</div>';
+  $("previous").disabled = true;
+  $("next").disabled = true;
+});
