@@ -1,0 +1,47 @@
+name = "joyfulnest"
+main = "worker/src/index.js"
+compatibility_date = "2026-12-07"
+preview_urls = true
+
+[previews]
+
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "joyfulnest-db"
+database_id = "8573369a-b980-4b08-b68f-b1b5d726324e"
+
+[previews.vars]
+PREVIEW_READ_ONLY = "1"
+
+[previews.ai]
+binding = "AI"
+
+[cache]
+enabled = true
+
+[vars]
+APP_ORIGIN = "https://joyfulnest.thetpaing2006.workers.dev"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "joyfulnest-db"
+database_id = "8573369a-b980-4b08-b68f-b1b5d726324e"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[assets]
+directory = "./"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[ai]
+binding = "AI"
