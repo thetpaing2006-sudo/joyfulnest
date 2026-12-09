@@ -391,3 +391,42 @@ body.jn-book-open,html.jn-book-open{overflow:hidden!important}
   #memoryAlbumBook .jn-book-photo-frame{min-height:0!important}
   #memoryAlbumBook .jn-book-cover-story-copy{max-height:clamp(58px,14vh,95px)}
 }
+
+/* Embossed photo mounts and discreet corner holders for heirloom-style spreads. */
+#memoryAlbumBook[data-style="classic"] .jn-book-card{
+  border-color:rgba(166,145,105,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 5px 18px rgba(62,58,43,.11);
+}
+#memoryAlbumBook[data-style="classic"] .jn-book-photo-frame{
+  border:6px solid #fffefb!important;
+  box-shadow:inset 0 0 0 1px rgba(157,137,98,.12),0 2px 8px rgba(54,55,42,.12);
+}
+#memoryAlbumBook[data-style="classic"] .jn-book-photo-frame::after{
+  position:absolute;inset:5px;z-index:2;content:"";pointer-events:none;
+  background:
+    linear-gradient(#b89d68,#b89d68) left top/17px 2px no-repeat,
+    linear-gradient(#b89d68,#b89d68) left top/2px 17px no-repeat,
+    linear-gradient(#b89d68,#b89d68) right top/17px 2px no-repeat,
+    linear-gradient(#b89d68,#b89d68) right top/2px 17px no-repeat,
+    linear-gradient(#b89d68,#b89d68) left bottom/17px 2px no-repeat,
+    linear-gradient(#b89d68,#b89d68) left bottom/2px 17px no-repeat,
+    linear-gradient(#b89d68,#b89d68) right bottom/17px 2px no-repeat,
+    linear-gradient(#b89d68,#b89d68) right bottom/2px 17px no-repeat;
+  opacity:.88;
+}
+#memoryAlbumBook[data-style="botanical"] .jn-book-card{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 5px 16px rgba(61,79,53,.1);
+}
+#memoryAlbumBook[data-style="botanical"] .jn-book-photo-frame::after{
+  position:absolute;inset:5px;z-index:2;content:"";pointer-events:none;
+  background:
+    linear-gradient(#849b70,#849b70) left top/13px 2px no-repeat,
+    linear-gradient(#849b70,#849b70) left top/2px 13px no-repeat,
+    linear-gradient(#849b70,#849b70) right top/13px 2px no-repeat,
+    linear-gradient(#849b70,#849b70) right top/2px 13px no-repeat,
+    linear-gradient(#849b70,#849b70) left bottom/13px 2px no-repeat,
+    linear-gradient(#849b70,#849b70) left bottom/2px 13px no-repeat,
+    linear-gradient(#849b70,#849b70) right bottom/13px 2px no-repeat,
+    linear-gradient(#849b70,#849b70) right bottom/2px 13px no-repeat;
+  opacity:.65;
+}
