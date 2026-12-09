@@ -1234,6 +1234,7 @@ function bindMemoryBookControls(){
  document.getElementById("memoryBookThumbnailsToggle")?.addEventListener("click",event=>{
   const tray=document.getElementById("memoryBookThumbnailTray"),button=event.currentTarget;
   if(!tray)return;tray.hidden=!tray.hidden;button.setAttribute("aria-expanded",String(!tray.hidden));
+  requestAnimationFrame(()=>{memoryBookPageFlip?.update();updateMemoryBookPageFlipNavigation();});
  });
  document.getElementById("memoryBookThumbnailTray")?.addEventListener("click",event=>{
   const button=event.target.closest("[data-page-index]");
