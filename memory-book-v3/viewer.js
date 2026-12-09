@@ -9,6 +9,8 @@ const $ = id => document.getElementById(id);
 const albumId = new URLSearchParams(location.search).get("album");
 const state = {
   albumTitle: "မိသားစုအမှတ်တရများ",
+  storyText: "",
+  storyParagraphs: [],
   photos: [],
   pages: [],
   spreads: [],
@@ -180,6 +182,53 @@ function renderPageElement(page, pageIndex) {
   sheet.append(ornament);
   return sheet;
 }
+function renderStoryPage() {
+  const page = document.createElement("article");
+  const paragraphs = state.storyParagraphs;
+  const length = state.storyText.length;
+  const density = length > 620 || paragraphs.length > 5 ? "long" :
+    length > 260 || paragraphs.length > 2 ? "medium" : "short";
+  page.className = "book-page story-page story-" + density;
+  page.dataset.storyDensity = density;
+
+  const inner = document.createElement("div");
+  inner.className = "story-inner";
+  const kicker = document.createElement("div");
+  kicker.className = "story-kicker";
+  kicker.textContent = state.language === "en" ? "THE STORY BEHIND THESE MOMENTS" : "အမှတ်တရများရဲ့ နောက်ကွယ်က ဇာတ်လမ်း";
+  const title = document.createElement("h2");
+  title.className = "story-title";
+  title.textContent = state.albumTitle;
+  const rule = document.createElement("div");
+  rule.className = "story-rule";
+  const copy = document.createElement("div");
+  copy.className = "story-copy";
+  paragraphs.forEach((paragraph, index) => {
+    const p = document.createElement("p");
+    p.textContent = paragraph;
+    if (index === 0 && density === "medium") p.classList.add("story-lead");
+    copy.append(p);
+  });
+  if (!paragraphs.length) {
+    const note = document.createElement("p");
+    note.className = "story-note";
+    note.textContent = state.language === "en"
+      ? "A collection of moments kept close."
+      : "တန်ဖိုးထားသိမ်းဆည်းထားတဲ့ အမှတ်တရလေးများ။";
+    copy.append(note);
+  }
+  inner.append(kicker, title, rule, copy);
+  page.append(inner);
+  const folio = document.createElement("div");
+  folio.className = "folio";
+  folio.textContent = "01";
+  page.append(folio);
+  const ornament = document.createElement("div");
+  ornament.className = "page-ornament";
+  ornament.textContent = "✦";
+  page.append(ornament);
+  return page;
+}
 function makeBlankPage() {
   const page = document.createElement("article");
   page.className = "book-page blank-page";
@@ -192,7 +241,7 @@ function makeBlankPage() {
 function buildSpreads() {
   const spreads = [];
   if (!state.pages.length) return spreads;
-  spreads.push({ left: null, right: 0 });
+  spreads.push({ left: -1, right: 0 });
   for (let index = 1; index < state.pages.length; index += 2) {
     spreads.push({ left: index, right: index + 1 < state.pages.length ? index + 1 : null });
   }
@@ -246,7 +295,7 @@ function renderBackCover() {
   $("book-stage").replaceChildren(cover);
 }
 function appendPageFace(container, pageIndex, sideClass) {
-  const page = pageIndex === null ? makeBlankPage() : renderPageElement(state.pages[pageIndex], pageIndex);
+  const page = pageIndex === null ? makeBlankPage() : pageIndex === -1 ? renderStoryPage() : renderPageElement(state.pages[pageIndex], pageIndex + 1);
   page.classList.add("turn-face", sideClass);
   container.append(page);
 }
@@ -268,7 +317,7 @@ function renderDesktopSpread(direction) {
   book.className = "book-open";
   const left = document.createElement("div");
   left.className = "book-leaf left";
-  left.append(spread.left === null ? makeBlankPage() : renderPageElement(state.pages[spread.left], spread.left));
+  left.append(spread.left === null ? makeBlankPage() : spread.left === -1 ? renderStoryPage() : renderPageElement(state.pages[spread.left], spread.left + 1));
   const right = document.createElement("div");
   right.className = "book-leaf right";
   right.append(spread.right === null ? makeBlankPage() : renderPageElement(state.pages[spread.right], spread.right));
@@ -288,19 +337,19 @@ function renderMobilePage(direction) {
   book.className = "book-open";
   const leaf = document.createElement("div");
   leaf.className = "book-leaf mobile-visible";
-  leaf.append(renderPageElement(state.pages[pageIndex], pageIndex));
+  leaf.append(pageIndex === 0 ? renderStoryPage() : renderPageElement(state.pages[pageIndex - 1], pageIndex));
   book.append(leaf);
   if (direction === "next" && pageIndex > 0) {
-    book.append(makeTurningSheet(pageIndex - 1, pageIndex, "next", true));
-  } else if (direction === "prev" && pageIndex < state.pages.length - 1) {
-    book.append(makeTurningSheet(pageIndex + 1, pageIndex, "prev", true));
+    book.append(makeTurningSheet(pageIndex - 1 === 0 ? -1 : pageIndex - 2, pageIndex === 0 ? -1 : pageIndex - 1, "next", true));
+  } else if (direction === "prev" && pageIndex < state.pages.length) {
+    book.append(makeTurningSheet(pageIndex === 0 ? -1 : pageIndex, pageIndex === 0 ? -1 : pageIndex - 1, "prev", true));
   }
   $("book-stage").replaceChildren(book);
 }
 function currentPagePosition() {
   if (isMobile()) return state.mobilePageIndex;
   const spread = state.spreads[state.spreadIndex];
-  return spread?.left === null ? spread?.right || 0 : spread?.left || 0;
+  return this;
 }
 function renderViewer(direction) {
   if (state.view === "cover") {
@@ -325,10 +374,10 @@ function renderViewer(direction) {
     $("next").innerHTML = "<b>ပြီးပါပြီ</b><span>✓</span>";
     $("progress-fill").style.width = "100%";
   } else if (isMobile()) {
-    $("page-label").textContent = "စာမျက်နှာ " + (state.mobilePageIndex + 1) + " / " + state.pages.length;
-    $("next").innerHTML = state.mobilePageIndex === state.pages.length - 1
+    $("page-label").textContent = "စာမျက်နှာ " + (state.mobilePageIndex + 1) + " / " + (state.pages.length + 1);
+    $("next").innerHTML = state.mobilePageIndex === state.pages.length
       ? "<b>နောက်ဖုံးသို့</b><span>→</span>" : "<b>ရှေ့ဆက်ရန်</b><span>→</span>";
-    $("progress-fill").style.width = ((state.mobilePageIndex + 1) / (state.pages.length + 1) * 100) + "%";
+    $("progress-fill").style.width = ((state.mobilePageIndex + 1) / (state.pages.length + 2) * 100) + "%";
   } else {
     $("page-label").textContent = "မျက်နှာနှစ်ဖက် " + (state.spreadIndex + 1) + " / " + state.spreads.length;
     $("next").innerHTML = state.spreadIndex === state.spreads.length - 1
@@ -344,7 +393,7 @@ function goNext() {
     state.spreadIndex = 0;
     state.mobilePageIndex = 0;
   } else if (state.view === "pages" && isMobile()) {
-    if (state.mobilePageIndex < state.pages.length - 1) state.mobilePageIndex++;
+    if (state.mobilePageIndex < state.pages.length) state.mobilePageIndex++;
     else state.view = "back";
   } else if (state.view === "pages") {
     if (state.spreadIndex < state.spreads.length - 1) state.spreadIndex++;
@@ -357,7 +406,7 @@ function goPrevious() {
   if (!state.pages.length) return;
   if (state.view === "back") {
     state.view = "pages";
-    if (isMobile()) state.mobilePageIndex = state.pages.length - 1;
+    if (isMobile()) state.mobilePageIndex = state.pages.length;
     else state.spreadIndex = state.spreads.length - 1;
   } else if (state.view === "pages" && isMobile()) {
     if (state.mobilePageIndex > 0) state.mobilePageIndex--;
@@ -375,7 +424,7 @@ function onViewportChange() {
     state.mobilePageIndex = currentPagePosition();
   } else {
     const page = state.mobilePageIndex;
-    state.spreadIndex = page === 0 ? 0 : 1 + Math.floor((page - 1) / 2);
+    state.spreadIndex = page <= 1 ? 0 : 1 + Math.floor((page - 2) / 2);
   }
   renderViewer();
 }
@@ -392,6 +441,12 @@ async function initialize() {
   const media = (source.media || []).filter(supportedMedia);
   if (!media.length) throw new Error("ဒီအယ်လ်ဘမ်မှာ ပြသနိုင်တဲ့ ဓာတ်ပုံမရှိသေးပါ။");
   state.albumTitle = source.album?.name || "မိသားစုအမှတ်တရများ";
+  const storySource = String(source.album?.story || source.album?.description || source.album?.summary || "").trim();
+  state.storyText = storySource;
+  state.storyParagraphs = storySource
+    .split(/\\n\\s*\\n|\\r\\n\\s*\\r\\n/)
+    .map(part => part.replace(/\\s*\\n\\s*/g, " ").trim())
+    .filter(Boolean);
   $("album-title").textContent = state.albumTitle;
   setStatus(media.length + " ပုံကို အပြည့်အစုံ Render လုပ်နေပါတယ်…");
   const loaded = [];
@@ -414,7 +469,7 @@ async function initialize() {
   state.pages = plan.pages;
   state.spreads = buildSpreads();
   if (!state.pages.length) throw new Error("စာအုပ်စာမျက်နှာများကို မဖန်တီးနိုင်ပါ။");
-  $("viewer-status").textContent = loaded.length + " ပုံ · " + state.pages.length + " စာမျက်နှာ · စာအုပ်အပြည့်အစုံ";
+  $("viewer-status").textContent = loaded.length + " ပုံ · Story + " + state.pages.length + " Photo Pages · စာအုပ်အပြည့်အစုံ";
   $("next").disabled = false;
   renderViewer();
 }
