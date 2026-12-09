@@ -247,6 +247,7 @@ async function initialize() {
     refreshCaptionEditor();
     const plan = planIntelligentMemoryBook(loaded);
     state.pages = plan.pages;
+    $("open-full-book").disabled = false;
     updateFontOptions();
     applyTheme();
     state.currentPage = 0;
@@ -274,5 +275,14 @@ $("caption-text").addEventListener("input", event => {
   $("caption-length").textContent = String(event.target.value.length) + " / 500";
 });
 $("save-caption").addEventListener("click", saveCaptionDraft);
+$("open-full-book").addEventListener("click", () => {
+  if (!state.pages.length || !albumId) return;
+  try {
+    sessionStorage.setItem("jn-v3-book-settings:" + albumId, JSON.stringify({
+      theme: state.theme, language: state.language, font: state.font
+    }));
+  } catch { /* The viewer still opens with its default book style. */ }
+  location.assign("/memory-book-v3/viewer.html?album=" + encodeURIComponent(albumId));
+});
 window.addEventListener("pagehide", () => state.urls.forEach(url => URL.revokeObjectURL(url)));
 initialize();
