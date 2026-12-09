@@ -173,7 +173,7 @@ export function calculateScrapbookPhotoComposition(layout,photoDimensions,pageSi
     return calculateContainedImagePlacement(width,height,{x:0,top:0,width:maxWidth,height:maxHeight});
   };
   if (layout==="single-hero") {
-    const padding=7,noteHeight=82,gap=15;
+    const padding=7,noteWidth=184,noteHeight=76,gap=15;
     const placement=fit(dimensions[0],size.width-82,326);
     const totalHeight=placement.height+padding*2+gap+noteHeight;
     const top=bodyTop+Math.max(0,(bodyHeight-totalHeight)/2);
@@ -181,23 +181,23 @@ export function calculateScrapbookPhotoComposition(layout,photoDimensions,pageSi
     placement.top=top;
     return [{
       placement,rotation:-2.8,padding,
-      note:{x:(size.width-300)/2,top:top+placement.height+padding*2+gap,width:300,height:noteHeight}
+      note:{x:(size.width-noteWidth)/2,top:top+placement.height+padding*2+gap,width:noteWidth,height:noteHeight}
     }];
   }
   if (layout==="two-up-vertical") {
-    const padding=6,noteHeight=58,gap=8,rowGap=8,maxPhotoHeight=130;
+    const padding=6,noteWidth=184,noteHeight=76,gap=8,rowGap=6,maxPhotoHeight=126;
     const rows=dimensions.map(dimension=>fit(dimension,size.width-92,maxPhotoHeight));
     const totalHeight=rows.reduce((sum,photo)=>sum+photo.height+padding*2+gap+noteHeight,0)+rowGap;
     let top=bodyTop+Math.max(0,(bodyHeight-totalHeight)/2);
     return rows.map((placement,index)=>{
       placement.x=(size.width-placement.width)/2;
       placement.top=top;
-      const note={x:(size.width-286)/2,top:top+placement.height+padding*2+gap,width:286,height:noteHeight};
+      const note={x:(size.width-noteWidth)/2,top:top+placement.height+padding*2+gap,width:noteWidth,height:noteHeight};
       top=note.top+note.height+rowGap;
       return {placement,rotation:index===0?-3.2:3.2,padding,note};
     });
   }
-  const padding=7,noteHeight=100,gap=15,maxPhotoWidth=180,maxPhotoHeight=278;
+  const padding=7,noteWidth=184,noteHeight=76,gap=15,maxPhotoWidth=180,maxPhotoHeight=278;
   const columnWidth=(size.width-24)/2;
   return dimensions.map((dimension,index)=>{
     const placement=fit(dimension,maxPhotoWidth,maxPhotoHeight);
@@ -208,7 +208,7 @@ export function calculateScrapbookPhotoComposition(layout,photoDimensions,pageSi
     placement.top=top;
     return {
       placement,rotation:index===0?-3.6:3.6,padding,
-      note:{x:columnX+3,top:top+placement.height+padding*2+gap,width:columnWidth-6,height:noteHeight}
+      note:{x:columnX+(columnWidth-noteWidth)/2,top:top+placement.height+padding*2+gap,width:noteWidth,height:noteHeight}
     };
   });
 }
@@ -355,7 +355,7 @@ function textBlocksForPhotoPage(manifest,page,pageNumber,totalPages,theme,noteLa
       if (caption) blocks.push({
         text:caption,x:innerX,top:captionTop,width:innerWidth,
         fontSize:captionSize,minFontSize:compact?6.6:7.8,
-        weight:500,color:theme.ink,align:"left",
+        weight:500,color:theme.ink,align:"justify",
         maxLines:Math.max(1,Math.min(compact?2:4,maxLines)),
         lineHeight:captionLineHeight
       });
@@ -419,8 +419,24 @@ async function addTextOverlay(PDFLib,pdfDoc,page,blocks,options={}) {
     context.fillStyle=block.color||"#34483b";
     const lineHeight=Number(block.lineHeight)||fontSize*1.42;
     lines.forEach((line,index)=>{
+      const y=block.top+index*lineHeight;
+      if(block.align==="justify" && index<lines.length-1) {
+        const words=String(line).trim().split(/\\s+/).filter(Boolean);
+        if(words.length>1) {
+          const wordWidth=words.reduce((sum,word)=>sum+context.measureText(word).width,0);
+          const gap=(block.width-wordWidth)/(words.length-1);
+          let cursor=block.x;
+          words.forEach(word=>{
+            context.textAlign="left";
+            context.fillText(word,cursor,y);
+            cursor+=context.measureText(word).width+gap;
+          });
+          return;
+        }
+      }
       const x=block.align==="center" ? block.x+block.width/2 : block.align==="right" ? block.x+block.width : block.x;
-      context.fillText(line,x,block.top+index*lineHeight);
+      context.textAlign=block.align==="justify"?"left":(block.align||"left");
+      context.fillText(line,x,y);
     });
   }
   const blob=await canvasBlob(canvas,"image/png");
@@ -492,7 +508,7 @@ async function drawPaperTexture(PDFLib,pdfDoc,page,pageSize,theme,options,cache)
   const requested=String(options.paperTexture||"");
   const textureKey=ALLOWED_PAPER_TEXTURES.has(requested)?requested:(TEXTURE_PATHS.paper[themeKey]||"paper-fiber");
   const texture=await getEmbeddedTexture(PDFLib,pdfDoc,textureKey,options,cache);
-  page.drawImage(texture,{x:0,y:0,width:pageSize.width,height:pageSize.height,opacity:0.28});
+  page.drawImage(texture,{x:0,y:0,width:pageSize.width,height:pageSize.height,opacity:0.13});
 }
 
 async function drawBasePage(PDFLib,pdfDoc,page,theme,pageSize,options={},textureCache=new Map()) {
@@ -549,18 +565,22 @@ async function drawStickyNote(PDFLib,pdfDoc,page,note,pageSize,theme,options,tex
   const palette=getStickyNotePalette(theme);
   const y=pageSize.height-note.top-note.height;
   page.drawRectangle({
-    x:note.x+2,y:y-3,width:note.width,height:note.height,
-    color:pdfColor(PDFLib,palette.shadow),opacity:0.14
+    x:note.x+1.5,y:y-4,width:note.width,height:note.height,
+    color:pdfColor(PDFLib,palette.shadow),opacity:0.07
+  });
+  page.drawRectangle({
+    x:note.x+2,y:y-2.5,width:note.width,height:note.height,
+    color:pdfColor(PDFLib,palette.shadow),opacity:0.12
   });
   page.drawRectangle({
     x:note.x,y,width:note.width,height:note.height,
     color:pdfColor(PDFLib,palette.paper)
   });
   const themeKey=Object.entries(THEMES).find(([,value])=>value===theme)?.[0]||"scrapbook";
-  const requested=String(options.paperTexture||"");
+  const requested=String(options.stickyTexture||"");
   const stickyKey=ALLOWED_PAPER_TEXTURES.has(requested)?requested:(TEXTURE_PATHS.sticky[themeKey]||"paper-fiber");
   const sticky=await getEmbeddedTexture(PDFLib,pdfDoc,stickyKey,options,textureCache);
-  page.drawImage(sticky,{x:note.x,y,width:note.width,height:note.height,opacity:0.34});
+  page.drawImage(sticky,{x:note.x,y,width:note.width,height:note.height,opacity:0.15});
   page.drawRectangle({
     x:note.x,y,width:note.width,height:note.height,
     borderColor:pdfColor(PDFLib,palette.edge),borderWidth:0.65,opacity:0.55
