@@ -4,7 +4,7 @@ Memory Book V2 is being rebuilt as a separate, testable pipeline while the curre
 
 ## Architecture and ownership
 
-1. Album data adapter reads existing Joyfulnest album and approved-media records. It does not migrate, rename, or delete them.
+1. Album data adapter reads existing Joyfulnest album and approved-media records through the family-scoped read-only `GET /api/memory-albums/:id/v2-source` endpoint. It does not migrate, rename, or delete them.
 2. Book manifest is the versioned description of the book: album metadata, ordered media references, cover settings, and page descriptors. It contains no media bytes, OAuth tokens, or public Drive URLs.
 3. Book builder edits structured book settings and page composition; it never edits a PDF directly.
 4. PDF renderer turns a validated manifest and authorized Drive media into a print-quality PDF. Original photo proportions are preserved unless a layout explicitly opts into cropping.
@@ -15,7 +15,9 @@ Memory Book V2 is being rebuilt as a separate, testable pipeline while the curre
 
 - Original photos and videos remain in each family's connected Google Drive.
 - The manifest stores stable Joyfulnest media IDs and presentation metadata only.
-- Private Drive file IDs are resolved server-side; no OAuth token or public Drive URL is exposed to the browser manifest.
+- The V2 source endpoint returns Joyfulnest media IDs and a thumbnail-availability flag only. Private Drive file IDs, OAuth tokens, and public Drive URLs are not exposed to the browser manifest.
+- The V2 source endpoint is scoped to the authenticated family and selected album, returns approved media only, and signals when its bounded result is truncated. The adapter refuses truncated input rather than silently building an incomplete book.
+- Existing legacy photo-order and page-layout settings are translated into the V2 layout vocabulary. Videos enter the PDF as poster images only when a saved thumbnail exists; otherwise they are reported as excluded.
 - Album records, media records, and existing Drive folders remain the source of truth during rollout.
 - Legacy Memory Book remains available until V2 passes the acceptance checklist.
 - Do not delete existing Drive PDFs or source photos during development or rollout.
@@ -28,7 +30,7 @@ manifest.js is a pure module with no DOM, network, database, or Drive dependenci
 - validateMemoryBookManifest(manifest) reports structural and reference-integrity errors.
 - buildMemoryBookPageSequence(manifest) returns the cover-to-back-cover sequence.
 - Photo and page IDs must be unique; each photo can be placed once in the page sequence.
-- Layout names are an explicit allow-list.
+- Layout names are an explicit allow-list, and every layout enforces its exact photo count (one, two, three, four, or zero for story pages).
 - Date-only values remain date-only to avoid timezone shifts.
 - generatedAt may be supplied by the caller for reproducible builds.
 
@@ -60,3 +62,16 @@ manifest.js is a pure module with no DOM, network, database, or Drive dependenci
 ## Rollout
 
 Develop and validate each module on main as requested. Do not switch the live Album UI to V2 until the renderer, canonical export, and reader have passed acceptance tests against a disposable test album and a connected Drive account.
+
+
+## Local manifest and adapter tests
+
+Run the pure-module test suite with Node.js:
+
+```sh
+node --experimental-default-type=module --test memory-book-v2/*.test.js
+```
+
+The tests cover manifest immutability, stable page sequence, duplicate/unknown media rejection, exact layout composition, legacy album conversion, photo ordering, Burmese story preservation, video poster handling, and refusal to build from truncated source data.
+
+The V2 source endpoint and adapter are not yet connected to the production Album UI. They are read-only foundations for the next renderer and builder work.
