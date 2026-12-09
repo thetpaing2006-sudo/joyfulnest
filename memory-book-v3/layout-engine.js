@@ -158,7 +158,7 @@ function materializePage(photos, template, page, index) {
       height: Math.round(slot.caption.h * body.height * 100) / 100
     } : null;
     const mismatch = Math.abs(Math.log((photo.ratio || 1) / slotAspect(slot, page)));
-    const fit = mismatch > 0.95 ? "contain" : "cover";
+    const fit = mismatch > 1.25 ? "contain" : "cover";
     const frameStyle = template.family === "hero" ? "gallery" : (photo.ratio > 1.25 ? "landscape-mat" : photo.ratio < 0.82 ? "portrait-mat" : "square-mat");
     const tiltSeed = [...photo.id].reduce((sum, char) => sum + char.charCodeAt(0), 0);
     const rotation = template.family === "mosaic" || template.family === "triptych" ? ((tiltSeed % 5) - 2) * 0.65 : 0;
