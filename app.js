@@ -548,7 +548,7 @@ function showAlbumEditor(album){
  if(bindNote){
   const my=document.documentElement.lang==="my";
   bindNote.textContent=isEdit
-   ?(my?"ဤပြင်ဆင်မှုများကို သိမ်းဆည်းရုံဖြင့် လက်ရှိစာအုပ်သည် မပြောင်းလဲပါ။ အားလုံးပြင်ဆင်ပြီးပါက Bind the Album ကိုနှိပ်မှသာ စာအုပ်အသစ် အပ်ဒိတ်ဖြစ်ပါမည်။ ပြောင်းလဲသည့် စာမျက်နှာများကိုသာ ပြန်တည်ဆောက်ပြီး ကျန်စာမျက်နှာများကို ပြန်သုံးပါမည်။":"Saving these edits will not change your current book. When you are finished, press Bind the Album to publish the update. Only changed pages will be rebuilt; unchanged pages will be reused.")
+   ?(my?"ဤပြင်ဆင်မှုများကို သိမ်းဆည်းရုံဖြင့် လက်ရှိစာအုပ်သည် မပြောင်းလဲပါ။ အားလုံးပြင်ဆင်ပြီးပါက Update the Album ကိုနှိပ်မှသာ စာအုပ်အသစ် အပ်ဒိတ်ဖြစ်ပါမည်။ ပြောင်းလဲသည့် စာမျက်နှာများကိုသာ ပြန်တည်ဆောက်ပြီး ကျန်စာမျက်နှာများကို ပြန်သုံးပါမည်။":"Saving these edits will not change your current book. When you are finished, press Update the Album to publish the update. Only changed pages will be rebuilt; unchanged pages will be reused.")
    :(my?"Album ဖန်တီးပြီး ဓာတ်ပုံများ ထည့်သွင်းပြီးပါက Bind the Album ကိုနှိပ်ပြီး ပထမဆုံးစာအုပ်ကို တည်ဆောက်ပါ။":"After creating your album and adding photos, press Bind the Album to build your first book.");
  }
  overlay.querySelector(".memory-album-editor-status").textContent="";
@@ -757,7 +757,9 @@ function updateMemoryAlbumBindPanel(album,mode){
  const isUpdate=Number(prep.activeVersion)>0;
  button.hidden=running;
  button.disabled=running||memoryAlbumBindInFlight;
- button.textContent=my?"Bind the Album · စာအုပ်ကို ပြန်အပြီးသတ်ရန်":"Bind the Album";
+ button.textContent=my
+  ?(isUpdate?"Update the Album · စာအုပ်ကို ပြန်အပ်ဒိတ်ရန်":"Bind the Album · စာအုပ်ဖန်တီးရန်")
+  :(isUpdate?"Update the Album":"Bind the Album");
  if(done){
   title.textContent=my?"စာအုပ်ကို အောင်မြင်စွာ အပ်ဒိတ်လုပ်ပြီးပါပြီ":"Your book is now up to date";
   const diff=prep.diff||{};
@@ -767,15 +769,15 @@ function updateMemoryAlbumBindPanel(album,mode){
   message.textContent=my?"မူလစာအုပ်ကို မပြောင်းသေးပါ။ ပြင်ဆင်မှု အောင်မြင်ပြီးမှသာ အပ်ဒိတ်လုပ်ပါမည်။":"Your current bound book stays in place until the new version is ready.";
  }else if(prep.status==="ready"&&hasCurrentBook){
   title.textContent=my?"သင့်စာအုပ် အသင့်ဖြစ်နေပါပြီ":"Your memory book is ready";
-  message.textContent=my?"Layout ပြောင်းခြင်း၊ ဓာတ်ပုံပြင်ဆင်ခြင်း သို့မဟုတ် စာအုပ်အသစ် ပြန်တည်ဆောက်လိုသည့်အခါ Bind the Album ကို ထပ်နှိပ်နိုင်ပါသည်။":"You can press Bind the Album again whenever you want to rebuild the book or apply new layout and photo changes.";
+  message.textContent=my?"Layout ပြောင်းခြင်း၊ ဓာတ်ပုံပြင်ဆင်ခြင်း သို့မဟုတ် စာအုပ်အသစ် ပြန်တည်ဆောက်လိုသည့်အခါ Update the Album ကိုနှိပ်နိုင်ပါသည်။":"You can press Update the Album whenever you want to rebuild the book or apply new layout and photo changes.";
  }else{
   title.textContent=my?(isUpdate?"အယ်လ်ဘမ်မှာ ပြင်ဆင်ချက်အသစ်များ ရှိနေပါသည်":"သင့်အယ်လ်ဘမ်ကို စာအုပ်အဖြစ် ချိတ်ဆက်ရန် အသင့်ဖြစ်ပါပြီ"):(isUpdate?"Your album has changes waiting":"Your album is ready to be bound as a book");
   const failure=String(prep.error||"").trim();
   message.textContent=failure
    ?(my?"စာအုပ်တည်ဆောက်ရာတွင် အမှားဖြစ်ခဲ့သည် — "+failure+"။ Bind ခလုတ်ကို ထပ်နှိပ်ပြီး ပြန်ကြိုးစားနိုင်ပါသည်။":"The book could not be prepared: "+failure+". Press Bind to retry.")
    :my
-    ?(isUpdate?"ပြင်ဆင်ချက်များ သိမ်းဆည်းပြီးပါပြီ။ Bind the Album ကိုနှိပ်မှသာ အယ်လ်ဘမ်စာအုပ်ကို အပ်ဒိတ်လုပ်ပါမည်။ မပြောင်းလဲသော စာမျက်နှာများကို ပြန်မတည်ဆောက်ပါ။":"ဓာတ်ပုံများ၊ Caption များနှင့် Design ကို စာအုပ်အဖြစ် တည်ဆောက်ရန် Bind the Album ကိုနှိပ်ပါ။")
-    :(isUpdate?"Your edits are saved, but the published book remains unchanged. Press Bind the Album to apply them. Only changed pages will be rebuilt.":"Press Bind the Album to prepare the selected design, photos and captions as a finished memory book.");
+    ?(isUpdate?"ပြင်ဆင်ချက်များ သိမ်းဆည်းပြီးပါပြီ။ Update the Album ကိုနှိပ်မှသာ အယ်လ်ဘမ်စာအုပ်ကို အပ်ဒိတ်လုပ်ပါမည်။ မပြောင်းလဲသော စာမျက်နှာများကို ပြန်မတည်ဆောက်ပါ။":"ဓာတ်ပုံများ၊ Caption များနှင့် Design ကို စာအုပ်အဖြစ် တည်ဆောက်ရန် Bind the Album ကိုနှိပ်ပါ။")
+    :(isUpdate?"Your edits are saved, but the published book remains unchanged. Press Update the Album to apply them. Only changed pages will be rebuilt.":"Press Bind the Album to prepare the selected design, photos and captions as a finished memory book.");
  }
  progress.hidden=!running;
  const cover=[...document.querySelectorAll(".memory-album-book-card[data-album-id]")].find(node=>node.dataset.albumId===album.id)?.querySelector(".memory-album-book-cover");
@@ -957,7 +959,23 @@ async function createMemoryBookPdfFlipPages(album){
   canvas.width=1;canvas.height=1;
   pdfPage.cleanup();
  }
- return pages;
+ if(isMemoryBookSinglePage()||pages.length<3)return pages;
+ // Desktop reads a real open spread. The PageFlip engine receives one
+ // physical leaf per turn, so each leaf contains the two rendered PDF pages.
+ const cover=pages[0];
+ const backCover=pages[pages.length-1];
+ const blankPage=()=>{const blank=document.createElement("div");blank.className="memory-book-pdf-blank-page";return blank;};
+ const makeSpread=(left,right)=>{
+  const spread=document.createElement("article");
+  spread.className="memory-book-page memory-book-flip-page memory-book-pdf-spread-page";
+  spread.dataset.density="soft";spread.append(left,right);return spread;
+ };
+ const spreads=[makeSpread(blankPage(),cover)];
+ for(let index=1;index<pages.length-1;index+=2){
+  spreads.push(makeSpread(pages[index],pages[index+1]||blankPage()));
+ }
+ spreads.push(makeSpread(backCover,blankPage()));
+ return spreads;
 }
 function renderMemoryBookFlipbook(pageOverride){
  const host=document.getElementById("memoryBookFlipbook");
@@ -980,18 +998,21 @@ function renderMemoryBookFlipbook(pageOverride){
   root.style.width="100%";root.style.height="100%";
   host.append(root);
   const compact=isMemoryBookSinglePage();
+  const pdfSpread=memoryBookPdfMode&&!compact;
   const availableWidth=host.clientWidth||520;
   const availableHeight=host.clientHeight||640;
   const height=Math.max(440,Math.min(740,Math.floor(availableHeight)));
-  const width=compact
-   ?Math.max(300,Math.min(440,availableWidth-20,Math.floor(height*.76)))
-   :Math.max(420,Math.min(540,Math.floor(availableWidth/2),Math.floor(height*.78)));
+  const width=pdfSpread
+   ?Math.max(620,Math.min(1120,availableWidth-20,Math.floor(height*1.7)))
+   :compact
+    ?Math.max(300,Math.min(440,availableWidth-20,Math.floor(height*.76)))
+    :Math.max(420,Math.min(540,Math.floor(availableWidth/2),Math.floor(height*.78)));
   memoryBookPageFlip=new window.St.PageFlip(root,{
-   width,height,size:"stretch",minWidth:280,maxWidth:560,minHeight:400,maxHeight:760,
+   width,height,size:"stretch",minWidth:pdfSpread?560:280,maxWidth:pdfSpread?1120:560,minHeight:400,maxHeight:760,
    startPage:0,drawShadow:true,flippingTime:980,usePortrait:true,autoSize:false,
    maxShadowOpacity:.26,showCover:true,mobileScrollSupport:true,clickEventForward:true,
    useMouseEvents:true,swipeDistance:26,showPageCorners:true,disableFlipByClick:false,
-   usePortrait:isMemoryBookSinglePage()
+   usePortrait:pdfSpread||compact
   });
   memoryBookPageFlipAlbumId=activeMemoryAlbumId;
   memoryBookPageFlip.on("init",()=>{memoryBookTurning=false;updateMemoryBookPageFlipNavigation();});
