@@ -7959,3 +7959,12 @@ html[data-theme="dark"] .memory-reader .memory-book-navigation button{background
 @media(prefers-reduced-motion:reduce){
  .memory-book-reader-tools,.memory-book-cover-content{transition:none!important}
 }
+
+/* Single restrained hinge shadow on an open desktop spread. */
+.memory-reader .memory-book-stage{position:relative!important}
+.memory-reader .memory-book-stage.has-open-spread:after{
+ content:"";position:absolute;z-index:24;top:0;bottom:0;left:50%;
+ width:clamp(14px,1.8vw,26px);transform:translateX(-50%);pointer-events:none;
+ background:linear-gradient(90deg,transparent 0%,rgba(8,20,12,.14) 34%,rgba(255,251,235,.25) 50%,rgba(8,20,12,.12) 66%,transparent 100%);
+}
+@media(max-width:760px){.memory-reader .memory-book-stage.has-open-spread:after{display:none}}
