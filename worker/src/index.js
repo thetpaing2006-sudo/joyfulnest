@@ -1864,7 +1864,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleMemoryAlbumPreparation(request, env, session, albumPreparationMatch[1]);
       }
-      const albumPdfMatch = url.pathname.match(/^\\/api\\/memory-albums\\/([^/]+)\\/book\\.pdf$/);
+      const albumPdfMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)\/book\.pdf$/);
       if (albumPdfMatch && request.method === "POST") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
