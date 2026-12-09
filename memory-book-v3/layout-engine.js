@@ -18,9 +18,10 @@ export const MEMORY_BOOK_V3_THEMES = Object.freeze({
 });
 export const MEMORY_BOOK_V3_FONTS = Object.freeze({
   my: Object.freeze([
-    { id: "masterpiece-round", label: "Masterpiece Uni Round", family: "JNStudioMasterpiece", script: "my" },
-    { id: "noto-sans-myanmar", label: "Noto Sans Myanmar", family: "Noto Sans Myanmar", script: "my" },
-    { id: "padauk", label: "Padauk", family: "Padauk", script: "my" }
+    { id: "masterpiece-round", label: "Masterpiece Uni Round", family: "JNStudioMasterpiece", src: "/assets/fonts/MasterpieceUniRound/MasterpieceUniRound.ttf", script: "my" },
+    { id: "noto-sans-myanmar", label: "Noto Sans Myanmar", family: "JNNotoSansMyanmar", src: "/assets/fonts/NotoSansMyanmar/NotoSansMyanmar-Regular.ttf", script: "my" },
+    { id: "padauk", label: "Padauk", family: "JNPadauk", src: "/assets/fonts/Padauk/padauk-book.ttf", script: "my" },
+    { id: "myanmar3", label: "Myanmar3", family: "JNMyanmar3", src: "/assets/fonts/Myanmar3/mm3-multi-os.ttf", script: "my" }
   ]),
   en: Object.freeze([
     { id: "dm-serif", label: "DM Serif Display", family: "DM Serif Display", script: "en" },
