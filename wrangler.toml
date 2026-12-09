@@ -13,6 +13,7 @@ database_id = "8573369a-b980-4b08-b68f-b1b5d726324e"
 [previews.vars]
 # Preview media reads are served by the authenticated production API relay.
 PREVIEW_READ_ONLY = "1"
+APP_ORIGIN = "https://joyfulnest.thetpaing2006.workers.dev"
 
 [previews.ai]
 binding = "AI"
