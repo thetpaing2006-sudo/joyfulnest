@@ -22,6 +22,15 @@ Memory Book V2 is being rebuilt as a separate, testable pipeline while the curre
 - Legacy Memory Book remains available until V2 passes the acceptance checklist.
 - Do not delete existing Drive PDFs or source photos during development or rollout.
 
+## Album-to-book automation
+
+- The builder takes every approved image in the selected album automatically; there is no per-photo selection step.
+- Existing album photo order is respected first, then remaining approved media is appended by capture/creation date.
+- Saved album captions are carried onto the corresponding photo. Empty captions remain empty rather than generating invented text.
+- Approved video memories are included only when an approved poster thumbnail exists; videos without a poster are listed as excluded.
+- Layouts are automatically selected from the complete ordered album set. The language can be supplied as `my` or `en`; Myanmar is the default.
+- The fotobuch repository is used only as a design reference. Its source is not copied because it does not declare a license.
+
 ## Manifest contract
 
 manifest.js is a pure module with no DOM, network, database, or Drive dependencies.
