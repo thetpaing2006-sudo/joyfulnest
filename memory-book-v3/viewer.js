@@ -106,7 +106,8 @@ async function applyBookStyle() {
   state.language = saved.language === "en" ? "en" : "my";
   const fonts = getMemoryBookV3Fonts(state.language);
   const preferredFont = state.language === "en" ? "DM Serif Display" : "JNNotoSansMyanmar";
-  state.font = fonts.some(font => font.family === saved.font) ? saved.font : (fonts.find(font => font.family === preferredFont)?.family || fonts[0]?.family || "sans-serif");
+  const savedFont = saved.font === "JNStudioMasterpiece" ? preferredFont : saved.font;
+  state.font = fonts.some(font => font.family === savedFont) ? savedFont : (fonts.find(font => font.family === preferredFont)?.family || fonts[0]?.family || "sans-serif");
   const theme = getMemoryBookV3Theme(state.theme);
   const root = document.documentElement;
   root.style.setProperty("--paper", theme.paper);
