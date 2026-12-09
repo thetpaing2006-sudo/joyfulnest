@@ -1194,6 +1194,50 @@ function memoryBookLayoutHash(value) {
   }
   return hash >>> 0;
 }
+async function handleReadMemoryAlbumV2Source(env, session, albumId) {
+  const album = await env.DB.prepare(`
+    SELECT id, name, about_notes AS aboutNotes, moment_date AS momentDate,
+           book_style AS bookStyle, created_at AS createdAt, updated_at AS updatedAt
+    FROM family_memory_albums
+    WHERE id = ? AND family_id = ?
+  `).bind(albumId, session.family_id).first();
+  if (!album) return json({ error: "Album not found." }, 404);
+
+  const [bookConfig, count, rows] = await Promise.all([
+    readMemoryAlbumBookConfig(env, session.family_id, albumId),
+    env.DB.prepare(`
+      SELECT COUNT(*) AS total
+      FROM family_media
+      WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'
+    `).bind(session.family_id, albumId).first(),
+    env.DB.prepare(`
+      SELECT id, caption, photo_date AS photoDate, mime_type AS mimeType,
+             media_type AS mediaType, file_name AS fileName,
+             CASE WHEN thumbnail_drive_file_id IS NOT NULL THEN 1 ELSE 0 END AS hasThumbnail,
+             created_at AS createdAt
+      FROM family_media
+      WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'
+      ORDER BY created_at ASC, id ASC
+      LIMIT 501
+    `).bind(session.family_id, albumId).all()
+  ]);
+
+  const media = rows.results || [];
+  const totalMedia = Math.max(0, Number(count?.total) || 0);
+  return json({
+    sourceVersion: 1,
+    album: {
+      ...album,
+      story: album.aboutNotes || "",
+      description: album.aboutNotes || "",
+      bookConfig
+    },
+    media,
+    totalMedia,
+    truncated: totalMedia > media.length
+  });
+}
+
 async function handleMemoryAlbumPreparation(request, env, session, albumId) {
   const album = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id = ? AND family_id = ?")
     .bind(albumId, session.family_id).first();
@@ -1973,6 +2017,12 @@ export default {
       const mediaEditMatch = url.pathname.match(/^\/api\/memories\/([^/]+)$/);
       if (mediaEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemory(request, env, session, mediaEditMatch[1]); }
       if (mediaEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemory(request, env, session, mediaEditMatch[1], ctx); }
+      const albumV2SourceMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)\/v2-source$/);
+      if (albumV2SourceMatch && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleReadMemoryAlbumV2Source(env, session, albumV2SourceMatch[1]);
+      }
       const albumPreparationMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)\/preparation$/);
       if (albumPreparationMatch && ["GET", "POST"].includes(request.method)) {
         const session = await getSession(request, env);
