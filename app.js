@@ -809,7 +809,6 @@ function updateMemoryAlbumBindPanel(album,mode){
  }
 
 
-const memoryBookImagePreloads=new Map();
 let memoryBookPageFlip=null;
 let memoryBookFlipEnginePromise=null;
 let memoryBookPageFlipAlbumId=null;
@@ -818,7 +817,7 @@ let memoryBookReaderPageDescriptors=[];
 let memoryBookAudioContext=null;
 let memoryBookSoundMuted=false;
 let memoryBookTurning=false;
-let memoryBookFullscreenFallback=false;
+let jnBookFullscreenFallback=false;
 
 function loadMemoryBookFlipEngine(){
  if(window.St?.PageFlip)return Promise.resolve(window.St.PageFlip);
@@ -1178,8 +1177,8 @@ async function toggleMemoryBookFullscreen(){
  const book=document.getElementById("memoryAlbumBook");
  const button=document.getElementById("memoryBookFullscreenToggle");
  if(!book)return;
- if(memoryBookFullscreenFallback){
-  memoryBookFullscreenFallback=false;book.classList.remove("is-fullscreen-fallback");
+ if(jnBookFullscreenFallback){
+  jnBookFullscreenFallback=false;book.classList.remove("is-fullscreen-fallback");
  }else if(document.fullscreenElement===book){
   try{await document.exitFullscreen();}catch(error){}
   return;
@@ -1188,11 +1187,11 @@ async function toggleMemoryBookFullscreen(){
    if(typeof book.requestFullscreen!=="function")throw new Error("Fullscreen is not supported");
    await book.requestFullscreen();
   }catch(error){
-   memoryBookFullscreenFallback=true;book.classList.add("is-fullscreen-fallback");
+   jnBookFullscreenFallback=true;book.classList.add("is-fullscreen-fallback");
   }
  }
  if(button){
-  const active=memoryBookFullscreenFallback||document.fullscreenElement===book;
+  const active=jnBookFullscreenFallback||document.fullscreenElement===book;
   button.textContent=active?"× Exit fullscreen":"⛶ Fullscreen";
   button.setAttribute("aria-pressed",String(active));
  }
@@ -1202,7 +1201,7 @@ document.addEventListener("fullscreenchange",()=>{
  const book=document.getElementById("memoryAlbumBook");
  const button=document.getElementById("memoryBookFullscreenToggle");
  const active=Boolean(book&&document.fullscreenElement===book);
- if(button&&!memoryBookFullscreenFallback){
+ if(button&&!jnBookFullscreenFallback){
   button.textContent=active?"× Exit fullscreen":"⛶ Fullscreen";
   button.setAttribute("aria-pressed",String(active));
  }
@@ -1211,7 +1210,9 @@ document.addEventListener("fullscreenchange",()=>{
 function closeMemoryBookReader(){
  const book=document.getElementById("memoryAlbumBook");if(!book)return;
  if(document.fullscreenElement===book)document.exitFullscreen?.().catch(()=>{});
- memoryBookFullscreenFallback=false;book.classList.remove("is-fullscreen-fallback");book.hidden=true;
+ jnBookFullscreenFallback=false;book.classList.remove("is-fullscreen-fallback");book.hidden=true;
+ const fullscreenButton=document.getElementById("memoryBookFullscreenToggle");
+ if(fullscreenButton){fullscreenButton.textContent="⛶ Fullscreen";fullscreenButton.setAttribute("aria-pressed","false");}
  document.body.classList.remove("jn-book-open");document.documentElement.classList.remove("jn-book-open");
  destroyMemoryBookFlipbook();
  document.getElementById("memoryAlbumDetailInline")?.classList.remove("jn-book-parent-open");
@@ -1255,8 +1256,8 @@ function bindMemoryBookControls(){
  document.addEventListener("keydown",event=>{
   if(book.hidden||event.target?.closest?.("input,textarea,select,video,[contenteditable=true]"))return;
   if(event.key==="Escape"){
-   if(memoryBookFullscreenFallback){
-    memoryBookFullscreenFallback=false;book.classList.remove("is-fullscreen-fallback");
+   if(jnBookFullscreenFallback){
+    jnBookFullscreenFallback=false;book.classList.remove("is-fullscreen-fallback");
     const button=document.getElementById("memoryBookFullscreenToggle");
     if(button){button.textContent="⛶ Fullscreen";button.setAttribute("aria-pressed","false");}
     return;
@@ -1273,7 +1274,9 @@ async function openMemoryAlbumBook(){
  if(!activeMemoryAlbum)return;
  memoryBookTurning=false;activeBookSpreadIndex=0;
  const book=document.getElementById("memoryAlbumBook");if(!book)return;
- book.hidden=false;book.classList.remove("is-fullscreen-fallback");memoryBookFullscreenFallback=false;
+ book.hidden=false;book.classList.remove("is-fullscreen-fallback");jnBookFullscreenFallback=false;
+ const fullscreenButton=document.getElementById("memoryBookFullscreenToggle");
+ if(fullscreenButton){fullscreenButton.textContent="⛶ Fullscreen";fullscreenButton.setAttribute("aria-pressed","false");}
  document.body.classList.add("jn-book-open");document.documentElement.classList.add("jn-book-open");
  const style=memoryAlbumStyle(activeMemoryAlbum.preparation?.activeManifest?.style||activeMemoryAlbum.bookStyle);
  book.dataset.style=style;
