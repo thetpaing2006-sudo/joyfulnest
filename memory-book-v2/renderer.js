@@ -173,35 +173,38 @@ export function calculateScrapbookPhotoComposition(layout,photoDimensions,pageSi
     return calculateContainedImagePlacement(width,height,{x:0,top:0,width:maxWidth,height:maxHeight});
   };
   if (layout==="single-hero") {
-    const padding=7,noteWidth=184,noteHeight=76,gap=15;
+    const padding=7,noteWidth=260,noteHeight=76,gap=15;
     const placement=fit(dimensions[0],size.width-82,326);
+    const actualNoteWidth=Math.min(noteWidth,Math.max(184,placement.width));
     const totalHeight=placement.height+padding*2+gap+noteHeight;
     const top=bodyTop+Math.max(0,(bodyHeight-totalHeight)/2);
     placement.x=(size.width-placement.width)/2;
     placement.top=top;
     return [{
       placement,rotation:-2.8,padding,
-      note:{x:(size.width-noteWidth)/2,top:top+placement.height+padding*2+gap,width:noteWidth,height:noteHeight}
+      note:{x:(size.width-actualNoteWidth)/2,top:top+placement.height+padding*2+gap,width:actualNoteWidth,height:noteHeight}
     }];
   }
   if (layout==="two-up-vertical") {
-    const padding=6,noteWidth=184,noteHeight=76,gap=8,rowGap=6,maxPhotoHeight=112;
+    const padding=6,noteWidth=260,noteHeight=76,gap=8,rowGap=6,maxPhotoHeight=112;
     const rows=dimensions.map(dimension=>fit(dimension,size.width-92,maxPhotoHeight));
     const totalHeight=rows.reduce((sum,photo)=>sum+photo.height+padding*2+gap+noteHeight,0)+rowGap;
     let top=bodyTop+Math.max(0,(bodyHeight-totalHeight)/2);
     return rows.map((placement,index)=>{
       placement.x=(size.width-placement.width)/2;
       placement.top=top;
-      const note={x:(size.width-noteWidth)/2,top:top+placement.height+padding*2+gap,width:noteWidth,height:noteHeight};
+      const actualNoteWidth=Math.min(noteWidth,Math.max(184,placement.width));
+      const note={x:(size.width-actualNoteWidth)/2,top:top+placement.height+padding*2+gap,width:actualNoteWidth,height:noteHeight};
       top=note.top+note.height+rowGap;
       return {placement,rotation:index===0?-3.2:3.2,padding,note};
     });
   }
-  const padding=7,noteWidth=184,noteHeight=76,gap=15,maxPhotoWidth=180,maxPhotoHeight=278;
+  const padding=7,noteHeight=76,gap=15,maxPhotoWidth=180,maxPhotoHeight=278;
   const columnWidth=(size.width-24)/2;
   return dimensions.map((dimension,index)=>{
     const placement=fit(dimension,maxPhotoWidth,maxPhotoHeight);
     const columnX=12+index*columnWidth;
+    const noteWidth=Math.min(180,columnWidth-12);
     const totalHeight=placement.height+padding*2+gap+noteHeight;
     const top=bodyTop+Math.max(0,(bodyHeight-totalHeight)/2);
     placement.x=columnX+(columnWidth-placement.width)/2;
@@ -508,7 +511,7 @@ async function drawPaperTexture(PDFLib,pdfDoc,page,pageSize,theme,options,cache)
   const textureKey=ALLOWED_PAPER_TEXTURES.has(requested)?requested:(TEXTURE_PATHS.paper[themeKey]||"paper-fiber");
   // The selected image is the paper: preserve its original colour, grain and speckles.
   const texture=await getEmbeddedTexture(PDFLib,pdfDoc,textureKey,options,cache);
-  page.drawImage(texture,{x:0,y:0,width:pageSize.width,height:pageSize.height,opacity:1});
+  page.drawImage(texture,{x:0,y:0,width:pageSize.width,height:pageSize.height,opacity:0.84});
 }
 
 async function drawBasePage(PDFLib,pdfDoc,page,theme,pageSize,options={},textureCache=new Map()) {
@@ -572,12 +575,11 @@ async function drawStickyNote(PDFLib,pdfDoc,page,note,pageSize,theme,options,tex
     x:note.x+2,y:y-2.5,width:note.width,height:note.height,
     color:pdfColor(PDFLib,palette.shadow),opacity:0.12
   });
-  const themeKey=Object.entries(THEMES).find(([,value])=>value===theme)?.[0]||"scrapbook";
-  const requested=String(options.stickyTexture||"");
-  const stickyKey=ALLOWED_PAPER_TEXTURES.has(requested)?requested:(TEXTURE_PATHS.sticky[themeKey]||"paper-fiber");
-  // Use the complete selected texture artwork, including its natural paper colour and grain.
-  const sticky=await getEmbeddedTexture(PDFLib,pdfDoc,stickyKey,options,textureCache);
-  page.drawImage(sticky,{x:note.x,y,width:note.width,height:note.height,opacity:1});
+  // Sticky pads use a clean, solid theme colour; paper texture applies to pages only.
+  page.drawRectangle({
+    x:note.x,y,width:note.width,height:note.height,
+    color:pdfColor(PDFLib,palette.paper)
+  });
   page.drawRectangle({
     x:note.x,y,width:note.width,height:note.height,
     borderColor:pdfColor(PDFLib,palette.edge),borderWidth:0.65,opacity:0.55
