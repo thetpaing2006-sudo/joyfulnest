@@ -65,8 +65,8 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
 .viewer-hint{margin:8px 0 0;color:#9a9387;font-size:8px;text-align:center}
 .book-open.turn-next .book-leaf.right .book-page{animation:page-enter-next .36s ease both}
 .book-open.turn-prev .book-leaf.left .book-page{animation:page-enter-prev .36s ease both}
-@keyframes page-enter-next{from{transform:perspective(1000px) rotateY(-5deg);filter:brightness(.96)}to{transform:perspective(1000px) rotateY(0);filter:brightness(1)}}
-@keyframes page-enter-prev{from{transform:perspective(1000px) rotateY(5deg);filter:brightness(.96)}to{transform:perspective(1000px) rotateY(0);filter:brightness(1)}}
+@keyframes page-enter-next{from{transform:perspective(1000px) rotateY(-5deg);filter:brightness(.96)}to{transform:perspective(1000px) rotateY(0);box-shadow:0 3px 6px rgba(43,32,19,.12)}}
+@keyframes page-enter-prev{from{transform:perspective(1000px) rotateY(5deg);filter:brightness(.96)}to{transform:perspective(1000px) rotateY(0);box-shadow:0 3px 6px rgba(43,32,19,.12)}}
 @media(max-width:700px){
  .viewer-topbar{height:52px;padding:0 12px}.viewer-main{min-height:calc(100dvh - 52px);padding:12px 10px 12px}
  .viewer-heading{margin-bottom:8px}.viewer-kicker{font-size:7px}.viewer-heading h1{font-size:22px}
@@ -93,7 +93,7 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
 
 /* Real page-turn sheet: each leaf has a printed front and reverse face. */
 .book-open{perspective:1900px}
-.turning-sheet{position:absolute;z-index:10;top:9px;bottom:9px;transform-style:preserve-3d;pointer-events:none;will-change:transform;filter:drop-shadow(0 4px 5px rgba(43,32,19,.18))}
+.turning-sheet{position:absolute;z-index:10;top:9px;bottom:9px;transform-style:preserve-3d;pointer-events:none;will-change:transform;box-shadow:0 4px 8px rgba(43,32,19,.16)}
 .turning-sheet.desktop-turn{width:calc(50% - 9px)}
 .turning-sheet.desktop-turn.turn-forward{left:50%;transform-origin:left center;animation:real-turn-forward .86s cubic-bezier(.52,.06,.18,.98) both}
 .turning-sheet.desktop-turn.turn-backward{right:50%;transform-origin:right center;animation:real-turn-backward .86s cubic-bezier(.52,.06,.18,.98) both}
@@ -106,18 +106,18 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
 .turning-sheet .turn-face.back-face{z-index:1}
 .turning-sheet:after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;backface-visibility:hidden;background:linear-gradient(90deg,rgba(55,40,22,.16),transparent 18%,rgba(255,255,255,.12) 52%,rgba(48,35,18,.09));opacity:.42}
 @keyframes real-turn-forward{
-  0%{transform:rotateY(0deg);filter:brightness(1)}
-  28%{transform:rotateY(-34deg);filter:brightness(.97)}
-  52%{transform:rotateY(-92deg);filter:brightness(.84)}
-  74%{transform:rotateY(-145deg);filter:brightness(.93)}
-  100%{transform:rotateY(-180deg);filter:brightness(1)}
+  0%{transform:rotateY(0deg);box-shadow:0 3px 6px rgba(43,32,19,.12)}
+  28%{transform:rotateY(-34deg);box-shadow:5px 5px 11px rgba(43,32,19,.19)}
+  52%{transform:rotateY(-92deg);box-shadow:14px 7px 18px rgba(43,32,19,.24)}
+  74%{transform:rotateY(-145deg);box-shadow:7px 5px 12px rgba(43,32,19,.16)}
+  100%{transform:rotateY(-180deg);box-shadow:0 3px 6px rgba(43,32,19,.12)}
 }
 @keyframes real-turn-backward{
-  0%{transform:rotateY(0deg);filter:brightness(1)}
-  28%{transform:rotateY(34deg);filter:brightness(.97)}
-  52%{transform:rotateY(92deg);filter:brightness(.84)}
-  74%{transform:rotateY(145deg);filter:brightness(.93)}
-  100%{transform:rotateY(180deg);filter:brightness(1)}
+  0%{transform:rotateY(0deg);box-shadow:0 3px 6px rgba(43,32,19,.12)}
+  28%{transform:rotateY(34deg);box-shadow:5px 5px 11px rgba(43,32,19,.19)}
+  52%{transform:rotateY(92deg);box-shadow:14px 7px 18px rgba(43,32,19,.24)}
+  74%{transform:rotateY(145deg);box-shadow:7px 5px 12px rgba(43,32,19,.16)}
+  100%{transform:rotateY(180deg);box-shadow:0 3px 6px rgba(43,32,19,.12)}
 }
 @media(max-width:700px){
   .turning-sheet.mobile-turn{top:7px;bottom:7px;left:7px;right:7px;width:auto}
