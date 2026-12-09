@@ -13,6 +13,9 @@ database_id = "8573369a-b980-4b08-b68f-b1b5d726324e"
 [previews.vars]
 PREVIEW_READ_ONLY = "1"
 
+[previews.ai]
+binding = "AI"
+
 [cache]
 enabled = true
 
