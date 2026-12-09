@@ -161,7 +161,7 @@ test("builds an ordered render plan with cover, story, photo pages and The End",
   const plan=buildMemoryBookRenderPlan(sampleManifest());
   assert.deepEqual(plan.map(page=>page.type),["cover","story","photos","photos","back-cover"]);
   assert.equal(plan[0].photoId,"photo-cover");
-  assert.deepEqual(plan[3].photoIds,["photo-cover","photo-2"]);
+  assert.deepEqual(plan[2].photoIds,["photo-cover","photo-2"]);
 });
 test("collects unique image IDs in render order",()=>{
   assert.deepEqual(collectMemoryBookRenderAssetIds(sampleManifest()),["photo-cover","photo-2","photo-3"]);
