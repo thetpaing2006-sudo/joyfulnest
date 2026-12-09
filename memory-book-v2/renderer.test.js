@@ -151,6 +151,6 @@ test("renders a complete PDF object sequence and embeds each original photo only
   assert.deepEqual([...new Set(loaded)].sort(),["photo-2","photo-3","photo-cover"]);
   assert.equal(loaded.length,3);
   assert.equal(jpgEmbeds,2);
-  assert.equal(pngEmbeds,5); // four text overlays plus the original PNG photo
+  assert.equal(pngEmbeds,6); // five text overlays plus the original PNG photo
   assert.equal(result.bytes[0],37);
 });
