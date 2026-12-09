@@ -28,3 +28,11 @@ test("uses Myanmar by default and honors English book language setting",()=>{
   assert.equal(buildMemoryBookManifestFromAlbum(source(),{generatedAt:"2026-12-01T00:00:00.000Z"}).manifest.language,"my");
   assert.equal(buildMemoryBookManifestFromAlbum(source(),{language:"en",generatedAt:"2026-12-01T00:00:00.000Z"}).manifest.language,"en");
 });
+
+test("uses selected design theme and keeps layouts stable across rebuild timestamps",()=>{
+  const first=buildMemoryBookManifestFromAlbum(source(),{theme:"botanical",generatedAt:"2026-12-01T00:00:00.000Z"});
+  const second=buildMemoryBookManifestFromAlbum(source(),{theme:"botanical",generatedAt:"2026-12-09T00:00:00.000Z"});
+  assert.equal(first.manifest.theme,"botanical");
+  assert.equal(first.manifest.cover.theme,"botanical");
+  assert.deepEqual(first.manifest.pages.map(page=>page.layout),second.manifest.pages.map(page=>page.layout));
+});
