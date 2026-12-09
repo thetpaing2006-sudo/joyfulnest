@@ -30,7 +30,7 @@ manifest.js is a pure module with no DOM, network, database, or Drive dependenci
 - validateMemoryBookManifest(manifest) reports structural and reference-integrity errors.
 - buildMemoryBookPageSequence(manifest) returns the cover-to-back-cover sequence.
 - Photo and page IDs must be unique; each photo can be placed once in the page sequence.
-- Layout names are an explicit allow-list, and every layout enforces its exact photo count (one, two, three, four, or zero for story pages).
+- Layout names are an explicit allow-list, and every layout enforces its exact photo count (one, two, three, four, or zero for story pages). The adapter preserves the existing horizontal/vertical two-photo choices and featured-left/featured-top three-photo choices.
 - Date-only values remain date-only to avoid timezone shifts.
 - generatedAt may be supplied by the caller for reproducible builds.
 
@@ -74,4 +74,6 @@ node --experimental-default-type=module --test memory-book-v2/*.test.js
 
 The tests cover manifest immutability, stable page sequence, duplicate/unknown media rejection, exact layout composition, legacy album conversion, photo ordering, Burmese story preservation, video poster handling, and refusal to build from truncated source data.
 
-The V2 source endpoint and adapter are not connected to the production Album UI. `renderer.js` now contains the isolated PDF generation engine, 6×8 inch page geometry, premium cover/endpaper treatments, five photo layout types, original-image embedding, Myanmar text overlays, same-origin family-Drive media loading, and PDF signature/end-marker checks. `verifyMemoryBookPdfWithPdfJs` provides the next-level page-count/readability verification. The renderer is still not connected to Bind or Drive export; real browser/Drive validation must happen before rollout.
+The Album detail page now includes **Preview new book (V2)**. It reads the family-scoped album source, creates the PDF locally, verifies the PDF with PDF.js, and opens a browser preview. It does not upload or replace any Drive file. The V2 preview remains separate from the existing Read the book and Bind actions.
+
+The V2 source endpoint and adapter are not connected to the production Bind/Read workflow. `renderer.js` now contains the isolated PDF generation engine, 6×8 inch page geometry, premium cover/endpaper treatments, five photo layout types, original-image embedding, Myanmar text overlays, same-origin family-Drive media loading, and PDF signature/end-marker checks. `verifyMemoryBookPdfWithPdfJs` provides the next-level page-count/readability verification. The renderer is still not connected to Bind or Drive export; real browser/Drive validation must happen before rollout.
