@@ -57,8 +57,19 @@ function updateFontOptions() {
   select.value = state.font;
   applyFont();
 }
-function applyFont() {
-  document.documentElement.style.setProperty("--book-font", '"' + state.font.replace(/["\\]/g, "") + '", "Noto Sans Myanmar", sans-serif');
+async function applyFont() {
+  const font = getMemoryBookV3Fonts(state.language).find(item => item.family === state.font);
+  try {
+    if (font?.src && "FontFace" in window) {
+      const face = new FontFace(font.family, 'url("' + font.src + '")');
+      await face.load();
+      document.fonts.add(face);
+    }
+    document.documentElement.style.setProperty("--book-font", '"' + state.font.replace(/["\\]/g, "") + '", "Noto Sans Myanmar", sans-serif');
+    renderCurrentPage();
+  } catch (error) {
+    setStatus("The selected font could not be loaded. Please choose another font.", true);
+  }
 }
 function applyTheme() {
   const theme = getMemoryBookV3Theme(state.theme);
