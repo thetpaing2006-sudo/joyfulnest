@@ -5236,6 +5236,7 @@ html[data-theme="dark"] #memoriesPage .memory-album-photo-view{background:#26372
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
+/* The badge sits 8px to the left of the fixed 32px action button. */
 #memoriesPage section.memories-albums-view #memoryAlbumsGallery .memory-album-preparation-badge{
   position:absolute!important;
   display:inline-flex!important;
@@ -5243,25 +5244,26 @@ html[data-theme="dark"] #memoriesPage .memory-album-photo-view{background:#26372
   justify-content:center!important;
   box-sizing:border-box!important;
   top:10px!important;
-  right:52px!important;
+  right:calc(10px + 32px + 8px)!important;
   bottom:auto!important;
   left:auto!important;
-  width:max-content!important;
+  width:fit-content!important;
   height:auto!important;
   min-width:0!important;
   min-height:0!important;
-  max-width:calc(100% - 155px)!important;
-  padding:5px 8px!important;
+  max-width:none!important;
+  padding:4px 10px!important;
+  border:1px solid rgba(255,255,255,.55)!important;
   border-radius:7px!important;
-  background:rgba(34,48,38,.9)!important;
+  background:rgba(34,48,38,.92)!important;
   color:#fff!important;
-  font-size:7px!important;
+  font-size:10px!important;
   line-height:1.25!important;
   letter-spacing:.02em!important;
   text-align:center!important;
   white-space:nowrap!important;
-  overflow:hidden!important;
-  text-overflow:ellipsis!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
   writing-mode:horizontal-tb!important;
   transform:none!important;
   -webkit-backdrop-filter:none!important;
@@ -5269,9 +5271,51 @@ html[data-theme="dark"] #memoriesPage .memory-album-photo-view{background:#26372
 }
 #memoriesPage section.memories-albums-view #memoryAlbumsGallery .memory-album-edit-trigger{
   position:absolute!important;
-  top:9px!important;
-  right:9px!important;
+  top:10px!important;
+  right:10px!important;
   left:auto!important;
   bottom:auto!important;
+  width:32px!important;
+  height:32px!important;
   z-index:12!important;
+}
+/* On compact two-column cards, place the full label below the menu with an 8px vertical gap. */
+@media(max-width:650px){
+  #memoriesPage section.memories-albums-view #memoryAlbumsGallery .memory-album-preparation-badge{
+    top:50px!important;
+    right:7px!important;
+  }
+  #memoriesPage section.memories-albums-view #memoryAlbumsGallery .memory-album-edit-trigger{
+    top:10px!important;
+    right:7px!important;
+  }
+}
+@media(max-width:380px){
+  #memoriesPage section.memories-albums-view #memoryAlbumsGallery .memory-album-preparation-badge{
+    font-size:9px!important;
+    padding:4px 8px!important;
+  }
+}
+
+
+
+/* Album-grid typography: use the Myanmar fonts configured in Admin Preview. */
+:root{
+  font-family:var(--font-english-ui,Inter),var(--font-myanmar-body,"MyanmarSansPro"),"Noto Sans Myanmar",sans-serif;
+}
+html:lang(my),
+html:lang(my) body{
+  font-family:var(--font-myanmar-body,"MyanmarSansPro"),var(--font-english-ui,Inter),"Noto Sans Myanmar",sans-serif!important;
+}
+html:lang(my) #memoriesPage .memories-albums-view #memoryAlbumsHeading *,
+html:lang(my) #memoriesPage .memories-albums-view .memory-album-library-intro *,
+html:lang(my) #memoriesPage .memories-albums-view #memoryAlbumsGallery *{
+  font-family:var(--font-myanmar-body,"MyanmarSansPro"),var(--font-english-ui,Inter),"Noto Sans Myanmar",sans-serif!important;
+}
+html:lang(my) #memoriesPage .memories-albums-view #memoryAlbumsHeading h2,
+html:lang(my) #memoriesPage .memories-albums-view .memory-album-library-intro strong,
+html:lang(my) #memoriesPage .memories-albums-view #memoryAlbumsGallery .memory-album-book-info strong,
+html:lang(my) #memoriesPage .memories-albums-view #memoryAlbumsGallery .memory-albums-empty strong{
+  font-family:var(--font-myanmar-heading,"MasterpieceUniRound"),var(--font-myanmar-body,"MyanmarSansPro"),"Noto Serif Myanmar",serif!important;
+  letter-spacing:0!important;
 }
