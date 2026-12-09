@@ -155,6 +155,64 @@ export function calculateContainedImagePlacement(imageWidth,imageHeight,box) {
   };
 }
 
+export function calculateScrapbookPhotoComposition(layout,photoDimensions,pageSize=MEMORY_BOOK_PAGE_SIZE) {
+  const size=assertPageSize(pageSize);
+  const dimensions=Array.isArray(photoDimensions)?photoDimensions:[];
+  const supported=["single-hero","two-up","two-up-horizontal","two-up-vertical"];
+  if (!supported.includes(layout)) return [];
+  const expected=layout==="single-hero"?1:2;
+  if (dimensions.length!==expected) {
+    throw new TypeError("The selected scrapbook layout does not match its photo count.");
+  }
+  const bodyTop=78;
+  const bodyBottom=size.height-58;
+  const bodyHeight=bodyBottom-bodyTop;
+  const fit=(dimension,maxWidth,maxHeight)=>{
+    const width=Number(dimension?.width),height=Number(dimension?.height);
+    if (!(width>0&&height>0)) throw new TypeError("Scrapbook photo dimensions must be positive.");
+    return calculateContainedImagePlacement(width,height,{x:0,top:0,width:maxWidth,height:maxHeight});
+  };
+  if (layout==="single-hero") {
+    const padding=7,noteHeight=82,gap=15;
+    const placement=fit(dimensions[0],size.width-82,326);
+    const totalHeight=placement.height+padding*2+gap+noteHeight;
+    const top=bodyTop+Math.max(0,(bodyHeight-totalHeight)/2);
+    placement.x=(size.width-placement.width)/2;
+    placement.top=top;
+    return [{
+      placement,rotation:-2.8,padding,
+      note:{x:(size.width-300)/2,top:top+placement.height+padding*2+gap,width:300,height:noteHeight}
+    }];
+  }
+  if (layout==="two-up-vertical") {
+    const padding=6,noteHeight=58,gap=8,rowGap=8,maxPhotoHeight=130;
+    const rows=dimensions.map(dimension=>fit(dimension,size.width-92,maxPhotoHeight));
+    const totalHeight=rows.reduce((sum,photo)=>sum+photo.height+padding*2+gap+noteHeight,0)+rowGap;
+    let top=bodyTop+Math.max(0,(bodyHeight-totalHeight)/2);
+    return rows.map((placement,index)=>{
+      placement.x=(size.width-placement.width)/2;
+      placement.top=top;
+      const note={x:(size.width-286)/2,top:top+placement.height+padding*2+gap,width:286,height:noteHeight};
+      top=note.top+note.height+rowGap;
+      return {placement,rotation:index===0?-3.2:3.2,padding,note};
+    });
+  }
+  const padding=7,noteHeight=100,gap=15,maxPhotoWidth=180,maxPhotoHeight=278;
+  const columnWidth=(size.width-24)/2;
+  return dimensions.map((dimension,index)=>{
+    const placement=fit(dimension,maxPhotoWidth,maxPhotoHeight);
+    const columnX=12+index*columnWidth;
+    const totalHeight=placement.height+padding*2+gap+noteHeight;
+    const top=bodyTop+Math.max(0,(bodyHeight-totalHeight)/2);
+    placement.x=columnX+(columnWidth-placement.width)/2;
+    placement.top=top;
+    return {
+      placement,rotation:index===0?-3.6:3.6,padding,
+      note:{x:columnX+3,top:top+placement.height+padding*2+gap,width:columnWidth-6,height:noteHeight}
+    };
+  });
+}
+
 export function calculateCoverImagePlacement(imageWidth,imageHeight,box) {
   const iw=Number(imageWidth),ih=Number(imageHeight);
   if (!(iw>0&&ih>0&&box?.width>0&&box?.height>0)) throw new TypeError("Image and box dimensions must be positive.");
@@ -269,36 +327,37 @@ async function canvasBlob(canvas,type="image/png",quality) {
   return await response.blob();
 }
 
-function textBlocksForPhotoPage(manifest,page,pageNumber,totalPages,theme) {
+function textBlocksForPhotoPage(manifest,page,pageNumber,totalPages,theme,noteLayouts=[]) {
   const blocks=[
     {text:"JOYFULNEST  ·  MEMORY BOOK",x:32,top:26,width:250,fontSize:8.5,minFontSize:8,weight:600,color:theme.accent,maxLines:1},
     {text:manifest.title,x:32,top:42,width:280,fontSize:11,minFontSize:9,weight:600,color:theme.ink,maxLines:1},
     {text:String(pageNumber).padStart(2,"0")+" / "+String(totalPages).padStart(2,"0"),x:340,top:535,width:60,fontSize:8,minFontSize:7,weight:400,color:theme.muted,align:"right",maxLines:1}
   ];
-  const scrapbookFrames=getMemoryBookScrapbookPhotoFrames(page.layout);
-  if (scrapbookFrames.length===page.photoIds.length) {
+  if (noteLayouts.length===page.photoIds.length && noteLayouts.every(Boolean)) {
     page.photoIds.forEach((id,index)=>{
       const photo=manifest.photos.find(item=>item.id===id);
-      const frame=scrapbookFrames[index];
+      const note=noteLayouts[index];
       const date=String(photo?.photoDate||"").slice(0,10);
       const caption=String(photo?.caption||"").trim();
-      if (date) blocks.push({
-        text:date.replace(/-/g,"  ·  "),
-        ...frame.date,
-        fontSize:7.2,minFontSize:6.8,weight:700,color:theme.accent,
-        align:page.layout==="single-hero"||page.layout==="two-up-vertical"?"center":"left",maxLines:1
+      const compact=note.height<70;
+      const innerX=note.x+10,innerWidth=note.width-20;
+      const labelSize=compact?6.2:7;
+      const captionSize=compact?(note.width<200?7:7.8):(note.width<200?8.5:10);
+      const captionLineHeight=compact?8.2:(note.width<200?11:13.2);
+      const captionTop=note.top+(compact?17:29);
+      const maxLines=Math.max(1,Math.floor((note.height-(compact?18:32))/captionLineHeight));
+      blocks.push({
+        text:date?date.replace(/-/g,"  ·  "):"A MOMENT TO KEEP",
+        x:innerX,top:note.top+(compact?4:9),width:innerWidth,
+        fontSize:labelSize,minFontSize:6,weight:700,color:theme.accent,
+        align:"left",maxLines:1
       });
       if (caption) blocks.push({
-        text:caption,
-        x:frame.caption.x,
-        top:frame.caption.top-(date?0:14),
-        width:frame.caption.width,
-        fontSize:page.layout==="single-hero"?12:page.layout==="two-up-vertical"?9.2:9.6,
-        minFontSize:page.layout==="single-hero"?10:8,
-        weight:500,color:theme.ink,
-        align:page.layout==="single-hero"||page.layout==="two-up-vertical"?"center":"left",
-        maxLines:page.layout==="single-hero"?4:page.layout==="two-up-vertical"?2:4,
-        lineHeight:page.layout==="single-hero"?17:page.layout==="two-up-vertical"?11.6:13
+        text:caption,x:innerX,top:captionTop,width:innerWidth,
+        fontSize:captionSize,minFontSize:compact?6.6:7.8,
+        weight:500,color:theme.ink,align:"left",
+        maxLines:Math.max(1,Math.min(compact?2:4,maxLines)),
+        lineHeight:captionLineHeight
       });
     });
     return blocks;
@@ -312,13 +371,13 @@ function textBlocksForPhotoPage(manifest,page,pageNumber,totalPages,theme) {
     const box=boxes[index];
     if (!box?.caption) return;
     if (caption) blocks.push({
-      text:caption,x:box.caption.x,top:box.caption.top+3,width:box.caption.width,
-      fontSize:page.layout==="single-hero"?11:9,minFontSize:7.5,weight:500,
-      color:theme.ink,align:page.layout==="single-hero"?"center":"left",maxLines:3
+      text:caption,x:box.caption.x+8,top:box.caption.top+17,width:box.caption.width-16,
+      fontSize:box.caption.width<190?7.2:8.2,minFontSize:6.6,weight:500,
+      color:theme.ink,align:"left",maxLines:2,lineHeight:8.2
     });
     if (date) blocks.push({
-      text:date,x:box.caption.x,top:box.caption.top+(caption?38:10),width:box.caption.width,
-      fontSize:7.5,minFontSize:7,weight:400,color:theme.muted,align:"center",maxLines:1
+      text:date.replace(/-/g,"  ·  "),x:box.caption.x+8,top:box.caption.top+5,width:box.caption.width-16,
+      fontSize:6.5,minFontSize:6,weight:700,color:theme.accent,align:"left",maxLines:1
     });
   });
   return blocks;
@@ -403,6 +462,41 @@ function drawTightPhotoFrame(PDFLib,page,placement,pageSize,padding=7,angle=0) {
     borderColor:pdfColor(PDFLib,"#e2ded5"),borderWidth:0.55,...shared
   });
   return rotate||null;
+}
+
+function getStickyNotePalette(theme) {
+  const key=Object.entries(THEMES).find(([,value])=>value===theme)?.[0]||"scrapbook";
+  const palettes={
+    scrapbook:{paper:"#fff3c7",edge:"#e8dcae",tape:"#e4d2a0",shadow:"#776c52"},
+    editorial:{paper:"#fffefa",edge:"#e4e2d9",tape:"#dce5dc",shadow:"#5f665f"},
+    botanical:{paper:"#f0f4e5",edge:"#d9e2ce",tape:"#d7dfc7",shadow:"#596451"},
+    heirloom:{paper:"#fff6e4",edge:"#e8ddc7",tape:"#e8d7b5",shadow:"#75664f"},
+    linen:{paper:"#fff7e8",edge:"#e9dfcc",tape:"#e8d8b7",shadow:"#756b58"},
+    classic:{paper:"#fff7e8",edge:"#e9dfcc",tape:"#e8d8b7",shadow:"#756b58"},
+    automatic:{paper:"#fff6dc",edge:"#e8ddc2",tape:"#e8d8b7",shadow:"#756b58"}
+  };
+  return palettes[key]||palettes.scrapbook;
+}
+
+function drawStickyNote(PDFLib,page,note,pageSize,theme) {
+  if (!note||!(note.width>0&&note.height>0)) return;
+  const palette=getStickyNotePalette(theme);
+  const y=pageSize.height-note.top-note.height;
+  page.drawRectangle({
+    x:note.x+2,y:y-3,width:note.width,height:note.height,
+    color:pdfColor(PDFLib,palette.shadow),opacity:0.14
+  });
+  page.drawRectangle({
+    x:note.x,y,width:note.width,height:note.height,
+    color:pdfColor(PDFLib,palette.paper),
+    borderColor:pdfColor(PDFLib,palette.edge),borderWidth:0.65
+  });
+  const tapeWidth=Math.min(42,note.width*0.28);
+  page.drawRectangle({
+    x:note.x+(note.width-tapeWidth)/2,y:y+note.height-8,
+    width:tapeWidth,height:12,
+    color:pdfColor(PDFLib,palette.tape),opacity:0.68
+  });
 }
 
 async function embedAsset(PDFLib,pdfDoc,asset,photoId) {
@@ -535,27 +629,42 @@ export async function renderMemoryBookPdf(options={}) {
       await addTextOverlay(PDFLib,pdfDoc,page,blocks,{pageSize,fontFamily,language,textScale,canvasFactory:options.canvasFactory});
     } else if (item.type==="photos") {
       drawBasePage(PDFLib,page,theme,pageSize);
-      const scrapbookFrames=getMemoryBookScrapbookPhotoFrames(item.layout);
       const boxes=getMemoryBookPhotoBoxes(item.layout);
       if (boxes.length!==item.photoIds.length) throw new Error("The "+item.layout+" layout does not match its photo count.");
-      for (let photoIndex=0;photoIndex<item.photoIds.length;photoIndex++) {
-        const image=await getEmbedded(item.photoIds[photoIndex]);
-        const fit=item.layout==="full-bleed"?"cover":"contain";
-        const photoArea=scrapbookFrames.length===item.photoIds.length
-          ?scrapbookFrames[photoIndex].imageArea
-          :boxes[photoIndex].image;
-        const placement=fit==="cover"
-          ?calculateCoverImagePlacement(image.width,image.height,photoArea)
-          :calculateContainedImagePlacement(image.width,image.height,photoArea);
-        let rotation=null;
-        if (fit!=="cover") {
-          rotation=scrapbookFrames.length===item.photoIds.length
-            ?drawTightPhotoFrame(PDFLib,page,placement,pageSize,scrapbookFrames[photoIndex].padding,scrapbookFrames[photoIndex].rotation)
-            :drawTightPhotoFrame(PDFLib,page,placement,pageSize,6,0);
+      const images=[];
+      for (const photoId of item.photoIds) images.push(await getEmbedded(photoId));
+      const scrapbookLayouts=calculateScrapbookPhotoComposition(
+        item.layout,images.map(image=>({width:image.width,height:image.height})),pageSize
+      );
+      const noteLayouts=[];
+      if (scrapbookLayouts.length===item.photoIds.length) {
+        for (let photoIndex=0;photoIndex<item.photoIds.length;photoIndex++) {
+          const image=images[photoIndex],composition=scrapbookLayouts[photoIndex];
+          const rotation=drawTightPhotoFrame(PDFLib,page,composition.placement,pageSize,composition.padding,composition.rotation);
+          await drawPlacedImage(PDFLib,page,image,composition.placement,pageSize,"contain",rotation,composition.placement);
+          noteLayouts.push(composition.note);
         }
-        await drawPlacedImage(PDFLib,page,image,photoArea,pageSize,fit,rotation,placement);
+      } else {
+        for (let photoIndex=0;photoIndex<item.photoIds.length;photoIndex++) {
+          const image=images[photoIndex];
+          const fit=item.layout==="full-bleed"?"cover":"contain";
+          const photoArea=boxes[photoIndex].image;
+          const placement=fit==="cover"
+            ?calculateCoverImagePlacement(image.width,image.height,photoArea)
+            :calculateContainedImagePlacement(image.width,image.height,photoArea);
+          if (fit!=="cover") drawTightPhotoFrame(PDFLib,page,placement,pageSize,6,0);
+          await drawPlacedImage(PDFLib,page,image,photoArea,pageSize,fit,null,placement);
+          if (boxes[photoIndex].caption) {
+            const caption=boxes[photoIndex].caption;
+            noteLayouts.push({
+              x:caption.x-4,top:caption.top+1,
+              width:caption.width+8,height:Math.max(38,caption.height-4)
+            });
+          } else noteLayouts.push(null);
+        }
       }
-      await addTextOverlay(PDFLib,pdfDoc,page,textBlocksForPhotoPage(manifest,item,index+1,renderPlan.length,theme),{
+      noteLayouts.forEach(note=>drawStickyNote(PDFLib,page,note,pageSize,theme));
+      await addTextOverlay(PDFLib,pdfDoc,page,textBlocksForPhotoPage(manifest,item,index+1,renderPlan.length,theme,noteLayouts),{
         pageSize,fontFamily,language,textScale,canvasFactory:options.canvasFactory
       });
     } else {
