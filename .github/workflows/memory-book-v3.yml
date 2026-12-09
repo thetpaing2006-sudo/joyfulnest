@@ -1,0 +1,24 @@
+name: Memory Book V3 checks
+
+on:
+  push:
+    branches: [feature/memory-book-v3-engine]
+  pull_request:
+    branches: [experiment/memory-book-fotobuch-engine]
+
+jobs:
+  v3:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check V3 JavaScript syntax
+        run: |
+          node --experimental-default-type=module --check app.js
+          for file in memory-book-v3/*.js; do
+            node --experimental-default-type=module --check "$file"
+          done
+      - name: Run V3 layout tests
+        run: node --experimental-default-type=module --test memory-book-v3/*.test.js
