@@ -33,11 +33,18 @@ function cleanPhoto(photo,index) {
   if (!photo || typeof photo!=="object") throw new TypeError("Every Memory Book photo must be an object.");
   const order = photo.order==null ? index : Number(photo.order);
   if (!Number.isSafeInteger(order) || order<0) throw new TypeError("Photo order must be a non-negative integer.");
+  const mediaType = photo.mediaType === "video" ? "video" : "image";
+  const renderMode = mediaType === "video" ? photo.renderMode : "original";
+  if (mediaType === "video" && renderMode !== "video-poster") {
+    throw new TypeError("Video memories require an approved poster image before they can be placed in a PDF.");
+  }
   return Object.freeze({
     id:stableId(photo.id,"Every Memory Book photo"),
     caption:cleanText(photo.caption,1200),
     photoDate:cleanDate(photo.photoDate),
     mimeType:cleanText(photo.mimeType,100),
+    mediaType,
+    renderMode,
     source:"family-drive",
     order
   });
@@ -101,6 +108,11 @@ export function validateMemoryBookManifest(manifest) {
   if (pages.length>MAX_PAGES) errors.push("Page limit exceeded.");
   const ids=photos.map(photo=>photo?.id), known=new Set(ids);
   if (known.size!==ids.length || ids.some(id=>!cleanText(id,160))) errors.push("Photo IDs must be present and unique.");
+  for (const photo of photos) {
+    if (!photo || !["image","video"].includes(photo.mediaType || "image")) errors.push("Photo media type is unsupported.");
+    if (photo?.mediaType === "video" && photo?.renderMode !== "video-poster") errors.push("Video media must use an approved video poster.");
+    if (photo?.source && photo.source !== "family-drive") errors.push("Memory Book media must remain in the family Drive.");
+  }
   const pageIds=new Set(), used=new Set();
   for (const page of pages) {
     if (!page || !ALLOWED_LAYOUTS.has(page.layout)) { errors.push("Page has an unsupported layout: "+String(page?.id||"unknown")); continue; }
