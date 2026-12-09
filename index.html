@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Serif+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=20261209-memory-book-customizer-v3">
-  <link rel="stylesheet" href="./memory-book.css?v=20261209-memory-book-cover-center-v4">
+  <link rel="stylesheet" href="./memory-book.css?v=20261209-pdf-reader-v1">
 </head>
 <body class="app-auth-pending">\n  <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
   <main class="page-shell">
@@ -250,10 +250,10 @@
               <div class="memory-album-photo-grid" id="memoryAlbumPhotoGrid"></div>
             </div>
           </section>
-          <section class="jn-book-viewer" id="memoryAlbumBook" hidden role="dialog" aria-modal="true" aria-labelledby="memoryBookTitle" aria-label="Family memory book reader">
+          <section class="jn-book-viewer" id="memory-book-modal" hidden role="dialog" aria-modal="true" aria-labelledby="memoryBookTitle" aria-label="Family memory book PDF reader">
             <div class="jn-book-shell">
               <header class="jn-book-header">
-                <button type="button" id="memoryBookBackToStory" class="jn-book-close" aria-label="Back to album">← <span>Back to album</span></button>
+                <button type="button" id="memoryBookBackToStory" class="jn-book-close" aria-label="Back to album">← <span>Back</span></button>
                 <div class="jn-book-heading">
                   <p>A FAMILY KEEPSAKE</p>
                   <strong id="memoryBookTitle"></strong>
@@ -266,18 +266,17 @@
               </div>
               <div class="jn-book-toolbar" aria-label="Memory Book controls">
                 <button type="button" class="jn-book-button" id="memoryBookThumbnailsToggle" aria-expanded="false">▦ Pages</button>
-                <label class="jn-book-font-control" for="memoryBookFontSelector"><span>Font</span><select id="memoryBookFontSelector" aria-label="Memory Book font"></select></label>
-                <input type="range" id="memoryBookPageSlider" min="0" max="1" value="0" step="1" aria-label="Jump to book page">
-                <button type="button" class="jn-book-button" id="memoryBookSoundToggle" aria-pressed="true">♫ Sound on</button>
+                <input type="range" id="memoryBookPageSlider" min="0" max="1" value="0" step="1" aria-label="Jump to PDF page">
+                <a class="jn-book-button" id="memoryBookDownloadPdf" href="#" download>↓ Download PDF</a>
                 <button type="button" class="jn-book-button jn-book-fullscreen" id="memoryBookFullscreenToggle" aria-pressed="false">⛶ Fullscreen</button>
               </div>
-              <div class="jn-book-thumbnail-tray" id="memoryBookThumbnailTray" hidden aria-label="Book page thumbnails"></div>
+              <div class="jn-book-thumbnail-tray" id="memoryBookThumbnailTray" hidden aria-label="PDF page thumbnails"></div>
               <main class="jn-book-stage" id="memoryBookStage">
-                <div class="jn-book-flipbook" id="memoryBookFlipbook" aria-label="Interactive family memory book" hidden></div>
+                <div class="jn-book-flipbook" id="memoryBookFlipbook" aria-label="PDF pages rendered with PDF.js and StPageFlip" hidden></div>
                 <div class="jn-book-loading" id="memoryBookEngineLoading" hidden role="status" aria-live="polite">
                   <span aria-hidden="true">✧</span>
                   <strong>Opening your memory book</strong>
-                  <small>Preparing the pages for a realistic book experience…</small>
+                  <small>Loading the saved PDF and preparing page canvases…</small>
                 </div>
               </main>
               <footer class="jn-book-footer">
@@ -319,6 +318,6 @@
     </section>ion>
 
   </main>
-  <script src="./app.js?v=20261209-memory-book-photo-mount-v4"></script>
+  <script src="./app.js?v=20261209-pdf-reader-v1"></script>
 </body>
 </html>
