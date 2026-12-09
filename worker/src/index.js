@@ -1029,13 +1029,20 @@ function normalizeMemoryBookConfig(value) {
   if (typeof value === "string") { try { input = JSON.parse(value) || {}; } catch (_) { input = {}; } }
   const rawFont = String(input.font || MEMORY_BOOK_DEFAULT_FONT).trim();
   const font = /^[A-Za-z0-9_-]{1,100}$/.test(rawFont) ? rawFont : MEMORY_BOOK_DEFAULT_FONT;
-  const coverStyle = ["heirloom", "scrapbook", "editorial", "botanical"].includes(String(input.coverStyle || "heirloom"))
-    ? String(input.coverStyle || "heirloom") : "heirloom";
+  const coverThemeValue = String(input.coverTheme || input.coverStyle || "heirloom");
+  const coverTheme = ["heirloom", "scrapbook", "editorial", "botanical"].includes(coverThemeValue) ? coverThemeValue : "heirloom";
+  const coverStyle = coverTheme; // Backward-compatible alias for existing album settings.
+  const coverFormatValue = String(input.coverFormat || "classic-frame");
+  const coverFormat = ["classic-frame", "photo-led", "editorial-minimal"].includes(coverFormatValue) ? coverFormatValue : "classic-frame";
+  const paperTextureValue = String(input.paperTexture || "paper-fiber");
+  const paperTexture = ["paper-fiber", "canson-charcoal", "kraft-atelier", "golden-parchment", "snow-cotton"].includes(paperTextureValue) ? paperTextureValue : "paper-fiber";
+  const stickyTextureValue = String(input.stickyTexture || "paper-fiber");
+  const stickyTexture = ["paper-fiber", "canson-charcoal", "kraft-atelier", "golden-parchment", "snow-cotton"].includes(stickyTextureValue) ? stickyTextureValue : "paper-fiber";
   const photoOrder = Array.isArray(input.photoOrder)
     ? [...new Set(input.photoOrder.map(id => String(id || "").trim()).filter(id => id && id.length <= 160))].slice(0, 2000) : [];
   const pageLayouts = Array.isArray(input.pageLayouts)
     ? input.pageLayouts.map(layout => MEMORY_BOOK_LAYOUT_VALUES.has(String(layout)) ? String(layout) : "").slice(0, 2000) : [];
-  return { font, coverStyle, photoOrder, pageLayouts };
+  return { font, coverStyle, coverTheme, coverFormat, paperTexture, stickyTexture, photoOrder, pageLayouts };
 }
 function memoryAlbumBookConfigKey(familyId, albumId) { return "memory_album_config:" + familyId + ":" + albumId; }
 async function readMemoryAlbumBookConfig(env, familyId, albumId) {
