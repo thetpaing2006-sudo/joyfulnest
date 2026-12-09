@@ -60,7 +60,7 @@
   transition:background-color .15s ease,border-color .15s ease,color .15s ease;
 }
 #memoryAlbumBook .jn-book-thumbnail:hover,#memoryAlbumBook .jn-book-thumbnail.is-current{
-  border-color:#c6ad78;background:rgba(198,173,120,.16);transform:none!important;opacity:1!important;
+  border-color:#c6ad78;background:rgba(198,173,120,.16);
 }
 #memoryAlbumBook .jn-book-thumbnail img,#memoryAlbumBook .jn-book-thumbnail-mark{
   display:grid;place-items:center;width:100%;height:48px;object-fit:cover;overflow:hidden;
@@ -108,18 +108,6 @@
   background:#fbf8f1;color:#3d493e;border:1px solid rgba(125,112,83,.16);
   box-shadow:inset 0 0 18px rgba(91,82,62,.045);
   font-family:Inter,"Noto Sans Myanmar",sans-serif;
-}
-#memoryAlbumBook .jn-book-stage:hover,
-#memoryAlbumBook .page.jn-book-page:hover,
-#memoryAlbumBook .jn-book-content:hover,
-#memoryAlbumBook .jn-book-card:hover,
-#memoryAlbumBook .jn-book-photo-frame:hover{
-  transform:none!important;scale:none!important;rotate:none!important;
-  animation:none!important;opacity:1!important;filter:none!important;z-index:auto!important;
-}
-#memoryAlbumBook button:hover{
-  transform:none!important;scale:none!important;rotate:none!important;
-  animation:none!important;opacity:1!important;filter:none!important;
 }
 #memoryAlbumBook .jn-book-cover-content{
   display:flex;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;
@@ -219,7 +207,7 @@
   font:700 8px/1.2 Inter,sans-serif;cursor:pointer;
   transition:background-color .15s ease,color .15s ease,border-color .15s ease;
 }
-#memoryAlbumBook .jn-book-edit:hover{background:#e6e1d2;color:#34463a;border-color:#d5c8a7;transform:none!important;opacity:1!important}
+#memoryAlbumBook .jn-book-edit:hover{background:#e6e1d2;color:#34463a;border-color:#d5c8a7}
 #memoryAlbumBook .jn-book-editor{
   display:flex;flex-direction:column;gap:6px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;
   overflow:auto;margin:0;padding:8px;border:1px solid rgba(91,112,89,.2);border-radius:8px;background:#f0f0e7;
