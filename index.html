@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Serif+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261209-album-book-v12">
+  <link rel="stylesheet" href="./styles.css?v=20261209-album-book-v13">
 </head>
 <body class="app-auth-pending">\n  <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
   <main class="page-shell">
@@ -195,33 +195,34 @@
         </section>
         <section class="memories-albums memories-albums-view" data-memory-panel="albums" hidden aria-label="Memory albums">
           <div class="memory-albums-heading" id="memoryAlbumsHeading">
-            <div><p class="card-kicker">YOUR FAMILY, IN CHAPTERS</p><h2>Memory books</h2><p>Every chapter deserves its own little book.</p></div>
-            <div class="memory-albums-heading-actions"><span id="memoryAlbumTabCount">0 albums</span><button type="button" id="createMemoryAlbum" class="memory-album-create-button">＋ Create Album</button></div>
+            <div class="memory-albums-heading-copy"><p class="card-kicker">YOUR FAMILY · IN CHAPTERS</p><h2>Albums worth returning to.</h2><p>Turn the little moments into a beautiful story you can hold onto.</p></div>
+            <div class="memory-albums-heading-actions"><div class="memory-album-library-stat"><strong id="memoryAlbumTabCount">0 albums</strong><small>private in your family library</small></div><button type="button" id="createMemoryAlbum" class="memory-album-create-button"><span>＋</span> Create an album</button></div>
           </div>
+          <div class="memory-album-library-intro"><div class="memory-album-library-mark">✦</div><div><strong>Make a memory book</strong><span>Choose a mood, add your photos and bind a finished book when it feels ready.</span></div><div class="memory-album-library-pills"><span>01 · Curate</span><span>02 · Design</span><span>03 · Bind</span></div></div>
           <div id="memoryAlbumsOverview">
             <div class="memory-album-library" id="memoryAlbumsGallery"></div>
           </div>
           <section class="memory-album-detail-inline" id="memoryAlbumDetailInline" hidden aria-label="About this moment">
             <div class="memory-album-detail-toolbar">
               <button type="button" id="memoryAlbumDetailInlineBack" class="memory-album-back">← All albums</button>
-              <strong id="memoryAlbumDetailInlineTitle"></strong>
-              <span id="memoryAlbumDetailInlineCount"></span>
+              <div class="memory-album-detail-breadcrumb"><span>Memory library</span><i>/</i><strong id="memoryAlbumDetailInlineTitle"></strong></div>
+              <span class="memory-album-detail-count" id="memoryAlbumDetailInlineCount"></span>
             </div>
-            <div class="memory-album-story book-style-classic" id="memoryAlbumStory">
+            <div class="memory-album-story memory-album-spotlight book-style-classic" id="memoryAlbumStory">
               <div class="memory-album-story-copy">
-                <p class="memory-album-story-kicker">ABOUT THE MOMENT</p>
+                <div class="memory-album-spotlight-topline"><p class="memory-album-story-kicker">THE ALBUM STORY</p><span class="memory-album-live-dot">● Ready to explore</span></div>
                 <h2 id="memoryAlbumStoryTitle"></h2>
-                <time id="memoryAlbumStoryDate"></time>
+                <div class="memory-album-story-meta"><time id="memoryAlbumStoryDate"></time><span>·</span><span id="memoryAlbumStoryFormat">A curated family chapter</span></div>
                 <p id="memoryAlbumStoryNotes" class="memory-album-story-notes"></p>
                 <div class="memory-album-story-actions">
-                  <button type="button" id="memoryAlbumStoryViewAlbum" class="memory-album-view-album">View the Album <span aria-hidden="true">↗</span></button>
-                  <button type="button" id="memoryAlbumStoryViewPhotos" class="memory-album-view-photos">View the Photos <span aria-hidden="true">▦</span></button>
-                  <button type="button" id="memoryAlbumStoryEdit" class="memory-album-story-edit">Edit story</button>
+                  <button type="button" id="memoryAlbumStoryViewAlbum" class="memory-album-view-album"><span class="memory-album-action-icon">▤</span> Read the book <span aria-hidden="true">↗</span></button>
+                  <button type="button" id="memoryAlbumStoryViewPhotos" class="memory-album-view-photos"><span class="memory-album-action-icon">▦</span> Browse photos</button>
+                  <button type="button" id="memoryAlbumStoryEdit" class="memory-album-story-edit">Edit details <span>✎</span></button>
                 </div>
               </div>
               <div class="memory-album-story-art">
                 <div class="memory-album-story-collage" id="memoryAlbumStoryCollage"></div>
-                <span class="memory-album-story-art-label">A COLLECTION OF MOMENTS</span>
+                <div class="memory-album-story-art-caption"><span>PRIVATE EDITION</span><strong>A collection of moments</strong></div>
               </div>
             </div>
             <div class="memory-album-bind-panel" id="memoryAlbumBindPanel" hidden role="status" aria-live="polite">
@@ -232,7 +233,7 @@
                   <p id="memoryAlbumBindMessage">Changes are saved. Bind the book when you are ready to update the album.</p>
                 </div>
               </div>
-              <button type="button" class="memory-album-bind-button" id="memoryAlbumBindButton">Bind the Album</button>
+              <button type="button" class="memory-album-bind-button" id="memoryAlbumBindButton"><span>✦</span> Bind the album</button>
               
               <div class="memory-album-bind-progress" id="memoryAlbumBindProgress" hidden>
                 <div class="memory-album-bind-progress-top"><span id="memoryAlbumBindProgressLabel">Preparing pages…</span><strong id="memoryAlbumBindProgressValue">0%</strong></div>
@@ -242,8 +243,8 @@
             </div>
             <div id="memoryAlbumDetailGallery" class="memory-album-photo-view" hidden>
               <div class="memory-album-photo-view-heading">
-                <div><p class="memory-album-story-kicker">THE ORIGINAL MOMENTS</p><h3>Photos from this album</h3></div>
-                <button type="button" id="memoryAlbumPhotosBack" class="memory-album-back">← Album overview</button>
+                <div><p class="memory-album-story-kicker">THE ORIGINAL MOMENTS</p><h3>Every frame, kept close.</h3><span>Browse the complete photo collection from this chapter.</span></div>
+                <button type="button" id="memoryAlbumPhotosBack" class="memory-album-back">← Back to album</button>
               </div>
               <div class="memory-album-photo-grid" id="memoryAlbumPhotoGrid"></div>
             </div>
@@ -251,8 +252,8 @@
           <section class="memory-album-book" id="memoryAlbumBook" hidden aria-label="Photo book">
             <div class="memory-album-book-toolbar">
               <button type="button" id="memoryBookBackToStory" class="memory-album-back">← About the moment</button>
-              <div><p class="memory-album-story-kicker">YOUR MEMORY BOOK</p><strong id="memoryBookTitle"></strong></div>
-              <span id="memoryBookPageCount"></span>
+              <div class="memory-album-book-heading"><p class="memory-album-story-kicker">YOUR MEMORY BOOK</p><strong id="memoryBookTitle"></strong><span>Turn each page slowly.</span></div>
+              <div class="memory-album-book-toolbar-meta"><span id="memoryBookPageCount"></span><span class="memory-album-reader-tip">Drag or tap the corner to turn</span></div>
             </div>
             <div class="memory-book-stage" id="memoryBookStage">
               <div class="memory-book-flipbook" id="memoryBookFlipbook" aria-label="Interactive family memory book" hidden></div>
@@ -268,9 +269,9 @@
               </div>
             </div>
             <div class="memory-book-navigation">
-              <button type="button" id="memoryBookPrevious" aria-label="Previous pages">← Previous</button>
-              <span>TURN THE PAGE</span>
-              <button type="button" id="memoryBookNext" aria-label="Next pages">Next →</button>
+              <button type="button" id="memoryBookPrevious" aria-label="Previous pages">← <span>Previous</span></button>
+              <span><i></i> TURN THE PAGE <i></i></span>
+              <button type="button" id="memoryBookNext" aria-label="Next pages"><span>Next</span> →</button>
             </div>
           </section>
         </section>
@@ -302,6 +303,6 @@
     </section>ion>
 
   </main>
-  <script src="./app.js?v=20261209-album-book-v12"></script>
+  <script src="./app.js?v=20261209-album-book-v13"></script>
 </body>
 </html>
