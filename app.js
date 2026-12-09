@@ -1575,7 +1575,9 @@ function bindMemoryBookControls(){
   book.hidden=true;
   document.documentElement.classList.remove("memory-reader-open");
   document.body.classList.remove("memory-reader-open");
-  document.getElementById("memoryAlbumDetailInline").hidden=false;
+  const detail=document.getElementById("memoryAlbumDetailInline");
+  detail.classList.remove("memory-reader-parent-open");
+  detail.hidden=false;
   document.getElementById("memoryAlbumStoryViewAlbum")?.focus({preventScroll:true});
  };
  document.getElementById("memoryBookBackToStory").addEventListener("click",closeReader);
@@ -1591,7 +1593,7 @@ async function openMemoryAlbumBook(){
  if(!activeMemoryAlbum)return;
   memoryBookTurning=false;
  activeBookSpreadIndex=0;
- document.getElementById("memoryAlbumDetailInline").hidden=true;
+ document.getElementById("memoryAlbumDetailInline").hidden=false;
  const book=document.getElementById("memoryAlbumBook");
  book.hidden=false;
  document.documentElement.classList.add("memory-reader-open");
@@ -1603,11 +1605,14 @@ async function openMemoryAlbumBook(){
   book.hidden=true;
   document.documentElement.classList.remove("memory-reader-open");
   document.body.classList.remove("memory-reader-open");
-  document.getElementById("memoryAlbumDetailInline").hidden=false;
+  const detail=document.getElementById("memoryAlbumDetailInline");
+  detail.classList.remove("memory-reader-parent-open");
+  detail.hidden=false;
   updateMemoryAlbumBindPanel(activeMemoryAlbum);
   document.getElementById("memoryAlbumBindPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
   return;
  }
+ document.getElementById("memoryAlbumDetailInline").classList.add("memory-reader-parent-open");
  bindMemoryBookControls();
  const host=document.getElementById("memoryBookFlipbook");
  const fallback=document.getElementById("memoryBookSpread");
