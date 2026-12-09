@@ -5,7 +5,11 @@
  * OAuth tokens, or public Drive URLs.
  */
 export const MEMORY_BOOK_MANIFEST_VERSION = 1;
-export const MEMORY_BOOK_LAYOUTS = Object.freeze(["single-hero","two-up","three-up","four-grid","full-bleed","story"]);
+export const MEMORY_BOOK_LAYOUTS = Object.freeze([
+  "single-hero","two-up","two-up-horizontal","two-up-vertical",
+  "three-up","three-up-feature-left","three-up-feature-top",
+  "four-grid","full-bleed","story"
+]);
 const ALLOWED_LAYOUTS = new Set(MEMORY_BOOK_LAYOUTS);
 const MAX_PHOTOS = 500;
 const MAX_PAGES = 600;
@@ -57,7 +61,7 @@ function cleanPage(page,index,photoIds) {
   const ids=(Array.isArray(page.photoIds)?page.photoIds:[]).map(id=>stableId(id,"Page photo reference"));
   if (new Set(ids).size!==ids.length) throw new TypeError("A page cannot contain the same photo more than once.");
   if (type==="story" && ids.length) throw new TypeError("Story pages cannot contain photo references.");
-  const expectedPhotoCount = {"single-hero":1,"two-up":2,"three-up":3,"four-grid":4,"full-bleed":1,"story":0}[layout];
+  const expectedPhotoCount = {"single-hero":1,"two-up":2,"two-up-horizontal":2,"two-up-vertical":2,"three-up":3,"three-up-feature-left":3,"three-up-feature-top":3,"four-grid":4,"full-bleed":1,"story":0}[layout];
   if (ids.length !== expectedPhotoCount) throw new TypeError("Layout " + layout + " requires exactly " + expectedPhotoCount + " photo reference(s).");
   if (type === "story" && layout !== "story") throw new TypeError("Story pages must use the story layout.");
   if (type !== "story" && layout === "story") throw new TypeError("Story layout must use the story page type.");
@@ -119,7 +123,7 @@ export function validateMemoryBookManifest(manifest) {
     if (!cleanText(page.id,160) || pageIds.has(page.id)) errors.push("Page IDs must be present and unique.");
     pageIds.add(page.id);
     if (!Array.isArray(page.photoIds)) { errors.push("Page photo references must be an array."); continue; }
-    const expectedPhotoCount = { "single-hero":1, "two-up":2, "three-up":3, "four-grid":4, "full-bleed":1, "story":0 }[page.layout];
+    const expectedPhotoCount = { "single-hero":1, "two-up":2, "two-up-horizontal":2, "two-up-vertical":2, "three-up":3, "three-up-feature-left":3, "three-up-feature-top":3, "four-grid":4, "full-bleed":1, "story":0 }[page.layout];
     if (page.photoIds.length !== expectedPhotoCount) {
       errors.push("Page " + String(page.id || "unknown") + " must contain exactly " + expectedPhotoCount + " photo reference(s) for layout " + page.layout + ".");
     }
