@@ -788,6 +788,18 @@ function updateMemoryAlbumBindPanel(album,mode){
  document.getElementById("memoryAlbumBindDiff").textContent=my
   ?"ပြန်တည်ဆောက်မည့် စာမျက်နှာ "+(diff.changedPages||0)+" · ပြန်သုံးမည့် စာမျက်နှာ "+(diff.reusedPages||0)
   :"Rebuilding "+(diff.changedPages||0)+" changed pages · Reusing "+(diff.reusedPages||0)+" unchanged pages";
+ const pdfButton=document.getElementById("memoryAlbumPdfButton");
+ if(pdfButton){
+  const pdfReady=Boolean(prep.activeManifest)&&prep.status==="ready";
+  pdfButton.hidden=!pdfReady;
+  const savedPdf=prep.pdfExport&&Number(prep.pdfExport.version)===Number(prep.activeVersion);
+  pdfButton.disabled=Boolean(running||memoryBookPdfInFlight);
+  pdfButton.textContent=my?(savedPdf?"Google Drive မှ PDF ဖွင့်ရန်":"PDF စာအုပ် ထုတ်ရန်"):(savedPdf?"Open PDF in Google Drive":"Create PDF book");
+  pdfButton.onclick=()=>{
+   if(savedPdf&&prep.pdfExport.webViewLink)window.open(prep.pdfExport.webViewLink,"_blank","noopener");
+   else exportMemoryAlbumPdf();
+  };
+ }
 }
 
 const memoryBookImagePreloads=new Map();
@@ -1242,13 +1254,13 @@ function drawMemoryBookPdfPage(canvas,album,item,index,layout,isCover=false,isBa
   ctx.fillStyle="#34483b";ctx.font='600 54px "Noto Sans Myanmar",sans-serif';
   const title=isBack?"YOUR FAMILY · YOUR MEMORIES":String(album?.name||"Family Memories");
   const words=title.length>28?[title.slice(0,28),title.slice(28,56)]:[title];
-  words.forEach((line,i)=>ctx.fillText(line,W/2,490+i*72,{maxWidth:700}));
+  words.forEach((line,i)=>ctx.fillText(line,W/2,490+i*72,700));
   ctx.fillStyle="#7c806d";ctx.font='28px "Noto Sans Myanmar",sans-serif';
-  if(!isBack)ctx.fillText(formatAlbumDate(album?.momentDate)||"A COLLECTION OF MOMENTS",W/2,650,{maxWidth:700});
+  if(!isBack)ctx.fillText(formatAlbumDate(album?.momentDate)||"A COLLECTION OF MOMENTS",W/2,650,700);
   if(!isBack&&String(album?.aboutNotes||"").trim()){
    ctx.font='22px "Noto Sans Myanmar",sans-serif';
    const note=String(album.aboutNotes).trim().slice(0,110);
-   ctx.fillText(note,W/2,760,{maxWidth:680});
+   ctx.fillText(note,W/2,760,680);
   }
   return;
  }
@@ -1277,9 +1289,9 @@ function drawMemoryBookPdfPage(canvas,album,item,index,layout,isCover=false,isBa
  ctx.textAlign="center";ctx.fillStyle="#455344";
  ctx.font='500 30px "Noto Sans Myanmar",sans-serif';
  const caption=String(item?.caption||"").trim();
- if(caption)ctx.fillText(caption,W/2,1000,{maxWidth:720});
+ if(caption)ctx.fillText(caption,W/2,1000,720);
  ctx.fillStyle="#858574";ctx.font='22px "Noto Sans Myanmar",sans-serif';
- ctx.fillText(memoryPhotoDateDisplay(item),W/2,1050,{maxWidth:720});
+ ctx.fillText(memoryPhotoDateDisplay(item),W/2,1050,720);
  ctx.fillStyle="#b3aa98";ctx.font="18px sans-serif";ctx.fillText(String(index+1).padStart(2,"0"),W/2,1110);
 }
 async function createMemoryBookPdfPage(pdfDoc,album,item,index,layout,cover=false,back=false){
