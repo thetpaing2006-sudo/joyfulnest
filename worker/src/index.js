@@ -1945,6 +1945,15 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Allow": "GET, POST, OPTIONS" } });
     if (url.pathname === "/api/health" && request.method === "GET") return json({ ok: true, service: "joyfulnest-api" });
     const mutating = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
+    if (env.PREVIEW_READ_ONLY === "1") {
+      const previewWriteAllowlist = new Set(["/api/auth/login", "/api/auth/logout"]);
+      if (mutating && !previewWriteAllowlist.has(url.pathname)) {
+        return json({ error: "This development preview is read-only. Changes are disabled." }, 403);
+      }
+      if (url.pathname === "/api/drive/connect" || url.pathname === "/api/drive/callback") {
+        return json({ error: "Google Drive connection changes are disabled in this development preview." }, 403);
+      }
+    }
     if (mutating && !validOrigin(request, env)) return json({ error: "Invalid request origin." }, 403);
     try {
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
