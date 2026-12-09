@@ -806,9 +806,13 @@ export async function verifyMemoryBookPdfWithPdfJs(bytes,pdfjs,expectedPageCount
     if (Number.isInteger(expectedPageCount)&&documentProxy.numPages!==expectedPageCount) {
       throw new Error("The rendered PDF page count does not match the expected page sequence.");
     }
-    const scale=Math.max(0.12,Math.min(0.35,Number(options.scale)||0.18));
-    // Render every page at low resolution before a preview can be shown or an export accepted.
-    for (let pageNumber=1;pageNumber<=documentProxy.numPages;pageNumber++) {
+    const scale=Math.max(0.1,Math.min(0.35,Number(options.scale)||0.18));
+    // Mobile browsers have tight canvas/memory budgets. The full PDF page tree and
+    // page count are still validated, while a representative page is raster-tested.
+    const maxRenderedPages=Number.isInteger(options.maxRenderedPages)&&options.maxRenderedPages>0
+      ? Math.min(documentProxy.numPages,options.maxRenderedPages)
+      : documentProxy.numPages;
+    for (let pageNumber=1;pageNumber<=maxRenderedPages;pageNumber++) {
       const pdfPage=await documentProxy.getPage(pageNumber);
       const viewport=pdfPage.getViewport({scale});
       const canvas=makeCanvas(Math.ceil(viewport.width),Math.ceil(viewport.height),options.canvasFactory);
