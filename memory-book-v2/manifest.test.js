@@ -48,6 +48,7 @@ test("adapts existing album data, photo order, legacy layouts and Burmese story"
   assert.equal(result.manifest.pages[0].type,"story");
   assert.equal(result.manifest.pages[0].body,"မိသားစုအမှတ်တရ");
   assert.equal(result.manifest.pages[1].layout,"three-up");
+  assert.equal(result.manifest.photos[0].mediaType,"video");
   assert.equal(result.manifest.photos[0].renderMode,"video-poster");
   assert.deepEqual(result.excludedMedia,[{id:"v-no-poster",reason:"video-poster-not-available"}]);
   assert.deepEqual(validateMemoryBookManifest(result.manifest),[]);
