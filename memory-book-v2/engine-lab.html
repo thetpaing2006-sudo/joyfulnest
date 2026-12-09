@@ -77,7 +77,7 @@ document.querySelector("#make").addEventListener("click",async()=>{
     page.style.width="816px";page.style.height="1056px";page.style.padding="70px";page.style.backgroundColor=theme==="scrapbook"?"#f7ead7":theme==="editorial"?"#f0f2ed":"#f7f2e8";
     const imgs=[...page.querySelectorAll("img")];
     await Promise.all(imgs.map(async img=>{try{const r=await fetch(img.src,{mode:"cors"});const b=await r.blob();img.src=await new Promise(resolve=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.readAsDataURL(b)})}catch(e){img.remove()}}));
-    htmlPages.push(page.outerHTML);
+    htmlPages.push('<!doctype html><html lang="my"><head><meta charset="utf-8"><style>'+document.querySelector('style').textContent+'</style></head><body>'+page.outerHTML+'</body></html>');
   }
   status.textContent="Rendering multi-page PDF…";
   const result=await render({value:htmlPages,width:816,height:1056,format:"pdf",scale:2});
