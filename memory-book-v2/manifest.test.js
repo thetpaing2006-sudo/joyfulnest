@@ -16,7 +16,7 @@ test("normalizes and freezes manifest data",()=>{
   assert.deepEqual(validateMemoryBookManifest(m),[]);
 });
 test("builds deterministic cover-to-back sequence",()=>{
-  assert.deepEqual(buildMemoryBookPageSequence(base()).map(p=>p.id),["front-cover","front-endpaper","page-1","page-2","back-endpaper","back-cover"]);
+  assert.deepEqual(buildMemoryBookPageSequence(base()).map(p=>p.id),["front-cover","page-1","page-2","the-end"]);
 });
 test("rejects duplicate photo IDs",()=>{
   assert.throws(()=>createMemoryBookManifest({albumId:"a",photos:[{id:"same"},{id:"same"}],pages:[]}),/unique/);
@@ -33,7 +33,7 @@ test("rejects layout/photo-count mismatch",()=>{
 test("normalizes invalid date-only value to null",()=>{
   assert.equal(createMemoryBookManifest({albumId:"a",momentDate:"2026-02-30"}).momentDate,null);
 });
-test("adapts existing album data, photo order, legacy layouts and Burmese story",()=>{
+test("builds a Burmese-first automatic book from existing album title, date and notes",()=>{
   const result=buildMemoryBookManifestFromAlbum({
     album:{id:"album-2",name:"Family Weekend",aboutNotes:"မိသားစုအမှတ်တရ",momentDate:"2026-02-03",bookStyle:"scrapbook",
       bookConfig:{photoOrder:["p3","p1"],pageLayouts:["three-feature-top"],coverStyle:"botanical"}},
@@ -43,36 +43,39 @@ test("adapts existing album data, photo order, legacy layouts and Burmese story"
       {id:"p3",mediaType:"video",mimeType:"video/mp4",caption:"Three",createdAt:"2026-01-03",hasThumbnail:1},
       {id:"v-no-poster",mediaType:"video",mimeType:"video/mp4",createdAt:"2026-01-04",hasThumbnail:0}
     ]
-  },{language:"my",generatedAt:"2026-02-04T00:00:00Z"});
+  },{generatedAt:"2026-02-04T00:00:00Z"});
   assert.deepEqual(result.manifest.photos.map(p=>p.id),["p3","p1","p2"]);
-  assert.equal(result.manifest.pages[0].type,"story");
-  assert.equal(result.manifest.pages[0].body,"မိသားစုအမှတ်တရ");
-  assert.equal(result.manifest.pages[1].layout,"three-up-feature-top");
+  assert.ok(result.manifest.pages.every(page=>page.type==="photos"));
+  assert.deepEqual(result.manifest.pages.flatMap(page=>page.photoIds),["p3","p1","p2"]);
+  assert.equal(result.manifest.momentDate,"2026-02-03");
+  assert.equal(result.manifest.cover.notes,"မိသားစုအမှတ်တရ");
+  assert.equal(result.manifest.language,"my");
+  assert.ok(result.manifest.cover.templateId);
   assert.equal(result.manifest.photos[0].mediaType,"video");
   assert.equal(result.manifest.photos[0].renderMode,"video-poster");
   assert.deepEqual(result.excludedMedia,[{id:"v-no-poster",reason:"video-poster-not-available"}]);
   assert.deepEqual(validateMemoryBookManifest(result.manifest),[]);
 });
-test("adapts partial legacy layouts without creating under-filled layout pages",()=>{
+test("automatically composes short albums without per-page layout settings",()=>{
   const result=buildMemoryBookManifestFromAlbum({
-    album:{id:"album-3",name:"Short Album",bookStyle:"automatic",bookConfig:{pageLayouts:["three-feature-left"]}},
+    album:{id:"album-3",name:"Short Album",bookStyle:"botanical",bookConfig:{pageLayouts:["three-feature-left"]}},
     media:[{id:"a",mediaType:"image",createdAt:"2026-01-01"},{id:"b",mediaType:"image",createdAt:"2026-01-02"}]
-  });
-  assert.equal(result.manifest.pages[0].layout,"two-up");
+  },{generatedAt:"2026-01-03T00:00:00Z"});
+  assert.equal(result.manifest.pages.length,1);
+  assert.equal(result.manifest.pages[0].photoIds.length,2);
+  assert.equal(result.manifest.pages[0].type,"photos");
 });
 test("refuses truncated album source rather than silently omitting memories",()=>{
   assert.throws(()=>buildMemoryBookManifestFromAlbum({album:{id:"album-4"},media:[],truncated:true}),/truncated/);
 });
 
-test("preserves the selected horizontal and vertical two-photo layouts",()=>{
+test("automatically distributes all approved photos across one-to-four-photo pages",()=>{
   const result=buildMemoryBookManifestFromAlbum({
-    album:{id:"album-layouts",name:"Layout Choices",bookStyle:"classic",bookConfig:{pageLayouts:["two-horizontal","two-vertical"]}},
-    media:[
-      {id:"a",mediaType:"image",createdAt:"2026-01-01"},
-      {id:"b",mediaType:"image",createdAt:"2026-01-02"},
-      {id:"c",mediaType:"image",createdAt:"2026-01-03"},
-      {id:"d",mediaType:"image",createdAt:"2026-01-04"}
-    ]
-  });
-  assert.deepEqual(result.manifest.pages.map(page=>page.layout),["two-up-horizontal","two-up-vertical"]);
+    album:{id:"album-layouts",name:"Automatic Layout",bookStyle:"classic",bookConfig:{pageLayouts:["single","single","single","single"]}},
+    media:Array.from({length:13},(_,index)=>({id:"p"+index,mediaType:"image",createdAt:"2026-01-"+String(index+1).padStart(2,"0")}))
+  },{generatedAt:"2026-01-20T00:00:00Z"});
+  assert.equal(result.manifest.pages.flatMap(page=>page.photoIds).length,13);
+  assert.ok(result.manifest.pages.every(page=>page.photoIds.length>=1&&page.photoIds.length<=4));
+  assert.ok(result.manifest.pages.every(page=>page.type==="photos"));
+  assert.ok(result.manifest.pages.some(page=>page.photoIds.length>1));
 });

@@ -92,7 +92,7 @@ export function createMemoryBookManifest(input={}) {
     story:cleanText(input.story,5000),
     theme:cleanText(input.theme,80)||"linen",
     language:input.language==="my"?"my":"en",
-    cover:Object.freeze({style:cleanText(input.cover?.style,80)||"classic",theme:cleanText(input.cover?.theme,80)||cleanText(input.cover?.style,80)||"classic",format:cleanText(input.cover?.format,80)||"classic-frame",notes:cleanText(input.cover?.notes,1200),subtitle:cleanText(input.cover?.subtitle,240),photoId:input.cover?.photoId?stableId(input.cover.photoId,"Cover photo"):null}),
+    cover:Object.freeze({style:cleanText(input.cover?.style,80)||"classic",theme:cleanText(input.cover?.theme,80)||cleanText(input.cover?.style,80)||"classic",format:cleanText(input.cover?.format,80)||"automatic",templateId:cleanText(input.cover?.templateId,80)||"heritage-frame",notes:cleanText(input.cover?.notes,1200),subtitle:cleanText(input.cover?.subtitle,240),photoId:input.cover?.photoId?stableId(input.cover.photoId,"Cover photo"):null}),
     photos:Object.freeze(photos),
     pages:Object.freeze(pages),
     generatedAt:cleanDate(input.generatedAt)||new Date().toISOString()
@@ -143,9 +143,7 @@ export function buildMemoryBookPageSequence(manifest) {
   if (errors.length) throw new TypeError(errors.join(" "));
   return Object.freeze([
     Object.freeze({id:"front-cover",type:"cover"}),
-    Object.freeze({id:"front-endpaper",type:"endpaper"}),
     ...manifest.pages,
-    Object.freeze({id:"back-endpaper",type:"endpaper"}),
-    Object.freeze({id:"back-cover",type:"back-cover"})
+    Object.freeze({id:"the-end",type:"back-cover"})
   ]);
 }
