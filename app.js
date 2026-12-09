@@ -442,8 +442,139 @@ function memoryPhotoDateValue(item){
 function memoryPhotoDateDisplay(item){
  return item?.photoDate?formatAlbumDate(item.photoDate):(item?.createdAt?"Added "+formatAlbumDate(item.createdAt):"");
 }
+const memoryBookFontCatalog=[{"id":"CherryUnicode--Cherry_Unicode","path":"CherryUnicode/Cherry_Unicode.ttf","group":"CherryUnicode","label":"Cherry_Unicode"},{"id":"Gantgaw--Gantgaw-Regular","path":"Gantgaw/Gantgaw-Regular.ttf","group":"Gantgaw","label":"Gantgaw-Regular"},{"id":"JasmineUnicode--Jasmine_Unicode","path":"JasmineUnicode/Jasmine_Unicode.ttf","group":"JasmineUnicode","label":"Jasmine_Unicode"},{"id":"KT_Unicode--KT_02","path":"KT_Unicode/KT_02.ttf","group":"KT_Unicode","label":"KT_02"},{"id":"KT_Unicode--KT_03","path":"KT_Unicode/KT_03.ttf","group":"KT_Unicode","label":"KT_03"},{"id":"MON3_Anonta--MON3Anonta1","path":"MON3_Anonta/MON3Anonta1.ttf","group":"MON3_Anonta","label":"MON3Anonta1"},{"id":"MasterpieceUniRound--MasterpieceUniRound","path":"MasterpieceUniRound/MasterpieceUniRound.ttf","group":"MasterpieceUniRound","label":"MasterpieceUniRound"},{"id":"Myanmar3--mm3-multi-os","path":"Myanmar3/mm3-multi-os.ttf","group":"Myanmar3","label":"mm3-multi-os"},{"id":"Myanmar3--mm3_05-Jan-2011","path":"Myanmar3/mm3_05-Jan-2011.ttf","group":"Myanmar3","label":"mm3_05-Jan-2011"},{"id":"Myanmar3--mm3h","path":"Myanmar3/mm3h.ttf","group":"Myanmar3","label":"mm3h"},{"id":"Myanmar3--mm3sh","path":"Myanmar3/mm3sh.ttf","group":"Myanmar3","label":"mm3sh"},{"id":"Myanmar3_PaOh--MM3_Paoh","path":"Myanmar3_PaOh/MM3_Paoh.ttf","group":"Myanmar3_PaOh","label":"MM3_Paoh"},{"id":"MyanmarAngoun--MyanmarAngoun","path":"MyanmarAngoun/MyanmarAngoun.ttf","group":"MyanmarAngoun","label":"MyanmarAngoun"},{"id":"MyanmarBlack--MyanmarBlack","path":"MyanmarBlack/MyanmarBlack.ttf","group":"MyanmarBlack","label":"MyanmarBlack"},{"id":"MyanmarCensus--myanmarcensus","path":"MyanmarCensus/myanmarcensus.ttf","group":"MyanmarCensus","label":"myanmarcensus"},{"id":"MyanmarGantGaw--MyanmarGantGaw","path":"MyanmarGantGaw/MyanmarGantGaw.ttf","group":"MyanmarGantGaw","label":"MyanmarGantGaw"},{"id":"MyanmarKhway--MyanmarKhway","path":"MyanmarKhway/MyanmarKhway.ttf","group":"MyanmarKhway","label":"MyanmarKhway"},{"id":"MyanmarKuttar--MyanmarKuttar","path":"MyanmarKuttar/MyanmarKuttar.ttf","group":"MyanmarKuttar","label":"MyanmarKuttar"},{"id":"MyanmarNayone--MyanmarNayone","path":"MyanmarNayone/MyanmarNayone.ttf","group":"MyanmarNayone","label":"MyanmarNayone"},{"id":"MyanmarNjaun--MyanmarNjaun","path":"MyanmarNjaun/MyanmarNjaun.ttf","group":"MyanmarNjaun","label":"MyanmarNjaun"},{"id":"MyanmarPaOhOne--MyanmarPaOhOne","path":"MyanmarPaOhOne/MyanmarPaOhOne.ttf","group":"MyanmarPaOhOne","label":"MyanmarPaOhOne"},{"id":"MyanmarPaOhRosemary--MIUI-Unicode","path":"MyanmarPaOhRosemary/MIUI Unicode.ttf","group":"MyanmarPaOhRosemary","label":"MIUI Unicode"},{"id":"MyanmarPauklay--MyanmarPauklay","path":"MyanmarPauklay/MyanmarPauklay.ttf","group":"MyanmarPauklay","label":"MyanmarPauklay"},{"id":"MyanmarPhetsot--MyanmarPhetsot","path":"MyanmarPhetsot/MyanmarPhetsot.ttf","group":"MyanmarPhetsot","label":"MyanmarPhetsot"},{"id":"MyanmarPixel--MyanmarPixel","path":"MyanmarPixel/MyanmarPixel.ttf","group":"MyanmarPixel","label":"MyanmarPixel"},{"id":"MyanmarPixel--MyanmarPixelSmooth","path":"MyanmarPixel/MyanmarPixelSmooth.ttf","group":"MyanmarPixel","label":"MyanmarPixelSmooth"},{"id":"MyanmarPonenyet--MyanmarPonenyet","path":"MyanmarPonenyet/MyanmarPonenyet.ttf","group":"MyanmarPonenyet","label":"MyanmarPonenyet"},{"id":"MyanmarPunk--Myanmar_Punk","path":"MyanmarPunk/Myanmar_Punk.ttf","group":"MyanmarPunk","label":"Myanmar_Punk"},{"id":"MyanmarRosemarry--Myanmar_Rosemarry","path":"MyanmarRosemarry/Myanmar_Rosemarry.ttf","group":"MyanmarRosemarry","label":"Myanmar_Rosemarry"},{"id":"MyanmarSabae--MyanmarSabae","path":"MyanmarSabae/MyanmarSabae.ttf","group":"MyanmarSabae","label":"MyanmarSabae"},{"id":"MyanmarSagar--MyanmarSagar","path":"MyanmarSagar/MyanmarSagar.ttf","group":"MyanmarSagar","label":"MyanmarSagar"},{"id":"MyanmarSansPro--MyanmarSansPro","path":"MyanmarSansPro/MyanmarSansPro.ttf","group":"MyanmarSansPro","label":"MyanmarSansPro"},{"id":"MyanmarSquare--MyanmarSquare","path":"MyanmarSquare/MyanmarSquare.ttf","group":"MyanmarSquare","label":"MyanmarSquare"},{"id":"MyanmarSquare--MyanmarSquareLight","path":"MyanmarSquare/MyanmarSquareLight.ttf","group":"MyanmarSquare","label":"MyanmarSquareLight"},{"id":"MyanmarTagu--MyanmarTagu","path":"MyanmarTagu/MyanmarTagu.ttf","group":"MyanmarTagu","label":"MyanmarTagu"},{"id":"MyanmarTaungyi--MyanmarTaungyi","path":"MyanmarTaungyi/MyanmarTaungyi.ttf","group":"MyanmarTaungyi","label":"MyanmarTaungyi"},{"id":"MyanmarText--mmrtext","path":"MyanmarText/mmrtext.ttf","group":"MyanmarText","label":"mmrtext"},{"id":"MyanmarText--mmrtextb","path":"MyanmarText/mmrtextb.ttf","group":"MyanmarText","label":"mmrtextb"},{"id":"MyanmarTextMelano--MyanmarTextMelano","path":"MyanmarTextMelano/MyanmarTextMelano.ttf","group":"MyanmarTextMelano","label":"MyanmarTextMelano"},{"id":"MyanmarThuriya--MyanmarThuriya","path":"MyanmarThuriya/MyanmarThuriya.ttf","group":"MyanmarThuriya","label":"MyanmarThuriya"},{"id":"MyanmarThuriya--MyanmarThuriya_volt","path":"MyanmarThuriya/MyanmarThuriya_volt.ttf","group":"MyanmarThuriya","label":"MyanmarThuriya_volt"},{"id":"MyanmarYinmar--MyanmarYinmar","path":"MyanmarYinmar/MyanmarYinmar.ttf","group":"MyanmarYinmar","label":"MyanmarYinmar"},{"id":"Namkhon--NK-Grand","path":"Namkhon/NK Grand.ttf","group":"Namkhon","label":"NK Grand"},{"id":"Namkhon--NK_SSmart2","path":"Namkhon/NK_SSmart2.ttf","group":"Namkhon","label":"NK_SSmart2"},{"id":"Namkhon--NK_SSmart3","path":"Namkhon/NK_SSmart3.ttf","group":"Namkhon","label":"NK_SSmart3"},{"id":"Namkhon--NK_SSmart4","path":"Namkhon/NK_SSmart4.ttf","group":"Namkhon","label":"NK_SSmart4"},{"id":"Namkhon--NamKhoneUnicode","path":"Namkhon/NamKhoneUnicode.ttf","group":"Namkhon","label":"NamKhoneUnicode"},{"id":"Namkhon--Namkhon_Web_pro","path":"Namkhon/Namkhon_Web_pro.ttf","group":"Namkhon","label":"Namkhon_Web_pro"},{"id":"NotoSansMyanmar--NotoSansMyanmar-Bold","path":"NotoSansMyanmar/NotoSansMyanmar-Bold.ttf","group":"NotoSansMyanmar","label":"NotoSansMyanmar-Bold"},{"id":"NotoSansMyanmar--NotoSansMyanmar-Regular","path":"NotoSansMyanmar/NotoSansMyanmar-Regular.ttf","group":"NotoSansMyanmar","label":"NotoSansMyanmar-Regular"},{"id":"NotoSansMyanmar--NotoSansMyanmarUI-Bold","path":"NotoSansMyanmar/NotoSansMyanmarUI-Bold.ttf","group":"NotoSansMyanmar","label":"NotoSansMyanmarUI-Bold"},{"id":"NotoSansMyanmar--NotoSansMyanmarUI-Regular","path":"NotoSansMyanmar/NotoSansMyanmarUI-Regular.ttf","group":"NotoSansMyanmar","label":"NotoSansMyanmarUI-Regular"},{"id":"NotoSansMyanmar--Notosan-Myanmar-UI-Bold","path":"NotoSansMyanmar/Notosan Myanmar UI Bold.ttf","group":"NotoSansMyanmar","label":"Notosan Myanmar UI Bold"},{"id":"Padauk--Padauk-Zawgyi","path":"Padauk/Padauk-Zawgyi.ttf","group":"Padauk","label":"Padauk-Zawgyi"},{"id":"Padauk--Padauk-bold","path":"Padauk/Padauk-bold.ttf","group":"Padauk","label":"Padauk-bold"},{"id":"Padauk--Padauk","path":"Padauk/Padauk.ttf","group":"Padauk","label":"Padauk"},{"id":"Padauk--padauk-book","path":"Padauk/padauk-book.ttf","group":"Padauk","label":"padauk-book"},{"id":"Padauk--padauk-bookbold","path":"Padauk/padauk-bookbold.ttf","group":"Padauk","label":"padauk-bookbold"},{"id":"PadaukGhost--PadaukGhost---","path":"PadaukGhost/PadaukGhostтАЛ.ttf","group":"PadaukGhost","label":"PadaukGhostтАЛ"},{"id":"PadaukGrandPro--PadaukGrandPro-v2","path":"PadaukGrandPro/PadaukGrandPro v2.ttf","group":"PadaukGrandPro","label":"PadaukGrandPro v2"},{"id":"PadaukKyaungchikote--Padauk-Kyaungchikote","path":"PadaukKyaungchikote/Padauk Kyaungchikote.ttf","group":"PadaukKyaungchikote","label":"Padauk Kyaungchikote"},{"id":"PadaukSagar--PadaukSagar","path":"PadaukSagar/PadaukSagar.ttf","group":"PadaukSagar","label":"PadaukSagar"},{"id":"PadaukSgaw--PadaukSgaw-Bold","path":"PadaukSgaw/PadaukSgaw-Bold.ttf","group":"PadaukSgaw","label":"PadaukSgaw-Bold"},{"id":"PadaukSgaw--PadaukSgaw-book","path":"PadaukSgaw/PadaukSgaw-book.ttf","group":"PadaukSgaw","label":"PadaukSgaw-book"},{"id":"PadaukSgaw--PadaukSgaw-bookbold","path":"PadaukSgaw/PadaukSgaw-bookbold.ttf","group":"PadaukSgaw","label":"PadaukSgaw-bookbold"},{"id":"PadaukSgaw--PadaukSgaw","path":"PadaukSgaw/PadaukSgaw.ttf","group":"PadaukSgaw","label":"PadaukSgaw"},{"id":"PangLong--PangLong_2011feb7","path":"PangLong/PangLong_2011feb7.ttf","group":"PangLong","label":"PangLong_2011feb7"},{"id":"PaohDragonApp--PaohDragonApp","path":"PaohDragonApp/PaohDragonApp.ttf","group":"PaohDragonApp","label":"PaohDragonApp"},{"id":"Parabaik--Parabaik20080421","path":"Parabaik/Parabaik20080421.ttf","group":"Parabaik","label":"Parabaik20080421"},{"id":"Parabaik--Parabaik_UTN11-3","path":"Parabaik/Parabaik_UTN11-3.ttf","group":"Parabaik","label":"Parabaik_UTN11-3"},{"id":"Pyidaungsu--pyidaungsu-1-2","path":"Pyidaungsu/pyidaungsu-1.2.ttf","group":"Pyidaungsu","label":"pyidaungsu-1.2"},{"id":"Pyidaungsu--pyidaungsu-1-3","path":"Pyidaungsu/pyidaungsu-1.3.ttf","group":"Pyidaungsu","label":"pyidaungsu-1.3"},{"id":"Pyidaungsu--pyidaungsu","path":"Pyidaungsu/pyidaungsu.ttf","group":"Pyidaungsu","label":"pyidaungsu"},{"id":"SamsungMyanmar--Samsung-Myanmar","path":"SamsungMyanmar/Samsung Myanmar.ttf","group":"SamsungMyanmar","label":"Samsung Myanmar"},{"id":"ShanUnicode--Shan-Unicode","path":"ShanUnicode/Shan Unicode.ttf","group":"ShanUnicode","label":"Shan Unicode"},{"id":"Thanlwin--ThanLwin","path":"Thanlwin/ThanLwin.ttf","group":"Thanlwin","label":"ThanLwin"},{"id":"Tharlon--TharLon","path":"Tharlon/TharLon.ttf","group":"Tharlon","label":"TharLon"},{"id":"WinUniInnwa--WinUniInnwa","path":"WinUniInnwa/WinUniInnwa.ttf","group":"WinUniInnwa","label":"WinUniInnwa"},{"id":"YoeYarOne--YoeYar-One-Bold","path":"YoeYarOne/YoeYar-One Bold.ttf","group":"YoeYarOne","label":"YoeYar-One Bold"},{"id":"YoeYarOne--YoeYar-One-Light","path":"YoeYarOne/YoeYar-One Light.ttf","group":"YoeYarOne","label":"YoeYar-One Light"},{"id":"YoeYarOne--YoeYar-One-Regular","path":"YoeYarOne/YoeYar-One Regular.ttf","group":"YoeYarOne","label":"YoeYar-One Regular"},{"id":"Yunghkio--Yunghkio","path":"Yunghkio/Yunghkio.ttf","group":"Yunghkio","label":"Yunghkio"}];
+const memoryBookFontMap=new Map(memoryBookFontCatalog.map(font=>[font.id,font]));
+const memoryBookDefaultFont="MasterpieceUniRound--MasterpieceUniRound";
+let memoryBookFontFacesRegistered=false;
+function memoryBookFontFamily(fontId){
+ const font=memoryBookFontMap.get(fontId)||memoryBookFontMap.get(memoryBookDefaultFont);
+ return "JNBook_"+font.id.replace(/[^A-Za-z0-9_-]/g,"_");
+}
+function registerMemoryBookFonts(){
+ if(memoryBookFontFacesRegistered)return;
+ const style=document.createElement("style");style.id="joyfulnest-memory-book-font-faces";
+ style.textContent=memoryBookFontCatalog.map(font=>{
+  const family=memoryBookFontFamily(font.id);
+  const url="./assets/fonts/"+font.path.split("/").map(encodeURIComponent).join("/");
+  return '@font-face{font-family:"'+family+'";src:url("'+url+'") format("truetype");font-style:normal;font-weight:100 900;font-display:swap}';
+ }).join("\n");
+ document.head.append(style);memoryBookFontFacesRegistered=true;
+}
+function memoryBookFontStack(fontId){return '"'+memoryBookFontFamily(fontId)+'","Noto Sans Myanmar",sans-serif';}
+async function memoryBookApplyFont(fontId,root=document.getElementById("memoryAlbumBook")){
+ registerMemoryBookFonts();
+ const family=memoryBookFontFamily(fontId);
+ try{if(document.fonts?.load)await document.fonts.load('500 22px "'+family+'"');}catch(error){}
+ if(root)root.style.setProperty("--jn-book-font-family",'"'+family+'"');
+ return family;
+}
+function memoryBookPopulateFontSelect(select,fontId){
+ if(!select)return;
+ registerMemoryBookFonts();
+ if(!select.dataset.catalogReady){
+  select.replaceChildren();
+  const groups=new Map();
+  memoryBookFontCatalog.forEach(font=>{
+   if(!groups.has(font.group)){
+    const group=document.createElement("optgroup");group.label=font.group;groups.set(font.group,group);select.append(group);
+   }
+   const option=document.createElement("option");option.value=font.id;option.textContent=font.label;
+   groups.get(font.group).append(option);
+  });
+  select.dataset.catalogReady="1";
+ }
+ select.value=memoryBookFontMap.has(fontId)?fontId:memoryBookDefaultFont;
+}
+function memoryBookStoryText(metadata,album){
+ return String(metadata?.story||metadata?.description||metadata?.aboutNotes||album?.story||album?.description||album?.aboutNotes||"").trim();
+}
+function memoryBookConfigForAlbum(album){
+ const saved=album?.bookConfig&&typeof album.bookConfig==="object"?album.bookConfig:{};
+ return {
+  font:memoryBookFontMap.has(saved.font)?saved.font:memoryBookDefaultFont,
+  photoOrder:Array.isArray(saved.photoOrder)?saved.photoOrder.slice():[],
+  pageLayouts:Array.isArray(saved.pageLayouts)?saved.pageLayouts.slice():[]
+ };
+}
+function memoryBookPhotoCount(layout){
+ return layout==="two-horizontal"||layout==="two-vertical"?2:
+  layout==="three-feature-left"||layout==="three-feature-top"?3:1;
+}
+function memoryBookDefaultLayout(style,index){
+ const layouts={
+  classic:["single","two-vertical","three-feature-left"],
+  scrapbook:["three-feature-top","two-horizontal","single"],
+  editorial:["single","two-horizontal","three-feature-left"],
+  botanical:["two-vertical","three-feature-top","single"],
+  automatic:["single","two-horizontal","three-feature-left"]
+ };
+ const sequence=layouts[style]||layouts.automatic;
+ return sequence[index%sequence.length];
+}
+function memoryBookBuildPageGroups(items,style,layouts){
+ const groups=[];let cursor=0,pageIndex=0;
+ while(cursor<items.length){
+  let layout=["single","two-horizontal","two-vertical","three-feature-left","three-feature-top"].includes(layouts?.[pageIndex])
+   ?layouts[pageIndex]:memoryBookDefaultLayout(style,pageIndex);
+  const desired=memoryBookPhotoCount(layout),count=Math.min(desired,items.length-cursor);
+  if(count===1)layout="single";
+  else if(count===2&&desired===3)layout="two-horizontal";
+  groups.push({items:items.slice(cursor,cursor+count),startIndex:cursor,layout,style});
+  cursor+=count;pageIndex++;
+ }
+ return groups;
+}
+function memoryBookAlbumPhotoItems(album){
+ const gallery=document.getElementById("approvedMemoryGallery");
+ const source=gallery?gallery._memoryGroups?.get(album?.id)||[]:[];
+ const items=sortMemoryBookItems(source);
+ const config=memoryBookConfigForAlbum(album),byId=new Map(items.map(item=>[item.id,item]));
+ const ordered=config.photoOrder.map(id=>byId.get(id)).filter(Boolean);
+ const used=new Set(ordered.map(item=>item.id));
+ items.forEach(item=>{if(!used.has(item.id))ordered.push(item);});
+ return ordered;
+}
+function renderMemoryBookArrangementEditor(overlay){
+ const host=overlay?.querySelector("#memoryBookArrangementPages");if(!host)return;
+ const items=overlay._memoryBookEditorItems||[];
+ const style=overlay.querySelector('input[name="memoryBookStyle"]:checked')?.value||"automatic";
+ const layouts=overlay._memoryBookPageLayouts||[];
+ host.replaceChildren();
+ if(!items.length){
+  const empty=document.createElement("p");empty.className="memory-book-arrangement-empty";
+  empty.textContent="Add photos to this album to arrange its book pages. Captions and dates will appear here as you select layouts.";
+  host.append(empty);overlay._memoryBookPageLayouts=[];return;
+ }
+ const groups=memoryBookBuildPageGroups(items,style,layouts);
+ overlay._memoryBookPageLayouts=groups.map(group=>group.layout);
+ groups.forEach((group,pageIndex)=>{
+  const section=document.createElement("section");section.className="memory-book-arrangement-page";
+  const header=document.createElement("div");header.className="memory-book-arrangement-header";
+  const heading=document.createElement("strong");heading.textContent="Page "+(pageIndex+1)+" · "+group.items.length+" photo"+(group.items.length===1?"":"s");
+  const layoutLabel=document.createElement("label");layoutLabel.textContent="Layout";
+  const select=document.createElement("select");select.dataset.bookLayoutIndex=String(pageIndex);
+  [["single","One photo · Feature"],["two-horizontal","Two photos · Side by side"],["two-vertical","Two photos · Stacked"],["three-feature-left","Three photos · Feature left"],["three-feature-top","Three photos · Feature above"]].forEach(([value,label])=>{
+   const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option);
+  });
+  select.value=group.layout;layoutLabel.append(select);header.append(heading,layoutLabel);section.append(header);
+  group.items.forEach((item,index)=>{
+   const globalIndex=group.startIndex+index;
+   const row=document.createElement("article");row.className="memory-book-arrangement-photo";
+   const img=document.createElement("img");img.src=item.thumbnailUrl||item.legacyThumbnailUrl||item.viewerUrl||"";img.alt=item.caption||"Album photo";img.loading="lazy";
+   const copy=document.createElement("div");copy.className="memory-book-arrangement-copy";
+   const caption=document.createElement("strong");caption.textContent=String(item.caption||"").trim()||"Untitled memory";
+   const date=document.createElement("small");date.textContent=memoryPhotoDateDisplay(item)||"Date not set";
+   copy.append(caption,date);
+   const actions=document.createElement("div");actions.className="memory-book-arrangement-actions";
+   const up=document.createElement("button");up.type="button";up.textContent="↑";up.title="Move photo earlier";up.disabled=globalIndex===0;up.dataset.bookMoveIndex=String(globalIndex);up.dataset.bookMoveDelta="-1";
+   const down=document.createElement("button");down.type="button";down.textContent="↓";down.title="Move photo later";down.disabled=globalIndex===items.length-1;down.dataset.bookMoveIndex=String(globalIndex);down.dataset.bookMoveDelta="1";
+   actions.append(up,down);row.append(img,copy,actions);section.append(row);
+  });
+  host.append(section);
+ });
+}
 function memoryAlbumStyle(value){
- return ["automatic","classic","scrapbook","editorial"].includes(value)?value:"automatic";
+ return ["automatic","classic","scrapbook","editorial","botanical"].includes(value)?value:"automatic";
 }
 function buildAlbumCollage(container,items,seed,limit){
  container.replaceChildren();
