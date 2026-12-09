@@ -85,7 +85,13 @@ export async function previewMemoryBookV2(albumId,preopenedWindow=null) {
 
     setStatus(view,"Checking the PDF with PDF.js before opening it…");
     const pdfjs=await window.loadMemoryBookPdfViewerEngine();
-    const verification=await verifyMemoryBookPdfWithPdfJs(rendered.bytes,pdfjs,rendered.pageCount);
+    const mobilePreview=window.matchMedia?.("(max-width: 768px)").matches
+      || /iPhone|iPod|Android/i.test(navigator.userAgent||"")
+      || (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+    const verification=await verifyMemoryBookPdfWithPdfJs(
+      rendered.bytes,pdfjs,rendered.pageCount,
+      mobilePreview?{scale:0.12,maxRenderedPages:1}:{}
+    );
     if (!verification.valid) throw new Error("PDF.js could not verify the generated book.");
 
     const blob=new Blob([rendered.bytes],{type:"application/pdf"});
