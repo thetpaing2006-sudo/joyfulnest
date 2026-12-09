@@ -1320,6 +1320,47 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
   }
   return json({ error: "Unsupported album preparation action." }, 400);
 }
+async function handleUploadMemoryAlbumBookPdf(request, env, session, albumId) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) return json({ error: "Google Drive is not configured." }, 503);
+  const album = await env.DB.prepare("SELECT id, name, drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ?").bind(albumId, session.family_id).first();
+  if (!album) return json({ error: "Album not found." }, 404);
+  const form = await request.formData();
+  const file = form.get("file");
+  const version = Number(form.get("version"));
+  if (!file || typeof file.arrayBuffer !== "function" || !Number.isInteger(version) || version < 1) return json({ error: "A PDF file and valid book version are required." }, 400);
+  if (file.size < 8 || file.size > 40 * 1024 * 1024) return json({ error: "The finished PDF must be smaller than 40 MB." }, 413);
+  const signature = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+  if (new TextDecoder().decode(signature) !== "%PDF-") return json({ error: "The uploaded file is not a valid PDF." }, 400);
+  const preparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
+  if (!preparation?.activeManifest || Number(preparation.activeVersion) !== version || Number(preparation.activeManifest.version) !== version) {
+    return json({ error: "The album changed. Bind the latest book before exporting its PDF." }, 409);
+  }
+  const safeBase = String(album.name || "Family Memories").replace(/[\\/:*?"<>|]+/g, "-").trim().slice(0, 90) || "Family Memories";
+  const fileName = safeBase + " - Memory Book v" + version + ".pdf";
+  const token = await getDriveAccessToken(env, session.family_id);
+  const init = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,webViewLink,parents", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "application/pdf", "X-Upload-Content-Length": String(file.size) },
+    body: JSON.stringify({ name: fileName, mimeType: "application/pdf", parents: [album.drive_folder_id], appProperties: { joyfulnestAlbumId: albumId, joyfulnestBookVersion: String(version), joyfulnestExport: "memory-book" } })
+  });
+  const uploadUrl = init.headers.get("Location");
+  if (!init.ok || !uploadUrl) {
+    console.error("Memory book PDF upload session failed", { status: init.status });
+    return json({ error: "Google Drive could not start the PDF upload." }, 502);
+  }
+  const uploaded = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf", "Content-Length": String(file.size) }, body: await file.arrayBuffer() });
+  const driveFile = await uploaded.json().catch(() => ({}));
+  if (!uploaded.ok || !driveFile.id) {
+    console.error("Memory book PDF upload failed", { status: uploaded.status });
+    return json({ error: "Google Drive could not save the finished PDF." }, 502);
+  }
+  const previousFileId = preparation.pdfExport?.fileId;
+  const next = { ...preparation, pdfExport: { fileId: driveFile.id, name: driveFile.name || fileName, version, size: Number(driveFile.size) || file.size, mimeType: "application/pdf", webViewLink: driveFile.webViewLink || null, createdAt: new Date().toISOString() }, updatedAt: new Date().toISOString() };
+  await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
+  if (previousFileId && previousFileId !== driveFile.id) await googleApi(token, "/files/" + encodeURIComponent(previousFileId), { method: "DELETE" }).catch(() => null);
+  await clearFamilyMemoryListCaches(request, session.family_id);
+  return json({ ok: true, pdfExport: next.pdfExport }, 201);
+}
 async function handleCreateMemoryAlbum(request, env, session) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
     return json({ error: "Google Drive is not configured. Album creation is disabled." }, 503);
@@ -1822,6 +1863,12 @@ export default {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleMemoryAlbumPreparation(request, env, session, albumPreparationMatch[1]);
+      }
+      const albumPdfMatch = url.pathname.match(/^\\/api\\/memory-albums\\/([^/]+)\\/book\\.pdf$/);
+      if (albumPdfMatch && request.method === "POST") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleUploadMemoryAlbumBookPdf(request, env, session, albumPdfMatch[1]);
       }
       const albumEditMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)$/);
       if (albumEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemoryAlbum(request, env, session, albumEditMatch[1]); }
