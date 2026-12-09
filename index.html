@@ -9,7 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Serif+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261209-memory-reader-v20">
+  <link rel="stylesheet" href="./styles.css?v=20261209-clean-book-v1">
+  <link rel="stylesheet" href="./memory-book.css?v=20261209-clean-book-v1">
 </head>
 <body class="app-auth-pending">\n  <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
   <main class="page-shell">
@@ -249,58 +250,46 @@
               <div class="memory-album-photo-grid" id="memoryAlbumPhotoGrid"></div>
             </div>
           </section>
-          <section class="memory-album-book memory-reader" id="memoryAlbumBook" hidden role="dialog" aria-modal="true" aria-labelledby="memoryBookTitle" aria-label="Family memory book reader">
-            <div class="memory-reader-shell">
-              <header class="memory-reader-header">
-                <button type="button" id="memoryBookBackToStory" class="memory-reader-close" aria-label="Back to album"><span aria-hidden="true">←</span><span>Back to album</span></button>
-                <div class="memory-album-book-heading">
-                  <p class="memory-album-story-kicker">A FAMILY KEEPSAKE</p>
+          <section class="jn-book-viewer" id="memoryAlbumBook" hidden role="dialog" aria-modal="true" aria-labelledby="memoryBookTitle" aria-label="Family memory book reader">
+            <div class="jn-book-shell">
+              <header class="jn-book-header">
+                <button type="button" id="memoryBookBackToStory" class="jn-book-close" aria-label="Back to album">← <span>Back to album</span></button>
+                <div class="jn-book-heading">
+                  <p>A FAMILY KEEPSAKE</p>
                   <strong id="memoryBookTitle"></strong>
-                  <span>Little moments, kept forever.</span>
+                  <small>Little moments, kept forever.</small>
                 </div>
-                <div class="memory-reader-page-count" id="memoryBookPageCount" aria-live="polite">Cover</div>
+                <div class="jn-book-page-count" id="memoryBookPageCount" aria-live="polite">Cover</div>
               </header>
-              <div class="memory-reader-progress" role="progressbar" aria-label="Book reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="jn-book-progress" role="progressbar" aria-label="Book reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <span id="memoryBookProgressFill"></span>
               </div>
-              <div class="memory-book-controls">
-                <div class="memory-book-reader-tools" aria-label="Additional book controls">
-                  <button type="button" class="memory-book-tool" id="memoryBookThumbnailsToggle" aria-expanded="false">▦ Pages</button>
-                  <div class="memory-book-zoom-tools">
-                    <button type="button" class="memory-book-tool" id="memoryBookZoomOut" aria-label="Zoom out" disabled>−</button>
-                    <button type="button" class="memory-book-tool" id="memoryBookZoomIn" aria-label="Zoom in">＋</button>
-                  </div>
-                  <input type="range" id="memoryBookPageSlider" class="memory-book-page-slider" min="0" max="1" value="0" step="1" aria-label="Jump to book page">
-                  <button type="button" class="memory-book-tool" id="memoryBookSoundToggle" aria-pressed="false">♫ Sound on</button>
-                  <button type="button" class="memory-book-tool" id="memoryBookFullscreenToggle" aria-pressed="false">⛶ Fullscreen</button>
-                </div>
-                <div class="memory-book-thumbnail-tray" id="memoryBookThumbnailTray" hidden aria-label="Book page thumbnails"></div>
+              <div class="jn-book-toolbar" aria-label="Memory Book controls">
+                <button type="button" class="jn-book-button" id="memoryBookThumbnailsToggle" aria-expanded="false">▦ Pages</button>
+                <input type="range" id="memoryBookPageSlider" min="0" max="1" value="0" step="1" aria-label="Jump to book page">
+                <button type="button" class="jn-book-button" id="memoryBookSoundToggle" aria-pressed="true">♫ Sound on</button>
+                <button type="button" class="jn-book-button jn-book-fullscreen" id="memoryBookFullscreenToggle" aria-pressed="false">⛶ Fullscreen</button>
               </div>
-              <div class="memory-book-stage" id="memoryBookStage">
-                <div class="memory-book-flipbook" id="memoryBookFlipbook" aria-label="Interactive family memory book" hidden></div>
-                <div class="memory-book-engine-loading" id="memoryBookEngineLoading" hidden role="status" aria-live="polite">
-                  <span class="memory-book-preparing-icon" aria-hidden="true">✧</span>
+              <div class="jn-book-thumbnail-tray" id="memoryBookThumbnailTray" hidden aria-label="Book page thumbnails"></div>
+              <main class="jn-book-stage" id="memoryBookStage">
+                <div class="jn-book-flipbook" id="memoryBookFlipbook" aria-label="Interactive family memory book" hidden></div>
+                <div class="jn-book-loading" id="memoryBookEngineLoading" hidden role="status" aria-live="polite">
+                  <span aria-hidden="true">✧</span>
                   <strong>Opening your memory book</strong>
                   <small>Preparing the pages for a realistic book experience…</small>
                 </div>
-                <div class="memory-book-spread" id="memoryBookSpread" data-style="classic">
-                  <article class="memory-book-page memory-book-page-left" id="memoryBookLeft"></article>
-                  <div class="memory-book-spine" aria-hidden="true"></div>
-                  <article class="memory-book-page memory-book-page-right" id="memoryBookRight"></article>
-                </div>
-              </div>
-              <footer class="memory-reader-footer">
-                <div class="memory-reader-hint"><span>Swipe or tap page edges</span><kbd>←</kbd><kbd>→</kbd></div>
-                <nav class="memory-book-navigation" aria-label="Book page navigation">
-                  <button type="button" id="memoryBookPrevious" aria-label="Previous pages">← <span>Previous</span></button>
-                  <span class="memory-reader-turn-label">TURN THE PAGE</span>
-                  <button type="button" id="memoryBookNext" aria-label="Next pages"><span>Next</span> →</button>
+              </main>
+              <footer class="jn-book-footer">
+                <div class="jn-book-hint">Swipe, drag a page corner, or use the arrow keys</div>
+                <nav class="jn-book-navigation" aria-label="Book page navigation">
+                  <button type="button" class="jn-book-button" id="memoryBookPrevious" aria-label="Previous pages">← Previous</button>
+                  <span>TURN THE PAGE</span>
+                  <button type="button" class="jn-book-button" id="memoryBookNext" aria-label="Next pages">Next →</button>
                 </nav>
-                <div class="memory-reader-footer-mark">JOYFULNEST <i>✿</i></div>
+                <div class="jn-book-footer-mark">JOYFULNEST <i>✿</i></div>
               </footer>
             </div>
-          </section>
-        </section>
+          </section>        </section>
         <section class="memories-videos" data-memory-panel="videos" hidden aria-label="Family videos">
           <div class="memories-section-title"><div><p class="card-kicker">MOVING MOMENTS</p><h2>Family videos</h2></div><span id="memoryVideoCount">0 videos</span></div>
           <div class="memory-video-library" id="memoryVideosGallery"></div>
@@ -329,6 +318,6 @@
     </section>ion>
 
   </main>
-  <script src="./app.js?v=20261209-memory-reader-v20"></script>
+  <script src="./app.js?v=20261209-clean-book-v1"></script>
 </body>
 </html>
