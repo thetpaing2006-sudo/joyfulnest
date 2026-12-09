@@ -74,4 +74,4 @@ node --experimental-default-type=module --test memory-book-v2/*.test.js
 
 The tests cover manifest immutability, stable page sequence, duplicate/unknown media rejection, exact layout composition, legacy album conversion, photo ordering, Burmese story preservation, video poster handling, and refusal to build from truncated source data.
 
-The V2 source endpoint and adapter are not yet connected to the production Album UI. They are read-only foundations for the next renderer and builder work.
+The V2 source endpoint and adapter are not connected to the production Album UI. `renderer.js` now contains the isolated PDF generation engine, 6×8 inch page geometry, premium cover/endpaper treatments, five photo layout types, original-image embedding, Myanmar text overlays, same-origin family-Drive media loading, and PDF signature/end-marker checks. `verifyMemoryBookPdfWithPdfJs` provides the next-level page-count/readability verification. The renderer is still not connected to Bind or Drive export; real browser/Drive validation must happen before rollout.
