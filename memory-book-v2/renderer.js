@@ -433,6 +433,9 @@ const TEXTURE_PATHS=Object.freeze({
   paper:{linen:"paper-fiber",classic:"paper-fiber",automatic:"paper-fiber",editorial:"paper-fiber",botanical:"paper-fiber",heirloom:"paper-fiber",scrapbook:"paper-fiber"},
   sticky:{linen:"paper-fiber",classic:"paper-fiber",automatic:"paper-fiber",editorial:"paper-fiber",botanical:"paper-fiber",heirloom:"paper-fiber",scrapbook:"paper-fiber"}
 });
+const ALLOWED_PAPER_TEXTURES=new Set([
+  "paper-fiber","canson-charcoal","kraft-atelier","golden-parchment","snow-cotton"
+]);
 
 async function getEmbeddedTexture(PDFLib,pdfDoc,key,options,cache) {
   if(cache.has(key)) return cache.get(key);
@@ -459,7 +462,8 @@ async function getEmbeddedTexture(PDFLib,pdfDoc,key,options,cache) {
 async function drawPaperTexture(PDFLib,pdfDoc,page,pageSize,theme,options,cache) {
   page.drawRectangle({x:0,y:0,width:pageSize.width,height:pageSize.height,color:pdfColor(PDFLib,theme.paper)});
   const themeKey=Object.entries(THEMES).find(([,value])=>value===theme)?.[0]||"linen";
-  const textureKey=TEXTURE_PATHS.paper[themeKey]||"paper-fiber";
+  const requested=String(options.paperTexture||"");
+  const textureKey=ALLOWED_PAPER_TEXTURES.has(requested)?requested:(TEXTURE_PATHS.paper[themeKey]||"paper-fiber");
   const texture=await getEmbeddedTexture(PDFLib,pdfDoc,textureKey,options,cache);
   page.drawImage(texture,{x:0,y:0,width:pageSize.width,height:pageSize.height,opacity:0.28});
 }
@@ -526,7 +530,8 @@ async function drawStickyNote(PDFLib,pdfDoc,page,note,pageSize,theme,options,tex
     color:pdfColor(PDFLib,palette.paper)
   });
   const themeKey=Object.entries(THEMES).find(([,value])=>value===theme)?.[0]||"scrapbook";
-  const stickyKey=TEXTURE_PATHS.sticky[themeKey]||"paper-fiber";
+  const requested=String(options.paperTexture||"");
+  const stickyKey=ALLOWED_PAPER_TEXTURES.has(requested)?requested:(TEXTURE_PATHS.sticky[themeKey]||"paper-fiber");
   const sticky=await getEmbeddedTexture(PDFLib,pdfDoc,stickyKey,options,textureCache);
   page.drawImage(sticky,{x:note.x,y,width:note.width,height:note.height,opacity:0.34});
   page.drawRectangle({
