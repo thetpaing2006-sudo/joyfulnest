@@ -38,11 +38,16 @@
       <select id="font"></select>
       <div class="stats"><strong id="photo-count">—</strong><span>photos in this album</span></div>
       <p class="status" id="status" role="status">Loading album…</p>
-      <div class="ai-test">
-        <button id="generate-captions" type="button">✨ Generate sample captions · up to 20</button>
-        <p>Preview experiment only. Selected photos are sent to Cloudflare Workers AI for processing. Captions stay in this browser session and are not saved to Google Drive.</p>
-      </div>
-      <div class="legend"><span></span> Automatic photo placement <span></span> Captions stay with their photos</div>
+      <section class="caption-editor" aria-labelledby="caption-editor-title">
+        <h3 id="caption-editor-title">Photo caption</h3>
+        <label for="caption-photo">Choose a photo</label>
+        <select id="caption-photo"></select>
+        <label for="caption-text">Your memory</label>
+        <textarea id="caption-text" rows="4" maxlength="500" placeholder="Write a short memory for this photo…"></textarea>
+        <div class="caption-editor-foot"><span id="caption-length">0 / 500</span><button id="save-caption" type="button" disabled>Save preview caption</button></div>
+        <p>Manual captions only. Drafts stay in this browser session and are not saved to your family album or Google Drive yet.</p>
+      </section>
+      <div class="legend"><span></span> Automatic photo placement <span></span> Captions stay beside their photos</div>
     </aside>
     <section class="preview">
       <div class="preview-head">
