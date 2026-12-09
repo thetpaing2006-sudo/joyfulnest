@@ -550,7 +550,8 @@ async function decodeMemoryBookBitmap(bytes,mimeType) {
       element.onerror=()=>reject(new Error("The original family photo could not be decoded."));
       element.src=url;
     });
-    return {width:image.naturalWidth,height:image.naturalHeight,close(){},image};
+    image.close=()=>{};
+    return image;
   } finally {
     URL.revokeObjectURL(url);
   }
