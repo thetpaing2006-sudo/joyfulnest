@@ -22,6 +22,10 @@ Memory Book V2 is being rebuilt as a separate, testable pipeline while the curre
 - Legacy Memory Book remains available until V2 passes the acceptance checklist.
 - Do not delete existing Drive PDFs or source photos during development or rollout.
 
+## Private Memory Book Studio
+
+Open `memory-book-v2/studio.html` from an authenticated Joyfulnest session, or use **Open Photobook Studio** from an album detail. The Studio accepts an album, language, design direction, and paper texture; it does not expose a per-photo picker. It fetches the family-scoped album source, automatically includes every approved supported image and available video poster, preserves stored captions, renders the PDF locally, verifies the PDF, and provides a page-by-page browser preview and download. It never uploads the preview PDF or changes the connected Drive album. The Studio is an isolated development feature until the acceptance checks are complete.
+
 ## Album-to-book automation
 
 - The builder takes every approved image in the selected album automatically; there is no per-photo selection step.
