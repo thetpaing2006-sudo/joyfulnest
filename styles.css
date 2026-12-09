@@ -5195,3 +5195,83 @@ html[data-theme="dark"] #memoriesPage .memory-album-photo-view{background:#26372
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
+
+
+/* Albums grid thumbnail badges: compact count at left, binding status clear of the menu. */
+#memoriesPage section.memories-albums-view #memoryAlbumsGallery .memory-album-book-cover{
+  position:relative!important;
+  overflow:hidden!important;
+}
+#memoriesPage section.memories-albums-view #memoryAlbumsGallery .memory-album-book-cover::before,
+#memoriesPage section.memories-albums-view #memoryAlbumsGallery .memory-album-book-cover::after{
+  content:none!important;
+  display:none!important;
+}
+#memoriesPage section.memories-albums-view #memoryAlbumsGallery .memory-album-cover-count{
+  position:absolute!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  top:10px!important;
+  right:auto!important;
+  bottom:auto!important;
+  left:10px!important;
+  width:max-content!important;
+  height:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:calc(100% - 110px)!important;
+  padding:5px 9px!important;
+  border:1px solid rgba(255,255,255,.38)!important;
+  border-radius:999px!important;
+  background:rgba(20,29,22,.68)!important;
+  color:#fff!important;
+  font-size:8px!important;
+  line-height:1.2!important;
+  letter-spacing:.03em!important;
+  white-space:nowrap!important;
+  writing-mode:horizontal-tb!important;
+  transform:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+#memoriesPage section.memories-albums-view #memoryAlbumsGallery .memory-album-preparation-badge{
+  position:absolute!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  top:10px!important;
+  right:52px!important;
+  bottom:auto!important;
+  left:auto!important;
+  width:max-content!important;
+  height:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:calc(100% - 155px)!important;
+  padding:5px 8px!important;
+  border-radius:7px!important;
+  background:rgba(34,48,38,.9)!important;
+  color:#fff!important;
+  font-size:7px!important;
+  line-height:1.25!important;
+  letter-spacing:.02em!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  writing-mode:horizontal-tb!important;
+  transform:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+#memoriesPage section.memories-albums-view #memoryAlbumsGallery .memory-album-edit-trigger{
+  position:absolute!important;
+  top:9px!important;
+  right:9px!important;
+  left:auto!important;
+  bottom:auto!important;
+  z-index:12!important;
+}
