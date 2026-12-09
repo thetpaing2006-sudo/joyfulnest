@@ -1549,6 +1549,32 @@ async function openMemoryAlbumBook(){
   showMemoryBookEngineError(error);
  }
 }
+function showMemoryAlbumStory(){
+ const story=document.getElementById("memoryAlbumStory");
+ const bindPanel=document.getElementById("memoryAlbumBindPanel");
+ const gallery=document.getElementById("memoryAlbumDetailGallery");
+ if(!story||!gallery)return;
+ story.hidden=false;
+ gallery.hidden=true;
+ if(bindPanel&&activeMemoryAlbum)updateMemoryAlbumBindPanel(activeMemoryAlbum);
+}
+function showMemoryAlbumPhotos(){
+ const sourceGallery=document.getElementById("approvedMemoryGallery");
+ const story=document.getElementById("memoryAlbumStory");
+ const bindPanel=document.getElementById("memoryAlbumBindPanel");
+ const gallery=document.getElementById("memoryAlbumDetailGallery");
+ const photoGrid=document.getElementById("memoryAlbumPhotoGrid");
+ if(!sourceGallery||!story||!gallery||!photoGrid||!activeMemoryAlbum)return;
+ const currentItems=sortMemoryBookItems(sourceGallery._memoryGroups?.get(activeMemoryAlbum.id)||[]);
+ story.hidden=true;
+ if(bindPanel)bindPanel.hidden=true;
+ gallery.hidden=false;
+ photoGrid.replaceChildren();
+ if(!currentItems.length){
+  const empty=document.createElement("p");empty.className="memory-empty-state";empty.textContent="No photos have been added to this album yet.";photoGrid.append(empty);
+ }else currentItems.forEach(item=>photoGrid.append(createMemoryMediaCard(item,sourceGallery._memoryAlbums||[])));
+ requestAnimationFrame(()=>setupMobileMemoryScrollFocus(photoGrid));
+}
 function openUploadedMemoryAlbum(albumId){
  const sourceGallery=document.getElementById("approvedMemoryGallery");
  const detail=document.getElementById("memoryAlbumDetailInline");
@@ -1572,12 +1598,14 @@ function openUploadedMemoryAlbum(albumId){
  buildAlbumCollage(collage,activeMemoryAlbumItems,album.id,4);
  const editButton=document.getElementById("memoryAlbumStoryEdit");
  editButton.onclick=()=>showAlbumEditor(activeMemoryAlbum);
- document.getElementById("memoryAlbumStoryViewPhotos").onclick=openMemoryAlbumBook;
+ document.getElementById("memoryAlbumStoryViewAlbum").onclick=openMemoryAlbumBook;
+ document.getElementById("memoryAlbumStoryViewPhotos").onclick=showMemoryAlbumPhotos;
  updateMemoryAlbumBindPanel(album);
  document.getElementById("memoryAlbumsOverview").hidden=true;
  document.getElementById("memoryAlbumsHeading").hidden=true;
  detail.hidden=false;book.hidden=true;
- document.getElementById("memoryAlbumDetailGallery").replaceChildren();
+ showMemoryAlbumStory();
+ document.getElementById("memoryAlbumDetailGallery").dataset.albumId=album.id;
 }
 document.getElementById("memoryAlbumDetailInlineBack").addEventListener("click",()=>{
  document.getElementById("memoryAlbumDetailInline").hidden=true;
@@ -1586,6 +1614,7 @@ document.getElementById("memoryAlbumDetailInlineBack").addEventListener("click",
  document.getElementById("memoryAlbumsHeading").hidden=false;
  activeMemoryAlbumId=null;activeMemoryAlbum=null;activeMemoryAlbumItems=[];
 });
+document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",showMemoryAlbumStory);
 
 // Accessible full-screen memory viewer. Clicking a gallery photo opens it.
 (function(){
