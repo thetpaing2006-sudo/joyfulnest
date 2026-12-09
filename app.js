@@ -503,7 +503,6 @@ function memoryBookConfigForAlbum(album){
   font:memoryBookFontMap.has(saved.font)?saved.font:memoryBookDefaultFont,
   coverStyle,coverTheme:coverStyle,coverFormat,
   paperTexture,
-  stickyTexture,
   photoOrder:Array.isArray(saved.photoOrder)?saved.photoOrder.slice():[],
   pageLayouts:Array.isArray(saved.pageLayouts)?saved.pageLayouts.slice():[]
  };
@@ -650,16 +649,6 @@ function showAlbumEditor(album,options={}){
         <label class="memory-book-paper-option"><input type="radio" name="memoryBookPaperTexture" value="snow-cotton"><span class="memory-book-paper-swatch paper-snow-swatch"></span><strong>Snow Cotton</strong><small>Clean white · Fine cotton grain</small></label>
       </div>
     </section>
-    <section class="memory-book-paper-picker" role="radiogroup" aria-label="Choose sticky note paper texture">
-      <div class="memory-book-cover-picker-heading"><strong>Sticky note texture</strong><small>Uses the complete selected texture image, including its original colour and visible grain.</small></div>
-      <div class="memory-book-paper-options">
-        <label class="memory-book-paper-option"><input type="radio" name="memoryBookStickyTexture" value="paper-fiber" checked><span class="memory-book-paper-swatch paper-fiber-swatch"></span><strong>Natural Fiber</strong><small>Soft neutral · Fine handmade grain</small></label>
-        <label class="memory-book-paper-option"><input type="radio" name="memoryBookStickyTexture" value="canson-charcoal"><span class="memory-book-paper-swatch paper-charcoal-swatch"></span><strong>Charcoal Canvas</strong><small>Deep grey · Woven grain</small></label>
-        <label class="memory-book-paper-option"><input type="radio" name="memoryBookStickyTexture" value="kraft-atelier"><span class="memory-book-paper-swatch paper-kraft-swatch"></span><strong>Kraft Atelier</strong><small>Warm taupe · Natural fibre</small></label>
-        <label class="memory-book-paper-option"><input type="radio" name="memoryBookStickyTexture" value="golden-parchment"><span class="memory-book-paper-swatch paper-golden-swatch"></span><strong>Golden Parchment</strong><small>Soft antique gold · Tactile paper</small></label>
-        <label class="memory-book-paper-option"><input type="radio" name="memoryBookStickyTexture" value="snow-cotton"><span class="memory-book-paper-swatch paper-snow-swatch"></span><strong>Snow Cotton</strong><small>Clean white · Fine cotton grain</small></label>
-      </div>
-    </section>
     <section class="memory-book-cover-picker" role="radiogroup" aria-label="Choose front cover format">
       <div class="memory-book-cover-picker-heading"><strong>Cover Format</strong><small>Choose how the title, cover photo and date are arranged.</small></div>
       <div class="memory-book-cover-options">
@@ -730,7 +719,6 @@ function showAlbumEditor(album,options={}){
     coverTheme:overlay.querySelector('input[name="memoryBookCoverTheme"]:checked')?.value||"heirloom",
     coverFormat:overlay.querySelector('input[name="memoryBookCoverFormat"]:checked')?.value||"classic-frame",
     paperTexture:overlay.querySelector('input[name="memoryBookPaperTexture"]:checked')?.value||"paper-fiber",
-    stickyTexture:overlay.querySelector('input[name="memoryBookStickyTexture"]:checked')?.value||"paper-fiber",
     photoOrder:(overlay._memoryBookEditorItems||[]).map(item=>item.id),
     pageLayouts:(overlay._memoryBookPageLayouts||[])
    };
@@ -804,7 +792,6 @@ function showAlbumEditor(album,options={}){
  overlay.querySelectorAll('input[name="memoryBookCoverTheme"]').forEach(input=>{input.checked=input.value===editorConfig.coverTheme;});
  overlay.querySelectorAll('input[name="memoryBookCoverFormat"]').forEach(input=>{input.checked=input.value===editorConfig.coverFormat;});
  overlay.querySelectorAll('input[name="memoryBookPaperTexture"]').forEach(input=>{input.checked=input.value===editorConfig.paperTexture;});
- overlay.querySelectorAll('input[name="memoryBookStickyTexture"]').forEach(input=>{input.checked=input.value===editorConfig.stickyTexture;});
  const fontSelect=overlay.querySelector("#memoryAlbumEditorFont");
  memoryBookPopulateFontSelect(fontSelect,editorConfig.font);
  const fontSample=overlay.querySelector("#memoryAlbumEditorFontSample");
