@@ -695,7 +695,7 @@ export async function renderMemoryBookPdf(options={}) {
       ];
       await addTextOverlay(PDFLib,pdfDoc,page,blocks,{pageSize,fontFamily,language,textScale,canvasFactory:options.canvasFactory});
     } else if (item.type==="photos") {
-      drawBasePage(PDFLib,page,theme,pageSize);
+      await drawBasePage(PDFLib,pdfDoc,page,theme,pageSize,options,textureCache);
       const boxes=getMemoryBookPhotoBoxes(item.layout);
       if (boxes.length!==item.photoIds.length) throw new Error("The "+item.layout+" layout does not match its photo count.");
       const images=[];
