@@ -2,7 +2,7 @@ name: Syntax checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'experiment/memory-book-fotobuch-engine']
   pull_request:
     branches: [main]
 
