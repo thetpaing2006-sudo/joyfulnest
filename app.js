@@ -1323,6 +1323,24 @@ function bindMemoryBookControls(){
   const button=event.target.closest("[data-page-index]");
   if(button&&memoryBookPageFlip)memoryBookPageFlip.turnToPage(Number(button.dataset.pageIndex)||0);
  });
+ const closedBackCover=document.getElementById("memoryBookBackCoverClosed");
+ if(closedBackCover&&closedBackCover.dataset.gestureBound!=="1"){
+  closedBackCover.dataset.gestureBound="1";
+  let startX=null,startY=null;
+  closedBackCover.addEventListener("pointerdown",event=>{
+   startX=event.clientX;startY=event.clientY;
+   try{closedBackCover.setPointerCapture(event.pointerId);}catch(error){}
+  });
+  closedBackCover.addEventListener("pointerup",event=>{
+   if(startX===null)return;
+   const deltaX=event.clientX-startX,deltaY=event.clientY-startY;
+   startX=null;startY=null;
+   if(deltaX>32&&Math.abs(deltaX)>Math.abs(deltaY)&&memoryBookPageFlip&&!memoryBookTurning){
+    memoryBookPageFlip.flipPrev();
+   }
+  });
+  closedBackCover.addEventListener("pointercancel",()=>{startX=null;startY=null;});
+ }
  document.getElementById("memoryBookFontSelector")?.addEventListener("change",async event=>{
   if(!activeMemoryAlbum)return;
   const select=event.currentTarget,previousFont=memoryBookConfigForAlbum(activeMemoryAlbum).font;
