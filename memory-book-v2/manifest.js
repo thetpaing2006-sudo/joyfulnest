@@ -104,8 +104,12 @@ export function validateMemoryBookManifest(manifest) {
     if (!cleanText(page.id,160) || pageIds.has(page.id)) errors.push("Page IDs must be present and unique.");
     pageIds.add(page.id);
     if (!Array.isArray(page.photoIds)) { errors.push("Page photo references must be an array."); continue; }
-    if (page.type==="story" && page.photoIds.length) errors.push("Story pages cannot contain photos.");
-    if (page.type!=="story" && !page.photoIds.length) errors.push("Photo pages cannot be empty.");
+    const expectedPhotoCount = { "single-hero":1, "two-up":2, "three-up":3, "four-grid":4, "full-bleed":1, "story":0 }[page.layout];
+    if (page.photoIds.length !== expectedPhotoCount) {
+      errors.push("Page " + String(page.id || "unknown") + " must contain exactly " + expectedPhotoCount + " photo reference(s) for layout " + page.layout + ".");
+    }
+    if (page.type === "story" && page.layout !== "story") errors.push("Story pages must use the story layout.");
+    if (page.type !== "story" && page.layout === "story") errors.push("Story layout must use the story page type.");
     for (const id of page.photoIds) {
       if (!known.has(id)) errors.push("Page references an unknown photo: "+String(id));
       if (used.has(id)) errors.push("Photo appears more than once in the page sequence: "+String(id));
