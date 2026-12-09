@@ -466,18 +466,20 @@ async function getEmbeddedTexture(PDFLib,pdfDoc,key,options,cache) {
   // Re-encode user-supplied JPEGs through the browser decoder. Some JPEGs
   // (notably Adobe-exported files with APP14/EXIF metadata) are valid images
   // but pdf-lib's JPEG parser rejects them as "Invalid JPEG".
-  const bitmap=await decodeMemoryBookBitmap(jpgBytes,"image/jpeg");
-  try {
-    const canvas=makeCanvas(bitmap.width,bitmap.height,options.canvasFactory);
-    const context=canvas.getContext("2d",{alpha:false});
-    if(!context) throw new Error("The paper texture conversion canvas is unavailable.");
-    context.fillStyle="#ffffff";
-    context.fillRect(0,0,canvas.width,canvas.height);
-    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
-    const normalized=await canvasBlob(canvas,"image/jpeg",0.94);
-    jpgBytes=new Uint8Array(await normalized.arrayBuffer());
-  } finally {
-    bitmap.close?.();
+  if(jpgBytes[0]===0xFF&&jpgBytes[1]===0xD8&&jpgBytes[2]===0xFF) {
+    const bitmap=await decodeMemoryBookBitmap(jpgBytes,"image/jpeg");
+    try {
+      const canvas=makeCanvas(bitmap.width,bitmap.height,options.canvasFactory);
+      const context=canvas.getContext("2d",{alpha:false});
+      if(!context) throw new Error("The paper texture conversion canvas is unavailable.");
+      context.fillStyle="#ffffff";
+      context.fillRect(0,0,canvas.width,canvas.height);
+      context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+      const normalized=await canvasBlob(canvas,"image/jpeg",0.94);
+      jpgBytes=new Uint8Array(await normalized.arrayBuffer());
+    } finally {
+      bitmap.close?.();
+    }
   }
   const image=await pdfDoc.embedJpg(jpgBytes);
   cache.set(key,image);
