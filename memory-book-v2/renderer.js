@@ -1,0 +1,557 @@
+/**
+ * Joyfulnest Memory Book V2 PDF renderer.
+ *
+ * Photos are embedded as image objects at their original pixel dimensions.
+ * Only text/typography is rasterized at print resolution so browser Myanmar
+ * shaping is preserved independently of the PDF reader's installed fonts.
+ * No remote media URLs or Google Drive IDs are accepted by this module.
+ */
+import {
+  validateMemoryBookManifest,
+  buildMemoryBookPageSequence
+} from "./manifest.js";
+
+export const MEMORY_BOOK_PAGE_SIZE = Object.freeze({ width: 432, height: 576 });
+export const MEMORY_BOOK_PDF_MAX_BYTES = 40 * 1024 * 1024;
+const DEFAULT_TEXT_SCALE = 4;
+const SUPPORTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png"]);
+
+const PAGE_BOXES = Object.freeze({
+  "single-hero": [
+    { image:{x:32,top:92,width:368,height:350}, caption:{x:32,top:453,width:368,height:64} }
+  ],
+  "two-up": [
+    { image:{x:32,top:112,width:176,height:270}, caption:{x:32,top:390,width:176,height:72} },
+    { image:{x:224,top:112,width:176,height:270}, caption:{x:224,top:390,width:176,height:72} }
+  ],
+  "three-up": [
+    { image:{x:32,top:86,width:368,height:232}, caption:{x:32,top:321,width:368,height:42} },
+    { image:{x:32,top:371,width:176,height:130}, caption:{x:32,top:504,width:176,height:36} },
+    { image:{x:224,top:371,width:176,height:130}, caption:{x:224,top:504,width:176,height:36} }
+  ],
+  "four-grid": [
+    { image:{x:32,top:94,width:176,height:150}, caption:{x:32,top:248,width:176,height:42} },
+    { image:{x:224,top:94,width:176,height:150}, caption:{x:224,top:248,width:176,height:42} },
+    { image:{x:32,top:307,width:176,height:150}, caption:{x:32,top:461,width:176,height:42} },
+    { image:{x:224,top:307,width:176,height:150}, caption:{x:224,top:461,width:176,height:42} }
+  ],
+  "full-bleed": [
+    { image:{x:0,top:0,width:432,height:576}, caption:null, crop:"cover" }
+  ]
+});
+
+const THEMES = Object.freeze({
+  linen:{paper:"#f7f3e9", edge:"#d9cdb7", ink:"#34483b", accent:"#a9824c", muted:"#858574"},
+  heirloom:{paper:"#eee5d5", edge:"#b89558", ink:"#51432f", accent:"#98733e", muted:"#8a7c67"},
+  scrapbook:{paper:"#f6ead4", edge:"#d6b889", ink:"#624936", accent:"#bd805d", muted:"#9b7960"},
+  editorial:{paper:"#f3f4ef", edge:"#c8cec8", ink:"#273d37", accent:"#718b78", muted:"#77847d"},
+  botanical:{paper:"#f2f4e9", edge:"#c8d1bb", ink:"#354a3d", accent:"#7c946c", muted:"#7d8b76"},
+  automatic:{paper:"#f7f3e9", edge:"#d9cdb7", ink:"#34483b", accent:"#a9824c", muted:"#858574"},
+  classic:{paper:"#f7f3e9", edge:"#d9cdb7", ink:"#34483b", accent:"#a9824c", muted:"#858574"}
+});
+
+function cleanHex(value,fallback) {
+  const match=String(value||"").match(/^#?([0-9a-f]{6})$/i);
+  return match ? "#"+match[1] : fallback;
+}
+function pdfColor(PDFLib,hex) {
+  const value=cleanHex(hex,"#000000").slice(1);
+  return PDFLib.rgb(parseInt(value.slice(0,2),16)/255,parseInt(value.slice(2,4),16)/255,parseInt(value.slice(4,6),16)/255);
+}
+function toUint8Array(value) {
+  if (value instanceof Uint8Array) return value;
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer,value.byteOffset,value.byteLength);
+  throw new TypeError("The photo loader must return image bytes.");
+}
+function getTheme(manifest,override) {
+  const key=String(override||manifest.theme||"linen").toLowerCase();
+  return THEMES[key]||THEMES.linen;
+}
+function assertPageSize(pageSize) {
+  const width=Number(pageSize?.width),height=Number(pageSize?.height);
+  if (!Number.isFinite(width)||!Number.isFinite(height)||width<200||height<200||width>1200||height>1200) {
+    throw new TypeError("The Memory Book page size is invalid.");
+  }
+  return {width,height};
+}
+
+export function getMemoryBookPhotoBoxes(layout) {
+  if (layout==="story") return [];
+  const boxes=PAGE_BOXES[layout];
+  if (!boxes) throw new TypeError("Unsupported photo layout: "+String(layout));
+  return boxes.map(box=>({
+    image:{...box.image},
+    caption:box.caption ? {...box.caption} : null,
+    crop:box.crop||"contain"
+  }));
+}
+
+export function calculateContainedImagePlacement(imageWidth,imageHeight,box) {
+  const iw=Number(imageWidth),ih=Number(imageHeight);
+  if (!(iw>0&&ih>0&&box?.width>0&&box?.height>0)) throw new TypeError("Image and box dimensions must be positive.");
+  const scale=Math.min(box.width/iw,box.height/ih);
+  const width=iw*scale,height=ih*scale;
+  return {
+    x:box.x+(box.width-width)/2,
+    top:box.top+(box.height-height)/2,
+    width,height,scale
+  };
+}
+
+export function calculateCoverImagePlacement(imageWidth,imageHeight,box) {
+  const iw=Number(imageWidth),ih=Number(imageHeight);
+  if (!(iw>0&&ih>0&&box?.width>0&&box?.height>0)) throw new TypeError("Image and box dimensions must be positive.");
+  const scale=Math.max(box.width/iw,box.height/ih);
+  const width=iw*scale,height=ih*scale;
+  return {
+    x:box.x+(box.width-width)/2,
+    top:box.top+(box.height-height)/2,
+    width,height,scale,
+    cropLeft:Math.max(0,(box.x-(box.x+(box.width-width)/2))/width),
+    cropTop:Math.max(0,(box.top-(box.top+(box.height-height)/2))/height)
+  };
+}
+
+export function buildMemoryBookRenderPlan(manifest) {
+  const errors=validateMemoryBookManifest(manifest);
+  if (errors.length) throw new TypeError(errors.join(" "));
+  const pages=buildMemoryBookPageSequence(manifest);
+  const plan=pages.map(page=>{
+    if (page.type==="cover") return {id:page.id,type:"cover",photoId:manifest.cover?.photoId||null};
+    if (page.type==="endpaper") return {id:page.id,type:"endpaper"};
+    if (page.type==="back-cover") return {id:page.id,type:"back-cover"};
+    return {
+      id:page.id,
+      type:page.type,
+      layout:page.layout,
+      photoIds:[...(page.photoIds||[])],
+      heading:page.heading||manifest.title,
+      body:page.body||""
+    };
+  });
+  return Object.freeze(plan.map(page=>Object.freeze(page)));
+}
+
+export function collectMemoryBookRenderAssetIds(manifest) {
+  const plan=buildMemoryBookRenderPlan(manifest);
+  const ids=[];
+  for (const page of plan) {
+    if (page.photoId) ids.push(page.photoId);
+    if (page.photoIds) ids.push(...page.photoIds);
+  }
+  return [...new Set(ids)];
+}
+
+export function validateMemoryBookRenderAssets(manifest,assets) {
+  const errors=[];
+  const getAsset=id=>assets instanceof Map?assets.get(id):assets?.[id];
+  for (const id of collectMemoryBookRenderAssetIds(manifest)) {
+    const asset=getAsset(id);
+    if (!asset) { errors.push("Missing image asset for photo "+id+"."); continue; }
+    let bytes;
+    try { bytes=toUint8Array(asset.bytes); } catch (_) { errors.push("Photo "+id+" has no valid bytes."); continue; }
+    const type=String(asset.mimeType||"").toLowerCase().split(";")[0].trim();
+    if (!SUPPORTED_IMAGE_TYPES.has(type)) errors.push("Photo "+id+" must be converted to JPEG or PNG before PDF embedding.");
+    if (!bytes.length) errors.push("Photo "+id+" is empty.");
+    if (!(Number(asset.width)>0&&Number(asset.height)>0)) errors.push("Photo "+id+" has invalid pixel dimensions.");
+  }
+  return [...new Set(errors)];
+}
+
+function segmentGraphemes(value,locale) {
+  if (typeof Intl!=="undefined" && Intl.Segmenter) {
+    return Array.from(new Intl.Segmenter(locale||"my",{granularity:"grapheme"}).segment(value),part=>part.segment);
+  }
+  return Array.from(value);
+}
+
+function wrapCanvasText(context,value,maxWidth,locale) {
+  const normalized=String(value??"").replace(/\r\n?/g,"\n");
+  const units=segmentGraphemes(normalized,locale);
+  const lines=[];
+  let line="";
+  for (const unit of units) {
+    if (unit==="\n") { lines.push(line.trimEnd()); line=""; continue; }
+    const candidate=line+unit;
+    if (!line || context.measureText(candidate).width<=maxWidth) { line=candidate; continue; }
+    const space=line.lastIndexOf(" ");
+    if (space>0) {
+      lines.push(line.slice(0,space).trimEnd());
+      line=line.slice(space+1).trimStart()+unit;
+    } else {
+      if (/^[\x00-\x7F]+$/.test(candidate) && candidate.length>1) {
+        throw new Error("A long Latin word cannot fit the selected text area without being split.");
+      }
+      lines.push(line.trimEnd());
+      line=unit;
+    }
+    if (context.measureText(line).width>maxWidth) {
+      throw new Error("A text grapheme is wider than the available page area.");
+    }
+  }
+  if (line.trim()) lines.push(line.trimEnd());
+  return lines;
+}
+
+function makeCanvas(width,height,factory) {
+  const canvas=factory ? factory(width,height) : document.createElement("canvas");
+  if (!canvas) throw new Error("A canvas is required for Myanmar text rendering.");
+  canvas.width=Math.ceil(width);
+  canvas.height=Math.ceil(height);
+  return canvas;
+}
+
+async function canvasBlob(canvas,type="image/png",quality) {
+  if (typeof canvas.toBlob==="function") {
+    return await new Promise((resolve,reject)=>{
+      canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Could not encode a Memory Book page overlay.")),type,quality);
+    });
+  }
+  const data=canvas.toDataURL(type,quality);
+  const response=await fetch(data);
+  return await response.blob();
+}
+
+function textBlocksForPhotoPage(manifest,page,pageNumber,totalPages,theme) {
+  const blocks=[
+    {text:"JOYFULNEST  ·  MEMORY BOOK",x:32,top:26,width:250,fontSize:8.5,minFontSize:8,weight:600,color:theme.accent,maxLines:1},
+    {text:manifest.title,x:32,top:42,width:280,fontSize:11,minFontSize:9,weight:600,color:theme.ink,maxLines:1},
+    {text:String(pageNumber).padStart(2,"0")+" / "+String(totalPages).padStart(2,"0"),x:340,top:535,width:60,fontSize:8,minFontSize:7,weight:400,color:theme.muted,align:"right",maxLines:1}
+  ];
+  const boxes=getMemoryBookPhotoBoxes(page.layout);
+  page.photoIds.forEach((id,index)=>{
+    const photo=manifest.photos.find(item=>item.id===id);
+    const caption=String(photo?.caption||"").trim();
+    const date=String(photo?.photoDate||"").slice(0,10);
+    const box=boxes[index];
+    if (!box?.caption) return;
+    if (caption) blocks.push({
+      text:caption,x:box.caption.x,top:box.caption.top+3,width:box.caption.width,
+      fontSize:page.layout==="single-hero"?11:9,minFontSize:7.5,weight:500,
+      color:theme.ink,align:page.layout==="single-hero"?"center":"left",maxLines:3
+    });
+    if (date) blocks.push({
+      text:date,x:box.caption.x,top:box.caption.top+(caption?38:10),width:box.caption.width,
+      fontSize:7.5,minFontSize:7,weight:400,color:theme.muted,align:"center",maxLines:1
+    });
+  });
+  return blocks;
+}
+
+async function addTextOverlay(PDFLib,pdfDoc,page,blocks,options={}) {
+  const pageSize=assertPageSize(options.pageSize||MEMORY_BOOK_PAGE_SIZE);
+  if (!blocks.length) return;
+  const scale=Number(options.textScale)||DEFAULT_TEXT_SCALE;
+  const canvas=makeCanvas(pageSize.width*scale,pageSize.height*scale,options.canvasFactory);
+  const context=canvas.getContext("2d",{alpha:true});
+  if (!context) throw new Error("The Memory Book text canvas is unavailable.");
+  context.scale(scale,scale);
+  context.textBaseline="top";
+  context.fillStyle="#000000";
+  const family=String(options.fontFamily||"Noto Sans Myanmar").replace(/["\\]/g,"");
+  for (const block of blocks) {
+    let fontSize=Number(block.fontSize)||12;
+    const minFontSize=Number(block.minFontSize)||fontSize;
+    let lines=null;
+    while (fontSize>=minFontSize-0.01) {
+      context.font=(block.weight||400)+" "+fontSize+"px \""+family+"\",sans-serif";
+      try {
+        lines=Array.isArray(block.lines)?block.lines:wrapCanvasText(context,block.text,block.width,options.language||"my");
+        if (lines.length<=(Number(block.maxLines)||12)) break;
+      } catch (error) {
+        if (fontSize<=minFontSize) throw error;
+      }
+      fontSize=Math.max(minFontSize,fontSize-0.5);
+      if (fontSize===minFontSize) {
+        context.font=(block.weight||400)+" "+fontSize+"px \""+family+"\",sans-serif";
+        lines=Array.isArray(block.lines)?block.lines:wrapCanvasText(context,block.text,block.width,options.language||"my");
+        if (lines.length>(Number(block.maxLines)||12)) throw new Error("Text is too long for its Memory Book layout. Choose a larger layout or shorten the caption.");
+        break;
+      }
+    }
+    context.font=(block.weight||400)+" "+fontSize+"px \""+family+"\",sans-serif";
+    context.textAlign=block.align||"left";
+    context.fillStyle=block.color||"#34483b";
+    const lineHeight=Number(block.lineHeight)||fontSize*1.42;
+    lines.forEach((line,index)=>{
+      const x=block.align==="center" ? block.x+block.width/2 : block.align==="right" ? block.x+block.width : block.x;
+      context.fillText(line,x,block.top+index*lineHeight);
+    });
+  }
+  const blob=await canvasBlob(canvas,"image/png");
+  const bytes=new Uint8Array(await blob.arrayBuffer());
+  const overlay=await pdfDoc.embedPng(bytes);
+  page.drawImage(overlay,{x:0,y:0,width:pageSize.width,height:pageSize.height});
+}
+
+function drawBasePage(PDFLib,page,theme,pageSize,options={}) {
+  page.drawRectangle({x:0,y:0,width:pageSize.width,height:pageSize.height,color:pdfColor(PDFLib,theme.paper)});
+  if (options.border!==false) {
+    page.drawRectangle({
+      x:24,y:24,width:pageSize.width-48,height:pageSize.height-48,
+      borderColor:pdfColor(PDFLib,theme.edge),borderWidth:0.8
+    });
+    page.drawRectangle({
+      x:30,y:30,width:pageSize.width-60,height:pageSize.height-60,
+      borderColor:pdfColor(PDFLib,theme.edge),borderWidth:0.35
+    });
+  }
+}
+
+function drawPhotoFrame(PDFLib,page,box,pageSize,theme) {
+  const y=pageSize.height-box.top-box.height;
+  page.drawRectangle({
+    x:box.x,y,width:box.width,height:box.height,
+    color:pdfColor(PDFLib,"#eeece5"),
+    borderColor:pdfColor(PDFLib,theme.edge),
+    borderWidth:0.45
+  });
+}
+
+async function embedAsset(PDFLib,pdfDoc,asset,photoId) {
+  const bytes=toUint8Array(asset.bytes);
+  const mimeType=String(asset.mimeType||"").toLowerCase().split(";")[0].trim();
+  if (mimeType==="image/jpeg") return pdfDoc.embedJpg(bytes);
+  if (mimeType==="image/png") return pdfDoc.embedPng(bytes);
+  throw new Error("Photo "+photoId+" must be JPEG or PNG before it can be embedded.");
+}
+
+async function drawPlacedImage(PDFLib,page,image,box,pageSize,fit="contain") {
+  const placement=fit==="cover"
+    ?calculateCoverImagePlacement(image.width,image.height,box)
+    :calculateContainedImagePlacement(image.width,image.height,box);
+  const y=pageSize.height-placement.top-placement.height;
+  page.drawImage(image,{x:placement.x,y,width:placement.width,height:placement.height});
+}
+
+function drawCoverDecoration(PDFLib,page,theme,pageSize) {
+  page.drawRectangle({x:16,y:16,width:pageSize.width-32,height:pageSize.height-32,borderColor:pdfColor(PDFLib,theme.accent),borderWidth:1.6});
+  page.drawRectangle({x:22,y:22,width:pageSize.width-44,height:pageSize.height-44,borderColor:pdfColor(PDFLib,theme.edge),borderWidth:0.45});
+  page.drawLine({start:{x:pageSize.width*.31,y:pageSize.height-132},end:{x:pageSize.width*.69,y:pageSize.height-132},thickness:0.8,color:pdfColor(PDFLib,theme.edge)});
+  page.drawLine({start:{x:pageSize.width*.31,y:98},end:{x:pageSize.width*.69,y:98},thickness:0.8,color:pdfColor(PDFLib,theme.edge)});
+}
+
+function wrapStoryLines(text,fontFamily,language,fontSize,width,canvasFactory) {
+  const canvas=makeCanvas(16,16,canvasFactory);
+  const context=canvas.getContext("2d");
+  context.font="400 "+fontSize+"px \""+String(fontFamily||"Noto Sans Myanmar").replace(/["\\]/g,"")+"\" ,sans-serif";
+  return wrapCanvasText(context,text,width,language);
+}
+
+function splitLines(lines,limit) {
+  const chunks=[];
+  for (let index=0;index<lines.length;index+=limit) chunks.push(lines.slice(index,index+limit));
+  return chunks.length?chunks:[[]];
+}
+
+export async function renderMemoryBookPdf(options={}) {
+  const PDFLib=options.PDFLib;
+  if (!PDFLib?.PDFDocument || typeof options.loadAsset!=="function") {
+    throw new TypeError("PDFLib and a family-Drive photo loader are required.");
+  }
+  const manifest=options.manifest;
+  const errors=validateMemoryBookManifest(manifest);
+  if (errors.length) throw new TypeError(errors.join(" "));
+  const pageSize=assertPageSize(options.pageSize||MEMORY_BOOK_PAGE_SIZE);
+  const theme=getTheme(manifest,options.theme);
+  const fontFamily=String(options.fontFamily||"Noto Sans Myanmar");
+  const language=options.language||manifest.language||"my";
+  const textScale=Number(options.textScale)||DEFAULT_TEXT_SCALE;
+  if (typeof document!=="undefined" && document.fonts?.ready) await document.fonts.ready;
+
+  const sourcePlan=buildMemoryBookRenderPlan(manifest);
+  const photoMap=new Map(manifest.photos.map(photo=>[photo.id,photo]));
+  const renderPlan=[];
+  for (const item of sourcePlan) {
+    if (item.type==="story") {
+      const lines=wrapStoryLines(item.body||manifest.story,fontFamily,language,14.2,pageSize.width-76,options.canvasFactory);
+      const chunks=splitLines(lines,17);
+      chunks.forEach((chunk,index)=>renderPlan.push({
+        ...item,id:item.id+(chunks.length>1?"-"+(index+1):""),
+        continuation:index>0,storyLines:chunk
+      }));
+    } else renderPlan.push(item);
+  }
+
+  const pdfDoc=await PDFLib.PDFDocument.create();
+  pdfDoc.setTitle(String(manifest.title||"Family Memories"));
+  pdfDoc.setSubject("Joyfulnest Family Memory Book");
+  pdfDoc.setCreator("Joyfulnest Memory Book V2");
+  pdfDoc.setProducer("Joyfulnest Memory Book V2");
+  const embedded=new Map();
+  async function getEmbedded(photoId) {
+    if (!photoMap.has(photoId)) throw new Error("A page references a photo missing from the manifest: "+photoId);
+    if (embedded.has(photoId)) return embedded.get(photoId);
+    const photo=photoMap.get(photoId);
+    const asset=await options.loadAsset(photo);
+    if (!asset) throw new Error("Photo "+photoId+" could not be loaded from the family's connected Google Drive.");
+    const type=String(asset.mimeType||"").toLowerCase().split(";")[0].trim();
+    if (!SUPPORTED_IMAGE_TYPES.has(type)) throw new Error("Photo "+photoId+" could not be normalized to JPEG or PNG.");
+    if (!(Number(asset.width)>0&&Number(asset.height)>0)) throw new Error("Photo "+photoId+" has invalid dimensions.");
+    const image=await embedAsset(PDFLib,pdfDoc,asset,photoId);
+    embedded.set(photoId,image);
+    return image;
+  }
+
+  for (let index=0;index<renderPlan.length;index++) {
+    const item=renderPlan[index];
+    const page=pdfDoc.addPage([pageSize.width,pageSize.height]);
+    if (item.type==="cover") {
+      drawBasePage(PDFLib,page,theme,pageSize,{border:false});
+      drawCoverDecoration(PDFLib,page,theme,pageSize);
+      if (item.photoId) {
+        const image=await getEmbedded(item.photoId);
+        const box={x:42,top:166,width:pageSize.width-84,height:pageSize.height-282};
+        drawPhotoFrame(PDFLib,page,box,pageSize,theme);
+        await drawPlacedImage(PDFLib,page,image,box,pageSize,"contain");
+      }
+      await addTextOverlay(PDFLib,pdfDoc,page,[
+        {text:"JOYFULNEST FAMILY MEMORIES",x:42,top:42,width:pageSize.width-84,fontSize:9,minFontSize:8,weight:600,color:theme.accent,align:"center",maxLines:1},
+        {text:manifest.title,x:42,top:66,width:pageSize.width-84,fontSize:27,minFontSize:18,weight:600,color:theme.ink,align:"center",maxLines:2,lineHeight:31},
+        {text:String(manifest.momentDate||""),x:42,top:pageSize.height-102,width:pageSize.width-84,fontSize:10,minFontSize:9,color:theme.muted,align:"center",maxLines:1}
+      ],{pageSize,fontFamily,language,textScale,canvasFactory:options.canvasFactory});
+    } else if (item.type==="endpaper") {
+      drawBasePage(PDFLib,page,theme,pageSize,{border:false});
+      page.drawRectangle({x:36,y:36,width:pageSize.width-72,height:pageSize.height-72,borderColor:pdfColor(PDFLib,theme.edge),borderWidth:0.55});
+      page.drawLine({start:{x:pageSize.width/2,y:42},end:{x:pageSize.width/2,y:pageSize.height-42},color:pdfColor(PDFLib,theme.edge),thickness:0.25});
+    } else if (item.type==="back-cover") {
+      drawBasePage(PDFLib,page,theme,pageSize,{border:false});
+      drawCoverDecoration(PDFLib,page,theme,pageSize);
+      await addTextOverlay(PDFLib,pdfDoc,page,[
+        {text:"JOYFULNEST",x:42,top:pageSize.height/2-24,width:pageSize.width-84,fontSize:22,minFontSize:18,weight:600,color:theme.ink,align:"center",maxLines:1},
+        {text:"YOUR FAMILY  ·  YOUR MEMORIES",x:42,top:pageSize.height/2+16,width:pageSize.width-84,fontSize:9,minFontSize:8,color:theme.muted,align:"center",maxLines:1}
+      ],{pageSize,fontFamily,language,textScale,canvasFactory:options.canvasFactory});
+    } else if (item.type==="story") {
+      drawBasePage(PDFLib,page,theme,pageSize);
+      page.drawLine({start:{x:58,y:pageSize.height-155},end:{x:pageSize.width-58,y:pageSize.height-155},color:pdfColor(PDFLib,theme.edge),thickness:0.7});
+      const blocks=[
+        {text:item.continuation?"THE ALBUM STORY  ·  CONTINUED":"THE ALBUM STORY",x:38,top:72,width:pageSize.width-76,fontSize:9,minFontSize:8,color:theme.accent,weight:600,align:"center",maxLines:1},
+        {text:item.heading||manifest.title,x:38,top:98,width:pageSize.width-76,fontSize:22,minFontSize:17,color:theme.ink,weight:600,align:"center",maxLines:2,lineHeight:26},
+        {text:String(manifest.momentDate||""),x:38,top:153,width:pageSize.width-76,fontSize:9,minFontSize:8,color:theme.muted,align:"center",maxLines:1},
+        {lines:item.storyLines||[],x:42,top:190,width:pageSize.width-84,fontSize:14.2,minFontSize:14.2,color:theme.ink,lineHeight:20,maxLines:17}
+      ];
+      await addTextOverlay(PDFLib,pdfDoc,page,blocks,{pageSize,fontFamily,language,textScale,canvasFactory:options.canvasFactory});
+    } else if (item.type==="photos") {
+      drawBasePage(PDFLib,page,theme,pageSize);
+      const boxes=getMemoryBookPhotoBoxes(item.layout);
+      if (boxes.length!==item.photoIds.length) throw new Error("The "+item.layout+" layout does not match its photo count.");
+      for (let photoIndex=0;photoIndex<item.photoIds.length;photoIndex++) {
+        const image=await getEmbedded(item.photoIds[photoIndex]);
+        const box=boxes[photoIndex].image;
+        drawPhotoFrame(PDFLib,page,box,pageSize,theme);
+        await drawPlacedImage(PDFLib,page,image,box,pageSize,item.layout==="full-bleed"?"cover":"contain");
+      }
+      await addTextOverlay(PDFLib,pdfDoc,page,textBlocksForPhotoPage(manifest,item,index+1,renderPlan.length,theme),{
+        pageSize,fontFamily,language,textScale,canvasFactory:options.canvasFactory
+      });
+    } else {
+      throw new Error("Unsupported Memory Book render page type: "+String(item.type));
+    }
+    if (typeof options.onProgress==="function") {
+      options.onProgress({pageNumber:index+1,totalPages:renderPlan.length,pageId:item.id});
+    }
+  }
+
+  const bytes=new Uint8Array(await pdfDoc.save({useObjectStreams:true}));
+  validateMemoryBookPdfBytes(bytes,{maxBytes:Number(options.maxBytes)||MEMORY_BOOK_PDF_MAX_BYTES});
+  return Object.freeze({
+    bytes,
+    pageCount:renderPlan.length,
+    byteLength:bytes.byteLength,
+    pageSize:Object.freeze(pageSize),
+    manifestVersion:manifest.schemaVersion,
+    albumId:manifest.albumId
+  });
+}
+
+export function validateMemoryBookPdfBytes(value,options={}) {
+  const bytes=toUint8Array(value);
+  const maxBytes=Number(options.maxBytes)||MEMORY_BOOK_PDF_MAX_BYTES;
+  if (bytes.byteLength<100) throw new Error("The generated PDF is too small to be a complete Memory Book.");
+  if (bytes.byteLength>maxBytes) throw new RangeError("The generated PDF exceeds the current 40 MB storage limit.");
+  const signature=String.fromCharCode(...bytes.subarray(0,5));
+  if (signature!=="%PDF-") throw new Error("The renderer did not produce a valid PDF signature.");
+  const tail=String.fromCharCode(...bytes.subarray(Math.max(0,bytes.length-2048)));
+  if (!tail.includes("%%EOF")) throw new Error("The PDF is incomplete because its end marker is missing.");
+  return Object.freeze({valid:true,byteLength:bytes.byteLength,hasPdfSignature:true,hasEndMarker:true});
+}
+
+export async function verifyMemoryBookPdfWithPdfJs(bytes,pdfjs,expectedPageCount) {
+  validateMemoryBookPdfBytes(bytes);
+  if (!pdfjs?.getDocument) throw new TypeError("PDF.js is required to verify the rendered Memory Book.");
+  const copy=toUint8Array(bytes).slice();
+  const task=pdfjs.getDocument({data:copy});
+  const documentProxy=await task.promise;
+  try {
+    if (!documentProxy.numPages) throw new Error("The rendered Memory Book has no pages.");
+    if (Number.isInteger(expectedPageCount)&&documentProxy.numPages!==expectedPageCount) {
+      throw new Error("The rendered PDF page count does not match the expected page sequence.");
+    }
+    await documentProxy.getPage(1);
+    await documentProxy.getPage(documentProxy.numPages);
+    return Object.freeze({valid:true,pageCount:documentProxy.numPages});
+  } finally {
+    await documentProxy.destroy?.();
+  }
+}
+
+/**
+ * Same-origin private media loader. Videos are represented by their approved
+ * Drive thumbnail; regular photos use the original approved image bytes.
+ * WebP/GIF/other browser-decodable formats are normalized at native dimensions.
+ */
+export function createMemoryBookDriveAssetLoader(options={}) {
+  const fetchImpl=options.fetchImpl||globalThis.fetch;
+  const basePath=String(options.basePath||"/api/memories").replace(/\/$/,"");
+  const maxAssetBytes=Number(options.maxAssetBytes)||40*1024*1024;
+  if (typeof fetchImpl!=="function") throw new TypeError("A fetch implementation is required.");
+  return async function loadAsset(photo) {
+    const id=encodeURIComponent(String(photo?.id||""));
+    if (!id) throw new TypeError("A stable photo ID is required.");
+    const endpoint=photo.renderMode==="video-poster" ? basePath+"/"+id+"/thumbnail" : basePath+"/"+id+"/content";
+    const response=await fetchImpl(endpoint,{credentials:"same-origin",headers:{Accept:"image/jpeg,image/png,image/webp,image/*"}});
+    if (!response.ok) throw new Error("A family photo could not be loaded (HTTP "+response.status+").");
+    const declaredType=String(response.headers.get("content-type")||"").toLowerCase().split(";")[0].trim();
+    if (!declaredType.startsWith("image/")) throw new Error("The selected family media is not an image or approved video poster.");
+    const sourceBytes=new Uint8Array(await response.arrayBuffer());
+    if (!sourceBytes.length||sourceBytes.byteLength>maxAssetBytes) throw new Error("A family image is empty or exceeds the renderer's per-image size limit.");
+    if (SUPPORTED_IMAGE_TYPES.has(declaredType)) {
+      const bitmap=await decodeMemoryBookBitmap(sourceBytes,declaredType);
+      try {
+        return Object.freeze({bytes:sourceBytes,mimeType:declaredType,width:bitmap.width,height:bitmap.height});
+      } finally { bitmap.close?.(); }
+    }
+    const bitmap=await decodeMemoryBookBitmap(sourceBytes,declaredType);
+    try {
+      const canvas=makeCanvas(bitmap.width,bitmap.height,options.canvasFactory);
+      const context=canvas.getContext("2d",{alpha:false});
+      if (!context) throw new Error("The image conversion canvas is unavailable.");
+      context.fillStyle="#ffffff";context.fillRect(0,0,canvas.width,canvas.height);
+      context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+      const blob=await canvasBlob(canvas,"image/jpeg",0.94);
+      const bytes=new Uint8Array(await blob.arrayBuffer());
+      return Object.freeze({bytes,mimeType:"image/jpeg",width:bitmap.width,height:bitmap.height});
+    } finally { bitmap.close?.(); }
+  };
+}
+
+async function decodeMemoryBookBitmap(bytes,mimeType) {
+  const blob=new Blob([bytes],{type:mimeType});
+  if (typeof createImageBitmap==="function") {
+    try { return await createImageBitmap(blob); } catch (_) {}
+  }
+  if (typeof document==="undefined") throw new Error("This browser cannot decode the selected image format.");
+  const url=URL.createObjectURL(blob);
+  try {
+    const image=await new Promise((resolve,reject)=>{
+      const element=new Image();
+      element.onload=()=>resolve(element);
+      element.onerror=()=>reject(new Error("The original family photo could not be decoded."));
+      element.src=url;
+    });
+    return {width:image.naturalWidth,height:image.naturalHeight,close(){},image};
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
