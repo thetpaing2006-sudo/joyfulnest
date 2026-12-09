@@ -185,7 +185,7 @@ export function calculateScrapbookPhotoComposition(layout,photoDimensions,pageSi
     }];
   }
   if (layout==="two-up-vertical") {
-    const padding=6,noteWidth=184,noteHeight=76,gap=8,rowGap=6,maxPhotoHeight=126;
+    const padding=6,noteWidth=184,noteHeight=76,gap=8,rowGap=6,maxPhotoHeight=112;
     const rows=dimensions.map(dimension=>fit(dimension,size.width-92,maxPhotoHeight));
     const totalHeight=rows.reduce((sum,photo)=>sum+photo.height+padding*2+gap+noteHeight,0)+rowGap;
     let top=bodyTop+Math.max(0,(bodyHeight-totalHeight)/2);
