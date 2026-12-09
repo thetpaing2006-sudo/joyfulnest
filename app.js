@@ -737,12 +737,14 @@ function updateMemoryAlbumBindPanel(album,mode){
  const prep=album.preparation||{status:"not_bound",activeVersion:0};
  const running=prep.status==="preparing"||prep.status==="awaiting_bind";
  const needsBinding=!prep.activeManifest||prep.status==="needs_binding"||prep.status==="not_bound"||prep.status==="failed";
+ const hasCurrentBook=Boolean(prep.pdfExport&&Number(prep.pdfExport.version)===Number(prep.activeVersion));
+ const needsBookSave=Boolean(prep.activeManifest&&prep.status==="ready"&&!hasCurrentBook);
  const done=mode==="done";
- panel.hidden=!(needsBinding||running||done||Boolean(prep.activeManifest));
+ panel.hidden=!(needsBinding||needsBookSave||running||done||Boolean(prep.activeManifest));
  if(panel.hidden)return;
  const my=document.documentElement.lang==="my";
  const isUpdate=Number(prep.activeVersion)>0;
- button.hidden=done||(!needsBinding&&!running);
+ button.hidden=done||(!needsBinding&&!needsBookSave&&!running);
  button.disabled=running||memoryAlbumBindInFlight;
  button.textContent=my?(isUpdate?"Bind the Book · စာအုပ်အပ်ဒိတ်လုပ်ရန်":"Bind the Album · အယ်လ်ဘမ်ချိတ်ဆက်ရန်"):(isUpdate?"Bind the Book":"Bind the Album");
  if(done){
@@ -788,19 +790,7 @@ function updateMemoryAlbumBindPanel(album,mode){
  document.getElementById("memoryAlbumBindDiff").textContent=my
   ?"ပြန်တည်ဆောက်မည့် စာမျက်နှာ "+(diff.changedPages||0)+" · ပြန်သုံးမည့် စာမျက်နှာ "+(diff.reusedPages||0)
   :"Rebuilding "+(diff.changedPages||0)+" changed pages · Reusing "+(diff.reusedPages||0)+" unchanged pages";
- const pdfButton=document.getElementById("memoryAlbumPdfButton");
- if(pdfButton){
-  const pdfReady=Boolean(prep.activeManifest)&&prep.status==="ready";
-  pdfButton.hidden=!pdfReady;
-  const savedPdf=prep.pdfExport&&Number(prep.pdfExport.version)===Number(prep.activeVersion);
-  pdfButton.disabled=Boolean(running||memoryBookPdfInFlight);
-  pdfButton.textContent=my?(savedPdf?"Memory Book ကို ဖတ်ရန်":"PDF စာအုပ် ထုတ်ရန်"):(savedPdf?"Read finished book":"Create PDF book");
-  pdfButton.onclick=()=>{
-   if(savedPdf)openMemoryAlbumBook();
-   else exportMemoryAlbumPdf();
-  };
  }
-}
 
 const memoryBookImagePreloads=new Map();
 let memoryBookPageFlip=null;
@@ -1191,6 +1181,11 @@ async function bindMemoryAlbumBook(albumId){
  const gallery=document.getElementById("approvedMemoryGallery");
  let album=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===albumId);
  if(!album)return false;
+ if(album.preparation?.activeManifest&&album.preparation?.status==="ready"&&!(album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion))){
+  activeMemoryAlbumId=albumId;activeMemoryAlbum=album;activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,gallery);
+  await exportMemoryAlbumPdf();
+  return Boolean(album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion));
+ }
  memoryAlbumBindInFlight=true;
  updateMemoryAlbumBindPanel(album);
  const button=document.getElementById("memoryAlbumBindButton");
@@ -1241,6 +1236,10 @@ async function bindMemoryAlbumBook(albumId){
   }
   boundSuccessfully=true;
   updateMemoryAlbumBindPanel(album,"done");
+  if(activeMemoryAlbumId===albumId&&activeMemoryAlbum){
+   await exportMemoryAlbumPdf();
+   if(!(album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion)))return false;
+  }
   return true;
  }catch(error){
   if(preparationVersion!==null){
@@ -1383,15 +1382,15 @@ async function exportMemoryAlbumPdf(){
  const album=activeMemoryAlbum;
  const manifest=album.preparation?.activeManifest;
  const version=Number(album.preparation?.activeVersion||0);
- if(!manifest||!version){alert("Bind the book before creating its PDF.");return;}
+ if(!manifest||!version){alert("Bind the album before finishing the book.");return;}
  if(!activeMemoryAlbumItems.length){alert("Add at least one approved photo before creating the PDF.");return;}
  memoryBookPdfInFlight=true;
- const button=document.getElementById("memoryAlbumPdfButton");
+ const button=null;
  const title=document.getElementById("memoryAlbumBindTitle");
  const message=document.getElementById("memoryAlbumBindMessage");
- if(button){button.disabled=true;button.textContent="Preparing PDF…";}
- if(title)title.textContent=document.documentElement.lang==="my"?"PDF စာအုပ် တည်ဆောက်နေပါသည်":"Creating your PDF memory book";
- if(message)message.textContent=document.documentElement.lang==="my"?"စာမျက်နှာများကို ပြင်ဆင်ပြီး ကိုယ်ပိုင် Google Drive ထဲသို့ သိမ်းဆည်းနေပါသည်။":"Rendering each page and saving the finished book to your family's connected Google Drive.";
+ if(button){button.disabled=true;button.textContent="Finishing your book…";}
+ if(title)title.textContent=document.documentElement.lang==="my"?"စာအုပ်ကို အပြီးသတ်နေပါသည်":"Finishing your memory book";
+ if(message)message.textContent=document.documentElement.lang==="my"?"စာမျက်နှာများကို အပြီးသတ်ပြီး သင့်မိသားစု Google Drive ထဲသို့ သိမ်းဆည်းနေပါသည်။":"Preparing the pages and saving your finished book in your family's Google Drive.";
  try{
   const PDFLib=await loadMemoryBookPdfEngine();
   if(document.fonts?.ready)await document.fonts.ready;
@@ -1424,13 +1423,13 @@ async function exportMemoryAlbumPdf(){
   if(!response.ok)throw new Error(result.error||"Google Drive could not save the PDF.");
   album.preparation.pdfExport=result.pdfExport;
   const my=document.documentElement.lang==="my";
-  if(title)title.textContent=my?"PDF စာအုပ်ကို Google Drive ထဲ သိမ်းပြီးပါပြီ":"Your PDF book is saved in Google Drive";
-  if(message)message.textContent=my?"စာမျက်နှာ "+bookPages.length+" မျက်နှာပါ PDF ကို Album folder ထဲမှာ သိမ်းထားပါပြီ။":"Saved "+bookPages.length+" designed pages in this album's private Google Drive folder.";
+  if(title)title.textContent=my?"စာအုပ်ကို အောင်မြင်စွာ အပြီးသတ်ပြီးပါပြီ":"Your memory book is ready";
+  if(message)message.textContent=my?"စာမျက်နှာ "+bookPages.length+" မျက်နှာပါ စာအုပ်ကို Google Drive ထဲမှာ သိမ်းထားပါပြီ။":"Your "+bookPages.length+" designed pages are safely stored in this album's private Google Drive folder.";
   if(button){button.textContent=my?"Memory Book ကို ဖတ်ရန်":"Read finished book";button.disabled=false;button.onclick=()=>openMemoryAlbumBook();}
  }catch(error){
-  if(title)title.textContent="PDF export could not be completed";
+  if(title)title.textContent="Your memory book could not be finished";
   if(message)message.textContent=error.message||"Please try again.";
-  if(button){button.disabled=false;button.textContent="Try PDF export again";}
+  updateMemoryAlbumBindPanel(album);
   console.error("Memory book PDF export failed",error);
  }finally{memoryBookPdfInFlight=false;}
 }
@@ -1523,7 +1522,7 @@ async function openMemoryAlbumBook(){
   if(book.hidden||activeMemoryAlbumId!==activeMemoryAlbum?.id)return;
   const savedPdf=activeMemoryAlbum.preparation?.pdfExport;
   if(savedPdf?.fileId&&Number(savedPdf.version)===Number(activeMemoryAlbum.preparation?.activeVersion)){
-   if(loading)loading.querySelector("small").textContent=document.documentElement.lang==="my"?"PDF စာမျက်နှာများကို ဖတ်ရှုနေပါသည်":"Loading the finished PDF pages…";
+   if(loading)loading.querySelector("small").textContent=document.documentElement.lang==="my"?"စာအုပ်စာမျက်နှာများကို ဖတ်ရှုနေပါသည်":"Loading your finished book pages…";
    const pdfPages=await createMemoryBookPdfFlipPages(activeMemoryAlbum);
    if(book.hidden||activeMemoryAlbumId!==activeMemoryAlbum?.id)return;
    memoryBookPdfMode=true;
