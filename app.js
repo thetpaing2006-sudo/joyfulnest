@@ -225,7 +225,7 @@ document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
       const overview=document.getElementById("memoryAlbumsOverview");
       const heading=document.getElementById("memoryAlbumsHeading");
       const detail=document.getElementById("memoryAlbumDetailInline");
-      const book=document.getElementById("memoryAlbumBook");
+      const book=document.getElementById("memory-book-modal");
       if(overview)overview.hidden=false;
       if(heading)heading.hidden=false;
       if(detail)detail.hidden=true;
@@ -235,7 +235,7 @@ document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
     requestAnimationFrame(()=>{
       const target=selected==="all"?document.getElementById("approvedMemoryGallery")
         :selected==="videos"?document.getElementById("memoryVideosGallery")
-        :!document.getElementById("memoryAlbumBook")?.hidden?document.getElementById("memoryBookFlipbook")
+        :!document.getElementById("memory-book-modal")?.hidden?document.getElementById("memoryBookFlipbook")
         :!document.getElementById("memoryAlbumDetailInline")?.hidden?document.getElementById("memoryAlbumStory"):document.getElementById("memoryAlbumsGallery");
       if(target)setupMobileMemoryScrollFocus(target);
     });
@@ -461,7 +461,7 @@ function registerMemoryBookFonts(){
  document.head.append(style);memoryBookFontFacesRegistered=true;
 }
 function memoryBookFontStack(fontId){return '"'+memoryBookFontFamily(fontId)+'","Noto Sans Myanmar",sans-serif';}
-async function memoryBookApplyFont(fontId,root=document.getElementById("memoryAlbumBook")){
+async function memoryBookApplyFont(fontId,root=document.getElementById("memory-book-modal")){
  registerMemoryBookFonts();
  const family=memoryBookFontFamily(fontId);
  try{if(document.fonts?.load)await document.fonts.load('500 22px "'+family+'"');}catch(error){}
@@ -709,7 +709,7 @@ function showAlbumEditor(album){
     overlay.hidden=true;activeMemoryAlbumId=null;activeMemoryAlbumItems=[];
     await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
     document.getElementById("memoryAlbumDetailInline").hidden=true;
-    document.getElementById("memoryAlbumBook").hidden=true;
+    document.getElementById("memory-book-modal").hidden=true;
     document.getElementById("memoryAlbumsOverview").hidden=false;
     document.getElementById("memoryAlbumsHeading").hidden=false;
    }catch(error){status.textContent=error.message||"Could not delete album.";}
@@ -1041,201 +1041,8 @@ function memoryBookImageSource(item){
 function isMemoryBookSinglePage(){
  return window.matchMedia("(max-width:700px), (pointer:coarse) and (max-width:900px)").matches;
 }
-function createMemoryBookPage(className,density="soft"){
- const page=document.createElement("article");
- page.className="page jn-book-page "+(className||"");
- page.dataset.density=density;
- page.dataset.style=memoryAlbumStyle(activeMemoryAlbum?.preparation?.activeManifest?.style||activeMemoryAlbum?.bookStyle);
- return page;
-}
-function createMemoryBookCoverPage(isBack=false){
- const page=createMemoryBookPage(isBack?"jn-book-back-cover":"jn-book-front-cover","hard");
- const content=document.createElement("div");content.className="jn-book-cover-content";
- if(isBack){
-  const mark=document.createElement("span");mark.className="jn-book-cover-mark";mark.textContent="✧";
-  const line=document.createElement("small");line.textContent="YOUR FAMILY · YOUR MEMORIES";
-  content.append(mark,line);page.append(content);return page;
- }
- const metadata=memoryBookBoundMetadata(activeMemoryAlbum)||activeMemoryAlbum||{};
- const story=memoryBookStoryText(metadata,activeMemoryAlbum);
- const mark=document.createElement("span");mark.className="jn-book-cover-mark";mark.textContent="✧";
- const kicker=document.createElement("small");kicker.className="jn-book-cover-kicker";kicker.textContent="A FAMILY MEMORY BOOK";
- const title=document.createElement("strong");title.className="jn-book-cover-title";
- title.textContent=metadata.name||activeMemoryAlbum?.name||"Family Memories";
- const date=document.createElement("small");date.className="jn-book-cover-date";
- const rawDate=metadata.momentDate||activeMemoryAlbum?.momentDate||"";
- date.textContent=rawDate?formatAlbumDate(rawDate):"";date.hidden=!rawDate;
- const storyBlock=document.createElement("section");storyBlock.className="jn-book-cover-story";
- const storyKicker=document.createElement("small");storyKicker.className="jn-book-cover-story-kicker";storyKicker.textContent="THE ALBUM STORY";
- const storyCopy=document.createElement("p");storyCopy.className="jn-book-cover-story-copy";storyCopy.textContent=story;
- storyCopy.hidden=!story;
- storyBlock.append(storyKicker,storyCopy);
- content.append(mark,kicker,title,date,storyBlock);page.append(content);return page;
-}
-function createMemoryBookBlankPage(){
- const page=createMemoryBookPage("jn-book-blank-page");
- const mark=document.createElement("span");mark.textContent="✧";
- const label=document.createElement("small");label.textContent="A MOMENT TO REMEMBER";
- const content=document.createElement("div");content.className="jn-book-blank-content";
- content.append(mark,label);page.append(content);return page;
-}
-function createMemoryBookStoryPage(){
- const metadata=memoryBookBoundMetadata(activeMemoryAlbum)||activeMemoryAlbum||{};
- const story=memoryBookStoryText(metadata,activeMemoryAlbum);
- if(!story)return null;
- const page=createMemoryBookPage("jn-book-story-page");
- const content=document.createElement("div");content.className="jn-book-story-content";
- const kicker=document.createElement("small");kicker.className="jn-book-story-kicker";kicker.textContent="THE ALBUM STORY";
- const title=document.createElement("h2");title.className="jn-book-story-title";
- title.textContent=metadata.name||activeMemoryAlbum?.name||"Our family memories";
- const date=document.createElement("time");date.className="jn-book-story-date";
- const rawDate=metadata.momentDate||activeMemoryAlbum?.momentDate||"";
- date.dateTime=String(rawDate||"");date.textContent=rawDate?formatAlbumDate(rawDate):"";date.hidden=!rawDate;
- const rule=document.createElement("span");rule.className="jn-book-story-rule";
- const copy=document.createElement("p");copy.className="jn-book-story-copy";copy.textContent=story;
- const mark=document.createElement("small");mark.className="jn-book-story-mark";mark.textContent="JOYFULNEST · FAMILY MEMORIES";
- content.append(kicker,title,date,rule,copy,mark);page.append(content);return page;
-}
-function createMemoryBookAutoLayoutGroups(items,album){
- const style=memoryAlbumStyle(album?.preparation?.activeManifest?.style||album?.bookStyle);
- const manifestPages=album?.preparation?.activeManifest?.pages;
- if(Array.isArray(manifestPages)&&manifestPages.length){
-  const byId=new Map(items.map(item=>[item.id,item]));
-  const groups=[];let cursor=0;
-  const legacyLayouts=["single","two-horizontal","two-vertical","three-feature-left","three-feature-top","two-horizontal"];
-  manifestPages.forEach((page,index)=>{
-   const pageItems=(page.mediaIds||[]).map(id=>byId.get(id)).filter(Boolean);
-   if(!pageItems.length)return;
-   let layout=typeof page.layout==="string"?page.layout:legacyLayouts[(Number(page.layout)||1)-1]||"single";
-   const count=pageItems.length;
-   if(count===1)layout="single";
-   else if(count===2&&memoryBookPhotoCount(layout)===3)layout="two-horizontal";
-   else if(count===3&&!["three-feature-left","three-feature-top"].includes(layout))layout="three-feature-left";
-   groups.push({items:pageItems,startIndex:cursor,layout,style});
-   cursor+=pageItems.length;
-  });
-  if(groups.length)return groups;
- }
- const config=memoryBookConfigForAlbum(album);
- const orderedIds=config.photoOrder;
- const orderMap=new Map(orderedIds.map((id,index)=>[id,index]));
- const ordered=items.slice().sort((a,b)=>{
-  const ai=orderMap.has(a.id)?orderMap.get(a.id):Number.MAX_SAFE_INTEGER;
-  const bi=orderMap.has(b.id)?orderMap.get(b.id):Number.MAX_SAFE_INTEGER;
-  return ai-bi;
- });
- return memoryBookBuildPageGroups(ordered,style,config.pageLayouts);
-}
-function createMemoryBookPhotoCard(item,itemIndex){
- const card=document.createElement("section");card.className="jn-book-card";
- const frame=document.createElement("div");frame.className="jn-book-photo-frame";
- const source=memoryBookImageSource(item);
- if(source){
-  const image=document.createElement("img");
-  image.alt=String(item.caption||"Family memory");
-  image.loading=itemIndex<4?"eager":"lazy";image.decoding="async";image.src=source;
-  image.onerror=()=>{
-   const fallback=item.legacyThumbnailUrl||item.thumbnailUrl||"";
-   if(!image.dataset.fallback&&fallback&&fallback!==image.src){image.dataset.fallback="1";image.src=fallback;}
-   else frame.classList.add("is-missing");
-  };
-  frame.append(image);
- }else{
-  const missing=document.createElement("span");missing.className="jn-book-photo-placeholder";missing.textContent="✧";frame.append(missing);
- }
- if(isMemoryVideo(item)){
-  const play=document.createElement("button");play.type="button";play.className="jn-book-play";play.textContent="▶ Play video";
-  play.addEventListener("click",()=>{
-   const video=document.createElement("video");video.controls=true;video.playsInline=true;video.preload="metadata";
-   video.src=item.contentUrl||item.legacyContentUrl||"";
-   video.onerror=()=>{if(item.legacyContentUrl&&video.src!==item.legacyContentUrl)video.src=item.legacyContentUrl;};
-   frame.replaceChildren(video);video.play().catch(()=>{});
-  });
-  frame.append(play);
- }
- const metadata=document.createElement("div");metadata.className="jn-book-meta";
- const copy=document.createElement("div");copy.className="jn-book-copy";
- const caption=document.createElement("p");caption.className="jn-book-caption";
- caption.textContent=String(item.caption||"").trim();caption.hidden=!caption.textContent;
- const date=document.createElement("time");date.className="jn-book-date";
- date.dateTime=memoryPhotoDateValue(item);date.textContent=memoryPhotoDateDisplay(item);date.hidden=!date.textContent;
- copy.append(caption,date);
- const edit=document.createElement("button");edit.type="button";edit.className="jn-book-edit";edit.textContent="Edit";
- edit.setAttribute("aria-label","Edit caption and date");metadata.append(copy,edit);
- const editor=document.createElement("form");editor.className="jn-book-editor";editor.hidden=true;
- const captionLabel=document.createElement("label");captionLabel.textContent="Caption";
- const captionInput=document.createElement("textarea");captionInput.rows=2;captionInput.maxLength=500;captionInput.value=item.caption||"";
- captionLabel.append(captionInput);
- const dateLabel=document.createElement("label");dateLabel.textContent="Photo date";
- const dateInput=document.createElement("input");dateInput.type="date";dateInput.value=memoryPhotoDateValue(item);dateLabel.append(dateInput);
- const actions=document.createElement("div");actions.className="jn-book-editor-actions";
- const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";
- const save=document.createElement("button");save.type="submit";save.textContent="Save";
- actions.append(cancel,save);editor.append(captionLabel,dateLabel,actions);
- edit.addEventListener("click",()=>{
-  editor.hidden=!editor.hidden;captionInput.value=item.caption||"";dateInput.value=memoryPhotoDateValue(item);
- });
- cancel.addEventListener("click",()=>{editor.hidden=true;});
- editor.addEventListener("submit",async event=>{
-  event.preventDefault();save.disabled=true;
-  try{
-   await updateMemoryRecord(item.id,{caption:captionInput.value.trim(),photoDate:dateInput.value||null});
-   const readerWasOpen=!document.getElementById("memoryAlbumBook").hidden;
-   const albumId=activeMemoryAlbumId;
-   await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
-   const gallery=document.getElementById("approvedMemoryGallery");
-   const refreshed=(gallery?gallery._memoryAlbums||[]:[]).find(album=>album.id===albumId);
-   if(refreshed){
-    activeMemoryAlbum=refreshed;
-    activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(refreshed,gallery);
-    if(readerWasOpen)renderMemoryBookSpread();
-   }
-  }catch(error){alert(error.message||"Could not update photo details.");}
-  finally{save.disabled=false;}
- });
- ["top-left","top-right","bottom-left","bottom-right"].forEach(position=>{
-  const hanger=document.createElement("span");hanger.className="jn-book-photo-corner jn-book-photo-corner-"+position;
-  hanger.setAttribute("aria-hidden","true");frame.append(hanger);
- });
- const angle=((memoryBookLayoutHash(String(item.id||itemIndex))%25)-12)/10;
- card.style.setProperty("--jn-photo-tilt",angle.toFixed(1)+"deg");
- card.append(frame,metadata,editor);return card;
-}
-function renderMemoryBookPage(group){
- const page=createMemoryBookPage("jn-book-interior-page");
- const content=document.createElement("div");content.className="jn-book-content";
- content.dataset.layout=group.layout;content.dataset.photoCount=String(group.items.length);
- group.items.forEach((item,index)=>content.append(createMemoryBookPhotoCard(item,group.startIndex+index)));
- page.append(content);return page;
-}
-function createMemoryBookFlipPages(){
- const pages=[createMemoryBookCoverPage(false)];
- const descriptors=[{kind:"cover",label:"Cover",labelMy:"စာအုပ်အဖုံး",thumbnail:activeMemoryAlbumItems[0]?memoryBookImageSource(activeMemoryAlbumItems[0]):""}];
- const story=createMemoryBookStoryPage();
- if(story){pages.push(story);descriptors.push({kind:"story",label:"Album story",labelMy:"အမှတ်တရအကြောင်း",thumbnail:""});}
- createMemoryBookAutoLayoutGroups(activeMemoryAlbumItems,activeMemoryAlbum).forEach(group=>{
-  pages.push(renderMemoryBookPage(group));
-  const first=group.startIndex+1,last=group.startIndex+group.items.length;
-  descriptors.push({
-   kind:"photos",
-   label:group.items.length===1?"Photo "+first:"Photos "+first+"–"+last,
-   labelMy:group.items.length===1?"ဓာတ်ပုံ "+first:"ဓာတ်ပုံ "+first+"–"+last,
-   thumbnail:group.items[0]?memoryBookImageSource(group.items[0]):"",
-   photoStart:group.startIndex,photoCount:group.items.length
-  });
- });
- if((pages.length-1)%2!==0){
-  pages.push(createMemoryBookBlankPage());
-  descriptors.push({kind:"blank",label:"A quiet page",labelMy:"စာမျက်နှာအလွတ်",thumbnail:""});
- }
- pages.push(createMemoryBookCoverPage(true));
- descriptors.push({kind:"back",label:"Back cover",labelMy:"နောက်ဖုံး",thumbnail:""});
- memoryBookReaderPageDescriptors=descriptors;
- return pages;
-}
 function renderMemoryBookThumbnails(){
- const tray=document.getElementById("memoryBookThumbnailTray");
- if(!tray)return;
+ const tray=document.getElementById("memoryBookThumbnailTray");if(!tray)return;
  tray.replaceChildren();
  memoryBookReaderPageDescriptors.forEach((descriptor,index)=>{
   const button=document.createElement("button");button.type="button";
@@ -1245,7 +1052,7 @@ function renderMemoryBookThumbnails(){
    const image=document.createElement("img");image.src=descriptor.thumbnail;image.alt="";image.loading="lazy";button.append(image);
   }else{
    const mark=document.createElement("span");mark.className="jn-book-thumbnail-mark";
-   mark.textContent=descriptor.kind==="story"?"¶":descriptor.kind==="blank"?"·":"✧";button.append(mark);
+   mark.textContent=index===0?"✧":index===memoryBookReaderPageDescriptors.length-1?"◈":"▤";button.append(mark);
   }
   const label=document.createElement("small");label.textContent=descriptor.label;button.append(label);tray.append(button);
  });
@@ -1263,27 +1070,15 @@ function updateMemoryBookPageFlipNavigation(){
  if(!memoryBookPageFlip)return;
  const pageIndex=memoryBookPageFlip.getCurrentPageIndex()||0;
  const pageCount=memoryBookPageFlip.getPageCount()||0;
- const orientation=memoryBookPageFlip.getOrientation?.()||"landscape";
  const previous=document.getElementById("memoryBookPrevious");
  const next=document.getElementById("memoryBookNext");
  const count=document.getElementById("memoryBookPageCount");
  const fill=document.getElementById("memoryBookProgressFill");
  const progress=pageCount>1?Math.round(pageIndex/(pageCount-1)*100):0;
  if(fill)fill.style.width=progress+"%";
- const progressTrack=document.querySelector("#memoryAlbumBook .jn-book-progress");
- if(progressTrack)progressTrack.setAttribute("aria-valuenow",String(progress));
- if(pageIndex===0){
-  if(count)count.textContent="Cover";activeBookSpreadIndex=0;
- }else if(pageIndex>=pageCount-1){
-  if(count)count.textContent="Back cover";activeBookSpreadIndex=activeMemoryAlbumItems.length;
- }else{
-  const visible=orientation==="portrait"?1:2;
-  const shown=memoryBookReaderPageDescriptors.slice(pageIndex,Math.min(pageIndex+visible,pageCount-1));
-  const labels=shown.map(entry=>document.documentElement.lang==="my"?(entry.labelMy||entry.label):entry.label).filter(Boolean);
-  if(count)count.textContent=labels.join(" · ")||("Page "+(pageIndex+1));
-  const firstPhoto=shown.find(entry=>entry.kind==="photos");
-  activeBookSpreadIndex=firstPhoto?.photoStart||0;
- }
+ const track=document.querySelector("#memory-book-modal .jn-book-progress");
+ if(track)track.setAttribute("aria-valuenow",String(progress));
+ if(count)count.textContent=pageIndex===0?"Cover":pageIndex===pageCount-1?"Back cover":"Page "+(pageIndex+1)+" / "+pageCount;
  if(previous)previous.disabled=pageIndex<=0||memoryBookTurning;
  if(next)next.disabled=pageIndex>=pageCount-1||memoryBookTurning;
  const slider=document.getElementById("memoryBookPageSlider");
@@ -1312,57 +1107,93 @@ function destroyMemoryBookFlipbook(){
  memoryBookPageFlip=null;memoryBookPageFlipAlbumId=null;memoryBookPageFlipMode=null;
  const host=document.getElementById("memoryBookFlipbook");if(host)host.replaceChildren();
 }
-function renderMemoryBookFlipbook(){
+async function loadMemoryBookPdfViewerEngine(){
+ if(window.pdfjsLib?.getDocument)return window.pdfjsLib;
+ if(window.memoryBookPdfViewerPromise)return window.memoryBookPdfViewerPromise;
+ window.memoryBookPdfViewerPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
+  script.async=true;script.crossOrigin="anonymous";
+  script.onload=()=>window.pdfjsLib?.getDocument?resolve(window.pdfjsLib):reject(new Error("PDF.js did not initialize."));
+  script.onerror=()=>reject(new Error("Could not load PDF.js."));
+  document.head.append(script);
+ }).then(pdfjs=>{
+  pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  return pdfjs;
+ }).catch(error=>{window.memoryBookPdfViewerPromise=null;throw error;});
+ return window.memoryBookPdfViewerPromise;
+}
+let memoryBookPdfDocument=null;
+async function renderMemoryBookFlipbook(){
  const host=document.getElementById("memoryBookFlipbook");
  const stage=document.getElementById("memoryBookStage");
  const loading=document.getElementById("memoryBookEngineLoading");
- if(!host||!stage||!window.St?.PageFlip)return false;
- const mobile=isMemoryBookSinglePage(),mode=mobile?"portrait":"landscape";
- if(memoryBookPageFlip&&(memoryBookPageFlipAlbumId!==activeMemoryAlbumId||memoryBookPageFlipMode!==mode))destroyMemoryBookFlipbook();
- host.hidden=false;if(loading)loading.hidden=true;
- if(memoryBookPageFlip){
-  const pages=createMemoryBookFlipPages();
-  memoryBookPageFlip.updateFromHtml(pages);
-  memoryBookPageFlip.turnToPage(0);
-  renderMemoryBookThumbnails();updateMemoryBookPageFlipNavigation();return true;
+ if(!host||!stage)throw new Error("The PDF reader stage is unavailable.");
+ const [pdfjs]=await Promise.all([loadMemoryBookPdfViewerEngine(),loadMemoryBookFlipEngine()]);
+ if(!memoryBookPdfDocument){
+  const albumId=activeMemoryAlbum?.id;
+  const response=await fetch("/api/memory-albums/"+encodeURIComponent(albumId)+"/book.pdf",{credentials:"same-origin"});
+  if(!response.ok){
+   const result=await response.json().catch(()=>({}));
+   throw new Error(result.error||"The saved album PDF could not be opened.");
+  }
+  const data=new Uint8Array(await response.arrayBuffer());
+  const task=pdfjs.getDocument({data});
+  memoryBookPdfDocument=await task.promise;
  }
+ if(!memoryBookPdfDocument?.numPages)throw new Error("The saved PDF contains no readable pages.");
  host.replaceChildren();
- const root=document.createElement("div");root.className="jn-book-root";
- root.style.width="100%";root.style.height="100%";host.append(root);
- const availableWidth=Math.max(280,host.clientWidth||stage.clientWidth||900);
- const availableHeight=Math.max(360,host.clientHeight||stage.clientHeight||650);
- const height=Math.max(380,Math.min(680,Math.floor(availableHeight-20)));
- const width=mobile
-  ?Math.max(250,Math.min(430,availableWidth-30,Math.floor(height*.68)))
-  :Math.max(280,Math.min(550,Math.floor((availableWidth-24)/2),Math.floor(height*.82)));
+ const root=document.createElement("div");root.className="jn-book-root";root.style.width="100%";root.style.height="100%";host.append(root);
+ const pageElements=[],descriptors=[];
+ const renderScale=Math.min(2,Math.max(1.35,window.devicePixelRatio||1.35));
+ for(let pageNumber=1;pageNumber<=memoryBookPdfDocument.numPages;pageNumber++){
+  const pdfPage=await memoryBookPdfDocument.getPage(pageNumber);
+  const viewport=pdfPage.getViewport({scale:renderScale});
+  const canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  canvas.setAttribute("aria-label","PDF page "+pageNumber);
+  const context=canvas.getContext("2d",{alpha:false});
+  context.fillStyle="#f7f3e9";context.fillRect(0,0,canvas.width,canvas.height);
+  await pdfPage.render({canvasContext:context,viewport}).promise;
+  const page=document.createElement("article");page.className="page";
+  page.dataset.density=(pageNumber===1||pageNumber===memoryBookPdfDocument.numPages)?"hard":"soft";
+  page.append(canvas);root.append(page);pageElements.push(page);
+  let thumbnail="";
+  try{
+   const thumb=document.createElement("canvas");thumb.width=54;thumb.height=72;
+   thumb.getContext("2d").drawImage(canvas,0,0,54,72);thumbnail=thumb.toDataURL("image/jpeg",.48);
+  }catch(error){}
+  descriptors.push({kind:pageNumber===1?"cover":pageNumber===memoryBookPdfDocument.numPages?"back":"pdf",label:pageNumber===1?"Cover":pageNumber===memoryBookPdfDocument.numPages?"Back cover":"Page "+pageNumber,labelMy:pageNumber===1?"စာအုပ်အဖုံး":pageNumber===memoryBookPdfDocument.numPages?"နောက်ဖုံး":"စာမျက်နှာ "+pageNumber,thumbnail});
+  if(loading){const small=loading.querySelector("small");if(small)small.textContent="Rendering PDF page "+pageNumber+" of "+memoryBookPdfDocument.numPages+"…";}
+ }
+ memoryBookReaderPageDescriptors=descriptors;
+ const mobile=isMemoryBookSinglePage();
+ const availableWidth=Math.max(260,stage.clientWidth||window.innerWidth);
+ const availableHeight=Math.max(320,stage.clientHeight||window.innerHeight*.7);
+ const pageHeight=Math.max(340,Math.min(690,availableHeight-20));
+ const pageWidth=Math.max(235,Math.min(mobile?430:520,Math.floor(pageHeight*.75),mobile?availableWidth-24:Math.floor((availableWidth-40)/2)));
  const pageFlip=new window.St.PageFlip(root,{
-  width:width,height:height,size:"stretch",
-  minWidth:mobile?240:280,maxWidth:mobile?430:550,minHeight:360,maxHeight:680,
+  width:pageWidth,height:pageHeight,size:"stretch",
+  minWidth:mobile?220:280,maxWidth:mobile?430:520,minHeight:320,maxHeight:690,
   startPage:0,drawShadow:true,maxShadowOpacity:.35,flippingTime:650,
   showCover:true,usePortrait:mobile,useMouseEvents:true,mobileScrollSupport:true,
-  clickEventForward:true,swipeDistance:26,showPageCorners:true,disableFlipByClick:false,
+  clickEventForward:true,swipeDistance:24,showPageCorners:true,disableFlipByClick:false,
   autoSize:false,maxAngle:45,startZIndex:10
  });
- memoryBookPageFlip=pageFlip;memoryBookPageFlipAlbumId=activeMemoryAlbumId;memoryBookPageFlipMode=mode;
- pageFlip.on("init",()=>{memoryBookTurning=false;updateMemoryBookPageFlipNavigation();});
- pageFlip.on("update",()=>{memoryBookTurning=false;updateMemoryBookPageFlipNavigation();});
- pageFlip.on("flip",()=>{memoryBookTurning=false;playMemoryBookFlipSound();updateMemoryBookPageFlipNavigation();});
- pageFlip.on("changeOrientation",updateMemoryBookPageFlipNavigation);
- pageFlip.on("changeState",event=>{
-  memoryBookTurning=["flipping","user_fold"].includes(String(event?.data||""));
-  updateMemoryBookPageFlipNavigation();
+ pageFlip.loadFromHTML(pageElements);
+ pageFlip.on("flip",event=>{
+  memoryBookTurning=false;updateMemoryBookPageFlipNavigation();
+  if(!memoryBookSoundMuted)playMemoryBookFlipSound();
  });
- pageFlip.loadFromHTML(createMemoryBookFlipPages());
+ pageFlip.on("changeState",event=>{memoryBookTurning=event.data==="flipping";updateMemoryBookPageFlipNavigation();});
+ memoryBookPageFlip=pageFlip;memoryBookPageFlipAlbumId=activeMemoryAlbumId;memoryBookPageFlipMode=mobile?"portrait":"landscape";
+ host.hidden=false;if(loading)loading.hidden=true;
  renderMemoryBookThumbnails();updateMemoryBookPageFlipNavigation();
  return true;
 }
-function renderMemoryBookSpread(){
+async function renderMemoryBookSpread(){
  if(!activeMemoryAlbum?.preparation?.activeManifest)return false;
- try{
-  const rendered=renderMemoryBookFlipbook();
-  if(!rendered)showMemoryBookEngineError(new Error("StPageFlip could not render the book."));
-  return rendered;
- }catch(error){showMemoryBookEngineError(error);return false;}
+ try{return await renderMemoryBookFlipbook();}
+ catch(error){showMemoryBookEngineError(error);return false;}
 }
 function showMemoryBookEngineError(error){
  const host=document.getElementById("memoryBookFlipbook");
@@ -1372,12 +1203,12 @@ function showMemoryBookEngineError(error){
   loading.hidden=false;loading.classList.add("is-error");
   const title=loading.querySelector("strong"),message=loading.querySelector("small");
   if(title)title.textContent="The photo book could not be opened";
-  if(message)message.textContent="The StPageFlip page-turn library could not be loaded. Check the connection and reopen the book.";
+  if(message)message.textContent="PDF.js or StPageFlip could not load the saved PDF. Check the connection and reopen the book.";
  }
  console.error("Memory Book viewer error",error);
 }
 async function toggleMemoryBookFullscreen(){
- const book=document.getElementById("memoryAlbumBook");
+ const book=document.getElementById("memory-book-modal");
  const button=document.getElementById("memoryBookFullscreenToggle");
  if(!book)return;
  if(jnBookFullscreenFallback){
@@ -1401,7 +1232,7 @@ async function toggleMemoryBookFullscreen(){
  requestAnimationFrame(()=>{memoryBookPageFlip?.update();updateMemoryBookPageFlipNavigation();});
 }
 document.addEventListener("fullscreenchange",()=>{
- const book=document.getElementById("memoryAlbumBook");
+ const book=document.getElementById("memory-book-modal");
  const button=document.getElementById("memoryBookFullscreenToggle");
  const active=Boolean(book&&document.fullscreenElement===book);
  if(button&&!jnBookFullscreenFallback){
@@ -1411,18 +1242,19 @@ document.addEventListener("fullscreenchange",()=>{
  requestAnimationFrame(()=>{memoryBookPageFlip?.update();updateMemoryBookPageFlipNavigation();});
 });
 function closeMemoryBookReader(){
- const book=document.getElementById("memoryAlbumBook");if(!book)return;
+ const book=document.getElementById("memory-book-modal");if(!book)return;
  if(document.fullscreenElement===book)document.exitFullscreen?.().catch(()=>{});
  jnBookFullscreenFallback=false;book.classList.remove("is-fullscreen-fallback");book.hidden=true;
  const fullscreenButton=document.getElementById("memoryBookFullscreenToggle");
  if(fullscreenButton){fullscreenButton.textContent="⛶ Fullscreen";fullscreenButton.setAttribute("aria-pressed","false");}
  document.body.classList.remove("jn-book-open");document.documentElement.classList.remove("jn-book-open");
  destroyMemoryBookFlipbook();
+ if(memoryBookPdfDocument){try{memoryBookPdfDocument.destroy();}catch(error){}memoryBookPdfDocument=null;}
  document.getElementById("memoryAlbumDetailInline")?.classList.remove("jn-book-parent-open");
  document.getElementById("memoryAlbumDetailInline")?.querySelector("#memoryAlbumStoryViewAlbum")?.focus({preventScroll:true});
 }
 function bindMemoryBookControls(){
- const book=document.getElementById("memoryAlbumBook");
+ const book=document.getElementById("memory-book-modal");
  if(!book||book.dataset.bound==="1")return;
  book.dataset.bound="1";
  document.getElementById("memoryBookPrevious")?.addEventListener("click",()=>{
@@ -1478,7 +1310,7 @@ function bindMemoryBookControls(){
  window.addEventListener("resize",()=>{
   if(book.hidden)return;
   const mode=isMemoryBookSinglePage()?"portrait":"landscape";
-  if(mode!==memoryBookPageFlipMode)renderMemoryBookSpread();
+  if(mode!==memoryBookPageFlipMode){destroyMemoryBookFlipbook();renderMemoryBookSpread();}
   else{memoryBookPageFlip?.update();updateMemoryBookPageFlipNavigation();}
  },{passive:true});
  document.addEventListener("keydown",event=>{
@@ -1500,26 +1332,24 @@ function bindMemoryBookControls(){
 }
 async function openMemoryAlbumBook(){
  if(!activeMemoryAlbum)return;
+ const book=document.getElementById("memory-book-modal");if(!book)return;
+ const version=Number(activeMemoryAlbum.preparation?.activeVersion||0);
+ const pdf=activeMemoryAlbum.preparation?.pdfExport;
+ if(!pdf?.fileId||Number(pdf.version)!==version){
+  alert("Finish or update the album book first so the latest PDF is ready to read.");
+  updateMemoryAlbumBindPanel(activeMemoryAlbum);return;
+ }
  memoryBookTurning=false;activeBookSpreadIndex=0;
- const book=document.getElementById("memoryAlbumBook");if(!book)return;
  book.hidden=false;book.classList.remove("is-fullscreen-fallback");jnBookFullscreenFallback=false;
  const fullscreenButton=document.getElementById("memoryBookFullscreenToggle");
  if(fullscreenButton){fullscreenButton.textContent="⛶ Fullscreen";fullscreenButton.setAttribute("aria-pressed","false");}
  document.body.classList.add("jn-book-open");document.documentElement.classList.add("jn-book-open");
- const style=memoryAlbumStyle(activeMemoryAlbum.preparation?.activeManifest?.style||activeMemoryAlbum.bookStyle);
- book.dataset.style=style;
  const metadata=memoryBookBoundMetadata(activeMemoryAlbum)||{};
- const manifestConfig=activeMemoryAlbum.preparation?.activeManifest?.bookConfig||metadata.bookConfig;
- const bookConfig={...memoryBookConfigForAlbum(activeMemoryAlbum),...(manifestConfig||{})};
- const fontSelect=document.getElementById("memoryBookFontSelector");
- memoryBookPopulateFontSelect(fontSelect,bookConfig.font);
- await memoryBookApplyFont(bookConfig.font,book);
  document.getElementById("memoryBookTitle").textContent=metadata.name||activeMemoryAlbum.name;
- if(!activeMemoryAlbum.preparation?.activeManifest){
-  book.hidden=true;document.body.classList.remove("jn-book-open");document.documentElement.classList.remove("jn-book-open");
-  updateMemoryAlbumBindPanel(activeMemoryAlbum);
-  document.getElementById("memoryAlbumBindPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
-  return;
+ const download=document.getElementById("memoryBookDownloadPdf");
+ if(download){
+  download.href="/api/memory-albums/"+encodeURIComponent(activeMemoryAlbum.id)+"/book.pdf";
+  download.download=(String(activeMemoryAlbum.name||"Family Memories").replace(/[\\/:*?"<>|]+/g,"-")||"Family Memories")+" - Memory Book.pdf";
  }
  document.getElementById("memoryAlbumDetailInline")?.classList.add("jn-book-parent-open");
  bindMemoryBookControls();
@@ -1529,18 +1359,17 @@ async function openMemoryAlbumBook(){
   loading.hidden=false;loading.classList.remove("is-error");
   const title=loading.querySelector("strong"),message=loading.querySelector("small");
   if(title)title.textContent="Opening your family memory book";
-  if(message)message.textContent="Preparing the pages and 3D page-turn engine…";
+  if(message)message.textContent="Loading the saved PDF with PDF.js…";
  }
  try{
-  await loadMemoryBookFlipEngine();
-  if(book.hidden||activeMemoryAlbumId!==activeMemoryAlbum?.id)return;
   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
   destroyMemoryBookFlipbook();
-  if(!renderMemoryBookSpread())throw new Error("StPageFlip could not initialize.");
+  memoryBookPdfDocument=null;
+  const rendered=await renderMemoryBookSpread();
+  if(!rendered)throw new Error("PDF.js could not render the saved album PDF.");
   document.getElementById("memoryBookBackToStory")?.focus({preventScroll:true});
  }catch(error){showMemoryBookEngineError(error);}
 }
-
 async function bindMemoryAlbumBook(albumId){
  if(memoryAlbumBindInFlight)return false;
  let boundSuccessfully=false;
@@ -1595,7 +1424,7 @@ async function bindMemoryAlbumBook(albumId){
    document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(album.momentDate);
    document.getElementById("memoryAlbumStoryNotes").textContent=String(album.aboutNotes||"").trim()||"This moment is waiting for its story. Add a few words about what made this day special.";
    document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!String(album.aboutNotes||"").trim());
-   if(!document.getElementById("memoryAlbumBook").hidden){
+   if(!document.getElementById("memory-book-modal").hidden){
     activeBookSpreadIndex=0;renderMemoryBookSpread();
     if(memoryBookPageFlip)memoryBookPageFlip.turnToPage(0);
    }
@@ -1878,7 +1707,7 @@ async function exportMemoryAlbumPdf(){
   if(!memoryBookFontMap.has(bookConfig.font))bookConfig.font=memoryBookDefaultFont;
   const bookAlbum={...album,...boundMetadata,bookConfig};
   const style=memoryAlbumStyle(manifest.style||bookAlbum.bookStyle);
-  const fontFamily=await memoryBookApplyFont(bookConfig.font,document.getElementById("memoryAlbumBook"));
+  const fontFamily=await memoryBookApplyFont(bookConfig.font,document.getElementById("memory-book-modal"));
   if(document.fonts?.ready)await document.fonts.ready;
   try{if(document.fonts?.load)await document.fonts.load('500 24px "'+fontFamily+'"');}catch(error){}
   const pdf=await PDFLib.PDFDocument.create();
@@ -1963,7 +1792,7 @@ function showMemoryAlbumPhotos(){
 function openUploadedMemoryAlbum(albumId){
  const sourceGallery=document.getElementById("approvedMemoryGallery");
  const detail=document.getElementById("memoryAlbumDetailInline");
- const book=document.getElementById("memoryAlbumBook");
+ const book=document.getElementById("memory-book-modal");
  if(!sourceGallery||!detail||!book)return;
  const albums=sourceGallery._memoryAlbums||[];
  const album=albums.find(entry=>entry.id===albumId);
@@ -1994,7 +1823,7 @@ function openUploadedMemoryAlbum(albumId){
 }
 document.getElementById("memoryAlbumDetailInlineBack").addEventListener("click",()=>{
  document.getElementById("memoryAlbumDetailInline").hidden=true;
- document.getElementById("memoryAlbumBook").hidden=true;
+ document.getElementById("memory-book-modal").hidden=true;
  document.getElementById("memoryAlbumsOverview").hidden=false;
  document.getElementById("memoryAlbumsHeading").hidden=false;
  activeMemoryAlbumId=null;activeMemoryAlbum=null;activeMemoryAlbumItems=[];
