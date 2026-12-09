@@ -294,6 +294,31 @@ test("verifies that PDF.js can render every page before accepting the PDF",async
   assert.deepEqual(rendered,[1,2,3]);
   assert.deepEqual(result,{valid:true,pageCount:3,renderedPageCount:3});
 });
+test("limits mobile PDF verification to one representative page when requested",async()=>{
+  const {verifyMemoryBookPdfWithPdfJs}=await import("./renderer.js");
+  const pdfBytes=new TextEncoder().encode("%PDF-1.7\\n"+("x".repeat(160))+"\\n%%EOF");
+  const rendered=[];
+  const pdfjs={
+    getDocument(){
+      return {promise:Promise.resolve({
+        numPages:12,
+        async getPage(number){
+          return {
+            getViewport(){return {width:300,height:400};},
+            render(){rendered.push(number);return {promise:Promise.resolve()};}
+          };
+        },
+        async destroy(){}
+      })};
+    }
+  };
+  const result=await verifyMemoryBookPdfWithPdfJs(pdfBytes,pdfjs,12,{
+    maxRenderedPages:1,scale:0.12,
+    canvasFactory(width,height){return {width,height,getContext(){return {};}};}
+  });
+  assert.deepEqual(rendered,[1]);
+  assert.deepEqual(result,{valid:true,pageCount:12,renderedPageCount:1});
+});
 test("rejects a PDF when any page fails PDF.js rendering",async()=>{
   const {verifyMemoryBookPdfWithPdfJs}=await import("./renderer.js");
   const pdfBytes=new TextEncoder().encode("%PDF-1.7\\n"+("x".repeat(160))+"\\n%%EOF");
