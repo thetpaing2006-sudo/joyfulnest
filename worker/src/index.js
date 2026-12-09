@@ -1955,6 +1955,35 @@ export default {
       }
     }
     if (mutating && !validOrigin(request, env)) return json({ error: "Invalid request origin." }, 403);
+
+    // Preview reads private media through the production API. The production
+    // Worker revalidates this family session and uses its existing Drive secrets.
+    const previewMediaMatch = url.pathname.match(/^\\/api\\/memories\\/([^/]+)\\/(content|thumbnail)$/);
+    if (env.PREVIEW_READ_ONLY === "1" && request.method === "GET" && previewMediaMatch) {
+      const cookie = request.headers.get("Cookie") || "";
+      if (!cookie) return json({ error: "Unauthorized." }, 401);
+      let productionOrigin;
+      try {
+        productionOrigin = new URL(env.APP_ORIGIN || "");
+        if (productionOrigin.protocol !== "https:" || !productionOrigin.hostname) throw new Error("Invalid production origin.");
+      } catch (_) {
+        return json({ error: "Preview media relay is not configured." }, 503);
+      }
+      const upstreamUrl = new URL(url.pathname + url.search, productionOrigin);
+      const relayHeaders = new Headers({ Cookie: cookie });
+      const accept = request.headers.get("Accept");
+      if (accept) relayHeaders.set("Accept", accept);
+      try {
+        const upstream = await fetch(upstreamUrl.toString(), { method: "GET", headers: relayHeaders, redirect: "manual" });
+        const responseHeaders = new Headers(upstream.headers);
+        responseHeaders.set("Cache-Control", "private, no-store");
+        responseHeaders.set("X-Robots-Tag", "noindex, nofollow");
+        return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders });
+      } catch (_) {
+        return json({ error: "Preview could not read the private family photo. Please try again." }, 502);
+      }
+    }
+
     try {
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
