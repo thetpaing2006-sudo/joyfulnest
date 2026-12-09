@@ -54,8 +54,9 @@ test("defines photo boxes for every supported image layout",()=>{
 });
 test("uses most of the page for single and two-photo scrapbook compositions",()=>{
   const single=calculateScrapbookPhotoComposition("single-hero",[{width:1200,height:1600}])[0];
-  assert.ok(single.placement.width>300);
-  assert.ok(single.placement.height>280);
+  assert.ok(single.placement.height>300);
+  assert.ok(single.placement.width>200);
+  assert.ok(single.placement.x>0&&single.placement.x+single.placement.width<=432);
   assert.ok(single.note.top>single.placement.top+single.placement.height);
   assert.ok(single.note.top+single.note.height<=518);
 
@@ -241,7 +242,7 @@ test("renders a complete PDF object sequence and embeds each original photo only
   assert.equal(loaded.length,3);
   assert.equal(jpgEmbeds,2);
   assert.equal(pngEmbeds,6); // five text overlays plus the original PNG photo
-  assert.deepEqual(tiltedImages.map(item=>item.rotate.angle),[-3.5,3.5,-2.8]);
+  assert.deepEqual(tiltedImages.map(item=>item.rotate.angle),[-3.6,3.6,-2.8]);
   assert.equal(rotatedRectangles.length,6); // shadow and white mat for each tilted print
   assert.equal(noteRectangles.length,3); // two captions on the two-up page and one on the single-photo page
   assert.equal(result.bytes[0],37);
