@@ -6,6 +6,8 @@ import {
   getMemoryBookPhotoBoxes,
   calculateContainedImagePlacement,
   calculateCoverImagePlacement,
+  getMemoryBookScrapbookPhotoFrames,
+  calculateTightPhotoFrame,
   buildMemoryBookRenderPlan,
   collectMemoryBookRenderAssetIds,
   validateMemoryBookRenderAssets,
@@ -48,6 +50,41 @@ test("defines photo boxes for every supported image layout",()=>{
   assert.equal(getMemoryBookPhotoBoxes("full-bleed").length,1);
   assert.deepEqual(getMemoryBookPhotoBoxes("story"),[]);
   assert.throws(()=>getMemoryBookPhotoBoxes("unknown"),/Unsupported photo layout/);
+});
+test("tight photo mat follows actual rendered portrait and landscape image dimensions",()=>{
+  const portrait=calculateContainedImagePlacement(900,1600,{x:42,top:112,width:150,height:166});
+  const portraitFrame=calculateTightPhotoFrame(portrait,7);
+  assert.equal(portraitFrame.width,portrait.width+14);
+  assert.equal(portraitFrame.height,portrait.height+14);
+  assert.equal(portraitFrame.x,portrait.x-7);
+  assert.equal(portraitFrame.top,portrait.top-7);
+
+  const landscape=calculateContainedImagePlacement(1600,900,{x:42,top:112,width:150,height:166});
+  const landscapeFrame=calculateTightPhotoFrame(landscape,7);
+  assert.equal(landscapeFrame.width,landscape.width+14);
+  assert.equal(landscapeFrame.height,landscape.height+14);
+  assert.ok(landscapeFrame.width<150+14 || landscapeFrame.height<166+14);
+  assert.throws(()=>calculateTightPhotoFrame({x:0,top:0,width:0,height:10}),/placement/);
+});
+
+test("single and two-photo scrapbook layouts define opposite tilt and separate caption space",()=>{
+  const single=getMemoryBookScrapbookPhotoFrames("single-hero");
+  assert.equal(single.length,1);
+  assert.equal(single[0].rotation,-2.8);
+  const pair=getMemoryBookScrapbookPhotoFrames("two-up-horizontal");
+  assert.equal(pair.length,2);
+  assert.ok(pair[0].rotation<0&&pair[1].rotation>0);
+  assert.ok(Math.abs(pair[0].rotation)>=3&&Math.abs(pair[0].rotation)<=4);
+  assert.ok(Math.abs(pair[1].rotation)>=3&&Math.abs(pair[1].rotation)<=4);
+  assert.equal(getMemoryBookScrapbookPhotoFrames("two-up").length,2);
+  assert.equal(getMemoryBookScrapbookPhotoFrames("two-up-vertical").length,2);
+  assert.deepEqual(getMemoryBookScrapbookPhotoFrames("four-grid"),[]);
+  for(const frame of [...single,...pair]) {
+    assert.ok(frame.imageArea.width>0&&frame.imageArea.height>0);
+    assert.ok(frame.padding>=5&&frame.padding<=8);
+    assert.ok(frame.caption.top>frame.imageArea.top+frame.imageArea.height);
+    assert.ok(frame.date.top>frame.imageArea.top+frame.imageArea.height);
+  }
 });
 test("contain placement preserves image ratio and stays inside the photo frame",()=>{
   const box={x:20,top:40,width:300,height:200};
@@ -110,13 +147,20 @@ test("renders a complete PDF object sequence and embeds each original photo only
   const { renderMemoryBookPdf } = await import("./renderer.js");
   const manifest=sampleManifest();
   const pages=[];
+  const tiltedImages=[];
+  const rotatedRectangles=[];
   let jpgEmbeds=0,pngEmbeds=0;
   const pdfDoc={
     setTitle(){},setSubject(){},setCreator(){},setProducer(){},
     async embedJpg(){jpgEmbeds++;return {width:1600,height:1200};},
     async embedPng(){pngEmbeds++;return {width:1728,height:2304};},
     addPage(size){
-      const page={size,drawRectangle(){},drawLine(){},drawImage(){}};
+      const page={
+        size,
+        drawRectangle(options){if(options?.rotate)rotatedRectangles.push(options);},
+        drawLine(){},
+        drawImage(image,options){if(options?.rotate)tiltedImages.push(options);}
+      };
       pages.push(page);return page;
     },
     async save(){return new TextEncoder().encode("%PDF-1.7\\n"+("x".repeat(160))+"\\n%%EOF");}
@@ -156,6 +200,8 @@ test("renders a complete PDF object sequence and embeds each original photo only
   assert.equal(loaded.length,3);
   assert.equal(jpgEmbeds,2);
   assert.equal(pngEmbeds,6); // five text overlays plus the original PNG photo
+  assert.deepEqual(tiltedImages.map(item=>item.rotate.angle),[-3.5,3.5,-2.8]);
+  assert.equal(rotatedRectangles.length,6); // shadow and white mat for each tilted print
   assert.equal(result.bytes[0],37);
 });
 
