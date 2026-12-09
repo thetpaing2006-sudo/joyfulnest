@@ -17,6 +17,7 @@ jobs:
       - name: Check V3 JavaScript syntax
         run: |
           node --experimental-default-type=module --check app.js
+          node --input-type=module --check < worker/src/index.js
           for file in memory-book-v3/*.js; do
             node --experimental-default-type=module --check "$file"
           done
