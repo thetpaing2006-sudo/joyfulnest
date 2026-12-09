@@ -204,6 +204,12 @@ async function generateAICaptions() {
           limitReached = true;
           break;
         }
+        // Stop immediately on an inference/server failure to avoid wasting
+        // additional Workers AI usage while the model endpoint is unhealthy.
+        if (response.status >= 500) {
+          errors.push("Stopped remaining photo requests after the first server-side AI error to protect your usage.");
+          break;
+        }
         if (failed >= 3) break;
         continue;
       }
