@@ -1184,10 +1184,21 @@ function renderMemoryBookFlipbook(pageOverride){
    :Math.max(280,Math.min(550,Math.floor(availableWidth/2)-6,Math.floor(height*.8)));
   memoryBookPageFlip=new window.St.PageFlip(root,{
    width,height,size:"stretch",minWidth:compact?250:280,maxWidth:compact?420:550,minHeight:360,maxHeight:680,
-   startPage:0,drawShadow:true,flippingTime:980,usePortrait:true,autoSize:false,
-   maxShadowOpacity:.26,showCover:true,mobileScrollSupport:true,clickEventForward:true,
-   useMouseEvents:true,swipeDistance:26,showPageCorners:true,disableFlipByClick:false,
-   usePortrait:compact
+   startPage:0,
+   drawShadow:true,
+   flippingTime:700,
+   usePortrait:compact,
+   autoSize:false,
+   maxShadowOpacity:.4,
+   showCover:true,
+   mobileScrollSupport:true,
+   clickEventForward:true,
+   useMouseEvents:true,
+   swipeDistance:26,
+   showPageCorners:true,
+   disableFlipByClick:false,
+   maxAngle:45,
+   startZIndex:100
   });
   memoryBookPageFlipAlbumId=activeMemoryAlbumId;
   memoryBookPageFlip.on("init",()=>{memoryBookTurning=false;updateMemoryBookPageFlipNavigation();});
