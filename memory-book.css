@@ -9,11 +9,11 @@
   color:#f6f2e8;font-family:Inter,"Noto Sans Myanmar",sans-serif;
 }
 #memoryAlbumBook .jn-book-shell{
-  display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:12px;
+  display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr) auto;gap:12px;
   width:min(100%,1480px);height:100%;min-width:0;min-height:0;margin:0 auto;
 }
 #memoryAlbumBook .jn-book-header{
-  display:grid;grid-template-columns:minmax(130px,1fr) minmax(220px,2fr) minmax(100px,1fr);
+  grid-row:1;display:grid;grid-template-columns:minmax(130px,1fr) minmax(220px,2fr) minmax(100px,1fr);
   align-items:center;gap:16px;min-width:0;
 }
 #memoryAlbumBook .jn-book-close,#memoryAlbumBook .jn-book-button{
@@ -45,11 +45,12 @@
 #memoryAlbumBook .jn-book-page-count{
   justify-self:end;min-width:0;color:#d7cfb8;font-size:10px;text-align:right;overflow-wrap:anywhere;
 }
-#memoryAlbumBook .jn-book-progress{width:100%;height:2px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.13)}
+#memoryAlbumBook .jn-book-progress{grid-row:2;width:100%;height:2px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.13)}
 #memoryAlbumBook .jn-book-progress span{display:block;width:0;height:100%;background:#c6ad78}
-#memoryAlbumBook .jn-book-toolbar{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:42px}
+#memoryAlbumBook .jn-book-toolbar{grid-row:3;display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:42px}
 #memoryAlbumBook #memoryBookPageSlider{width:min(34vw,360px);min-width:90px;height:4px;margin:0 8px;accent-color:#c6ad78;cursor:pointer}
 #memoryAlbumBook .jn-book-thumbnail-tray{
+  grid-row:4;
   display:flex;align-items:stretch;gap:9px;max-width:100%;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin;
 }
 #memoryAlbumBook .jn-book-thumbnail-tray[hidden]{display:none!important}
@@ -70,6 +71,7 @@
   display:block;overflow:hidden;color:inherit;font-size:7px;text-align:center;text-overflow:ellipsis;white-space:nowrap;
 }
 #memoryAlbumBook .jn-book-stage{
+  grid-row:5;
   position:relative;display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0;
   overflow:hidden;box-sizing:border-box;border:1px solid rgba(229,222,199,.14);border-radius:16px;
   background:radial-gradient(ellipse at 50% 45%,#586457 0%,#3a4b40 52%,#27382e 100%);
@@ -92,6 +94,7 @@
 #memoryAlbumBook .jn-book-loading strong{font:500 25px/1.2 "DM Serif Display",Georgia,serif}
 #memoryAlbumBook .jn-book-loading small{color:rgba(248,244,233,.7);font-size:10px;line-height:1.6}
 #memoryAlbumBook .jn-book-footer{
+  grid-row:6;
   display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:15px;min-width:0;
 }
 #memoryAlbumBook .jn-book-hint{min-width:0;color:rgba(248,244,233,.56);font-size:9px}
