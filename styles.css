@@ -7258,3 +7258,25 @@ html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-dat
 /* Private family memory book PDF export action */
 .memory-album-pdf-button{margin-top:8px;background:#e8e1d2;color:#34483b;border:1px solid rgba(91,103,79,.24)}
 .memory-album-pdf-button[hidden]{display:none!important}
+
+
+/* PDF pages are rendered from the saved Drive PDF and passed to StPageFlip. */
+.memory-book-pdf-page{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ padding:0!important;
+ overflow:hidden!important;
+ background:#f7f3e9!important;
+}
+.memory-book-pdf-page-image{
+ display:block!important;
+ width:100%!important;
+ height:100%!important;
+ max-width:100%!important;
+ max-height:100%!important;
+ object-fit:contain!important;
+ user-select:none!important;
+ -webkit-user-drag:none!important;
+ pointer-events:none!important;
+}
