@@ -24,10 +24,28 @@ const PAGE_BOXES = Object.freeze({
     { image:{x:32,top:112,width:176,height:270}, caption:{x:32,top:390,width:176,height:72} },
     { image:{x:224,top:112,width:176,height:270}, caption:{x:224,top:390,width:176,height:72} }
   ],
+  "two-up-horizontal": [
+    { image:{x:32,top:112,width:176,height:270}, caption:{x:32,top:390,width:176,height:72} },
+    { image:{x:224,top:112,width:176,height:270}, caption:{x:224,top:390,width:176,height:72} }
+  ],
+  "two-up-vertical": [
+    { image:{x:32,top:86,width:368,height:170}, caption:{x:32,top:260,width:368,height:38} },
+    { image:{x:32,top:314,width:368,height:170}, caption:{x:32,top:488,width:368,height:42} }
+  ],
   "three-up": [
     { image:{x:32,top:86,width:368,height:232}, caption:{x:32,top:321,width:368,height:42} },
     { image:{x:32,top:371,width:176,height:130}, caption:{x:32,top:504,width:176,height:36} },
     { image:{x:224,top:371,width:176,height:130}, caption:{x:224,top:504,width:176,height:36} }
+  ],
+  "three-up-feature-top": [
+    { image:{x:32,top:86,width:368,height:232}, caption:{x:32,top:321,width:368,height:42} },
+    { image:{x:32,top:371,width:176,height:130}, caption:{x:32,top:504,width:176,height:36} },
+    { image:{x:224,top:371,width:176,height:130}, caption:{x:224,top:504,width:176,height:36} }
+  ],
+  "three-up-feature-left": [
+    { image:{x:32,top:91,width:215,height:370}, caption:{x:32,top:465,width:215,height:64} },
+    { image:{x:260,top:91,width:140,height:175}, caption:{x:260,top:270,width:140,height:56} },
+    { image:{x:260,top:342,width:140,height:175}, caption:{x:260,top:521,width:140,height:28} }
   ],
   "four-grid": [
     { image:{x:32,top:94,width:176,height:150}, caption:{x:32,top:248,width:176,height:42} },
