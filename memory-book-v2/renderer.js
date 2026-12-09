@@ -173,16 +173,15 @@ export function calculateScrapbookPhotoComposition(layout,photoDimensions,pageSi
     return calculateContainedImagePlacement(width,height,{x:0,top:0,width:maxWidth,height:maxHeight});
   };
   if (layout==="single-hero") {
-    const padding=7,noteWidth=260,noteHeight=76,gap=15;
+    const padding=7,noteWidth=184,noteHeight=76,gap=15;
     const placement=fit(dimensions[0],size.width-82,326);
-    const actualNoteWidth=Math.min(noteWidth,Math.max(184,placement.width));
     const totalHeight=placement.height+padding*2+gap+noteHeight;
     const top=bodyTop+Math.max(0,(bodyHeight-totalHeight)/2);
     placement.x=(size.width-placement.width)/2;
     placement.top=top;
     return [{
       placement,rotation:-2.8,padding,
-      note:{x:(size.width-actualNoteWidth)/2,top:top+placement.height+padding*2+gap,width:actualNoteWidth,height:noteHeight}
+      note:{x:(size.width-noteWidth)/2,top:top+placement.height+padding*2+gap,width:noteWidth,height:noteHeight}
     }];
   }
   if (layout==="two-up-vertical") {
@@ -203,7 +202,7 @@ export function calculateScrapbookPhotoComposition(layout,photoDimensions,pageSi
   return dimensions.map((dimension,index)=>{
     const placement=fit(dimension,maxPhotoWidth,maxPhotoHeight);
     const columnX=12+index*columnWidth;
-    const noteWidth=Math.min(180,columnWidth-12);
+    const noteWidth=184;
     const totalHeight=placement.height+padding*2+gap+noteHeight;
     const top=bodyTop+Math.max(0,(bodyHeight-totalHeight)/2);
     placement.x=columnX+(columnWidth-placement.width)/2;
@@ -357,8 +356,8 @@ function textBlocksForPhotoPage(manifest,page,pageNumber,totalPages,theme,noteLa
       if (caption) blocks.push({
         text:caption,x:innerX,top:captionTop,width:innerWidth,
         fontSize:captionSize,minFontSize:compact?6.6:7.8,
-        weight:500,color:theme.ink,align:"justify",
-        maxLines:Math.max(1,Math.min(compact?2:4,maxLines)),
+        weight:500,color:theme.ink,align:"left",
+        maxLines:2,
         lineHeight:captionLineHeight
       });
     });
