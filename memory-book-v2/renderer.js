@@ -39,8 +39,8 @@ const PAGE_BOXES = Object.freeze({
   ],
   "three-up-feature-top": [
     { image:{x:32,top:86,width:368,height:232}, caption:{x:32,top:321,width:368,height:42} },
-    { image:{x:32,top:371,width:176,height:130}, caption:{x:32,top:504,width:176,height:36} },
-    { image:{x:224,top:371,width:176,height:130}, caption:{x:224,top:504,width:176,height:36} }
+    { image:{x:32,top:360,width:176,height:125}, caption:{x:32,top:489,width:176,height:40} },
+    { image:{x:224,top:360,width:176,height:125}, caption:{x:224,top:489,width:176,height:40} }
   ],
   "three-up-feature-left": [
     { image:{x:32,top:92,width:215,height:356}, caption:{x:32,top:455,width:215,height:58} },
