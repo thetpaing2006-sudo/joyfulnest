@@ -441,3 +441,132 @@ body.jn-book-open,html.jn-book-open{overflow:hidden!important}
   grid-template-columns:minmax(0,1fr)!important;
   grid-template-rows:minmax(0,1.16fr) minmax(0,.84fr)!important;
 }
+
+
+/* Closed hardcover: center the single front/back cover and let the cover artwork fill the leaf. */
+#memoryAlbumBook .jn-book-flipbook{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%;height:100%;min-width:0;min-height:0;
+}
+#memoryAlbumBook .jn-book-root{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%;height:100%;min-width:0;min-height:0;
+}
+#memoryAlbumBook .jn-book-flipbook .stf__parent{
+  margin:auto!important;align-self:center!important;justify-self:center!important;
+}
+#memoryAlbumBook .jn-book-flipbook .stf__wrapper{
+  margin:auto!important;
+}
+#memoryAlbumBook .jn-book-front-cover,
+#memoryAlbumBook .jn-book-back-cover{
+  position:relative!important;
+  display:flex!important;flex:1 1 100%!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:stretch!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:100%!important;
+  max-width:100%!important;margin:0 auto!important;padding:0!important;
+  overflow:hidden!important;box-sizing:border-box!important;
+  background:#e7dfcd!important;
+  box-shadow:inset 12px 0 22px rgba(52,42,28,.13),inset 1px 0 0 rgba(255,255,255,.62);
+}
+#memoryAlbumBook .jn-book-front-cover::before,
+#memoryAlbumBook .jn-book-back-cover::before{
+  position:absolute;z-index:5;top:0;bottom:0;left:0;width:18px;
+  content:"";pointer-events:none;
+  background:linear-gradient(90deg,rgba(48,38,24,.22),rgba(113,91,57,.08) 42%,rgba(255,255,255,.32) 72%,transparent);
+}
+#memoryAlbumBook .jn-book-front-cover .jn-book-cover-content,
+#memoryAlbumBook .jn-book-back-cover .jn-book-cover-content{
+  position:relative;z-index:1;
+  display:flex!important;flex:1 1 100%!important;flex-direction:column!important;
+  align-items:center!important;justify-content:center!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:100%!important;
+  max-width:100%!important;margin:0 auto!important;
+  padding:clamp(28px,5.5vh,62px) clamp(18px,4%,38px)!important;
+  box-sizing:border-box!important;overflow:hidden!important;
+  gap:clamp(12px,2.1vh,24px)!important;
+}
+#memoryAlbumBook .jn-book-front-cover .jn-book-cover-title{
+  max-width:100%;width:100%;margin:0;
+  text-align:center;overflow-wrap:anywhere;
+}
+#memoryAlbumBook .jn-book-front-cover .jn-book-cover-story{
+  flex:0 0 auto;width:min(94%,520px);max-width:100%;
+  margin:clamp(7px,1.5vh,16px) auto 0;
+}
+#memoryAlbumBook .jn-book-cover-story-copy{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;
+  max-height:clamp(84px,18vh,180px);overflow:hidden;
+}
+#memoryAlbumBook .jn-book-cover-content[hidden]{display:none!important}
+
+/* Photo cards are real cream-backed prints, not flat image tiles. */
+#memoryAlbumBook .jn-book-card{
+  display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;
+  align-self:stretch!important;justify-self:stretch!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  padding:8px 8px 12px!important;gap:7px!important;
+  overflow:hidden!important;border:1px solid rgba(139,113,75,.19)!important;border-radius:3px!important;
+  background:#fffdf9!important;
+  box-shadow:0 6px 14px rgba(25,20,12,.16),0 1px 3px rgba(25,20,12,.12),inset 0 1px 0 rgba(255,255,255,.9)!important;
+  transform:rotate(var(--jn-photo-tilt,0deg));
+  transform-origin:center center;
+}
+#memoryAlbumBook .jn-book-photo-frame{
+  position:relative!important;display:block!important;align-self:stretch!important;
+  flex:none!important;width:100%!important;height:auto!important;
+  min-width:0!important;min-height:0!important;max-width:100%!important;
+  overflow:hidden!important;box-sizing:border-box!important;
+  padding:8px 8px 12px!important;border:0!important;border-radius:1px!important;
+  background:#f2eee4!important;
+  box-shadow:inset 0 0 0 1px rgba(139,119,84,.13),inset 0 1px 5px rgba(55,44,28,.055);
+}
+#memoryAlbumBook .jn-book-photo-frame img,
+#memoryAlbumBook .jn-book-photo-frame video{
+  position:absolute!important;inset:8px 8px 12px!important;
+  display:block!important;width:calc(100% - 16px)!important;height:calc(100% - 20px)!important;
+  min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;
+  box-sizing:border-box!important;object-fit:contain!important;object-position:center center!important;
+  background:#f2eee4!important;
+}
+/* Four independent kraft-and-antique-gold die-cut photo holders per print. */
+#memoryAlbumBook .jn-book-photo-corner{
+  position:absolute;z-index:4;display:block;
+  width:clamp(14px,2vw,23px);height:clamp(14px,2vw,23px);
+  pointer-events:none;
+  background:linear-gradient(135deg,#e1cb91 0%,#b89558 46%,#5c4632 100%);
+  filter:drop-shadow(1px 2px 2px rgba(26,19,10,.28));
+}
+#memoryAlbumBook .jn-book-photo-corner-top-left{top:8px;left:8px;clip-path:polygon(0 0,100% 0,0 100%)}
+#memoryAlbumBook .jn-book-photo-corner-top-right{top:8px;right:8px;clip-path:polygon(0 0,100% 0,100% 100%)}
+#memoryAlbumBook .jn-book-photo-corner-bottom-left{bottom:12px;left:8px;clip-path:polygon(0 0,0 100%,100% 100%)}
+#memoryAlbumBook .jn-book-photo-corner-bottom-right{right:8px;bottom:12px;clip-path:polygon(100% 0,100% 100%,0 100%)}
+#memoryAlbumBook .jn-book-photo-frame.is-missing .jn-book-photo-corner{opacity:.55}
+#memoryAlbumBook .jn-book-meta{min-width:0;min-height:0}
+#memoryAlbumBook .jn-book-copy{min-height:0}
+@media(max-width:900px){
+  #memoryAlbumBook .jn-book-front-cover .jn-book-cover-content,
+  #memoryAlbumBook .jn-book-back-cover .jn-book-cover-content{
+    padding:clamp(22px,4vh,42px) 12px!important;
+  }
+  #memoryAlbumBook .jn-book-photo-corner{width:16px;height:16px}
+}
+@media(max-width:600px){
+  #memoryAlbumBook .jn-book-front-cover .jn-book-cover-content,
+  #memoryAlbumBook .jn-book-back-cover .jn-book-cover-content{
+    padding:22px 10px!important;gap:12px!important;
+  }
+  #memoryAlbumBook .jn-book-cover-story-copy{
+    -webkit-line-clamp:5;max-height:clamp(64px,14vh,105px);
+  }
+  #memoryAlbumBook .jn-book-photo-frame{padding:6px 6px 10px!important}
+  #memoryAlbumBook .jn-book-photo-frame img,
+  #memoryAlbumBook .jn-book-photo-frame video{
+    inset:6px 6px 10px!important;width:calc(100% - 12px)!important;height:calc(100% - 16px)!important;
+  }
+  #memoryAlbumBook .jn-book-photo-corner{width:13px;height:13px}
+  #memoryAlbumBook .jn-book-photo-corner-top-left{top:6px;left:6px}
+  #memoryAlbumBook .jn-book-photo-corner-top-right{top:6px;right:6px}
+  #memoryAlbumBook .jn-book-photo-corner-bottom-left{bottom:10px;left:6px}
+  #memoryAlbumBook .jn-book-photo-corner-bottom-right{bottom:10px;right:6px}
+}
