@@ -738,11 +738,11 @@ function updateMemoryAlbumBindPanel(album,mode){
  const running=prep.status==="preparing"||prep.status==="awaiting_bind";
  const needsBinding=!prep.activeManifest||prep.status==="needs_binding"||prep.status==="not_bound"||prep.status==="failed";
  const done=mode==="done";
- panel.hidden=!(needsBinding||running||done);
+ panel.hidden=!(needsBinding||running||done||Boolean(prep.activeManifest));
  if(panel.hidden)return;
  const my=document.documentElement.lang==="my";
  const isUpdate=Number(prep.activeVersion)>0;
- button.hidden=done;
+ button.hidden=done||(!needsBinding&&!running);
  button.disabled=running||memoryAlbumBindInFlight;
  button.textContent=my?(isUpdate?"Bind the Book · စာအုပ်အပ်ဒိတ်လုပ်ရန်":"Bind the Album · အယ်လ်ဘမ်ချိတ်ဆက်ရန်"):(isUpdate?"Bind the Book":"Bind the Album");
  if(done){
