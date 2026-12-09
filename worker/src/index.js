@@ -1354,8 +1354,13 @@ async function handleUploadMemoryAlbumBookPdf(request, env, session, albumId) {
     console.error("Memory book PDF upload failed", { status: uploaded.status });
     return json({ error: "Google Drive could not save the finished PDF." }, 502);
   }
-  const previousFileId = preparation.pdfExport?.fileId;
-  const next = { ...preparation, pdfExport: { fileId: driveFile.id, name: driveFile.name || fileName, version, size: Number(driveFile.size) || file.size, mimeType: "application/pdf", webViewLink: driveFile.webViewLink || null, createdAt: new Date().toISOString() }, updatedAt: new Date().toISOString() };
+  const latestPreparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
+  if (Number(latestPreparation?.activeVersion) !== version || Number(latestPreparation?.activeManifest?.version) !== version) {
+    await googleApi(token, "/files/" + encodeURIComponent(driveFile.id), { method: "DELETE" }).catch(() => null);
+    return json({ error: "The album changed while the PDF was uploading. Bind the latest book and export again." }, 409);
+  }
+  const previousFileId = latestPreparation.pdfExport?.fileId;
+  const next = { ...latestPreparation, pdfExport: { fileId: driveFile.id, name: driveFile.name || fileName, version, size: Number(driveFile.size) || file.size, mimeType: "application/pdf", webViewLink: driveFile.webViewLink || null, createdAt: new Date().toISOString() }, updatedAt: new Date().toISOString() };
   await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
   if (previousFileId && previousFileId !== driveFile.id) await googleApi(token, "/files/" + encodeURIComponent(previousFileId), { method: "DELETE" }).catch(() => null);
   await clearFamilyMemoryListCaches(request, session.family_id);
