@@ -8,7 +8,7 @@ import {
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const albumId = params.get("album");
-const state = { pages: [], currentPage: 0, photos: [], urls: [], theme: "linen", font: "JNStudioMasterpiece", language: "my" };
+const state = { pages: [], currentPage: 0, photos: [], urls: [], theme: "linen", font: "JNStudioMasterpiece", language: "my", selectedPhotoId: "" };
 
 function setStatus(message, error = false) {
   $("status").textContent = message;
@@ -60,7 +60,7 @@ async function loadPhoto(item, index) {
     height: image.naturalHeight || 1,
     focalX: focalPoint.x,
     focalY: focalPoint.y,
-    caption: item.caption || sessionStorage.getItem("jn-v3-ai-caption:" + albumId + ":" + item.id) || "",
+    caption: item.caption || sessionStorage.getItem("jn-v3-caption-draft:" + albumId + ":" + item.id) || "",
     photoDate: item.photoDate || "",
     order: index,
     url,
@@ -115,6 +115,13 @@ function makePhotoCard(placement, photo) {
   box.style.height = (geometry.height / MEMORY_BOOK_V3_PAGE.height * 100) + "%";
   box.dataset.frame = geometry.frameStyle || "gallery";
   box.style.setProperty("--photo-tilt", (geometry.rotation || 0) + "deg");
+  box.dataset.photoId = photo.id;
+  box.tabIndex = 0;
+  box.setAttribute("role", "button");
+  box.setAttribute("aria-label", "Edit caption for this photo");
+  box.addEventListener("click", () => selectCaptionPhoto(photo.id));
+  box.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectCaptionPhoto(photo.id); } });
+  if (state.selectedPhotoId === photo.id) box.classList.add("is-selected");
   const image = document.createElement("img");
   image.src = photo.url;
   image.alt = placement.captionText || "Family memory";
@@ -123,11 +130,14 @@ function makePhotoCard(placement, photo) {
   box.append(image);
   return box;
 }
-function makeCaption(placement) {
+function makeCaption(placement, photo) {
   if (!placement.caption || !placement.captionText) return null;
   const caption = document.createElement("p");
-  caption.className = "caption";
+  caption.className = "caption sticky-note";
+  caption.dataset.photoId = placement.photoId;
   caption.textContent = placement.captionText;
+  const tilt = [...String(placement.photoId || "")].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 3 - 1;
+  caption.style.setProperty("--note-tilt", (tilt * 0.7) + "deg");
   caption.style.left = (placement.caption.x / MEMORY_BOOK_V3_PAGE.width * 100) + "%";
   caption.style.top = (placement.caption.y / MEMORY_BOOK_V3_PAGE.height * 100) + "%";
   caption.style.width = (placement.caption.width / MEMORY_BOOK_V3_PAGE.width * 100) + "%";
@@ -148,7 +158,7 @@ function renderCurrentPage() {
   for (const placement of page.placements) {
     const photo = state.photos.find(item => item.id === placement.photoId);
     if (photo) sheet.append(makePhotoCard(placement, photo));
-    const caption = makeCaption(placement);
+    const caption = makeCaption(placement, photo);
     if (caption) sheet.append(caption);
   }
   const ornament = document.createElement("div");
@@ -160,93 +170,48 @@ function renderCurrentPage() {
   $("previous").disabled = state.currentPage <= 0;
   $("next").disabled = state.currentPage >= state.pages.length - 1;
   $("page-count").textContent = state.pages.length + " pages";
+  sheet.querySelectorAll(".photo-slot").forEach(slot => slot.classList.toggle("is-selected", slot.dataset.photoId === state.selectedPhotoId));
 }
-async function generateAICaptions() {
-  const button = $("generate-captions");
-  const candidates = state.photos.filter(photo => !String(photo.caption || "").trim()).slice(0, 20);
-  if (!candidates.length) {
-    setStatus("All preview photos already have captions. No AI request was made.");
-    button.disabled = true;
-    return;
-  }
-  if (!sessionStorage.getItem("jn-v3-ai-privacy-notice")) {
-    const accepted = window.confirm(
-      "AI caption testing sends each selected private photo to Cloudflare Workers AI for processing. Captions are shown only in this Preview session and are not saved to Google Drive or your family album. This experiment is limited to 20 photos per UTC day on a best-effort Preview guard. Workers AI usage counts toward your Cloudflare allowance; paid-plan overage may be billable. Continue?"
-    );
-    if (!accepted) return;
-    sessionStorage.setItem("jn-v3-ai-privacy-notice", "1");
-  }
-  button.disabled = true;
-  const originalLabel = "✨ Generate sample captions · up to 20";
-  let completed = 0;
-  let failed = 0;
-  let limitReached = false;
-  const errors = [];
-  for (let i = 0; i < candidates.length; i++) {
-    const photo = candidates[i];
-    setStatus("AI caption test: " + (i + 1) + " of " + candidates.length + " photos…");
-    try {
-      const response = await fetch("/api/memory-book-v3/ai-caption", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ albumId, mediaId: photo.id, language: state.language })
-      });
-      const rawBody = await response.text();
-      let result = {};
-      try { result = rawBody ? JSON.parse(rawBody) : {}; }
-      catch { result = { error: rawBody.slice(0, 500) || "The server returned a non-JSON response." }; }
-      if (!response.ok) {
-        const message = String(result.error || result.message || "Caption generation failed.");
-        errors.push("Photo " + (i + 1) + " · HTTP " + response.status + ": " + message);
-        failed++;
-        if (response.status === 429) {
-          limitReached = true;
-          break;
-        }
-        // Stop immediately on an inference/server failure to avoid wasting
-        // additional Workers AI usage while the model endpoint is unhealthy.
-        if (response.status >= 500) {
-          errors.push("Stopped remaining photo requests after the first server-side AI error to protect your usage.");
-          break;
-        }
-        if (failed >= 3) break;
-        continue;
-      }
-      photo.caption = String(result.caption || "").trim();
-      if (!photo.caption) throw new Error("HTTP " + response.status + ": The AI returned an empty caption.");
-      photo.captionSource = "ai-preview";
-      sessionStorage.setItem("jn-v3-ai-caption:" + albumId + ":" + photo.id, photo.caption);
-      completed++;
-    } catch (error) {
-      failed++;
-      const message = error?.message || String(error);
-      errors.push("Photo " + (i + 1) + ": " + message);
-      console.warn("V3 preview caption failed for one photo", { photoId: photo.id, message });
-      if (failed >= 3) break;
-    }
-  }
-  const plan = planIntelligentMemoryBook(state.photos);
-  state.pages = plan.pages;
-  state.currentPage = 0;
+function refreshCaptionEditor() {
+  const select = $("caption-photo");
+  if (!select) return;
+  const previous = state.selectedPhotoId;
+  select.replaceChildren();
+  state.photos.forEach((photo, index) => {
+    const option = document.createElement("option");
+    option.value = photo.id;
+    option.textContent = "Photo " + (index + 1) + (photo.caption ? " · caption added" : " · no caption");
+    select.append(option);
+  });
+  if (!state.photos.some(photo => photo.id === previous)) state.selectedPhotoId = state.photos[0]?.id || "";
+  select.value = state.selectedPhotoId;
+  const photo = state.photos.find(item => item.id === state.selectedPhotoId);
+  $("caption-text").value = photo?.caption || "";
+  $("caption-length").textContent = String(($("caption-text").value || "").length) + " / 500";
+  $("save-caption").disabled = !photo;
+}
+function selectCaptionPhoto(photoId) {
+  state.selectedPhotoId = photoId;
+  refreshCaptionEditor();
   renderCurrentPage();
-
-  if (completed && !failed) {
-    button.textContent = "Captions generated in this preview";
-    button.disabled = true;
-    setStatus(completed + " AI caption(s) generated for preview only. Nothing was saved to Google Drive or the family album.");
+}
+function saveCaptionDraft() {
+  const photo = state.photos.find(item => item.id === state.selectedPhotoId);
+  if (!photo) return;
+  const caption = $("caption-text").value.trim().slice(0, 500);
+  photo.caption = caption;
+  try {
+    const key = "jn-v3-caption-draft:" + albumId + ":" + photo.id;
+    if (caption) sessionStorage.setItem(key, caption);
+    else sessionStorage.removeItem(key);
+  } catch (error) {
+    setStatus("This browser could not keep the caption draft for this session.", true);
     return;
   }
-
-  button.textContent = originalLabel;
-  button.disabled = limitReached;
-  let summary = completed + " AI caption(s) generated for preview only. " + failed + " photo(s) failed.";
-  if (limitReached) summary += " Today's Preview test limit has been reached; no more requests were sent.";
-  summary += "\n\nError details:\n" + (errors.length ? errors.join("\n") : "No detailed error was returned.");
-  summary += "\n\nFailed attempts may still count toward today's Preview test limit. Nothing was saved to Google Drive or the family album.";
-  setStatus(summary, failed > 0);
+  refreshCaptionEditor();
+  renderCurrentPage();
+  setStatus("Caption draft saved in this browser preview only. It has not been written to your family album.");
 }
-
 async function initialize() {
   if (!albumId) {
     setStatus("Open this Design Lab from an album so the album is already selected.", true);
@@ -277,6 +242,8 @@ async function initialize() {
     }
     if (!loaded.length) throw new Error("No album thumbnails could be loaded.");
     state.photos = loaded;
+    state.selectedPhotoId = loaded[0]?.id || "";
+    refreshCaptionEditor();
     const plan = planIntelligentMemoryBook(loaded);
     state.pages = plan.pages;
     updateFontOptions();
@@ -300,6 +267,11 @@ $("next").addEventListener("click", () => {
 $("theme").addEventListener("change", event => { state.theme = event.target.value; applyTheme(); });
 $("language").addEventListener("change", event => { state.language = event.target.value; updateFontOptions(); });
 $("font").addEventListener("change", event => { state.font = event.target.value; applyFont(); });
-$("generate-captions").addEventListener("click", generateAICaptions);
+$("caption-photo").addEventListener("change", event => selectCaptionPhoto(event.target.value));
+$("caption-text").addEventListener("input", event => {
+  if (event.target.value.length > 500) event.target.value = event.target.value.slice(0, 500);
+  $("caption-length").textContent = String(event.target.value.length) + " / 500";
+});
+$("save-caption").addEventListener("click", saveCaptionDraft);
 window.addEventListener("pagehide", () => state.urls.forEach(url => URL.revokeObjectURL(url)));
 initialize();
