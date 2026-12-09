@@ -155,6 +155,21 @@ export function calculateContainedImagePlacement(imageWidth,imageHeight,box) {
   };
 }
 
+export function calculateCaptionStickyNote(caption,noteWidth=184) {
+  const x=Number(caption?.x),top=Number(caption?.top);
+  const width=Number(caption?.width),height=Number(caption?.height);
+  const fixedWidth=Number(noteWidth);
+  if (![x,top,width,height,fixedWidth].every(Number.isFinite)||width<=0||height<=0||fixedWidth<=0) {
+    throw new TypeError("A valid caption area and sticky-note width are required.");
+  }
+  return {
+    x:x+width/2-fixedWidth/2,
+    top:top+1,
+    width:fixedWidth,
+    height:Math.max(38,height-4)
+  };
+}
+
 export function calculateScrapbookPhotoComposition(layout,photoDimensions,pageSize=MEMORY_BOOK_PAGE_SIZE) {
   const size=assertPageSize(pageSize);
   const dimensions=Array.isArray(photoDimensions)?photoDimensions:[];
@@ -509,7 +524,7 @@ async function drawPaperTexture(PDFLib,pdfDoc,page,pageSize,theme,options,cache)
   const textureKey=ALLOWED_PAPER_TEXTURES.has(requested)?requested:(TEXTURE_PATHS.paper[themeKey]||"paper-fiber");
   // The selected image is the paper: preserve its original colour, grain and speckles.
   const texture=await getEmbeddedTexture(PDFLib,pdfDoc,textureKey,options,cache);
-  page.drawImage(texture,{x:0,y:0,width:pageSize.width,height:pageSize.height,opacity:0.84});
+  page.drawImage(texture,{x:0,y:0,width:pageSize.width,height:pageSize.height,opacity:0.76});
 }
 
 async function drawBasePage(PDFLib,pdfDoc,page,theme,pageSize,options={},textureCache=new Map()) {
@@ -804,10 +819,7 @@ export async function renderMemoryBookPdf(options={}) {
           await drawPlacedImage(PDFLib,page,image,photoArea,pageSize,fit,null,placement);
           if (boxes[photoIndex].caption) {
             const caption=boxes[photoIndex].caption;
-            noteLayouts.push({
-              x:caption.x-4,top:caption.top+1,
-              width:caption.width+8,height:Math.max(38,caption.height-4)
-            });
+            noteLayouts.push(calculateCaptionStickyNote(caption));
           } else noteLayouts.push(null);
         }
       }
