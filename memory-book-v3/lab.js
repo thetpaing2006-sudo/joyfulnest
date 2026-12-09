@@ -124,18 +124,19 @@ function makePhotoCard(placement, photo) {
   if (state.selectedPhotoId === photo.id) box.classList.add("is-selected");
   const image = document.createElement("img");
   image.src = photo.url;
-  image.alt = placement.captionText || "Family memory";
+  image.alt = photo.caption || "Family memory";
   image.style.objectFit = geometry.fit === "cover" ? "cover" : "contain";
   image.style.objectPosition = geometry.objectPosition || "50% 50%";
   box.append(image);
   return box;
 }
 function makeCaption(placement, photo) {
-  if (!placement.caption || !placement.captionText) return null;
+  const text = String(photo?.caption || "").trim();
+  if (!placement.caption || !text) return null;
   const caption = document.createElement("p");
   caption.className = "caption sticky-note";
   caption.dataset.photoId = placement.photoId;
-  caption.textContent = placement.captionText;
+  caption.textContent = text;
   const tilt = [...String(placement.photoId || "")].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 3 - 1;
   caption.style.setProperty("--note-tilt", (tilt * 0.7) + "deg");
   caption.style.left = (placement.caption.x / MEMORY_BOOK_V3_PAGE.width * 100) + "%";
