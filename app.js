@@ -1780,11 +1780,11 @@ function drawMemoryBookPdfPage(canvas,album,items,pageIndex,layout,isCover=false
   draw(0,{x:450,y:585,w:730,h:900},tilt);
  }else if(photoItems.length===2){
   if(layout==="two-horizontal"){
-   draw(0,{x:265,y:585,w:345,h:870},-.014);
-   draw(1,{x:635,y:585,w:345,h:870},.014);
+   draw(0,{x:250,y:585,w:410,h:870},-.016);
+   draw(1,{x:660,y:585,w:300,h:770},.018);
   }else{
-   draw(0,{x:450,y:360,w:720,h:470},-.012);
-   draw(1,{x:450,y:820,w:700,h:470},.016);
+   draw(0,{x:450,y:345,w:730,h:530},-.014);
+   draw(1,{x:450,y:830,w:630,h:390},.018);
   }
  }else if(photoItems.length===3){
   if(layout==="three-feature-top"){
