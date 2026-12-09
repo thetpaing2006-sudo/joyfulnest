@@ -1719,7 +1719,7 @@ function bindMemoryBookControls(){
   const tray=document.getElementById("memoryBookThumbnailTray");
   const button=document.getElementById("memoryBookThumbnailsToggle");
   if(!tray)return;
-  tray.hidden=!tray.hidden;button.classList.toggle("is-active",!tray.hidden);
+  tray.hidden=!tray.hidden;button.classList.toggle("is-active",!tray.hidden);button.setAttribute("aria-expanded",String(!tray.hidden));
  });
  document.getElementById("memoryBookThumbnailTray")?.addEventListener("click",event=>{
   const button=event.target.closest("[data-page-index]");
@@ -1743,7 +1743,7 @@ function bindMemoryBookControls(){
   if(!document.getElementById("memoryBookFlipbook")?.contains(event.target))return;
   memoryBookReaderPanPointer={id:event.pointerId,x:event.clientX-memoryBookReaderPanX,y:event.clientY-memoryBookReaderPanY};
   zoomStage.setPointerCapture?.(event.pointerId);event.preventDefault();event.stopPropagation();
- });
+ },true);
  zoomStage?.addEventListener("pointermove",event=>{
   if(!memoryBookReaderPanPointer||memoryBookReaderPanPointer.id!==event.pointerId)return;
   memoryBookReaderPanX=event.clientX-memoryBookReaderPanPointer.x;
@@ -1763,7 +1763,10 @@ function bindMemoryBookControls(){
  document.getElementById("memoryBookBackToStory").addEventListener("click",closeReader);
  document.addEventListener("keydown",event=>{
   if(book.hidden||event.target?.closest?.("input,textarea,select,video,[contenteditable=true]"))return;
-  if(event.key==="Escape"){event.preventDefault();closeReader();return;}
+  if(event.key==="Escape"){
+   if(document.fullscreenElement)return;
+   event.preventDefault();closeReader();return;
+  }
   if(memoryBookTurning)return;
   if(event.key==="ArrowRight"){event.preventDefault();turnMemoryBookPage("next");}
   if(event.key==="ArrowLeft"){event.preventDefault();turnMemoryBookPage("prev");}
