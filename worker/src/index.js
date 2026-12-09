@@ -87,7 +87,8 @@ function clearSessionCookie() {
 }
 function validOrigin(request, env) {
   const origin = request.headers.get("Origin");
-  return Boolean(origin && env.APP_ORIGIN && origin === env.APP_ORIGIN);
+  // Allow same-origin requests on both the production hostname and Cloudflare Preview hostnames.
+  return Boolean(origin && origin === new URL(request.url).origin);
 }
 async function readJson(request) {
   const length = Number(request.headers.get("Content-Length") || 0);
