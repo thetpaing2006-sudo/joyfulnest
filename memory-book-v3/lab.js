@@ -8,7 +8,7 @@ import {
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const albumId = params.get("album");
-const state = { pages: [], currentPage: 0, photos: [], urls: [], theme: "linen", font: "JNStudioMasterpiece", language: "my", selectedPhotoId: "" };
+const state = { pages: [], currentPage: 0, photos: [], urls: [], theme: "linen", font: "JNNotoSansMyanmar", language: "my", selectedPhotoId: "" };
 
 function setStatus(message, error = false) {
   $("status").textContent = message;
@@ -77,7 +77,8 @@ function updateFontOptions() {
     option.textContent = font.label;
     select.append(option);
   }
-  state.font = fonts[0]?.family || "sans-serif";
+  const preferredFont = state.language === "en" ? "DM Serif Display" : "JNNotoSansMyanmar";
+  state.font = fonts.find(font => font.family === preferredFont)?.family || fonts[0]?.family || "sans-serif";
   select.value = state.font;
   applyFont();
 }
