@@ -1434,35 +1434,90 @@ async function handleUploadMemoryAlbumBookPdf(request, env, session, albumId) {
     return json({ error: "The album changed. Bind the latest book before exporting its PDF." }, 409);
   }
   const safeBase = String(album.name || "Family Memories").replace(/[\\/:*?"<>|]+/g, "-").trim().slice(0, 90) || "Family Memories";
-  const fileName = safeBase + " - Memory Book v" + version + ".pdf";
+  const canonicalName = safeBase + " - Memory Book.pdf";
   const token = await getDriveAccessToken(env, session.family_id);
-  const init = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,webViewLink,parents", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "application/pdf", "X-Upload-Content-Length": String(file.size) },
-    body: JSON.stringify({ name: fileName, mimeType: "application/pdf", parents: [album.drive_folder_id], appProperties: { joyfulnestAlbumId: albumId, joyfulnestBookVersion: String(version), joyfulnestExport: "memory-book" } })
+  const fields = "id,name,mimeType,size,webViewLink,parents,modifiedTime,appProperties";
+  let canonicalFileId = String(preparation.pdfExport?.fileId || "");
+  let canonicalExists = false;
+
+  if (canonicalFileId) {
+    const check = await googleApi(token, "/files/" + encodeURIComponent(canonicalFileId) + "?fields=" + encodeURIComponent(fields));
+    if (check.ok) canonicalExists = true;
+    else if (check.status === 404) canonicalFileId = "";
+    else return json({ error: "Google Drive could not verify the existing memory book PDF." }, 502);
+  }
+  if (!canonicalFileId) {
+    const escapedAlbumId = albumId.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    const query = "trashed = false and appProperties has { key = 'joyfulnestAlbumId' and value = '" + escapedAlbumId + "' } and appProperties has { key = 'joyfulnestExport' and value = 'memory-book' }";
+    const lookup = await googleApi(token, "/files?q=" + encodeURIComponent(query) + "&pageSize=100&orderBy=modifiedTime desc&fields=" + encodeURIComponent("files(" + fields + ")"));
+    if (!lookup.ok) return json({ error: "Google Drive could not locate the existing memory book PDF." }, 502);
+    const found = await lookup.json().catch(() => ({}));
+    const candidates = (found.files || []).filter(item =>
+      item.mimeType === "application/pdf" &&
+      (!Array.isArray(item.parents) || item.parents.includes(album.drive_folder_id))
+    );
+    if (candidates.length) {
+      canonicalFileId = candidates[0].id;
+      canonicalExists = true;
+    }
+  }
+
+  const metadata = {
+    name: canonicalName,
+    mimeType: "application/pdf",
+    appProperties: {
+      joyfulnestAlbumId: albumId,
+      joyfulnestBookVersion: String(version),
+      joyfulnestExport: "memory-book",
+      joyfulnestCanonical: "true"
+    }
+  };
+  const uploadEndpoint = canonicalExists
+    ? "https://www.googleapis.com/upload/drive/v3/files/" + encodeURIComponent(canonicalFileId) + "?uploadType=resumable&fields=" + encodeURIComponent(fields)
+    : "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=" + encodeURIComponent(fields);
+  const init = await fetch(uploadEndpoint, {
+    method: canonicalExists ? "PATCH" : "POST",
+    headers: {
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json; charset=UTF-8",
+      "X-Upload-Content-Type": "application/pdf",
+      "X-Upload-Content-Length": String(file.size)
+    },
+    body: JSON.stringify(canonicalExists ? metadata : { ...metadata, parents: [album.drive_folder_id] })
   });
   const uploadUrl = init.headers.get("Location");
   if (!init.ok || !uploadUrl) {
-    console.error("Memory book PDF upload session failed", { status: init.status });
-    return json({ error: "Google Drive could not start the PDF upload." }, 502);
+    console.error("Memory book canonical PDF upload session failed", { status: init.status, updating: canonicalExists });
+    return json({ error: "Google Drive could not start the canonical PDF upload." }, 502);
   }
   const uploaded = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: await file.arrayBuffer() });
   const driveFile = await uploaded.json().catch(() => ({}));
   if (!uploaded.ok || !driveFile.id) {
-    console.error("Memory book PDF upload failed", { status: uploaded.status });
+    console.error("Memory book canonical PDF upload failed", { status: uploaded.status, updating: canonicalExists });
     return json({ error: "Google Drive could not save the finished PDF." }, 502);
   }
+
   const latestPreparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
   if (Number(latestPreparation?.activeVersion) !== version || Number(latestPreparation?.activeManifest?.version) !== version) {
-    await googleApi(token, "/files/" + encodeURIComponent(driveFile.id), { method: "DELETE" }).catch(() => null);
     return json({ error: "The album changed while the PDF was uploading. Bind the latest book and export again." }, 409);
   }
-  const previousFileId = latestPreparation.pdfExport?.fileId;
-  const next = { ...latestPreparation, pdfExport: { fileId: driveFile.id, name: driveFile.name || fileName, version, size: Number(driveFile.size) || file.size, mimeType: "application/pdf", webViewLink: driveFile.webViewLink || null, createdAt: new Date().toISOString() }, updatedAt: new Date().toISOString() };
+  const next = {
+    ...latestPreparation,
+    pdfExport: {
+      fileId: driveFile.id,
+      name: driveFile.name || canonicalName,
+      version,
+      size: Number(driveFile.size) || file.size,
+      mimeType: "application/pdf",
+      webViewLink: driveFile.webViewLink || null,
+      canonical: true,
+      updatedAt: new Date().toISOString()
+    },
+    updatedAt: new Date().toISOString()
+  };
   await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
-  if (previousFileId && previousFileId !== driveFile.id) await googleApi(token, "/files/" + encodeURIComponent(previousFileId), { method: "DELETE" }).catch(() => null);
   await clearFamilyMemoryListCaches(request, session.family_id);
-  return json({ ok: true, pdfExport: next.pdfExport }, 201);
+  return json({ ok: true, pdfExport: next.pdfExport, reusedDriveFile: canonicalExists }, canonicalExists ? 200 : 201);
 }
 async function handleCreateMemoryAlbum(request, env, session) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
