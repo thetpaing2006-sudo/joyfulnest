@@ -207,3 +207,42 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
 @media(prefers-reduced-motion:reduce){
   .turning-sheet.desktop-turn,.turning-sheet.mobile-turn{animation-duration:.01ms!important}
 }
+
+
+/* Mobile book: the binding stays on the left for both navigation directions. */
+@media(max-width:700px){
+  .turning-sheet.mobile-turn{
+    left:7px!important;
+    right:7px!important;
+    transform-origin:left center!important;
+    transform-style:preserve-3d;
+    perspective:1800px;
+    backface-visibility:visible;
+    -webkit-backface-visibility:visible;
+    will-change:transform,box-shadow;
+  }
+  .turning-sheet.mobile-turn.turn-forward{
+    transform-origin:left center!important;
+    animation:mobile-leaf-next 1.08s cubic-bezier(.4,0,.16,1) both!important;
+  }
+  .turning-sheet.mobile-turn.turn-backward{
+    transform-origin:left center!important;
+    animation:mobile-leaf-previous 1.08s cubic-bezier(.4,0,.16,1) both!important;
+  }
+  .turning-sheet.mobile-turn .turn-face{
+    backface-visibility:hidden!important;
+    -webkit-backface-visibility:hidden!important;
+  }
+}
+@keyframes mobile-leaf-next{
+  0%{transform:rotateY(0deg);box-shadow:0 2px 5px rgba(43,32,19,.08)}
+  45%{transform:rotateY(-82deg);box-shadow:10px 5px 14px rgba(43,32,19,.19)}
+  55%{transform:rotateY(-98deg);box-shadow:12px 6px 15px rgba(43,32,19,.2)}
+  100%{transform:rotateY(-180deg);box-shadow:0 2px 5px rgba(43,32,19,.08)}
+}
+@keyframes mobile-leaf-previous{
+  0%{transform:rotateY(0deg);box-shadow:0 2px 5px rgba(43,32,19,.08)}
+  45%{transform:rotateY(82deg);box-shadow:10px 5px 14px rgba(43,32,19,.19)}
+  55%{transform:rotateY(98deg);box-shadow:12px 6px 15px rgba(43,32,19,.2)}
+  100%{transform:rotateY(180deg);box-shadow:0 2px 5px rgba(43,32,19,.08)}
+}
