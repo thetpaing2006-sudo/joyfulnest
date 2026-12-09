@@ -793,7 +793,7 @@ export async function renderMemoryBookPdf(options={}) {
       const coverNotes=String(manifest.cover?.notes||"").trim();
       if(coverNotes)coverBlocks.push({text:coverNotes,x:notesBox.x,top:notesBox.top,width:notesBox.width,fontSize:8,minFontSize:6.8,color:coverTheme.ink,align:"center",maxLines:5,lineHeight:10});
       await addTextOverlay(PDFLib,pdfDoc,page,coverBlocks,{pageSize,fontFamily,language,textScale,canvasFactory:options.canvasFactory});
-    }    } else if (item.type==="endpaper") {
+    } else if (item.type==="endpaper") {
       await drawBasePage(PDFLib,pdfDoc,page,theme,pageSize,{border:false,...options},textureCache);
       page.drawRectangle({x:36,y:36,width:pageSize.width-72,height:pageSize.height-72,borderColor:pdfColor(PDFLib,theme.edge),borderWidth:0.55});
       page.drawLine({start:{x:pageSize.width/2,y:42},end:{x:pageSize.width/2,y:pageSize.height-42},color:pdfColor(PDFLib,theme.edge),thickness:0.25});
