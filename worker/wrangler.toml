@@ -1,6 +1,7 @@
 name = "joyfulnest"
 main = "src/index.js"
 compatibility_date = "2026-12-07"
+preview_urls = true
 
 [previews]
 
@@ -8,6 +9,9 @@ compatibility_date = "2026-12-07"
 binding = "DB"
 database_name = "joyfulnest-db"
 database_id = "8573369a-b980-4b08-b68f-b1b5d726324e"
+
+[previews.vars]
+PREVIEW_READ_ONLY = "1"
 
 [cache]
 enabled = true
