@@ -7765,3 +7765,197 @@ html[data-theme="dark"] .memory-reader .memory-book-navigation button{background
  #memoryBookFlipbook .memory-book-page .memory-book-page-content[data-auto-layout="four-grid"] .memory-book-photo-caption,
  #memoryBookFlipbook .memory-book-page .memory-book-page-content[data-auto-layout^="three-"] .memory-book-photo-caption{font-size:clamp(9px,2.4vw,12px)!important}
 }
+
+/* Joyfulnest reader layout repair v18 — toolbar must never occupy the book's 1fr row. */
+.memory-reader-shell{
+ display:grid!important;
+ grid-template-rows:auto 2px auto minmax(0,1fr) auto!important;
+ align-content:stretch!important;
+ gap:clamp(7px,1.1vh,12px)!important;
+}
+.memory-book-controls{
+ position:relative!important;z-index:4!important;
+ display:grid!important;grid-template-rows:44px auto!important;
+ align-content:start!important;align-self:start!important;
+ width:100%!important;min-width:0!important;min-height:44px!important;
+ gap:8px!important;margin:0!important;padding:0!important;
+}
+.memory-book-reader-tools{
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+ align-items:center!important;justify-content:flex-start!important;
+ gap:8px!important;width:min(100%,1100px)!important;height:44px!important;min-height:44px!important;
+ margin:0 auto!important;padding:6px 16px!important;box-sizing:border-box!important;
+ overflow:hidden!important;
+ border:1px solid rgba(202,177,125,.22)!important;border-radius:12px!important;
+ background:linear-gradient(110deg,rgba(12,28,20,.94),rgba(25,43,31,.88))!important;
+ box-shadow:0 7px 22px rgba(3,12,7,.18),inset 0 1px 0 rgba(255,255,255,.07)!important;
+ -webkit-backdrop-filter:blur(16px) saturate(125%)!important;backdrop-filter:blur(16px) saturate(125%)!important;
+}
+.memory-book-reader-tools .memory-book-tool{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 auto!important;height:30px!important;min-height:30px!important;
+ padding:0 10px!important;border:1px solid rgba(216,204,170,.17)!important;
+ border-radius:8px!important;background:rgba(255,255,255,.055)!important;
+ color:#eee9d9!important;font:600 10px/1 Inter,sans-serif!important;white-space:nowrap!important;
+ box-shadow:none!important;
+}
+.memory-book-reader-tools .memory-book-tool:hover:not(:disabled),
+.memory-book-reader-tools .memory-book-tool.is-active{
+ background:rgba(192,163,104,.2)!important;border-color:rgba(210,180,119,.42)!important;color:#f7e8c7!important;
+}
+.memory-book-reader-tools .memory-book-tool:disabled{opacity:.35!important}
+.memory-book-zoom-tools{display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:5px!important}
+.memory-book-page-slider{
+ display:block!important;flex:1 1 auto!important;width:auto!important;min-width:70px!important;
+ max-width:520px!important;height:18px!important;margin:0 4px!important;accent-color:#c5a56b!important;
+}
+.memory-book-thumbnail-tray{
+ width:min(100%,1100px)!important;max-height:126px!important;margin:0 auto!important;padding:8px!important;
+ grid-template-columns:repeat(auto-fill,minmax(68px,1fr))!important;gap:7px!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ border:1px solid rgba(198,174,125,.2)!important;border-radius:11px!important;
+ background:rgba(12,28,20,.88)!important;box-shadow:0 8px 20px rgba(3,12,7,.16)!important;
+}
+.memory-book-thumbnail{
+ padding:4px!important;border-color:rgba(216,204,170,.17)!important;
+ background:rgba(255,255,255,.05)!important;color:#eee9d9!important;
+}
+.memory-book-thumbnail.is-current{border:2px solid #c5a56b!important;padding:3px!important;background:rgba(197,165,107,.12)!important}
+
+/* Keep the page area large and proportion the open book as a 16:10 spread. */
+.memory-reader .memory-book-stage{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:min(100%,1100px)!important;max-width:1100px!important;height:100%!important;min-height:0!important;
+ max-height:100%!important;aspect-ratio:16/10!important;
+ margin:0 auto!important;padding:0!important;overflow:hidden!important;
+ border:1px solid rgba(216,202,165,.16)!important;border-radius:clamp(14px,1.8vw,22px)!important;
+ background:
+  radial-gradient(ellipse at 50% 42%,rgba(111,139,103,.24),transparent 60%),
+  linear-gradient(135deg,#263c2e 0%,#1c3024 54%,#15261d 100%)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 18px 48px rgba(3,12,7,.25)!important;
+}
+.memory-reader .memory-book-flipbook{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+ max-width:1100px!important;max-height:100%!important;margin:0 auto!important;
+}
+.memory-reader .memory-book-flipbook .memory-book-flipbook-root{
+ display:block!important;width:100%!important;height:100%!important;max-width:1100px!important;max-height:100%!important;
+ margin:0 auto!important;
+}
+#memoryBookFlipbook .stf__parent{
+ max-width:1100px!important;margin:0 auto!important;
+ transform-style:preserve-3d!important;-webkit-transform-style:preserve-3d!important;
+}
+#memoryBookFlipbook.is-front-cover .stf__parent{transform:translateX(-25%)!important}
+#memoryBookFlipbook.is-back-cover .stf__parent{transform:translateX(25%)!important}
+
+/* Hardcover is a single, centred portrait leaf; its title wraps only at word boundaries. */
+#memoryBookFlipbook .memory-book-hardcover{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+ overflow:hidden!important;padding:clamp(18px,3.2vw,34px)!important;
+ border-width:7px!important;
+}
+#memoryBookFlipbook .memory-book-cover-content{
+ position:relative!important;left:auto!important;top:auto!important;transform:none!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ gap:clamp(12px,1.8vw,20px)!important;
+ width:84%!important;max-width:100%!important;height:82%!important;max-height:100%!important;
+ margin:auto!important;padding:clamp(18px,3.2vw,34px)!important;box-sizing:border-box!important;
+ text-align:center!important;
+}
+#memoryBookFlipbook .memory-book-cover-title{
+ display:block!important;width:100%!important;max-width:100%!important;
+ font-size:clamp(23px,3.1vw,38px)!important;line-height:1.12!important;
+ word-break:normal!important;overflow-wrap:normal!important;hyphens:none!important;
+ white-space:normal!important;text-wrap:balance!important;
+}
+#memoryBookFlipbook .memory-book-cover-date[hidden]{display:none!important}
+
+/* Predictable photo frames and captions on both pages of every open spread. */
+#memoryBookFlipbook .memory-book-page .memory-book-page-content[data-auto-layout]{
+ box-sizing:border-box!important;min-width:0!important;min-height:0!important;
+ overflow:hidden!important;
+}
+#memoryBookFlipbook .memory-book-page .memory-book-page-content[data-auto-layout]>.memory-book-photo-unit{
+ box-sizing:border-box!important;min-width:0!important;min-height:0!important;
+ overflow:hidden!important;
+}
+#memoryBookFlipbook .memory-book-page .memory-book-page-content[data-auto-layout] .memory-book-photo{
+ display:grid!important;place-items:center!important;
+ width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+ max-width:100%!important;max-height:100%!important;overflow:hidden!important;
+ aspect-ratio:auto!important;
+}
+#memoryBookFlipbook .memory-book-page .memory-book-page-content[data-auto-layout] .memory-book-photo img{
+ display:block!important;width:100%!important;height:100%!important;
+ min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;
+ object-fit:cover!important;object-position:center!important;
+}
+#memoryBookFlipbook .memory-book-page .memory-book-page-content[data-auto-layout] .memory-book-page-metadata,
+#memoryBookFlipbook .memory-book-page .memory-book-page-content[data-auto-layout] .memory-book-handwriting{
+ box-sizing:border-box!important;display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;
+ overflow:hidden!important;padding-inline:3px!important;
+}
+#memoryBookFlipbook .memory-book-page .memory-book-page-content[data-auto-layout] .memory-book-photo-caption{
+ display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+ overflow:hidden!important;white-space:normal!important;word-break:normal!important;
+ overflow-wrap:break-word!important;hyphens:manual!important;
+ line-height:1.32!important;font-size:clamp(10px,1.08vw,14px)!important;
+ text-align:center!important;
+}
+#memoryBookFlipbook .memory-book-page .memory-book-page-content[data-auto-layout] .memory-book-photo-date{
+ display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+ margin:2px 0 0!important;overflow-wrap:break-word!important;word-break:normal!important;
+ white-space:normal!important;text-align:center!important;font-size:clamp(8px,.75vw,10px)!important;line-height:1.25!important;
+}
+#memoryBookFlipbook .memory-book-page .memory-book-page-content[data-auto-layout] .memory-book-edit-photo{flex:none!important;align-self:center!important}
+
+/* Fullscreen acts on the book stage itself; fallback covers the viewport when denied. */
+#memoryBookStage:fullscreen,
+#memoryBookStage.is-fullscreen-fallback{
+ position:fixed!important;inset:0!important;z-index:10060!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+ min-width:0!important;min-height:0!important;margin:0!important;padding:clamp(12px,3vw,36px)!important;
+ aspect-ratio:auto!important;border:0!important;border-radius:0!important;overflow:hidden!important;
+ background:
+  radial-gradient(ellipse at 50% 42%,rgba(111,139,103,.24),transparent 60%),
+  linear-gradient(135deg,#263c2e 0%,#1c3024 54%,#15261d 100%)!important;
+ box-shadow:none!important;
+}
+#memoryBookStage:fullscreen .memory-book-flipbook,
+#memoryBookStage.is-fullscreen-fallback .memory-book-flipbook{
+ width:min(100%,1500px)!important;height:100%!important;max-width:1500px!important;max-height:100%!important;
+}
+#memoryBookStage:fullscreen .memory-book-flipbook .stf__parent,
+#memoryBookStage.is-fullscreen-fallback .memory-book-flipbook .stf__parent{
+ max-width:1500px!important;
+}
+#memoryBookStage:fullscreen .memory-book-reader-tools,
+#memoryBookStage.is-fullscreen-fallback .memory-book-reader-tools{display:none!important}
+
+@media(max-width:760px){
+ .memory-reader-shell{grid-template-rows:auto 2px auto minmax(0,1fr) auto!important;gap:7px!important}
+ .memory-book-reader-tools{
+  gap:5px!important;padding:6px 8px!important;overflow-x:auto!important;overflow-y:hidden!important;
+  scrollbar-width:none!important;
+ }
+ .memory-book-reader-tools::-webkit-scrollbar{display:none}
+ .memory-book-reader-tools .memory-book-tool{height:30px!important;min-height:30px!important;padding-inline:8px!important;font-size:9px!important}
+ .memory-book-page-slider{flex:1 0 56px!important;min-width:56px!important;max-width:none!important}
+ .memory-book-controls{grid-template-rows:44px auto!important}
+ .memory-reader .memory-book-stage{width:100%!important;max-width:540px!important;aspect-ratio:auto!important;height:100%!important;padding:4px!important}
+ .memory-reader .memory-book-flipbook{max-width:100%!important}
+ #memoryBookFlipbook.is-front-cover .stf__parent,
+ #memoryBookFlipbook.is-back-cover .stf__parent{transform:none!important}
+ #memoryBookFlipbook .memory-book-cover-title{font-size:clamp(22px,6vw,32px)!important}
+ #memoryBookFlipbook .memory-book-page .memory-book-page-content[data-auto-layout] .memory-book-photo-caption{font-size:clamp(9px,2.4vw,12px)!important}
+ #memoryBookFlipbook .memory-book-page .memory-book-page-content[data-auto-layout] .memory-book-photo-date{font-size:8px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .memory-book-reader-tools,.memory-book-cover-content{transition:none!important}
+}
