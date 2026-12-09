@@ -1193,6 +1193,12 @@ function createMemoryBookPhotoCard(item,itemIndex){
   }catch(error){alert(error.message||"Could not update photo details.");}
   finally{save.disabled=false;}
  });
+ ["top-left","top-right","bottom-left","bottom-right"].forEach(position=>{
+  const hanger=document.createElement("span");hanger.className="jn-book-photo-corner jn-book-photo-corner-"+position;
+  hanger.setAttribute("aria-hidden","true");frame.append(hanger);
+ });
+ const angle=((memoryBookLayoutHash(String(item.id||itemIndex))%25)-12)/10;
+ card.style.setProperty("--jn-photo-tilt",angle.toFixed(1)+"deg");
  card.append(frame,metadata,editor);return card;
 }
 function renderMemoryBookPage(group){
