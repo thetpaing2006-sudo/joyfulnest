@@ -508,7 +508,7 @@ async function drawPaperTexture(PDFLib,pdfDoc,page,pageSize,theme,options,cache)
   const requested=String(options.paperTexture||"");
   const textureKey=ALLOWED_PAPER_TEXTURES.has(requested)?requested:(TEXTURE_PATHS.paper[themeKey]||"paper-fiber");
   const texture=await getEmbeddedTexture(PDFLib,pdfDoc,textureKey,options,cache);
-  page.drawImage(texture,{x:0,y:0,width:pageSize.width,height:pageSize.height,opacity:0.13});
+  page.drawImage(texture,{x:0,y:0,width:pageSize.width,height:pageSize.height,opacity:0.24});
 }
 
 async function drawBasePage(PDFLib,pdfDoc,page,theme,pageSize,options={},textureCache=new Map()) {
@@ -580,7 +580,7 @@ async function drawStickyNote(PDFLib,pdfDoc,page,note,pageSize,theme,options,tex
   const requested=String(options.stickyTexture||"");
   const stickyKey=ALLOWED_PAPER_TEXTURES.has(requested)?requested:(TEXTURE_PATHS.sticky[themeKey]||"paper-fiber");
   const sticky=await getEmbeddedTexture(PDFLib,pdfDoc,stickyKey,options,textureCache);
-  page.drawImage(sticky,{x:note.x,y,width:note.width,height:note.height,opacity:0.15});
+  page.drawImage(sticky,{x:note.x,y,width:note.width,height:note.height,opacity:0.30});
   page.drawRectangle({
     x:note.x,y,width:note.width,height:note.height,
     borderColor:pdfColor(PDFLib,palette.edge),borderWidth:0.65,opacity:0.55
