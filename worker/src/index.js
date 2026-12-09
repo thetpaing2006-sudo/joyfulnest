@@ -1018,8 +1018,8 @@ function isValidMemoryDate(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 function normalizeMemoryBookStyle(value) {
-  const style = String(value || "classic").trim().toLowerCase();
-  return ["classic", "scrapbook", "editorial"].includes(style) ? style : "";
+  const style = String(value || "automatic").trim().toLowerCase();
+  return ["automatic", "classic", "scrapbook", "editorial"].includes(style) ? style : "";
 }
 function memoryAlbumPreparationKey(familyId, albumId) {
   return "memory_album_book:" + familyId + ":" + albumId;
@@ -1123,7 +1123,7 @@ async function beginMemoryAlbumPreparation(env, familyId, albumId) {
       name: album.name || "",
       momentDate: album.moment_date || "",
       aboutNotes: album.about_notes || "",
-      style: album.book_style || "classic"
+      style: album.book_style || "automatic"
     }),
     startedAt: now,
     updatedAt: now,
@@ -1176,7 +1176,7 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
     const workingPages = Array.isArray(preparation.workingPages) ? preparation.workingPages.slice() : [];
     let changedPages = Number(preparation.changedPages) || 0;
     let reusedPages = Number(preparation.reusedPages) || 0;
-    const style = preparation.bookSignature ? JSON.parse(preparation.bookSignature).style || "classic" : "classic";
+    const style = preparation.bookSignature ? JSON.parse(preparation.bookSignature).style || "automatic" : "classic";
     for (let index = 0; index < media.length; index += 2) {
       const pageItems = media.slice(index, index + 2);
       const mediaIds = pageItems.map(item => item.id);
@@ -1242,7 +1242,7 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
       const oldKeys = new Set((preparation.activeManifest?.pages || []).map(page => page.pageKey));
       const newKeys = new Set(workingPages.map(page => page.pageKey));
       const removedPages = [...oldKeys].filter(key => !newKeys.has(key)).length;
-      const style = preparation.bookSignature ? JSON.parse(preparation.bookSignature).style || "classic" : "classic";
+      const style = preparation.bookSignature ? JSON.parse(preparation.bookSignature).style || "automatic" : "classic";
       const manifest = {
         schemaVersion: 1,
         version: preparation.pendingVersion,
