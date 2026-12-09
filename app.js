@@ -1057,6 +1057,7 @@ function createMemoryBookCoverPage(isBack=false){
   content.append(mark,line);page.append(content);return page;
  }
  const metadata=memoryBookBoundMetadata(activeMemoryAlbum)||activeMemoryAlbum||{};
+ const story=memoryBookStoryText(metadata,activeMemoryAlbum);
  const mark=document.createElement("span");mark.className="jn-book-cover-mark";mark.textContent="✧";
  const kicker=document.createElement("small");kicker.className="jn-book-cover-kicker";kicker.textContent="A FAMILY MEMORY BOOK";
  const title=document.createElement("strong");title.className="jn-book-cover-title";
@@ -1064,7 +1065,12 @@ function createMemoryBookCoverPage(isBack=false){
  const date=document.createElement("small");date.className="jn-book-cover-date";
  const rawDate=metadata.momentDate||activeMemoryAlbum?.momentDate||"";
  date.textContent=rawDate?formatAlbumDate(rawDate):"";date.hidden=!rawDate;
- content.append(mark,kicker,title,date);page.append(content);return page;
+ const storyBlock=document.createElement("section");storyBlock.className="jn-book-cover-story";
+ const storyKicker=document.createElement("small");storyKicker.className="jn-book-cover-story-kicker";storyKicker.textContent="THE ALBUM STORY";
+ const storyCopy=document.createElement("p");storyCopy.className="jn-book-cover-story-copy";storyCopy.textContent=story;
+ storyCopy.hidden=!story;
+ storyBlock.append(storyKicker,storyCopy);
+ content.append(mark,kicker,title,date,storyBlock);page.append(content);return page;
 }
 function createMemoryBookBlankPage(){
  const page=createMemoryBookPage("jn-book-blank-page");
@@ -1075,11 +1081,11 @@ function createMemoryBookBlankPage(){
 }
 function createMemoryBookStoryPage(){
  const metadata=memoryBookBoundMetadata(activeMemoryAlbum)||activeMemoryAlbum||{};
- const story=String(metadata.aboutNotes||activeMemoryAlbum?.aboutNotes||"").trim();
+ const story=memoryBookStoryText(metadata,activeMemoryAlbum);
  if(!story)return null;
  const page=createMemoryBookPage("jn-book-story-page");
  const content=document.createElement("div");content.className="jn-book-story-content";
- const kicker=document.createElement("small");kicker.className="jn-book-story-kicker";kicker.textContent="THE STORY BEHIND THIS ALBUM";
+ const kicker=document.createElement("small");kicker.className="jn-book-story-kicker";kicker.textContent="THE ALBUM STORY";
  const title=document.createElement("h2");title.className="jn-book-story-title";
  title.textContent=metadata.name||activeMemoryAlbum?.name||"Our family memories";
  const date=document.createElement("time");date.className="jn-book-story-date";
@@ -1092,27 +1098,33 @@ function createMemoryBookStoryPage(){
 }
 function createMemoryBookAutoLayoutGroups(items,album){
  const style=memoryAlbumStyle(album?.preparation?.activeManifest?.style||album?.bookStyle);
- const groups=[];
- let cursor=0;
- while(cursor<items.length){
-  const seed=[album?.id||album?.name||"family",items[cursor]?.id||cursor,items[Math.min(items.length-1,cursor+3)]?.id||""].join("|");
-  const roll=memoryBookLayoutHash(seed)%100;
-  let size=1;
-  if(style==="classic")size=1;
-  else if(style==="scrapbook")size=roll<16?1:roll<72?2:3;
-  else if(style==="editorial")size=roll<8?1:roll<43?2:roll<78?3:4;
-  else size=roll<12?1:roll<59?2:roll<84?3:4;
-  size=Math.min(size,items.length-cursor);
-  const pageItems=items.slice(cursor,cursor+size);
-  const pageHash=memoryBookLayoutHash(seed+"|"+pageItems.map(item=>item.id).join("::"));
-  let layout="single";
-  if(size===2)layout=(pageHash%2)?"two-horizontal":"two-vertical";
-  else if(size===3)layout=(pageHash%2)?"three-feature-left":"three-feature-top";
-  else if(size===4)layout="four-grid";
-  groups.push({items:pageItems,startIndex:cursor,layout,style});
-  cursor+=size;
+ const manifestPages=album?.preparation?.activeManifest?.pages;
+ if(Array.isArray(manifestPages)&&manifestPages.length){
+  const byId=new Map(items.map(item=>[item.id,item]));
+  const groups=[];let cursor=0;
+  const legacyLayouts=["single","two-horizontal","two-vertical","three-feature-left","three-feature-top","two-horizontal"];
+  manifestPages.forEach((page,index)=>{
+   const pageItems=(page.mediaIds||[]).map(id=>byId.get(id)).filter(Boolean);
+   if(!pageItems.length)return;
+   let layout=typeof page.layout==="string"?page.layout:legacyLayouts[(Number(page.layout)||1)-1]||"single";
+   const count=pageItems.length;
+   if(count===1)layout="single";
+   else if(count===2&&memoryBookPhotoCount(layout)===3)layout="two-horizontal";
+   else if(count===3&&!["three-feature-left","three-feature-top"].includes(layout))layout="three-feature-left";
+   groups.push({items:pageItems,startIndex:cursor,layout,style});
+   cursor+=pageItems.length;
+  });
+  if(groups.length)return groups;
  }
- return groups;
+ const config=memoryBookConfigForAlbum(album);
+ const orderedIds=config.photoOrder;
+ const orderMap=new Map(orderedIds.map((id,index)=>[id,index]));
+ const ordered=items.slice().sort((a,b)=>{
+  const ai=orderMap.has(a.id)?orderMap.get(a.id):Number.MAX_SAFE_INTEGER;
+  const bi=orderMap.has(b.id)?orderMap.get(b.id):Number.MAX_SAFE_INTEGER;
+  return ai-bi;
+ });
+ return memoryBookBuildPageGroups(ordered,style,config.pageLayouts);
 }
 function createMemoryBookPhotoCard(item,itemIndex){
  const card=document.createElement("section");card.className="jn-book-card";
