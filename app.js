@@ -827,12 +827,12 @@ function showAlbumEditor(album,options={}){
  if(bindNote){
   const my=document.documentElement.lang==="my";
   bindNote.textContent=previewAfterSave
-   ?(my?"Book Style၊ မျက်နှာဖုံး၊ Font နဲ့ စာမျက်နှာ Layout တွေကို ရွေးပြီး Save နှိပ်ပါ။ ပြီးတာနဲ့ V2 Preview ကို ဖွင့်ပေးပါမယ်။ PDF ကို Google Drive ထဲ မသိမ်းပါဘူး။":"Choose your book style, cover, font and page layouts. Save to open a private V2 preview. The preview PDF is not saved to Google Drive.")
+   ?(my?"Album ထဲက ခေါင်းစဉ်၊ ရက်စွဲနဲ့ Notes ကို အလိုအလျောက်ယူပြီး မြန်မာစာ၊ စာမျက်နှာ Layout နဲ့ Cover Design ၁၀ မျိုးထဲက တစ်မျိုးကို အလိုအလျောက်ရွေးကာ Preview ဖွင့်ပေးပါမယ်။":"The preview automatically uses this album's title, date and notes, Myanmar typography, photo layouts and one of ten original cover designs.")
    :bindFlow
-    ?(my?"ရွေးချယ်ထားသော Book Style၊ မျက်နှာဖုံးဒီဇိုင်း၊ Font နှင့် Photo Layout များကို သိမ်းဆည်းပြီး စာအုပ်အဖြစ် တည်ဆောက်ပါမည်။ လက်ရှိစာအုပ်ကို အသစ်ပြင်ဆင်မှု အောင်မြင်မှသာ အစားထိုးပါမည်။":"Your selected book style, cover design, font and photo layouts will be saved and bound into the album. The current finished book stays available until the new version is ready.")
+    ?(my?"ဓာတ်ပုံများကို စာမျက်နှာတစ်မျက်နှာလျှင် ၁ ပုံမှ ၄ ပုံအထိ အလိုအလျောက်စီပြီး Cover Design ကိုလည်း အလိုအလျောက်ရွေးချယ်ပါမယ်။ လက်ရှိစာအုပ်ကို အသစ်အောင်မြင်မှသာ အစားထိုးပါမယ်။":"Photos are automatically arranged one to four per page and one of ten cover designs is selected. The current finished book stays available until the new version is ready.")
     :isEdit
-     ?(my?"ဒီပြင်ဆင်မှုတွေကို သိမ်းဆည်းပြီးတဲ့နောက် Bind the Album ကိုနှိပ်ပြီး စာအုပ်အဖြစ် အပ်ဒိတ်လုပ်နိုင်ပါတယ်။":"Save these edits, then choose Bind the Album when you are ready to publish the updated design.")
-     :(my?"Album ဖန်တီးပြီး ဓာတ်ပုံများ ထည့်သွင်းပြီးပါက Bind the Album ကိုနှိပ်ပြီး စာအုပ်ဒီဇိုင်းရွေးချယ်မှုများကို သတ်မှတ်နိုင်ပါတယ်။":"After adding photos, choose Bind the Album to customize and finish the book.");
+     ?(my?"Album အမည်၊ ရက်စွဲနဲ့ Notes ကို ပြင်ဆင်ပြီး Save လုပ်နိုင်ပါတယ်။ Memory Book ကိုတော့ Album ထဲက အချက်အလက်များနဲ့ အလိုအလျောက်တည်ဆောက်ပါမယ်။":"Save album title, date and notes here. The Memory Book will use these details and compose its pages automatically.")
+     :(my?"Album ဖန်တီးပြီး ဓာတ်ပုံများ ထည့်ပြီးပါက စာအုပ် Preview ကိုနှိပ်ပါ။ ခေါင်းစဉ်၊ ရက်စွဲ၊ Notes၊ မြန်မာစာနဲ့ စာမျက်နှာ Layout များကို အလိုအလျောက်ထည့်သွင်းပေးပါမယ်။":"Create the album and add photos, then preview the book. Its title, date, notes, Myanmar typography and photo layouts are filled in automatically.");
  }
  overlay.querySelector(".memory-album-editor-status").textContent="";
  overlay.hidden=false;overlay.querySelector("#memoryAlbumEditorName").focus();
@@ -845,14 +845,14 @@ function addAlbumActions(card,album){
  preview.type="button";
  preview.className="memory-album-card-v2-preview";
  preview.dataset.albumId=album.id;
- preview.textContent=document.documentElement.lang==="my"?"စာအုပ်ကို အလိုအလျောက်ဖန်တီးရန်":"Preview Memory Book";
+ preview.textContent=document.documentElement.lang==="my"?"စာအုပ် Preview ကြည့်ရန်":"Preview Memory Book";
  preview.setAttribute("aria-label",(document.documentElement.lang==="my"?"အယ်လ်ဘမ်မှ Memory Book ကို အလိုအလျောက်ဖန်တီးရန်":"Automatically create Memory Book for ")+album.name);
  preview.addEventListener("click",event=>{
   event.stopPropagation();
   if(typeof window.previewMemoryBookV2!=="function"){alert("Memory Book renderer is still loading. Please refresh and try again.");return;}
   const originalText=preview.textContent;
   preview.disabled=true;
-  preview.textContent=document.documentElement.lang==="my"?"စာအုပ်ဖန်တီးနေသည်…":"Creating your book…";
+  preview.textContent=document.documentElement.lang==="my"?"Preview ပြင်ဆင်နေသည်…":"Preparing preview…";
   window.previewMemoryBookV2(album.id).catch(error=>alert(error?.message||"The Memory Book preview could not be generated.")).finally(()=>{
    preview.disabled=false;
    preview.textContent=originalText;
