@@ -1290,7 +1290,7 @@ function memoryBookCanvasImage(source){
   if(image.complete&&image.naturalWidth)resolve(image);
  });
 }
-function drawMemoryBookPdfPage(canvas,album,item,index,layout,isCover=false,isBack=false){
+function drawMemoryBookPdfPage(canvas,album,item,index,layout,isCover=false,isBack=false,image=null){
  const ctx=canvas.getContext("2d");
  const W=900,H=1200;
  canvas.width=W;canvas.height=H;
@@ -1313,8 +1313,6 @@ function drawMemoryBookPdfPage(canvas,album,item,index,layout,isCover=false,isBa
   }
   return;
  }
- const source=memoryBookImageSource(item);
- const image=source?document.querySelector("#memoryBookPdfImageCache")?.get(source):null;
  const margin=layout%3===0?108:layout%3===1?88:72;
  const photoW=W-margin*2;
  const photoH=layout%2===0?760:820;
@@ -1345,20 +1343,15 @@ function drawMemoryBookPdfPage(canvas,album,item,index,layout,isCover=false,isBa
 }
 async function createMemoryBookPdfPage(pdfDoc,album,item,index,layout,cover=false,back=false){
  const canvas=document.createElement("canvas");
- const cache=new Map();
+ let image=null;
  if(item&&!cover&&!back){
   const source=memoryBookImageSource(item);
   if(source){
-   try{cache.set(source,await memoryBookCanvasImage(source));}
+   try{image=await memoryBookCanvasImage(source);}
    catch(error){console.warn("Memory book PDF image unavailable",item.id);}
   }
  }
- const oldCache=document.querySelector("#memoryBookPdfImageCache");
- if(oldCache)oldCache.remove();
- const store=document.createElement("div");store.id="memoryBookPdfImageCache";store.hidden=true;
- store.get=(key)=>cache.get(key);document.body.append(store);
- drawMemoryBookPdfPage(canvas,album,item,index,layout,cover,back);
- store.remove();
+ drawMemoryBookPdfPage(canvas,album,item,index,layout,cover,back,image);
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.84));
  if(!blob)throw new Error("Could not render a PDF page.");
  const image=await pdfDoc.embedJpg(await blob.arrayBuffer());
