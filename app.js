@@ -712,15 +712,15 @@ function showAlbumEditor(album,options={}){
    const name=overlay.querySelector("#memoryAlbumEditorName").value.trim();
    const momentDate=overlay.querySelector("#memoryAlbumEditorDate").value||null;
    const aboutNotes=overlay.querySelector("#memoryAlbumEditorNotes").value.trim();
-   const bookStyle=overlay.querySelector('input[name="memoryBookStyle"]:checked')?.value||"automatic";
+   const bookStyle="automatic";
    const bookConfig={
-    font:overlay.querySelector("#memoryAlbumEditorFont")?.value||memoryBookDefaultFont,
-    coverStyle:overlay.querySelector('input[name="memoryBookCoverTheme"]:checked')?.value||"heirloom",
-    coverTheme:overlay.querySelector('input[name="memoryBookCoverTheme"]:checked')?.value||"heirloom",
-    coverFormat:overlay.querySelector('input[name="memoryBookCoverFormat"]:checked')?.value||"classic-frame",
-    paperTexture:overlay.querySelector('input[name="memoryBookPaperTexture"]:checked')?.value||"paper-fiber",
+    font:memoryBookDefaultFont,
+    coverStyle:"automatic",
+    coverTheme:"automatic",
+    coverFormat:"automatic",
+    paperTexture:"paper-fiber",
     photoOrder:(overlay._memoryBookEditorItems||[]).map(item=>item.id),
-    pageLayouts:(overlay._memoryBookPageLayouts||[])
+    pageLayouts:[]
    };
    const bindAfterSave=overlay.dataset.bindAfterSave==="1";
    const previewAfterSave=overlay.dataset.previewAfterSave==="1";
@@ -776,6 +776,7 @@ function showAlbumEditor(album,options={}){
    }catch(error){status.textContent=error.message||"Could not delete album.";}
   };
  }
+ overlay.querySelectorAll(".memory-book-style-picker,.memory-book-paper-picker,.memory-book-cover-picker,.memory-book-font-field,.memory-book-arrangement-editor").forEach(section=>{section.hidden=true;});
  const isEdit=Boolean(album?.id);
  const bindFlow=Boolean(options.bindFlow&&isEdit);
  const previewAfterSave=Boolean(options.previewAfterSave&&isEdit&&!bindFlow);
@@ -844,11 +845,18 @@ function addAlbumActions(card,album){
  preview.type="button";
  preview.className="memory-album-card-v2-preview";
  preview.dataset.albumId=album.id;
- preview.textContent=document.documentElement.lang==="my"?"V2 ဒီဇိုင်းရွေးရန်":"Customize & Preview V2";
- preview.setAttribute("aria-label",(document.documentElement.lang==="my"?"ဒီအယ်လ်ဘမ်၏ V2 ဒီဇိုင်းရွေးရန်":"Customize Memory Book V2 for ")+album.name);
+ preview.textContent=document.documentElement.lang==="my"?"စာအုပ်ကို အလိုအလျောက်ဖန်တီးရန်":"Preview Memory Book";
+ preview.setAttribute("aria-label",(document.documentElement.lang==="my"?"အယ်လ်ဘမ်မှ Memory Book ကို အလိုအလျောက်ဖန်တီးရန်":"Automatically create Memory Book for ")+album.name);
  preview.addEventListener("click",event=>{
   event.stopPropagation();
-  showAlbumEditor(album,{previewAfterSave:true});
+  if(typeof window.previewMemoryBookV2!=="function"){alert("Memory Book renderer is still loading. Please refresh and try again.");return;}
+  const originalText=preview.textContent;
+  preview.disabled=true;
+  preview.textContent=document.documentElement.lang==="my"?"စာအုပ်ဖန်တီးနေသည်…":"Creating your book…";
+  window.previewMemoryBookV2(album.id).catch(error=>alert(error?.message||"The Memory Book preview could not be generated.")).finally(()=>{
+   preview.disabled=false;
+   preview.textContent=originalText;
+  });
  });
  card.append(preview);
 }

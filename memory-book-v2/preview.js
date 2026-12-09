@@ -54,15 +54,15 @@ export async function previewMemoryBookV2(albumId,preopenedWindow=null) {
     });
     const source=await response.json().catch(()=>({}));
     if (!response.ok) throw new Error(source.error||"The selected album could not be loaded.");
-    const language=document.documentElement.lang==="my"?"my":"en";
+    const language="my";
     const adapted=buildMemoryBookManifestFromAlbum(source,{language});
     if (!adapted.includedMediaCount) throw new Error("This album has no supported photos yet. Add approved photos or video thumbnails before previewing.");
     if (!window.loadMemoryBookPdfEngine || !window.loadMemoryBookPdfViewerEngine) {
       throw new Error("The PDF libraries are not ready. Refresh Joyfulnest and try again.");
     }
 
-    setStatus(view,"Loading the selected Myanmar and English book font…");
-    const fontId=source.album?.bookConfig?.font||"MasterpieceUniRound--MasterpieceUniRound";
+    setStatus(view,"မြန်မာစာအတွက် စာလုံးပုံစံကို အလိုအလျောက် ပြင်ဆင်နေသည်…");
+    const fontId="MasterpieceUniRound--MasterpieceUniRound";
     const fontFamily=typeof window.memoryBookApplyFont==="function"
       ? await window.memoryBookApplyFont(fontId,document.getElementById("memory-book-modal"))
       : "Noto Sans Myanmar";
@@ -76,8 +76,8 @@ export async function previewMemoryBookV2(albumId,preopenedWindow=null) {
       loadAsset,
       fontFamily,
       language,
-      paperTexture:source.album?.bookConfig?.paperTexture||"paper-fiber",
-      stickyTexture:source.album?.bookConfig?.stickyTexture||"paper-fiber",
+      paperTexture:"paper-fiber",
+      stickyTexture:"paper-fiber",
       onProgress(progress) {
         setStatus(view,"Rendering page "+progress.pageNumber+" of "+progress.totalPages+"…");
       }

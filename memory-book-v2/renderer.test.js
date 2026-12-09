@@ -157,9 +157,9 @@ test("cover placement fills the target and explicitly crops excess edges",()=>{
   assert.ok(place.x<=0);
   assert.equal(place.top,0);
 });
-test("builds an ordered render plan with cover, endpapers, story and photo pages",()=>{
+test("builds an ordered render plan with cover, story, photo pages and The End",()=>{
   const plan=buildMemoryBookRenderPlan(sampleManifest());
-  assert.deepEqual(plan.map(page=>page.type),["cover","endpaper","story","photos","photos","endpaper","back-cover"]);
+  assert.deepEqual(plan.map(page=>page.type),["cover","story","photos","photos","back-cover"]);
   assert.equal(plan[0].photoId,"photo-cover");
   assert.deepEqual(plan[3].photoIds,["photo-cover","photo-2"]);
 });
@@ -258,8 +258,8 @@ test("renders a complete PDF object sequence and embeds each original photo only
       };
     }
   });
-  assert.equal(result.pageCount,7);
-  assert.equal(pages.length,7);
+  assert.equal(result.pageCount,5);
+  assert.equal(pages.length,5);
   assert.deepEqual([...new Set(loaded)].sort(),["photo-2","photo-3","photo-cover"]);
   assert.equal(loaded.length,3);
   assert.equal(jpgEmbeds,3); // two photos plus one shared raster paper texture
