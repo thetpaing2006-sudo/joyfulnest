@@ -276,3 +276,118 @@ body.jn-book-open,html.jn-book-open{overflow:hidden!important}
   #memoryAlbumBook .jn-book-edit{min-height:23px;padding:3px 6px;font-size:7px}
   #memoryAlbumBook .jn-book-hint,#memoryAlbumBook .jn-book-footer-mark{display:none}
 }
+
+
+/* Memory Book live layout: give every photo frame a real grid track and a fill-sized image. */
+#memoryAlbumBook .jn-book-page{
+  font-family:var(--jn-book-font-family,"Noto Sans Myanmar",sans-serif)!important;
+}
+#memoryAlbumBook .jn-book-content{
+  display:grid!important;
+  flex:1 1 0!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  align-content:stretch!important;
+  align-items:stretch!important;
+  grid-auto-rows:minmax(0,1fr)!important;
+  overflow:hidden!important;
+}
+#memoryAlbumBook .jn-book-card{
+  display:grid!important;
+  grid-template-rows:minmax(0,1fr) auto!important;
+  align-self:stretch!important;
+  justify-self:stretch!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+#memoryAlbumBook .jn-book-photo-frame{
+  position:relative!important;
+  display:block!important;
+  flex:none!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+}
+#memoryAlbumBook .jn-book-photo-frame img,
+#memoryAlbumBook .jn-book-photo-frame video{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:100%!important;
+  min-height:100%!important;
+  max-width:none!important;
+  object-fit:cover!important;
+  object-position:center 20%!important;
+  background:#e9e4d7;
+}
+#memoryAlbumBook .jn-book-photo-placeholder{
+  position:absolute;inset:0;display:grid;place-items:center;
+}
+#memoryAlbumBook .jn-book-meta{grid-template-columns:minmax(0,1fr) minmax(50px,60px)!important;min-height:0!important}
+#memoryAlbumBook .jn-book-copy{min-height:0!important;max-height:clamp(42px,12vh,92px)!important}
+#memoryAlbumBook .jn-book-cover-content,
+#memoryAlbumBook .jn-book-story-content,
+#memoryAlbumBook .jn-book-cover-title,
+#memoryAlbumBook .jn-book-cover-date,
+#memoryAlbumBook .jn-book-cover-story-copy,
+#memoryAlbumBook .jn-book-story-title,
+#memoryAlbumBook .jn-book-story-copy,
+#memoryAlbumBook .jn-book-caption,
+#memoryAlbumBook .jn-book-date{
+  font-family:var(--jn-book-font-family,"Noto Sans Myanmar",sans-serif)!important;
+}
+#memoryAlbumBook .jn-book-cover-content{gap:clamp(8px,1.3vh,15px);padding:clamp(14px,2.3vh,28px) 8px}
+#memoryAlbumBook .jn-book-cover-story{
+  width:min(92%,520px);max-width:100%;min-width:0;margin-top:clamp(4px,1vh,12px);
+  padding:clamp(10px,1.5vh,17px) clamp(12px,2vw,22px);
+  border-top:1px solid rgba(151,130,91,.42);
+  border-bottom:1px solid rgba(151,130,91,.28);
+  background:linear-gradient(135deg,rgba(255,255,255,.36),rgba(226,218,197,.22));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 5px 16px rgba(71,65,49,.06);
+}
+#memoryAlbumBook .jn-book-cover-story-kicker{
+  display:block;margin:0 0 7px;color:#9a8359;font-size:8px;font-weight:800;letter-spacing:.2em;
+}
+#memoryAlbumBook .jn-book-cover-story-copy{
+  max-width:100%;max-height:clamp(72px,15vh,150px);margin:0;overflow:hidden;
+  color:#536052;font-size:clamp(10px,1.1vw,14px);line-height:1.65;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+#memoryAlbumBook .jn-book-cover-story-copy[hidden]{display:none!important}
+#memoryAlbumBook .jn-book-cover-story:has(.jn-book-cover-story-copy[hidden]){padding-block:7px}
+#memoryAlbumBook[data-style="botanical"] .page.jn-book-page{background:#f5f6ed;border-color:rgba(105,128,91,.2)}
+#memoryAlbumBook[data-style="botanical"] .jn-book-cover-content{background:radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.94),transparent 55%),linear-gradient(145deg,#f2f4e8,#e4eadb 62%,#d6dfca)}
+#memoryAlbumBook[data-style="botanical"] .jn-book-card{background:linear-gradient(145deg,#fffef8,#f2f4e9);border-color:rgba(112,137,92,.24)}
+#memoryAlbumBook[data-style="botanical"] .jn-book-photo-frame{border-color:#fffef8;box-shadow:0 2px 7px rgba(60,80,55,.1)}
+#memoryAlbumBook .jn-book-font-control{
+  display:inline-flex;align-items:center;gap:6px;min-width:0;color:rgba(248,244,232,.78);font-size:9px;
+}
+#memoryAlbumBook .jn-book-font-control select{
+  width:min(21vw,190px);min-width:100px;max-width:190px;height:34px;
+  padding:0 24px 0 9px;border:1px solid rgba(245,241,227,.2);border-radius:9px;
+  background:rgba(255,255,255,.08);color:#f6f2e8;
+  font:500 9px/1.2 Inter,"Noto Sans Myanmar",sans-serif;
+}
+#memoryAlbumBook .jn-book-font-control select option{background:#27382e;color:#f6f2e8}
+#memoryAlbumBook .jn-book-font-control select:disabled{opacity:.5}
+@media(max-width:900px){
+  #memoryAlbumBook .jn-book-font-control{gap:4px}
+  #memoryAlbumBook .jn-book-font-control select{width:min(24vw,165px);min-width:82px;height:32px;padding-inline:6px}
+}
+@media(max-width:600px){
+  #memoryAlbumBook .jn-book-font-control span{display:none}
+  #memoryAlbumBook .jn-book-font-control select{width:27vw;min-width:74px;max-width:112px;font-size:8px}
+  #memoryAlbumBook .jn-book-card{min-height:0!important}
+  #memoryAlbumBook .jn-book-photo-frame{min-height:0!important}
+  #memoryAlbumBook .jn-book-cover-story-copy{max-height:clamp(58px,14vh,95px)}
+}
