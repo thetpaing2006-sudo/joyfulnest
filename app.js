@@ -440,7 +440,7 @@ function memoryPhotoDateValue(item){
  return String(item?.photoDate||"").slice(0,10);
 }
 function memoryPhotoDateDisplay(item){
- return item?.photoDate?formatAlbumDate(item.photoDate):(item?.createdAt?"Added "+formatAlbumDate(item.createdAt):"Date not set");
+ return item?.photoDate?formatAlbumDate(item.photoDate):(item?.createdAt?"Added "+formatAlbumDate(item.createdAt):"");
 }
 function memoryAlbumStyle(value){
  return ["automatic","classic","scrapbook","editorial"].includes(value)?value:"automatic";
@@ -1004,16 +1004,16 @@ function renderMemoryBookFlipbook(pageOverride){
   host.append(root);
   const compact=isMemoryBookSinglePage();
   const pdfSpread=memoryBookPdfMode&&!compact;
-  const availableWidth=host.clientWidth||520;
-  const availableHeight=host.clientHeight||640;
-  const height=Math.max(440,Math.min(740,Math.floor(availableHeight)));
+  const availableWidth=Math.max(280,host.clientWidth||520);
+  const availableHeight=Math.max(360,host.clientHeight||640);
+  const height=Math.max(360,Math.min(700,Math.floor(availableHeight-8)));
   const width=pdfSpread
-   ?Math.max(620,Math.min(1120,availableWidth-20,Math.floor(height*1.7)))
+   ?Math.max(280,Math.min(1040,availableWidth-12,Math.floor(height*1.58)))
    :compact
-    ?Math.max(300,Math.min(440,availableWidth-20,Math.floor(height*.76)))
-    :Math.max(420,Math.min(540,Math.floor(availableWidth/2),Math.floor(height*.78)));
+    ?Math.max(260,Math.min(420,availableWidth-12,Math.floor(height*.72)))
+    :Math.max(340,Math.min(500,Math.floor(availableWidth/2)-8,Math.floor(height*.74)));
   memoryBookPageFlip=new window.St.PageFlip(root,{
-   width,height,size:"stretch",minWidth:pdfSpread?560:280,maxWidth:pdfSpread?1120:560,minHeight:400,maxHeight:760,
+   width,height,size:"stretch",minWidth:pdfSpread?280:compact?260:180,maxWidth:pdfSpread?1040:compact?420:520,minHeight:360,maxHeight:700,
    startPage:0,drawShadow:true,flippingTime:980,usePortrait:true,autoSize:false,
    maxShadowOpacity:.26,showCover:true,mobileScrollSupport:true,clickEventForward:true,
    useMouseEvents:true,swipeDistance:26,showPageCorners:true,disableFlipByClick:false,
@@ -1373,8 +1373,8 @@ function drawMemoryBookPdfCard(ctx,item,image,box,rotation=0,style="automatic"){
  ctx.textAlign="center";ctx.fillStyle="#455344";
  ctx.font=(style==="editorial"?"500 23px":"500 25px")+' "Noto Sans Myanmar",sans-serif';
  if(caption)drawMemoryBookPdfWrappedText(ctx,caption,0,h/2-captionHeight+28,w-inset*2,30,2);
- ctx.fillStyle="#858574";ctx.font='18px "Noto Sans Myanmar",sans-serif';
- ctx.fillText(memoryPhotoDateDisplay(item),0,h/2-18,w-inset*2);
+ const dateLabel=memoryPhotoDateDisplay(item);
+ if(dateLabel){ctx.fillStyle="#858574";ctx.font='18px "Noto Sans Myanmar",sans-serif';ctx.fillText(dateLabel,0,h/2-18,w-inset*2);}
  ctx.restore();
 }
 function drawMemoryBookPdfPage(canvas,album,items,pageIndex,layout,isCover=false,isBack=false,images=[],style="automatic",isStory=false){
@@ -1393,9 +1393,9 @@ function drawMemoryBookPdfPage(canvas,album,items,pageIndex,layout,isCover=false
   ctx.textAlign="center";ctx.fillStyle=palette.accent;
   ctx.font='600 22px "Noto Sans Myanmar",sans-serif';ctx.fillText("THE STORY BEHIND THIS ALBUM",W/2,180);
   ctx.fillStyle=palette.ink;ctx.font='600 48px "Noto Sans Myanmar",sans-serif';
-  drawMemoryBookPdfWrappedText(ctx,String(album?.name||"Our family memories"),W/2,300,680,68,2);
-  ctx.fillStyle=palette.muted;ctx.font='24px "Noto Sans Myanmar",sans-serif';
-  ctx.fillText(formatAlbumDate(album?.momentDate)||"A COLLECTION OF MOMENTS",W/2,450,680);
+  const storyTitleLines=drawMemoryBookPdfWrappedText(ctx,String(album?.name||"Our family memories"),W/2,300,680,62,2);
+  const storyDate=album?.momentDate?formatAlbumDate(album.momentDate):"";
+  if(storyDate){ctx.fillStyle=palette.muted;ctx.font='24px "Noto Sans Myanmar",sans-serif';ctx.fillText(storyDate,W/2,300+storyTitleLines*62+56,680);}
   ctx.strokeStyle=palette.edge;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(250,510);ctx.lineTo(650,510);ctx.stroke();
   ctx.fillStyle=palette.ink;ctx.font='28px "Noto Sans Myanmar",sans-serif';
   drawMemoryBookPdfWrappedText(ctx,album?.aboutNotes||"A little story about the moments we shared together.",W/2,610,650,48,9);
@@ -1407,13 +1407,14 @@ function drawMemoryBookPdfPage(canvas,album,items,pageIndex,layout,isCover=false
   ctx.font='600 24px "Noto Sans Myanmar",sans-serif';ctx.fillText("✧  JOYFULNEST  ✧",W/2,275);
   ctx.fillStyle=palette.ink;ctx.font='600 54px "Noto Sans Myanmar",sans-serif';
   const title=isBack?"YOUR FAMILY · YOUR MEMORIES":String(album?.name||"Family Memories");
-  const words=title.length>25?[title.slice(0,25),title.slice(25,50)]:[title];
-  words.forEach((line,i)=>ctx.fillText(line,W/2,475+i*76,700));
-  ctx.fillStyle=palette.muted;ctx.font='28px "Noto Sans Myanmar",sans-serif';
-  if(!isBack)ctx.fillText(formatAlbumDate(album?.momentDate)||"A COLLECTION OF MOMENTS",W/2,650,700);
+  ctx.font='600 50px "Noto Sans Myanmar",sans-serif';
+  const titleLines=drawMemoryBookPdfWrappedText(ctx,title,W/2,450,680,64,2);
+  const dateLabel=!isBack&&album?.momentDate?formatAlbumDate(album.momentDate):(!isBack?"A COLLECTION OF MOMENTS":"");
+  const dateY=450+titleLines*64+42;
+  if(dateLabel){ctx.fillStyle=palette.muted;ctx.font='26px "Noto Sans Myanmar",sans-serif';ctx.fillText(dateLabel,W/2,dateY,680);}
   if(!isBack&&String(album?.aboutNotes||"").trim()){
    ctx.fillStyle=palette.ink;ctx.font='22px "Noto Sans Myanmar",sans-serif';
-   drawMemoryBookPdfWrappedText(ctx,String(album.aboutNotes).trim(),W/2,735,680,38,3);
+   drawMemoryBookPdfWrappedText(ctx,String(album.aboutNotes).trim(),W/2,dateY+82,680,38,3);
   }
   ctx.strokeStyle=palette.edge;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(290,870);ctx.lineTo(610,870);ctx.stroke();
   return;
@@ -1423,9 +1424,16 @@ function drawMemoryBookPdfPage(canvas,album,items,pageIndex,layout,isCover=false
  const tilt=[-.026,.018,-.032,.024,.012,-.02][(layout-1)%6];
  ctx.textAlign="left";ctx.fillStyle=palette.accent;ctx.font='600 17px "Noto Sans Myanmar",sans-serif';
  ctx.fillText("JOYFULNEST  ·  MEMORY BOOK",92,96);
- ctx.fillStyle=palette.muted;ctx.font='16px "Noto Sans Myanmar",sans-serif';ctx.textAlign="right";
- ctx.fillText(formatAlbumDate(album?.momentDate)||"A MOMENT TO REMEMBER",808,96);
- if(photoItems.length===1){
+ const pageDate=album?.momentDate?formatAlbumDate(album.momentDate):"";
+ if(pageDate){ctx.fillStyle=palette.muted;ctx.font='16px "Noto Sans Myanmar",sans-serif';ctx.textAlign="right";ctx.fillText(pageDate,808,96);}
+ if(!photoItems.length){
+  ctx.save();ctx.textAlign="center";ctx.strokeStyle=palette.edge;ctx.lineWidth=2;
+  ctx.setLineDash([7,8]);ctx.beginPath();ctx.roundRect(190,390,520,360,22);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=palette.accent;ctx.font='42px Georgia,serif';ctx.fillText("✧",W/2,520);
+  ctx.fillStyle=palette.ink;ctx.font='600 22px "Noto Sans Myanmar",sans-serif';ctx.fillText("A MOMENT TO REMEMBER",W/2,570);
+  ctx.fillStyle=palette.muted;ctx.font='17px "Noto Sans Myanmar",sans-serif';ctx.fillText("A little space for a memory yet to be added.",W/2,610,460);
+  ctx.restore();
+ }else if(photoItems.length===1){
   const box=layout%3===0?{x:450,y:560,w:740,h:860}:layout%3===1?{x:450,y:545,w:700,h:820}:{x:450,y:520,w:770,h:790};
   drawMemoryBookPdfCard(ctx,photoItems[0],photos[0],box,tilt,style);
  }else if(photoItems.length===2){
