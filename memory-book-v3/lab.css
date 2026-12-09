@@ -78,6 +78,12 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
 .caption-editor>p{margin:9px 0 0;color:#89867c;font-size:9px;line-height:1.6}
 .photo-slot{cursor:pointer}
 .photo-slot.is-selected{outline:2px solid #b48b52;outline-offset:3px}
+
+/* Subtle archival photo corners: two opposing brass-toned mounts lift the image off the page. */
+.photo-slot::before,.photo-slot::after{content:"";position:absolute;z-index:2;width:clamp(10px,2.4%,17px);height:clamp(10px,2.4%,17px);pointer-events:none;border-color:rgba(171,137,79,.88);border-style:solid;filter:drop-shadow(0 1px 1px rgba(45,35,20,.28))}
+.photo-slot::before{top:2px;left:2px;border-width:2px 0 0 2px}
+.photo-slot::after{right:2px;bottom:2px;border-width:0 2px 2px 0}
+.photo-slot.is-selected::before,.photo-slot.is-selected::after{border-color:#b48b52}
 .caption.sticky-note{height:auto!important;min-height:28px;max-height:18%;overflow:hidden;padding:7px 9px 8px;background:linear-gradient(145deg,#fff8d9,#f7edc4);border:1px solid rgba(157,126,70,.24);box-shadow:0 4px 9px rgba(57,48,31,.13);color:#554b36;font:500 clamp(7px,.95vw,10px)/1.55 var(--book-font);overflow-wrap:anywhere;white-space:pre-wrap;transform:rotate(var(--note-tilt,0deg));transform-origin:top left;border-radius:2px}
 .caption.sticky-note:before{content:"";position:absolute;top:0;left:50%;width:26px;height:6px;transform:translateX(-50%);background:rgba(198,177,126,.24)}
 @media(max-width:760px){.caption-editor{margin-top:12px}.caption-editor-foot button{font-size:9px}}
