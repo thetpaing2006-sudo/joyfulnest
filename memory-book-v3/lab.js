@@ -83,17 +83,18 @@ function makePhotoCard(placement, photo) {
   image.alt = placement.captionText || "Family memory";
   image.style.objectFit = geometry.fit === "cover" ? "cover" : "contain";
   box.append(image);
-  if (placement.caption && placement.captionText) {
-    const caption = document.createElement("figcaption");
-    caption.className = "caption";
-    caption.textContent = placement.captionText;
-    caption.style.left = (placement.caption.x - geometry.x) / geometry.width * 100 + "%";
-    caption.style.top = (placement.caption.y - geometry.y) / geometry.height * 100 + "%";
-    caption.style.width = placement.caption.width / geometry.width * 100 + "%";
-    caption.style.height = Math.max(12, placement.caption.height / geometry.height * 100) + "%";
-    box.append(caption);
-  }
   return box;
+}
+function makeCaption(placement) {
+  if (!placement.caption || !placement.captionText) return null;
+  const caption = document.createElement("p");
+  caption.className = "caption";
+  caption.textContent = placement.captionText;
+  caption.style.left = (placement.caption.x / MEMORY_BOOK_V3_PAGE.width * 100) + "%";
+  caption.style.top = (placement.caption.y / MEMORY_BOOK_V3_PAGE.height * 100) + "%";
+  caption.style.width = (placement.caption.width / MEMORY_BOOK_V3_PAGE.width * 100) + "%";
+  caption.style.height = (placement.caption.height / MEMORY_BOOK_V3_PAGE.height * 100) + "%";
+  return caption;
 }
 function renderCurrentPage() {
   const stage = $("book-stage");
@@ -109,6 +110,8 @@ function renderCurrentPage() {
   for (const placement of page.placements) {
     const photo = state.photos.find(item => item.id === placement.photoId);
     if (photo) sheet.append(makePhotoCard(placement, photo));
+    const caption = makeCaption(placement);
+    if (caption) sheet.append(caption);
   }
   const ornament = document.createElement("div");
   ornament.className = "page-ornament";
