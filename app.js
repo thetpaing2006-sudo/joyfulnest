@@ -2030,9 +2030,26 @@ function openUploadedMemoryAlbum(albumId){
  const editButton=document.getElementById("memoryAlbumStoryEdit");
  editButton.onclick=()=>showAlbumEditor(activeMemoryAlbum);
  document.getElementById("memoryAlbumStoryViewAlbum").onclick=openMemoryAlbumBook;
- const v2PreviewButton=document.getElementById("memoryAlbumStoryPreviewV2");
- if(v2PreviewButton)v2PreviewButton.dataset.albumId=album.id;
- document.getElementById("memoryAlbumStoryViewPhotos").onclick=showMemoryAlbumPhotos;
+ const photosButton=document.getElementById("memoryAlbumStoryViewPhotos");
+ photosButton.onclick=showMemoryAlbumPhotos;
+ const storyActions=document.querySelector("#memoryAlbumStory .memory-album-story-actions");
+ let v2PreviewButton=document.getElementById("memoryAlbumStoryPreviewV2");
+ if(storyActions&&photosButton){
+  if(!v2PreviewButton){
+   v2PreviewButton=document.createElement("button");
+   v2PreviewButton.type="button";
+   v2PreviewButton.id="memoryAlbumStoryPreviewV2";
+   v2PreviewButton.className="memory-album-view-photos";
+  }
+  v2PreviewButton.textContent="Memory Book V2 Preview";
+  v2PreviewButton.dataset.albumId=album.id;
+  v2PreviewButton.hidden=false;
+  v2PreviewButton.removeAttribute("hidden");
+  v2PreviewButton.style.setProperty("display","inline-flex","important");
+  v2PreviewButton.style.setProperty("visibility","visible","important");
+  v2PreviewButton.style.setProperty("opacity","1","important");
+  photosButton.insertAdjacentElement("afterend",v2PreviewButton);
+ }
  updateMemoryAlbumBindPanel(album);
  document.getElementById("memoryAlbumsOverview").hidden=true;
  document.getElementById("memoryAlbumsHeading").hidden=true;
