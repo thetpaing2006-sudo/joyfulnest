@@ -1250,7 +1250,6 @@ function closeMemoryBookReader(){
  document.body.classList.remove("jn-book-open");document.documentElement.classList.remove("jn-book-open");
  destroyMemoryBookFlipbook();
  if(memoryBookPdfDocument){try{memoryBookPdfDocument.destroy();}catch(error){}memoryBookPdfDocument=null;}
- document.getElementById("memoryAlbumDetailInline")?.classList.remove("jn-book-parent-open");
  document.getElementById("memoryAlbumDetailInline")?.querySelector("#memoryAlbumStoryViewAlbum")?.focus({preventScroll:true});
 }
 function bindMemoryBookControls(){
@@ -1351,7 +1350,6 @@ async function openMemoryAlbumBook(){
   download.href="/api/memory-albums/"+encodeURIComponent(activeMemoryAlbum.id)+"/book.pdf";
   download.download=(String(activeMemoryAlbum.name||"Family Memories").replace(/[\\/:*?"<>|]+/g,"-")||"Family Memories")+" - Memory Book.pdf";
  }
- document.getElementById("memoryAlbumDetailInline")?.classList.add("jn-book-parent-open");
  bindMemoryBookControls();
  const host=document.getElementById("memoryBookFlipbook"),loading=document.getElementById("memoryBookEngineLoading");
  if(host)host.hidden=true;
@@ -1799,6 +1797,15 @@ function openUploadedMemoryAlbum(albumId){
  if(!album)return;
  activeMemoryAlbumId=albumId;activeMemoryAlbum=album;
  activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,sourceGallery);
+ const storyDownload=document.getElementById("memoryAlbumStoryDownloadPdf");
+ const readyPdf=album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion);
+ if(storyDownload){
+  storyDownload.hidden=!readyPdf;
+  if(readyPdf){
+   storyDownload.href="/api/memory-albums/"+encodeURIComponent(album.id)+"/book.pdf";
+   storyDownload.download=(String(album.name||"Family Memories").replace(/[\\/:*?"<>|]+/g,"-")||"Family Memories")+" - Memory Book.pdf";
+  }
+ }
  document.getElementById("memoryAlbumDetailInlineTitle").textContent=album.name;
  document.getElementById("memoryAlbumDetailInlineCount").textContent=(sourceGallery._memoryGroups?.get(albumId)||[]).length+" memories";
  const boundMetadata=memoryBookBoundMetadata(album)||album;
