@@ -50,7 +50,10 @@ function cleanPage(page,index,photoIds) {
   const ids=(Array.isArray(page.photoIds)?page.photoIds:[]).map(id=>stableId(id,"Page photo reference"));
   if (new Set(ids).size!==ids.length) throw new TypeError("A page cannot contain the same photo more than once.");
   if (type==="story" && ids.length) throw new TypeError("Story pages cannot contain photo references.");
-  if (type==="photos" && !ids.length) throw new TypeError("Photo pages must reference at least one photo.");
+  const expectedPhotoCount = {"single-hero":1,"two-up":2,"three-up":3,"four-grid":4,"full-bleed":1,"story":0}[layout];
+  if (ids.length !== expectedPhotoCount) throw new TypeError("Layout " + layout + " requires exactly " + expectedPhotoCount + " photo reference(s).");
+  if (type === "story" && layout !== "story") throw new TypeError("Story pages must use the story layout.");
+  if (type !== "story" && layout === "story") throw new TypeError("Story layout must use the story page type.");
   for (const id of ids) if (!photoIds.has(id)) throw new TypeError("A page references a photo outside this album: "+id);
   return Object.freeze({id:cleanText(page.id,160)||"page-"+(index+1),type,layout,photoIds:Object.freeze(ids),heading:cleanText(page.heading,240),body:cleanText(page.body,5000)});
 }
