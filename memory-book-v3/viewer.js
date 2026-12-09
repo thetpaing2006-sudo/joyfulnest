@@ -444,8 +444,8 @@ async function initialize() {
   const storySource = String(source.album?.story || source.album?.description || source.album?.summary || "").trim();
   state.storyText = storySource;
   state.storyParagraphs = storySource
-    .split(/\\n\\s*\\n|\\r\\n\\s*\\r\\n/)
-    .map(part => part.replace(/\\s*\\n\\s*/g, " ").trim())
+    .split(/\n\s*\n|\r\n\s*\r\n/)
+    .map(part => part.replace(/\s*\n\s*/g, " ").trim())
     .filter(Boolean);
   $("album-title").textContent = state.albumTitle;
   setStatus(media.length + " ပုံကို အပြည့်အစုံ Render လုပ်နေပါတယ်…");
