@@ -200,7 +200,7 @@ test("renders a complete PDF object sequence and embeds each original photo only
         size,
         drawRectangle(options){
           if(options?.rotate)rotatedRectangles.push(options);
-          if(options?.borderColor&&options?.borderWidth===0.65)noteRectangles.push(options);
+          if(options?.borderColor&&options?.borderWidth===0.65&&options?.height===76)noteRectangles.push(options);
         },
         drawLine(){},
         drawCircle(){},
