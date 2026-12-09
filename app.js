@@ -1666,104 +1666,147 @@ function drawMemoryBookPdfWrappedText(ctx,text,x,y,maxWidth,lineHeight,maxLines=
  lines.forEach((entry,index)=>ctx.fillText(entry,x,y+index*lineHeight,maxWidth));
  return lines.length;
 }
-function drawMemoryBookPdfCard(ctx,item,image,box,rotation=0,style="automatic"){
+function drawMemoryBookPdfCard(ctx,item,image,box,rotation=0,style="automatic",fontFamily="Noto Sans Myanmar"){
  const {x,y,w,h}=box;
  ctx.save();ctx.translate(x,y);ctx.rotate(rotation);
- ctx.shadowColor="rgba(35,38,29,.18)";ctx.shadowBlur=style==="scrapbook"?22:16;ctx.shadowOffsetY=10;
- ctx.fillStyle=style==="scrapbook"?"#fffdf7":"#fff";ctx.fillRect(-w/2,-h/2,w,h);
+ ctx.shadowColor="rgba(35,38,29,.2)";
+ ctx.shadowBlur=style==="scrapbook"?24:style==="botanical"?20:16;
+ ctx.shadowOffsetY=style==="classic"||style==="botanical"?12:9;
+ ctx.fillStyle=style==="scrapbook"?"#fffdf7":style==="botanical"?"#fbfcf4":"#fff";
+ ctx.fillRect(-w/2,-h/2,w,h);
  ctx.shadowColor="transparent";
- const inset=style==="editorial"?18:24;
- const captionHeight=style==="editorial"?76:96;
- const frameW=w-inset*2,frameH=h-inset*2-captionHeight;
- ctx.fillStyle="#eee9df";ctx.fillRect(-frameW/2,-h/2+inset,frameW,frameH);
+ const inset=style==="editorial"?18:style==="botanical"?22:24;
+ const captionHeight=Math.max(84,Math.min(112,h*.22));
+ const frameW=Math.max(80,w-inset*2),frameH=Math.max(70,h-inset*2-captionHeight);
+ const frameX=-frameW/2,frameY=-h/2+inset;
+ ctx.fillStyle="#eee9df";ctx.fillRect(frameX,frameY,frameW,frameH);
  if(image&&image.naturalWidth){
-  const scale=Math.min(frameW/image.naturalWidth,frameH/image.naturalHeight);
-  const drawW=image.naturalWidth*scale,drawH=image.naturalHeight*scale;
-  ctx.drawImage(image,-drawW/2,-h/2+inset+(frameH-drawH)/2,drawW,drawH);
+  ctx.save();
+  ctx.beginPath();ctx.roundRect(frameX,frameY,frameW,frameH,style==="scrapbook"?4:2);ctx.clip();
+  const scale=Math.max(frameW/image.naturalWidth,frameH/image.naturalHeight);
+  const sourceW=frameW/scale,sourceH=frameH/scale;
+  const sourceX=(image.naturalWidth-sourceW)/2;
+  const sourceY=Math.max(0,Math.min(image.naturalHeight-sourceH,(image.naturalHeight-sourceH)*.2));
+  ctx.drawImage(image,sourceX,sourceY,sourceW,sourceH,frameX,frameY,frameW,frameH);
+  ctx.restore();
   if(isMemoryVideo(item)){
-   ctx.fillStyle="rgba(37,52,43,.82)";ctx.fillRect(-frameW/2+14,-h/2+inset+14,112,38);
-   ctx.fillStyle="#fff";ctx.font="600 17px sans-serif";ctx.textAlign="center";ctx.fillText("▶ VIDEO",-frameW/2+70,-h/2+inset+40);
+   ctx.fillStyle="rgba(37,52,43,.82)";ctx.fillRect(frameX+14,frameY+14,112,38);
+   ctx.fillStyle="#fff";ctx.font='600 17px "'+fontFamily+'","Noto Sans Myanmar",sans-serif';ctx.textAlign="center";ctx.fillText("▶ VIDEO",frameX+70,frameY+40);
   }
  }
+ if(style==="classic"||style==="botanical"){
+  ctx.save();ctx.strokeStyle=style==="botanical"?"rgba(119,143,99,.88)":"rgba(174,147,91,.9)";
+  ctx.lineWidth=5;ctx.lineCap="square";
+  const length=Math.min(28,frameW*.1,frameH*.1),offset=5;
+  [[frameX+offset,frameY+offset,1,1],[frameX+frameW-offset,frameY+offset,-1,1],
+   [frameX+offset,frameY+frameH-offset,1,-1],[frameX+frameW-offset,frameY+frameH-offset,-1,-1]]
+   .forEach(([px,py,sx,sy])=>{ctx.beginPath();ctx.moveTo(px+sx*length,py);ctx.lineTo(px,py);ctx.lineTo(px,py+sy*length);ctx.stroke();});
+  ctx.restore();
+ }
  const caption=String(item?.caption||"").trim();
- ctx.textAlign="center";ctx.fillStyle="#455344";
- ctx.font=(style==="editorial"?"500 23px":"500 25px")+' "Noto Sans Myanmar",sans-serif';
- if(caption)drawMemoryBookPdfWrappedText(ctx,caption,0,h/2-captionHeight+28,w-inset*2,30,2);
+ ctx.textAlign="center";ctx.fillStyle=style==="scrapbook"?"#624936":style==="botanical"?"#415543":"#455344";
+ ctx.font=(style==="editorial"?"500 22px":"500 24px")+' "'+fontFamily+'","Noto Sans Myanmar",sans-serif';
+ if(caption)drawMemoryBookPdfWrappedText(ctx,caption,0,h/2-captionHeight+27,w-inset*2,28,2);
  const dateLabel=memoryPhotoDateDisplay(item);
- if(dateLabel){ctx.fillStyle="#858574";ctx.font='18px "Noto Sans Myanmar",sans-serif';ctx.fillText(dateLabel,0,h/2-18,w-inset*2);}
+ if(dateLabel){ctx.fillStyle="#858574";ctx.font='18px "'+fontFamily+'","Noto Sans Myanmar",sans-serif';ctx.fillText(dateLabel,0,h/2-18,w-inset*2);}
  ctx.restore();
 }
 function drawMemoryBookPdfPage(canvas,album,items,pageIndex,layout,isCover=false,isBack=false,images=[],style="automatic",isStory=false){
  const ctx=canvas.getContext("2d");
  const W=900,H=1200;
  canvas.width=W;canvas.height=H;
+ const fontId=album?.bookConfig?.font||memoryBookDefaultFont;
+ const fontFamily=memoryBookFontFamily(fontId);
+ const fontStack='"'+fontFamily+'","Noto Sans Myanmar",sans-serif';
  const palette=style==="scrapbook"
   ?{paper:"#f6ead4",edge:"#d6b889",ink:"#624936",muted:"#9b7960",accent:"#bd805d"}
   :style==="editorial"
    ?{paper:"#f3f4ef",edge:"#c8cec8",ink:"#273d37",muted:"#77847d",accent:"#718b78"}
-   :{paper:"#f7f3e9",edge:"#d9cdb7",ink:"#34483b",muted:"#858574",accent:"#b9785e"};
+   :style==="botanical"
+    ?{paper:"#f2f4e9",edge:"#c8d1bb",ink:"#354a3d",muted:"#7d8b76",accent:"#7c946c"}
+    :{paper:"#f7f3e9",edge:"#d9cdb7",ink:"#34483b",muted:"#858574",accent:"#b9785e"};
  ctx.fillStyle=palette.paper;ctx.fillRect(0,0,W,H);
  ctx.fillStyle=palette.edge;ctx.fillRect(46,46,W-92,H-92);
  ctx.fillStyle=palette.paper;ctx.fillRect(60,60,W-120,H-120);
+ ctx.strokeStyle=palette.edge;ctx.lineWidth=1;ctx.strokeRect(78,78,W-156,H-156);
  if(isStory){
+  const story=memoryBookStoryText(album,album);
   ctx.textAlign="center";ctx.fillStyle=palette.accent;
-  ctx.font='600 22px "Noto Sans Myanmar",sans-serif';ctx.fillText("THE STORY BEHIND THIS ALBUM",W/2,180);
-  ctx.fillStyle=palette.ink;ctx.font='600 48px "Noto Sans Myanmar",sans-serif';
-  const storyTitleLines=drawMemoryBookPdfWrappedText(ctx,String(album?.name||"Our family memories"),W/2,300,680,62,2);
-  const storyDate=album?.momentDate?formatAlbumDate(album.momentDate):"";
-  if(storyDate){ctx.fillStyle=palette.muted;ctx.font='24px "Noto Sans Myanmar",sans-serif';ctx.fillText(storyDate,W/2,300+storyTitleLines*62+56,680);}
-  ctx.strokeStyle=palette.edge;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(250,510);ctx.lineTo(650,510);ctx.stroke();
-  ctx.fillStyle=palette.ink;ctx.font='28px "Noto Sans Myanmar",sans-serif';
-  drawMemoryBookPdfWrappedText(ctx,album?.aboutNotes||"A little story about the moments we shared together.",W/2,610,650,48,9);
-  ctx.fillStyle=palette.accent;ctx.font='22px sans-serif';ctx.fillText("JOYFULNEST",W/2,1070);
+  ctx.font='600 22px '+fontStack;ctx.fillText("THE ALBUM STORY",W/2,180);
+  ctx.fillStyle=palette.ink;ctx.font='600 48px '+fontStack;
+  const titleLines=drawMemoryBookPdfWrappedText(ctx,String(album?.name||"Our family memories"),W/2,300,680,62,2);
+  const dateLabel=album?.momentDate?formatAlbumDate(album.momentDate):"";
+  let y=300+titleLines*62+28;
+  if(dateLabel){ctx.fillStyle=palette.muted;ctx.font='24px '+fontStack;ctx.fillText(dateLabel,W/2,y,680);y+=52;}
+  ctx.strokeStyle=palette.edge;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(250,y+20);ctx.lineTo(650,y+20);ctx.stroke();
+  ctx.fillStyle=palette.ink;ctx.font='28px '+fontStack;
+  drawMemoryBookPdfWrappedText(ctx,story,W/2,y+110,650,48,10);
+  ctx.fillStyle=palette.accent;ctx.font='22px '+fontStack;ctx.fillText("JOYFULNEST",W/2,1070);
   return;
  }
  if(isCover||isBack){
   ctx.textAlign="center";ctx.fillStyle=palette.accent;
-  ctx.font='600 24px "Noto Sans Myanmar",sans-serif';ctx.fillText("✧  JOYFULNEST  ✧",W/2,275);
-  ctx.fillStyle=palette.ink;ctx.font='600 54px "Noto Sans Myanmar",sans-serif';
-  const title=isBack?"YOUR FAMILY · YOUR MEMORIES":String(album?.name||"Family Memories");
-  ctx.font='600 50px "Noto Sans Myanmar",sans-serif';
-  const titleLines=drawMemoryBookPdfWrappedText(ctx,title,W/2,450,680,64,2);
-  const dateLabel=!isBack&&album?.momentDate?formatAlbumDate(album.momentDate):(!isBack?"A COLLECTION OF MOMENTS":"");
-  const dateY=450+titleLines*64+42;
-  if(dateLabel){ctx.fillStyle=palette.muted;ctx.font='26px "Noto Sans Myanmar",sans-serif';ctx.fillText(dateLabel,W/2,dateY,680);}
-  if(!isBack&&String(album?.aboutNotes||"").trim()){
-   ctx.fillStyle=palette.ink;ctx.font='22px "Noto Sans Myanmar",sans-serif';
-   drawMemoryBookPdfWrappedText(ctx,String(album.aboutNotes).trim(),W/2,dateY+82,680,38,3);
+  ctx.font='600 24px '+fontStack;ctx.fillText("✧  JOYFULNEST  ✧",W/2,235);
+  if(isBack){
+   ctx.fillStyle=palette.ink;ctx.font='600 32px '+fontStack;
+   drawMemoryBookPdfWrappedText(ctx,"YOUR FAMILY · YOUR MEMORIES",W/2,540,660,46,2);
+   return;
   }
-  ctx.strokeStyle=palette.edge;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(290,870);ctx.lineTo(610,870);ctx.stroke();
+  ctx.fillStyle=palette.ink;ctx.font='600 52px '+fontStack;
+  const titleLines=drawMemoryBookPdfWrappedText(ctx,String(album?.name||"Family Memories"),W/2,405,680,64,2);
+  const dateLabel=album?.momentDate?formatAlbumDate(album.momentDate):"";
+  let storyY=405+titleLines*64+34;
+  if(dateLabel){
+   ctx.fillStyle=palette.muted;ctx.font='25px '+fontStack;ctx.fillText(dateLabel,W/2,storyY,680);storyY+=52;
+  }
+  ctx.strokeStyle=palette.edge;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(310,storyY+22);ctx.lineTo(590,storyY+22);ctx.stroke();
+  const story=memoryBookStoryText(album,album);
+  ctx.fillStyle=palette.accent;ctx.font='600 20px '+fontStack;ctx.fillText("THE ALBUM STORY",W/2,storyY+78);
+  if(story){
+   ctx.fillStyle=palette.ink;ctx.font='500 23px '+fontStack;
+   drawMemoryBookPdfWrappedText(ctx,story,W/2,storyY+132,650,35,5);
+  }
   return;
  }
- const photoItems=Array.isArray(items)?items.slice(0,2):[];
+ const photoItems=Array.isArray(items)?items.slice(0,4):[];
  const photos=Array.isArray(images)?images:[];
- const tilt=[-.026,.018,-.032,.024,.012,-.02][(layout-1)%6];
- ctx.textAlign="left";ctx.fillStyle=palette.accent;ctx.font='600 17px "Noto Sans Myanmar",sans-serif';
+ ctx.textAlign="left";ctx.fillStyle=palette.accent;ctx.font='600 17px '+fontStack;
  ctx.fillText("JOYFULNEST  ·  MEMORY BOOK",92,96);
  const pageDate=album?.momentDate?formatAlbumDate(album.momentDate):"";
- if(pageDate){ctx.fillStyle=palette.muted;ctx.font='16px "Noto Sans Myanmar",sans-serif';ctx.textAlign="right";ctx.fillText(pageDate,808,96);}
- if(!photoItems.length){
-  ctx.save();ctx.textAlign="center";ctx.strokeStyle=palette.edge;ctx.lineWidth=2;
-  ctx.setLineDash([7,8]);ctx.beginPath();ctx.roundRect(190,390,520,360,22);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle=palette.accent;ctx.font='42px Georgia,serif';ctx.fillText("✧",W/2,520);
-  ctx.fillStyle=palette.ink;ctx.font='600 22px "Noto Sans Myanmar",sans-serif';ctx.fillText("A MOMENT TO REMEMBER",W/2,570);
-  ctx.fillStyle=palette.muted;ctx.font='17px "Noto Sans Myanmar",sans-serif';ctx.fillText("A little space for a memory yet to be added.",W/2,610,460);
-  ctx.restore();
- }else if(photoItems.length===1){
-  const box=layout%3===0?{x:450,y:560,w:740,h:860}:layout%3===1?{x:450,y:545,w:700,h:820}:{x:450,y:520,w:770,h:790};
-  drawMemoryBookPdfCard(ctx,photoItems[0],photos[0],box,tilt,style);
+ if(pageDate){ctx.fillStyle=palette.muted;ctx.font='16px '+fontStack;ctx.textAlign="right";ctx.fillText(pageDate,808,96);}
+ const tilt=[-.018,.014,-.024,.02,.012,-.016][(pageIndex-2)%6<0?0:(pageIndex-2)%6];
+ const draw=(index,box,rotation)=>drawMemoryBookPdfCard(ctx,photoItems[index],photos[index],box,rotation,style,fontFamily);
+ if(photoItems.length===1){
+  draw(0,{x:450,y:585,w:730,h:900},tilt);
  }else if(photoItems.length===2){
-  const arrangements=[
-   [{x:450,y:360,w:700,h:490,r:-.012},{x:450,y:835,w:650,h:420,r:.018}],
-   [{x:385,y:490,w:610,h:790,r:-.025},{x:660,y:850,w:360,h:440,r:.035}],
-   [{x:265,y:570,w:340,h:790,r:-.018},{x:635,y:570,w:340,h:790,r:.018}],
-   [{x:335,y:475,w:470,h:640,r:-.035},{x:620,y:760,w:440,h:590,r:.03}],
-   [{x:450,y:350,w:680,h:430,r:.012},{x:450,y:820,w:680,h:430,r:-.014}],
-   [{x:420,y:500,w:690,h:760,r:-.02},{x:660,y:870,w:350,h:390,r:.028}]
+  if(layout==="two-horizontal"){
+   draw(0,{x:265,y:585,w:345,h:870},-.014);
+   draw(1,{x:635,y:585,w:345,h:870},.014);
+  }else{
+   draw(0,{x:450,y:360,w:720,h:470},-.012);
+   draw(1,{x:450,y:820,w:700,h:470},.016);
+  }
+ }else if(photoItems.length===3){
+  if(layout==="three-feature-top"){
+   draw(0,{x:450,y:365,w:735,h:470},-.012);
+   draw(1,{x:265,y:835,w:340,h:420},.014);
+   draw(2,{x:635,y:835,w:340,h:420},-.012);
+  }else{
+   draw(0,{x:270,y:585,w:420,h:900},-.016);
+   draw(1,{x:650,y:365,w:360,h:450},.012);
+   draw(2,{x:650,y:820,w:360,h:450},-.014);
+  }
+ }else if(photoItems.length===4){
+  const boxes=[
+   {x:265,y:370,w:340,h:480},{x:635,y:370,w:340,h:480},
+   {x:265,y:830,w:340,h:480},{x:635,y:830,w:340,h:480}
   ];
-  arrangements[(layout-1)%6].forEach((box,i)=>drawMemoryBookPdfCard(ctx,photoItems[i],photos[i],box,box.r,style));
+  boxes.forEach((box,index)=>draw(index,box,index%2?-.012:.012));
+ }else{
+  ctx.save();ctx.textAlign="center";ctx.fillStyle=palette.ink;
+  ctx.font='500 24px '+fontStack;ctx.fillText("A MOMENT TO REMEMBER",W/2,580);ctx.restore();
  }
- ctx.textAlign="center";ctx.fillStyle=palette.muted;ctx.font="18px sans-serif";
+ ctx.textAlign="center";ctx.fillStyle=palette.muted;ctx.font='18px '+fontStack;
  ctx.fillText(String(pageIndex).padStart(2,"0"),W/2,1128);
  ctx.strokeStyle=palette.edge;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(92,1100);ctx.lineTo(808,1100);ctx.stroke();
 }
