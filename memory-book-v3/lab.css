@@ -88,3 +88,8 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
 .caption.sticky-note{height:auto!important;min-height:28px;max-height:18%;overflow:hidden;padding:7px 9px 8px;background:linear-gradient(145deg,#fffdf0 0%,#fff7d8 42%,#f3e7bb 100%);border:1px solid rgba(157,126,70,.32);box-shadow:0 1px 1px rgba(255,255,255,.9),0 1px 1.5px rgba(76,57,29,.16),1px 3px 4px rgba(76,57,29,.11),2px 5px 8px rgba(42,34,22,.075),inset 0 1px 0 rgba(255,255,255,.8);color:#554b36;font:500 clamp(7px,.95vw,10px)/1.55 var(--book-font);overflow-wrap:anywhere;white-space:pre-wrap;transform:rotate(var(--note-tilt,0deg));transform-origin:top left;border-radius:2px}
 .caption.sticky-note:before{content:"";position:absolute;top:0;left:50%;width:26px;height:6px;transform:translateX(-50%);background:rgba(198,177,126,.24)}
 @media(max-width:760px){.caption-editor{margin-top:12px}.caption-editor-foot button{font-size:9px}}
+
+.open-book-button{min-height:36px;padding:0 13px;border:1px solid #a98a5e;border-radius:22px;background:#405b49;color:#fff8e9;font:600 10px Inter,"JNNotoSansMyanmar",sans-serif;cursor:pointer;white-space:nowrap}
+.open-book-button:disabled{opacity:.42;cursor:not-allowed}
+.open-book-button:focus-visible{outline:2px solid #b48b52;outline-offset:3px}
+@media(max-width:760px){.preview-head{flex-wrap:wrap}.open-book-button{min-height:34px}}
