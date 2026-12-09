@@ -251,10 +251,17 @@ test("renders a complete PDF object sequence and embeds each original photo only
   assert.equal(result.bytes[0],37);
 });
 
-test("accepts one of the four user-selectable paper textures",async()=>{
+test("maps every selectable paper texture to its real JPEG asset",async()=>{
   const rendererSource=await import("node:fs/promises").then(fs=>fs.readFile(new URL("./renderer.js",import.meta.url),"utf8"));
-  for(const texture of ["canson-charcoal","kraft-atelier","golden-parchment","snow-cotton"]) {
-    assert.ok(rendererSource.includes('"'+texture+'"'));
+  const mappings={
+    "paper-fiber":"paper-fiber.jpg",
+    "canson-charcoal":"canson-paper-texture-3.jpg",
+    "kraft-atelier":"canson-paper-texture2.jpg",
+    "golden-parchment":"white-paper-texture 4.jpg",
+    "snow-cotton":"white-paper-texture.jpg"
+  };
+  for(const [texture,file] of Object.entries(mappings)) {
+    assert.ok(rendererSource.includes('"'+texture+'":"'+file+'"'),"Missing texture mapping for "+texture);
   }
 });
 test("verifies that PDF.js can render every page before accepting the PDF",async()=>{
