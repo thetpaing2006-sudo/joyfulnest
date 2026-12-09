@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Serif+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261209-album-book-v13">
+  <link rel="stylesheet" href="./styles.css?v=20261209-heirloom-reader-v14">
 </head>
 <body class="app-auth-pending">\n  <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
   <main class="page-shell">
@@ -249,29 +249,42 @@
               <div class="memory-album-photo-grid" id="memoryAlbumPhotoGrid"></div>
             </div>
           </section>
-          <section class="memory-album-book" id="memoryAlbumBook" hidden aria-label="Photo book">
-            <div class="memory-album-book-toolbar">
-              <button type="button" id="memoryBookBackToStory" class="memory-album-back">← About the moment</button>
-              <div class="memory-album-book-heading"><p class="memory-album-story-kicker">YOUR MEMORY BOOK</p><strong id="memoryBookTitle"></strong><span>Turn each page slowly.</span></div>
-              <div class="memory-album-book-toolbar-meta"><span id="memoryBookPageCount"></span><span class="memory-album-reader-tip">Drag or tap the corner to turn</span></div>
-            </div>
-            <div class="memory-book-stage" id="memoryBookStage">
-              <div class="memory-book-flipbook" id="memoryBookFlipbook" aria-label="Interactive family memory book" hidden></div>
-              <div class="memory-book-engine-loading" id="memoryBookEngineLoading" hidden role="status" aria-live="polite">
-                <span class="memory-book-preparing-icon" aria-hidden="true">✧</span>
-                <strong>Opening your memory book</strong>
-                <small>Preparing the pages for a realistic book experience…</small>
+          <section class="memory-album-book memory-reader" id="memoryAlbumBook" hidden role="dialog" aria-modal="true" aria-labelledby="memoryBookTitle" aria-label="Family memory book reader">
+            <div class="memory-reader-shell">
+              <header class="memory-reader-header">
+                <button type="button" id="memoryBookBackToStory" class="memory-reader-close" aria-label="Back to album"><span aria-hidden="true">←</span><span>Back to album</span></button>
+                <div class="memory-album-book-heading">
+                  <p class="memory-album-story-kicker">A FAMILY KEEPSAKE</p>
+                  <strong id="memoryBookTitle"></strong>
+                  <span>Little moments, kept forever.</span>
+                </div>
+                <div class="memory-reader-page-count" id="memoryBookPageCount" aria-live="polite">Cover</div>
+              </header>
+              <div class="memory-reader-progress" role="progressbar" aria-label="Book reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <span id="memoryBookProgressFill"></span>
               </div>
-              <div class="memory-book-spread" id="memoryBookSpread" data-style="classic">
-                <article class="memory-book-page memory-book-page-left" id="memoryBookLeft"></article>
-                <div class="memory-book-spine" aria-hidden="true"></div>
-                <article class="memory-book-page memory-book-page-right" id="memoryBookRight"></article>
+              <div class="memory-book-stage" id="memoryBookStage">
+                <div class="memory-book-flipbook" id="memoryBookFlipbook" aria-label="Interactive family memory book" hidden></div>
+                <div class="memory-book-engine-loading" id="memoryBookEngineLoading" hidden role="status" aria-live="polite">
+                  <span class="memory-book-preparing-icon" aria-hidden="true">✧</span>
+                  <strong>Opening your memory book</strong>
+                  <small>Preparing the pages for a realistic book experience…</small>
+                </div>
+                <div class="memory-book-spread" id="memoryBookSpread" data-style="classic">
+                  <article class="memory-book-page memory-book-page-left" id="memoryBookLeft"></article>
+                  <div class="memory-book-spine" aria-hidden="true"></div>
+                  <article class="memory-book-page memory-book-page-right" id="memoryBookRight"></article>
+                </div>
               </div>
-            </div>
-            <div class="memory-book-navigation">
-              <button type="button" id="memoryBookPrevious" aria-label="Previous pages">← <span>Previous</span></button>
-              <span><i></i> TURN THE PAGE <i></i></span>
-              <button type="button" id="memoryBookNext" aria-label="Next pages"><span>Next</span> →</button>
+              <footer class="memory-reader-footer">
+                <div class="memory-reader-hint"><span>Swipe or tap page edges</span><kbd>←</kbd><kbd>→</kbd></div>
+                <nav class="memory-book-navigation" aria-label="Book page navigation">
+                  <button type="button" id="memoryBookPrevious" aria-label="Previous pages">← <span>Previous</span></button>
+                  <span class="memory-reader-turn-label">TURN THE PAGE</span>
+                  <button type="button" id="memoryBookNext" aria-label="Next pages"><span>Next</span> →</button>
+                </nav>
+                <div class="memory-reader-footer-mark">JOYFULNEST <i>✿</i></div>
+              </footer>
             </div>
           </section>
         </section>
@@ -303,6 +316,6 @@
     </section>ion>
 
   </main>
-  <script src="./app.js?v=20261209-album-book-v13"></script>
+  <script src="./app.js?v=20261209-heirloom-reader-v14"></script>
 </body>
 </html>
