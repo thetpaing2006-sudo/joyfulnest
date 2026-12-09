@@ -349,7 +349,7 @@ function renderMobilePage(direction) {
 function currentPagePosition() {
   if (isMobile()) return state.mobilePageIndex;
   const spread = state.spreads[state.spreadIndex];
-  return this;
+  return spread?.left === -1 ? 0 : (spread?.left ?? 0) + 1;
 }
 function renderViewer(direction) {
   if (state.view === "cover") {
