@@ -44,6 +44,8 @@ export function buildMemoryBookManifestFromAlbum(source={},options={}){
   if(!albumId)throw new TypeError("The album source is missing its album ID.");
   const generatedAt=text(options.generatedAt)||new Date().toISOString();
   const config=album.bookConfig&&typeof album.bookConfig==="object"?album.bookConfig:{};
+  const requestedLanguage=String(options.language||config.language||"my").toLowerCase();
+  const language=requestedLanguage==="en"?"en":"my";
   const base=(Array.isArray(source.media)?source.media:[])
     .filter(item=>item&&typeof item==="object")
     .filter(item=>!item.moderationStatus||item.moderationStatus==="approved")
@@ -95,7 +97,7 @@ export function buildMemoryBookManifestFromAlbum(source={},options={}){
     momentDate:album.momentDate||album.moment_date||null,
     story:"",
     theme:coverTemplate.theme,
-    language:"my",
+    language,
     generatedAt,
     cover:{
       style:coverTemplate.theme,
