@@ -6,6 +6,7 @@ import {
   getMemoryBookPhotoBoxes,
   calculateContainedImagePlacement,
   calculateCoverImagePlacement,
+  calculateScrapbookPhotoComposition,
   getMemoryBookScrapbookPhotoFrames,
   calculateTightPhotoFrame,
   buildMemoryBookRenderPlan,
@@ -51,6 +52,42 @@ test("defines photo boxes for every supported image layout",()=>{
   assert.deepEqual(getMemoryBookPhotoBoxes("story"),[]);
   assert.throws(()=>getMemoryBookPhotoBoxes("unknown"),/Unsupported photo layout/);
 });
+test("uses most of the page for single and two-photo scrapbook compositions",()=>{
+  const single=calculateScrapbookPhotoComposition("single-hero",[{width:1200,height:1600}])[0];
+  assert.ok(single.placement.width>300);
+  assert.ok(single.placement.height>280);
+  assert.ok(single.note.top>single.placement.top+single.placement.height);
+  assert.ok(single.note.top+single.note.height<=518);
+
+  const pair=calculateScrapbookPhotoComposition("two-up-horizontal",[
+    {width:1200,height:1600},{width:1600,height:1200}
+  ]);
+  assert.equal(pair.length,2);
+  assert.ok(pair[0].placement.width>=130);
+  assert.ok(pair[1].placement.width>=170);
+  assert.ok(pair[0].placement.x<pair[1].placement.x);
+  assert.ok(pair[0].note.top>pair[0].placement.top+pair[0].placement.height);
+  assert.ok(pair[1].note.top>pair[1].placement.top+pair[1].placement.height);
+  pair.forEach(item=>{
+    assert.ok(item.note.x>=0&&item.note.x+item.note.width<=432);
+    assert.ok(item.note.top+item.note.height<=518);
+  });
+});
+
+test("uses two full-width alternating rows for the vertical scrapbook layout",()=>{
+  const rows=calculateScrapbookPhotoComposition("two-up-vertical",[
+    {width:1600,height:900},{width:900,height:1600}
+  ]);
+  assert.equal(rows.length,2);
+  assert.ok(rows[0].placement.top<rows[1].placement.top);
+  assert.ok(rows[0].note.top+rows[0].note.height<rows[1].placement.top+12);
+  assert.ok(rows[1].note.top+rows[1].note.height<=518);
+  assert.ok(rows.every(item=>item.note.width>=280));
+  assert.equal(calculateScrapbookPhotoComposition("four-grid",[
+    {width:1200,height:900},{width:1200,height:900},{width:1200,height:900},{width:1200,height:900}
+  ]).length,0);
+});
+
 test("tight photo mat follows actual rendered portrait and landscape image dimensions",()=>{
   const portrait=calculateContainedImagePlacement(900,1600,{x:42,top:112,width:150,height:166});
   const portraitFrame=calculateTightPhotoFrame(portrait,7);
@@ -149,6 +186,7 @@ test("renders a complete PDF object sequence and embeds each original photo only
   const pages=[];
   const tiltedImages=[];
   const rotatedRectangles=[];
+  const noteRectangles=[];
   let jpgEmbeds=0,pngEmbeds=0;
   const pdfDoc={
     setTitle(){},setSubject(){},setCreator(){},setProducer(){},
@@ -157,7 +195,10 @@ test("renders a complete PDF object sequence and embeds each original photo only
     addPage(size){
       const page={
         size,
-        drawRectangle(options){if(options?.rotate)rotatedRectangles.push(options);},
+        drawRectangle(options){
+          if(options?.rotate)rotatedRectangles.push(options);
+          if(options?.borderColor&&options?.borderWidth===0.65)noteRectangles.push(options);
+        },
         drawLine(){},
         drawImage(image,options){if(options?.rotate)tiltedImages.push(options);}
       };
@@ -202,6 +243,7 @@ test("renders a complete PDF object sequence and embeds each original photo only
   assert.equal(pngEmbeds,6); // five text overlays plus the original PNG photo
   assert.deepEqual(tiltedImages.map(item=>item.rotate.angle),[-3.5,3.5,-2.8]);
   assert.equal(rotatedRectangles.length,6); // shadow and white mat for each tilted print
+  assert.equal(noteRectangles.length,3); // two captions on the two-up page and one on the single-photo page
   assert.equal(result.bytes[0],37);
 });
 
