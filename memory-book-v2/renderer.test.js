@@ -101,3 +101,56 @@ test("validates PDF signature and end marker before any Drive upload",()=>{
   assert.throws(()=>validateMemoryBookPdfBytes(new TextEncoder().encode("not a pdf"+("0".repeat(120))+"%%EOF")),/signature/);
   assert.throws(()=>validateMemoryBookPdfBytes(new TextEncoder().encode("%PDF-1.7\n"+"0".repeat(120))),/end marker/);
 });
+
+test("renders a complete PDF object sequence and embeds each original photo only once",async()=>{
+  const { renderMemoryBookPdf } = await import("./renderer.js");
+  const manifest=sampleManifest();
+  const pages=[];
+  let jpgEmbeds=0,pngEmbeds=0;
+  const pdfDoc={
+    setTitle(){},setSubject(){},setCreator(){},setProducer(){},
+    async embedJpg(){jpgEmbeds++;return {width:1600,height:1200};},
+    async embedPng(){pngEmbeds++;return {width:1728,height:2304};},
+    addPage(size){
+      const page={size,drawRectangle(){},drawLine(){},drawImage(){}};
+      pages.push(page);return page;
+    },
+    async save(){return new TextEncoder().encode("%PDF-1.7\\n"+("x".repeat(160))+"\\n%%EOF");}
+  };
+  const PDFLib={PDFDocument:{async create(){return pdfDoc;}},rgb(r,g,b){return {r,g,b};}};
+  const loaded=[];
+  const result=await renderMemoryBookPdf({
+    PDFLib,manifest,fontFamily:"Noto Sans Myanmar",language:"my",
+    canvasFactory(width,height){
+      const context={
+        font:"400 12px sans-serif",
+        measureText(value){
+          const size=Number((this.font.match(/([0-9.]+)px/)||[])[1]||12);
+          return {width:Array.from(String(value)).length*size*0.48};
+        },
+        scale(){},fillText(){},fillRect(){},beginPath(){},stroke(){},moveTo(){},lineTo(){}
+      };
+      return {
+        width,height,
+        getContext(){return context;},
+        toBlob(callback,type){callback(new Blob([new Uint8Array([1,2,3])],{type:type||"image/png"}));}
+      };
+    },
+    async loadAsset(photo){
+      loaded.push(photo.id);
+      return {
+        bytes:new Uint8Array([1,2,3]),
+        mimeType:photo.id==="photo-3"?"image/png":"image/jpeg",
+        width:photo.id==="photo-3"?800:1600,
+        height:photo.id==="photo-3"?800:1200
+      };
+    }
+  });
+  assert.equal(result.pageCount,7);
+  assert.equal(pages.length,7);
+  assert.deepEqual([...new Set(loaded)].sort(),["photo-2","photo-3","photo-cover"]);
+  assert.equal(loaded.length,3);
+  assert.equal(jpgEmbeds,2);
+  assert.equal(pngEmbeds,5); // four text overlays plus the original PNG photo
+  assert.equal(result.bytes[0],37);
+});
