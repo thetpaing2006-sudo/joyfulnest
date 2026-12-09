@@ -307,6 +307,7 @@ function renderViewer(direction) {
   $("previous").innerHTML = "<span>←</span><b>နောက်ပြန်</b>";
 }
 function goNext() {
+  if (!state.pages.length) return;
   if (state.view === "cover") {
     state.view = "pages";
     state.spreadIndex = 0;
@@ -322,6 +323,7 @@ function goNext() {
   renderViewer("next");
 }
 function goPrevious() {
+  if (!state.pages.length) return;
   if (state.view === "back") {
     state.view = "pages";
     if (isMobile()) state.mobilePageIndex = state.pages.length - 1;
