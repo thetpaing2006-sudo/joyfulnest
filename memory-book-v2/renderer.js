@@ -502,21 +502,13 @@ async function getEmbeddedTexture(PDFLib,pdfDoc,key,options,cache) {
   return image;
 }
 
-const PAPER_TEXTURE_COLORS=Object.freeze({"paper-fiber":"#f1ecdf","canson-charcoal":"#dedbd5","kraft-atelier":"#d9c5a5","golden-parchment":"#ead9b5","snow-cotton":"#f7f7f1"});
-function textureUnderlay(hex,opacity){
-  const value=cleanHex(hex,"#f1ecdf").slice(1),channels=[0,2,4].map(i=>parseInt(value.slice(i,i+2),16));
-  const adjusted=channels.map(channel=>Math.max(0,Math.min(255,Math.round((channel-255*opacity)/(1-opacity)))));
-  return "#"+adjusted.map(channel=>channel.toString(16).padStart(2,"0")).join("");
-}
 async function drawPaperTexture(PDFLib,pdfDoc,page,pageSize,theme,options,cache) {
   const themeKey=Object.entries(THEMES).find(([,value])=>value===theme)?.[0]||"linen";
   const requested=String(options.paperTexture||"");
   const textureKey=ALLOWED_PAPER_TEXTURES.has(requested)?requested:(TEXTURE_PATHS.paper[themeKey]||"paper-fiber");
-  const opacity=0.38;
-  const target=PAPER_TEXTURE_COLORS[textureKey]||theme.paper;
-  page.drawRectangle({x:0,y:0,width:pageSize.width,height:pageSize.height,color:pdfColor(PDFLib,textureUnderlay(target,opacity))});
+  // The selected image is the paper: preserve its original colour, grain and speckles.
   const texture=await getEmbeddedTexture(PDFLib,pdfDoc,textureKey,options,cache);
-  page.drawImage(texture,{x:0,y:0,width:pageSize.width,height:pageSize.height,opacity});
+  page.drawImage(texture,{x:0,y:0,width:pageSize.width,height:pageSize.height,opacity:1});
 }
 
 async function drawBasePage(PDFLib,pdfDoc,page,theme,pageSize,options={},textureCache=new Map()) {
@@ -583,11 +575,9 @@ async function drawStickyNote(PDFLib,pdfDoc,page,note,pageSize,theme,options,tex
   const themeKey=Object.entries(THEMES).find(([,value])=>value===theme)?.[0]||"scrapbook";
   const requested=String(options.stickyTexture||"");
   const stickyKey=ALLOWED_PAPER_TEXTURES.has(requested)?requested:(TEXTURE_PATHS.sticky[themeKey]||"paper-fiber");
-  const stickyOpacity=0.42;
-  const stickyTarget=PAPER_TEXTURE_COLORS[stickyKey]||palette.paper;
-  page.drawRectangle({x:note.x,y,width:note.width,height:note.height,color:pdfColor(PDFLib,textureUnderlay(stickyTarget,stickyOpacity))});
+  // Use the complete selected texture artwork, including its natural paper colour and grain.
   const sticky=await getEmbeddedTexture(PDFLib,pdfDoc,stickyKey,options,textureCache);
-  page.drawImage(sticky,{x:note.x,y,width:note.width,height:note.height,opacity:stickyOpacity});
+  page.drawImage(sticky,{x:note.x,y,width:note.width,height:note.height,opacity:1});
   page.drawRectangle({
     x:note.x,y,width:note.width,height:note.height,
     borderColor:pdfColor(PDFLib,palette.edge),borderWidth:0.65,opacity:0.55
@@ -618,16 +608,53 @@ async function drawPlacedImage(PDFLib,page,image,box,pageSize,fit="contain",rota
   page.drawImage(image,options);
 }
 
-function drawCoverDecoration(PDFLib,page,theme,pageSize,format="classic-frame") {
-  if(format==="editorial-minimal"){
-    page.drawLine({start:{x:48,y:pageSize.height-30},end:{x:pageSize.width-48,y:pageSize.height-30},thickness:0.7,color:pdfColor(PDFLib,theme.edge)});
-    return;
+function drawCoverDecoration(PDFLib,page,theme,pageSize,format="classic-frame",themeName="heirloom") {
+  const width=pageSize.width,height=pageSize.height;
+  const accent=pdfColor(PDFLib,theme.accent),edge=pdfColor(PDFLib,theme.edge),ink=pdfColor(PDFLib,theme.ink);
+  // A visible book spine and a layered title plate make this read as a bound keepsake.
+  page.drawRectangle({x:15,y:15,width:17,height:height-30,color:accent,opacity:0.20});
+  page.drawLine({start:{x:35,y:24},end:{x:35,y:height-24},color:edge,thickness:0.8});
+  if(themeName==="heirloom"){
+    page.drawRectangle({x:22,y:22,width:width-44,height:height-44,borderColor:accent,borderWidth:2});
+    page.drawRectangle({x:29,y:29,width:width-58,height:height-58,borderColor:edge,borderWidth:0.65});
+    page.drawRectangle({x:width/2-84,y:height-148,width:168,height:48,borderColor:accent,borderWidth:1.1,color:pdfColor(PDFLib,"#fffaf0"),opacity:0.30});
+    for(const x of [48,width-48])for(const y of [48,height-48]){
+      page.drawCircle({x,y,size:3.2,color:accent,opacity:0.9});
+      page.drawLine({start:{x:x-8,y},end:{x:x+8,y},color:accent,thickness:0.65});
+      page.drawLine({start:{x,y:y-8},end:{x,y:y+8},color:accent,thickness:0.65});
+    }
+    page.drawCircle({x:width/2,y:height-88,size:17,borderColor:accent,borderWidth:1.2});
+    page.drawCircle({x:width/2,y:height-88,size:5,color:accent});
+  }else if(themeName==="scrapbook"){
+    page.drawRectangle({x:22,y:22,width:width-44,height:height-44,borderColor:edge,borderWidth:1.1});
+    page.drawRectangle({x:44,y:height-112,width:width-88,height:40,color:accent,opacity:0.13});
+    page.drawRectangle({x:50,y:height-119,width:width-100,height:40,borderColor:accent,borderWidth:0.8});
+    page.drawRectangle({x:width-104,y:height-190,width:52,height:9,color:accent,opacity:0.55,rotate:pdfRotation(PDFLib,-8)});
+    page.drawCircle({x:55,y:height-55,size:4,color:accent});
+    page.drawCircle({x:width-55,y:height-55,size:4,color:accent});
+    page.drawLine({start:{x:48,y:42},end:{x:width-48,y:42},color:accent,thickness:1});
+  }else if(themeName==="editorial"){
+    page.drawRectangle({x:22,y:22,width:width-44,height:height-44,borderColor:edge,borderWidth:0.7});
+    page.drawRectangle({x:width-54,y:22,width:22,height:height-44,color:ink,opacity:0.92});
+    page.drawRectangle({x:48,y:height-112,width:width-126,height:3,color:accent});
+    page.drawRectangle({x:48,y:44,width:width-126,height:3,color:accent});
+    page.drawCircle({x:width-43,y:height-58,size:5,color:pdfColor(PDFLib,"#f5f2e9")});
+  }else if(themeName==="botanical"){
+    page.drawRectangle({x:22,y:22,width:width-44,height:height-44,borderColor:edge,borderWidth:1});
+    page.drawRectangle({x:29,y:29,width:width-58,height:height-58,borderColor:accent,borderWidth:0.55});
+    for(const side of [1,-1]){
+      const baseX=side===1?54:width-54,baseY=height-180;
+      page.drawLine({start:{x:baseX,y:baseY-40},end:{x:baseX+side*24,y:baseY+78},color:accent,thickness:1.25});
+      for(let i=0;i<4;i++){
+        const y=baseY-18+i*25,x=baseX+side*(i*5);
+        page.drawEllipse({x:x+side*7,y:y+7,xScale:5.5,yScale:12,rotate:pdfRotation(PDFLib,side*(22+i*5)),color:accent,opacity:0.55});
+      }
+    }
+    page.drawCircle({x:width/2,y:height-80,size:11,borderColor:accent,borderWidth:1});
   }
-  page.drawRectangle({x:16,y:16,width:pageSize.width-32,height:pageSize.height-32,borderColor:pdfColor(PDFLib,theme.accent),borderWidth:format==="photo-led"?1.1:1.6});
-  page.drawRectangle({x:22,y:22,width:pageSize.width-44,height:pageSize.height-44,borderColor:pdfColor(PDFLib,theme.edge),borderWidth:0.45});
-  if(format!=="photo-led"){
-    page.drawLine({start:{x:pageSize.width*.31,y:pageSize.height-132},end:{x:pageSize.width*.69,y:pageSize.height-132},thickness:0.8,color:pdfColor(PDFLib,theme.edge)});
-    page.drawLine({start:{x:pageSize.width*.31,y:98},end:{x:pageSize.width*.69,y:98},thickness:0.8,color:pdfColor(PDFLib,theme.edge)});
+  if(format==="editorial-minimal"){
+    page.drawLine({start:{x:48,y:height-132},end:{x:width-68,y:height-132},thickness:0.8,color:accent});
+    page.drawLine({start:{x:48,y:60},end:{x:width-68,y:60},thickness:0.8,color:accent});
   }
 }
 
@@ -701,31 +728,31 @@ export async function renderMemoryBookPdf(options={}) {
     if (item.type==="cover") {
       await drawBasePage(PDFLib,pdfDoc,page,coverTheme,pageSize,{border:false,...options},textureCache);
       const coverFormat=["classic-frame","photo-led","editorial-minimal"].includes(manifest.cover?.format)?manifest.cover.format:"classic-frame";
-      drawCoverDecoration(PDFLib,page,coverTheme,pageSize,coverFormat);
-      let titleTop=66,photoBox=null,notesTop=pageSize.height-72;
+      drawCoverDecoration(PDFLib,page,coverTheme,pageSize,coverFormat,manifest.cover?.theme||manifest.cover?.style||"heirloom");
+      let titleTop=128,photoBox=null,notesTop=pageSize.height-82;
       if(coverFormat==="photo-led"){
-        photoBox={x:34,top:42,width:pageSize.width-68,height:300};
-        titleTop=366;notesTop=pageSize.height-116;
+        photoBox=item.photoId?{x:116,top:218,width:200,height:132}:null;
+        titleTop=116;notesTop=pageSize.height-92;
       }else if(coverFormat==="editorial-minimal"){
-        photoBox=item.photoId?{x:78,top:188,width:pageSize.width-156,height:210}:null;
-        titleTop=82;notesTop=pageSize.height-126;
+        photoBox=item.photoId?{x:144,top:252,width:144,height:96}:null;
+        titleTop=148;notesTop=pageSize.height-104;
       }else{
-        photoBox=item.photoId?{x:42,top:166,width:pageSize.width-84,height:pageSize.height-282}:null;
+        photoBox=item.photoId?{x:126,top:220,width:180,height:124}:null;
       }
       if(item.photoId&&photoBox){
         const image=await getEmbedded(item.photoId);
         const placement=calculateContainedImagePlacement(image.width,image.height,photoBox);
-        if(coverFormat!=="photo-led")drawTightPhotoFrame(PDFLib,page,placement,pageSize,7,0);
+        drawTightPhotoFrame(PDFLib,page,placement,pageSize,7,0);
         await drawPlacedImage(PDFLib,page,image,photoBox,pageSize,"contain",null,placement);
       }
       const coverBlocks=[
-        {text:"JOYFULNEST FAMILY MEMORIES",x:42,top:coverFormat==="photo-led"?28:42,width:pageSize.width-84,fontSize:9,minFontSize:8,weight:600,color:coverTheme.accent,align:"center",maxLines:1},
-        {text:manifest.title,x:42,top:titleTop,width:pageSize.width-84,fontSize:coverFormat==="editorial-minimal"?30:27,minFontSize:18,weight:600,color:coverTheme.ink,align:"center",maxLines:2,lineHeight:31},
-        {text:manifest.cover?.subtitle||"",x:42,top:titleTop+(coverFormat==="photo-led"?44:68),width:pageSize.width-84,fontSize:9,minFontSize:8,color:coverTheme.muted,align:"center",maxLines:1},
-        {text:String(manifest.momentDate||""),x:42,top:coverFormat==="photo-led"?pageSize.height-78:coverFormat==="editorial-minimal"?pageSize.height-158:pageSize.height-102,width:pageSize.width-84,fontSize:10,minFontSize:9,color:coverTheme.muted,align:"center",maxLines:1}
+        {text:"JOYFULNEST  ·  FAMILY MEMORIES",x:48,top:coverFormat==="editorial-minimal"?72:coverFormat==="photo-led"?72:82,width:pageSize.width-96,fontSize:9,minFontSize:8,weight:600,color:coverTheme.accent,align:"center",maxLines:1},
+        {text:manifest.title,x:48,top:titleTop,width:pageSize.width-96,fontSize:coverFormat==="editorial-minimal"?28:25,minFontSize:17,weight:600,color:coverTheme.ink,align:"center",maxLines:2,lineHeight:30},
+        {text:manifest.cover?.subtitle||"",x:52,top:titleTop+48,width:pageSize.width-104,fontSize:9,minFontSize:8,color:coverTheme.muted,align:"center",maxLines:1},
+        {text:String(manifest.momentDate||""),x:48,top:pageSize.height-132,width:pageSize.width-96,fontSize:10,minFontSize:9,color:coverTheme.muted,align:"center",maxLines:1}
       ];
       const coverNotes=String(manifest.cover?.notes||"").trim();
-      if(coverNotes)coverBlocks.push({text:coverNotes,x:58,top:notesTop,width:pageSize.width-116,fontSize:8.5,minFontSize:7.2,color:coverTheme.ink,align:"center",maxLines:coverFormat==="photo-led"?3:4,lineHeight:11});
+      if(coverNotes)coverBlocks.push({text:coverNotes,x:58,top:notesTop,width:pageSize.width-116,fontSize:8.5,minFontSize:7.2,color:coverTheme.ink,align:"center",maxLines:3,lineHeight:11});
       await addTextOverlay(PDFLib,pdfDoc,page,coverBlocks,{pageSize,fontFamily,language,textScale,canvasFactory:options.canvasFactory});
     } else if (item.type==="endpaper") {
       await drawBasePage(PDFLib,pdfDoc,page,theme,pageSize,{border:false,...options},textureCache);
@@ -733,7 +760,7 @@ export async function renderMemoryBookPdf(options={}) {
       page.drawLine({start:{x:pageSize.width/2,y:42},end:{x:pageSize.width/2,y:pageSize.height-42},color:pdfColor(PDFLib,theme.edge),thickness:0.25});
     } else if (item.type==="back-cover") {
       await drawBasePage(PDFLib,pdfDoc,page,coverTheme,pageSize,{border:false,...options},textureCache);
-      drawCoverDecoration(PDFLib,page,coverTheme,pageSize);
+      drawCoverDecoration(PDFLib,page,coverTheme,pageSize,"classic-frame",manifest.cover?.theme||manifest.cover?.style||"heirloom");
       await addTextOverlay(PDFLib,pdfDoc,page,[
         {text:"JOYFULNEST",x:42,top:pageSize.height/2-24,width:pageSize.width-84,fontSize:22,minFontSize:18,weight:600,color:coverTheme.ink,align:"center",maxLines:1},
         {text:"YOUR FAMILY  ·  YOUR MEMORIES",x:42,top:pageSize.height/2+16,width:pageSize.width-84,fontSize:9,minFontSize:8,color:coverTheme.muted,align:"center",maxLines:1}
