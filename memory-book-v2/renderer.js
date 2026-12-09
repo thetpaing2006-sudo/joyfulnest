@@ -430,66 +430,38 @@ async function addTextOverlay(PDFLib,pdfDoc,page,blocks,options={}) {
 }
 
 const TEXTURE_PATHS=Object.freeze({
-  paper:{linen:"paper-ivory",classic:"paper-ivory",automatic:"paper-ivory",editorial:"paper-ivory",botanical:"paper-cream",heirloom:"paper-vintage",scrapbook:"paper-cream"},
-  sticky:{linen:"sticky-cream",classic:"sticky-cream",automatic:"sticky-yellow",editorial:"sticky-cream",botanical:"sticky-sage",heirloom:"sticky-cream",scrapbook:"sticky-yellow"}
+  paper:{linen:"paper-fiber",classic:"paper-fiber",automatic:"paper-fiber",editorial:"paper-fiber",botanical:"paper-fiber",heirloom:"paper-fiber",scrapbook:"paper-fiber"},
+  sticky:{linen:"paper-fiber",classic:"paper-fiber",automatic:"paper-fiber",editorial:"paper-fiber",botanical:"paper-fiber",heirloom:"paper-fiber",scrapbook:"paper-fiber"}
 });
-
-async function rasterizeSvgTexture(svgBytes,options={}) {
-  const blob=new Blob([svgBytes],{type:"image/svg+xml"});
-  let bitmap;
-  if(typeof createImageBitmap==="function") {
-    try { bitmap=await createImageBitmap(blob); } catch (_) {}
-  }
-  if(!bitmap && typeof document!=="undefined") {
-    const url=URL.createObjectURL(blob);
-    try {
-      bitmap=await new Promise((resolve,reject)=>{
-        const image=new Image();
-        image.onload=()=>resolve(image);
-        image.onerror=()=>reject(new Error("A Memory Book texture could not be decoded."));
-        image.src=url;
-      });
-    } finally { URL.revokeObjectURL(url); }
-  }
-  if(!bitmap) throw new Error("This browser cannot decode Memory Book SVG textures.");
-  try {
-    const width=Number(bitmap.width)||900,height=Number(bitmap.height)||1200;
-    const canvas=makeCanvas(width,height,options.canvasFactory);
-    const context=canvas.getContext("2d",{alpha:true});
-    if(!context) throw new Error("The Memory Book texture canvas is unavailable.");
-    context.drawImage(bitmap,0,0,width,height);
-    const blobPng=await canvasBlob(canvas,"image/png");
-    return new Uint8Array(await blobPng.arrayBuffer());
-  } finally { bitmap.close?.(); }
-}
 
 async function getEmbeddedTexture(PDFLib,pdfDoc,key,options,cache) {
   if(cache.has(key)) return cache.get(key);
-  const file=key+".svg";
-  let pngBytes;
+  const file=key+".jpg";
+  let jpgBytes;
   if(typeof options.loadTexture==="function") {
     const loaded=await options.loadTexture(file);
-    pngBytes=toUint8Array(loaded?.bytes||loaded);
-    if(loaded?.mimeType && loaded.mimeType!=="image/png") {
-      pngBytes=await rasterizeSvgTexture(pngBytes,options);
+    jpgBytes=toUint8Array(loaded?.bytes||loaded);
+    if(loaded?.mimeType && loaded.mimeType!=="image/jpeg") {
+      throw new Error("Memory Book texture "+file+" must be JPEG.");
     }
   } else {
     const fetchImpl=options.fetchImpl||globalThis.fetch;
     if(typeof fetchImpl!=="function") throw new Error("A fetch implementation is required to load Memory Book textures.");
-    const response=await fetchImpl("/memory-book-v2/assets/textures/"+file,{credentials:"same-origin",headers:{Accept:"image/svg+xml"}});
+    const response=await fetchImpl("/memory-book-v2/assets/textures/"+file,{credentials:"same-origin",headers:{Accept:"image/jpeg"}});
     if(!response.ok) throw new Error("Memory Book texture "+file+" could not be loaded (HTTP "+response.status+").");
-    pngBytes=await rasterizeSvgTexture(new Uint8Array(await response.arrayBuffer()),options);
+    jpgBytes=new Uint8Array(await response.arrayBuffer());
   }
-  const image=await pdfDoc.embedPng(pngBytes);
+  const image=await pdfDoc.embedJpg(jpgBytes);
   cache.set(key,image);
   return image;
 }
 
 async function drawPaperTexture(PDFLib,pdfDoc,page,pageSize,theme,options,cache) {
+  page.drawRectangle({x:0,y:0,width:pageSize.width,height:pageSize.height,color:pdfColor(PDFLib,theme.paper)});
   const themeKey=Object.entries(THEMES).find(([,value])=>value===theme)?.[0]||"linen";
-  const textureKey=TEXTURE_PATHS.paper[themeKey]||"paper-ivory";
+  const textureKey=TEXTURE_PATHS.paper[themeKey]||"paper-fiber";
   const texture=await getEmbeddedTexture(PDFLib,pdfDoc,textureKey,options,cache);
-  page.drawImage(texture,{x:0,y:0,width:pageSize.width,height:pageSize.height});
+  page.drawImage(texture,{x:0,y:0,width:pageSize.width,height:pageSize.height,opacity:0.28});
 }
 
 async function drawBasePage(PDFLib,pdfDoc,page,theme,pageSize,options={},textureCache=new Map()) {
@@ -549,10 +521,14 @@ async function drawStickyNote(PDFLib,pdfDoc,page,note,pageSize,theme,options,tex
     x:note.x+2,y:y-3,width:note.width,height:note.height,
     color:pdfColor(PDFLib,palette.shadow),opacity:0.14
   });
+  page.drawRectangle({
+    x:note.x,y,width:note.width,height:note.height,
+    color:pdfColor(PDFLib,palette.paper)
+  });
   const themeKey=Object.entries(THEMES).find(([,value])=>value===theme)?.[0]||"scrapbook";
-  const stickyKey=TEXTURE_PATHS.sticky[themeKey]||"sticky-yellow";
+  const stickyKey=TEXTURE_PATHS.sticky[themeKey]||"paper-fiber";
   const sticky=await getEmbeddedTexture(PDFLib,pdfDoc,stickyKey,options,textureCache);
-  page.drawImage(sticky,{x:note.x,y,width:note.width,height:note.height});
+  page.drawImage(sticky,{x:note.x,y,width:note.width,height:note.height,opacity:0.34});
   page.drawRectangle({
     x:note.x,y,width:note.width,height:note.height,
     borderColor:pdfColor(PDFLib,palette.edge),borderWidth:0.65,opacity:0.55
