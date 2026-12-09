@@ -464,7 +464,10 @@ function memoryBookFontStack(fontId){return '"'+memoryBookFontFamily(fontId)+'",
 async function memoryBookApplyFont(fontId,root=document.getElementById("memory-book-modal")){
  registerMemoryBookFonts();
  const family=memoryBookFontFamily(fontId);
- try{if(document.fonts?.load)await document.fonts.load('500 22px "'+family+'"');}catch(error){}
+ if(document.fonts?.load){
+  const loaded=await document.fonts.load('500 22px "'+family+'"',"မိသားစုအမှတ်တရများ · Together, Always");
+  if(!loaded.length)throw new Error("The selected book font could not be loaded. Choose another font and try again.");
+ }
  if(root)root.style.setProperty("--jn-book-font-family",'"'+family+'"');
  return family;
 }
@@ -641,7 +644,7 @@ function showAlbumEditor(album,options={}){
         <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverStyle" value="botanical"><span class="memory-book-cover-swatch cover-botanical"><i></i></span><strong>Botanical Cover</strong><small>Pressed leaves · Natural paper</small></label>
       </div>
     </section>
-    <div class="memory-book-font-field"><label for="memoryAlbumEditorFont">Book typography · Myanmar & English</label><select id="memoryAlbumEditorFont"></select><small>Choose from the custom fonts already included in Joyfulnest.</small></div>
+    <div class="memory-book-font-field"><label for="memoryAlbumEditorFont">Book typography · Myanmar & English</label><select id="memoryAlbumEditorFont"></select><small>Choose from the custom fonts already included in Joyfulnest.</small><p id="memoryAlbumEditorFontSample" lang="my" style="margin:10px 0 0;padding:12px 14px;border:1px solid #e2d8c8;border-radius:10px;background:#fbf8f1;font-size:20px;line-height:1.6">မိသားစုအမှတ်တရများ · Together, Always</p></div>
     <section class="memory-book-arrangement-editor" aria-label="Arrange book photos">
       <div class="memory-book-arrangement-title"><strong>Arrange the pages</strong><small>Move photos up or down. Choose a one-, two- or three-photo layout for each page. Captions and dates are shown from this album.</small></div>
       <div id="memoryBookArrangementPages"></div>
@@ -695,8 +698,14 @@ function showAlbumEditor(album,options={}){
     pageLayouts:(overlay._memoryBookPageLayouts||[])
    };
    const bindAfterSave=overlay.dataset.bindAfterSave==="1";
+   const previewAfterSave=overlay.dataset.previewAfterSave==="1";
    if(name.length<2){status.textContent="Album name must be at least 2 characters.";return;}
-   save.disabled=true;status.textContent=bindAfterSave?"Saving your choices and preparing the album book…":"Saving your memory book...";
+   const previewWindow=previewAfterSave?window.open("about:blank","_blank"):null;
+   if(previewAfterSave&&!previewWindow){
+    status.textContent="Please allow pop-ups for Joyfulnest, then save your choices again.";
+    return;
+   }
+   save.disabled=true;status.textContent=previewAfterSave?"Saving your choices and preparing the V2 preview…":bindAfterSave?"Saving your choices and preparing the album book…":"Saving your memory book...";
    try{
     const response=await fetch(albumId?"/api/memory-albums/"+encodeURIComponent(albumId):"/api/memory-albums",{
      method:albumId?"PATCH":"POST",credentials:"same-origin",
@@ -711,8 +720,17 @@ function showAlbumEditor(album,options={}){
     if(savedAlbumId){
      openUploadedMemoryAlbum(savedAlbumId);
      if(bindAfterSave)await bindMemoryAlbumBook(savedAlbumId);
+     if(previewAfterSave&&!bindAfterSave){
+      if(typeof window.previewMemoryBookV2!=="function")throw new Error("The V2 preview engine is not ready. Refresh Joyfulnest and try again.");
+      await window.previewMemoryBookV2(savedAlbumId,previewWindow).catch(error=>console.error("Memory Book V2 preview failed",error));
+     }
+    }else if(previewWindow&&!previewWindow.closed){
+     previewWindow.close();
     }
-   }catch(error){status.textContent=error.message||"Could not save this album.";}
+   }catch(error){
+    if(previewWindow&&!previewWindow.closed)previewWindow.close();
+    status.textContent=error.message||"Could not save this album.";
+   }
    finally{save.disabled=false;}
   });
   overlay.querySelector(".memory-album-editor-delete").onclick=async()=>{
@@ -735,8 +753,10 @@ function showAlbumEditor(album,options={}){
  }
  const isEdit=Boolean(album?.id);
  const bindFlow=Boolean(options.bindFlow&&isEdit);
+ const previewAfterSave=Boolean(options.previewAfterSave&&isEdit&&!bindFlow);
  overlay.dataset.albumId=isEdit?album.id:"";
  overlay.dataset.bindAfterSave=bindFlow?"1":"0";
+ overlay.dataset.previewAfterSave=previewAfterSave?"1":"0";
  overlay.querySelector("#memoryAlbumEditorEyebrow").textContent=bindFlow?"CUSTOMIZE YOUR MEMORY BOOK":isEdit?"EDIT YOUR MEMORY BOOK":"BUILD YOUR MEMORY BOOK";
  overlay.querySelector("#memoryAlbumEditorTitle").textContent=bindFlow?(album?.preparation?.activeVersion?"Update your memory book":"Bind your memory book"):isEdit?"Edit memory book":"Create memory book";
  overlay.querySelector("#memoryAlbumEditorName").value=album?.name||"";
@@ -745,20 +765,46 @@ function showAlbumEditor(album,options={}){
  overlay.querySelectorAll('input[name="memoryBookStyle"]').forEach(input=>{input.checked=input.value===memoryAlbumStyle(album?.bookStyle);});
  const editorConfig=memoryBookConfigForAlbum(album);
  overlay.querySelectorAll('input[name="memoryBookCoverStyle"]').forEach(input=>{input.checked=input.value===editorConfig.coverStyle;});
- memoryBookPopulateFontSelect(overlay.querySelector("#memoryAlbumEditorFont"),editorConfig.font);
+ const fontSelect=overlay.querySelector("#memoryAlbumEditorFont");
+ memoryBookPopulateFontSelect(fontSelect,editorConfig.font);
+ const fontSample=overlay.querySelector("#memoryAlbumEditorFontSample");
+ const applyFontSample=async()=>{
+  if(!fontSelect||!fontSample)return;
+  try{
+   const family=await memoryBookApplyFont(fontSelect.value,overlay);
+   fontSample.style.fontFamily='"'+family+'",sans-serif';
+   fontSample.textContent="မိသားစုအမှတ်တရများ · Together, Always";
+   fontSample.dataset.fontError="";
+  }catch(error){
+   fontSample.textContent="Font unavailable: "+(error.message||"Choose another font.");
+   fontSample.dataset.fontError="1";
+  }
+ };
+ if(fontSelect&&!fontSelect.dataset.sampleBound){
+  fontSelect.addEventListener("change",applyFontSample);
+  fontSelect.dataset.sampleBound="1";
+ }
+ applyFontSample();
  overlay._memoryBookEditorItems=isEdit?memoryBookAlbumPhotoItems(album):[];
  overlay._memoryBookPageLayouts=editorConfig.pageLayouts.slice();
  renderMemoryBookArrangementEditor(overlay);
  overlay.querySelector(".memory-album-editor-delete").hidden=!isEdit;
- overlay.querySelector(".memory-album-editor-save").textContent=bindFlow?"Save choices & Bind the Album":isEdit?"Save changes":"Create album";
+ overlay.querySelector(".memory-album-editor-save").textContent=previewAfterSave?(document.documentElement.lang==="my"?"ရွေးချယ်မှုသိမ်းပြီး Preview ဖွင့်ရန်":"Save choices & Preview V2"):bindFlow?"Save choices & Bind the Album":isEdit?"Save changes":"Create album";
+ overlay.querySelector(".memory-album-editor-delete").hidden=!isEdit||previewAfterSave;
+ if(previewAfterSave){
+  overlay.querySelector("#memoryAlbumEditorEyebrow").textContent=document.documentElement.lang==="my"?"MEMORY BOOK V2 ဒီဇိုင်း":"DESIGN YOUR MEMORY BOOK V2";
+  overlay.querySelector("#memoryAlbumEditorTitle").textContent=document.documentElement.lang==="my"?"စာအုပ်ဒီဇိုင်းကို ရွေးချယ်ပါ":"Choose your book design";
+ }
  const bindNote=overlay.querySelector("#memoryAlbumEditorBindNote");
  if(bindNote){
   const my=document.documentElement.lang==="my";
-  bindNote.textContent=bindFlow
-   ?(my?"ရွေးချယ်ထားသော Book Style၊ မျက်နှာဖုံးဒီဇိုင်း၊ Font နှင့် Photo Layout များကို သိမ်းဆည်းပြီး စာအုပ်အဖြစ် တည်ဆောက်ပါမည်။ လက်ရှိစာအုပ်ကို အသစ်ပြင်ဆင်မှု အောင်မြင်မှသာ အစားထိုးပါမည်။":"Your selected book style, cover design, font and photo layouts will be saved and bound into the album. The current finished book stays available until the new version is ready.")
-   :isEdit
-    ?(my?"ဒီပြင်ဆင်မှုတွေကို သိမ်းဆည်းပြီးတဲ့နောက် Bind the Album ကိုနှိပ်ပြီး စာအုပ်အဖြစ် အပ်ဒိတ်လုပ်နိုင်ပါတယ်။":"Save these edits, then choose Bind the Album when you are ready to publish the updated design.")
-    :(my?"Album ဖန်တီးပြီး ဓာတ်ပုံများ ထည့်သွင်းပြီးပါက Bind the Album ကိုနှိပ်ပြီး စာအုပ်ဒီဇိုင်းရွေးချယ်မှုများကို သတ်မှတ်နိုင်ပါတယ်။":"After adding photos, choose Bind the Album to customize and finish the book.");
+  bindNote.textContent=previewAfterSave
+   ?(my?"Book Style၊ မျက်နှာဖုံး၊ Font နဲ့ စာမျက်နှာ Layout တွေကို ရွေးပြီး Save နှိပ်ပါ။ ပြီးတာနဲ့ V2 Preview ကို ဖွင့်ပေးပါမယ်။ PDF ကို Google Drive ထဲ မသိမ်းပါဘူး။":"Choose your book style, cover, font and page layouts. Save to open a private V2 preview. The preview PDF is not saved to Google Drive.")
+   :bindFlow
+    ?(my?"ရွေးချယ်ထားသော Book Style၊ မျက်နှာဖုံးဒီဇိုင်း၊ Font နှင့် Photo Layout များကို သိမ်းဆည်းပြီး စာအုပ်အဖြစ် တည်ဆောက်ပါမည်။ လက်ရှိစာအုပ်ကို အသစ်ပြင်ဆင်မှု အောင်မြင်မှသာ အစားထိုးပါမည်။":"Your selected book style, cover design, font and photo layouts will be saved and bound into the album. The current finished book stays available until the new version is ready.")
+    :isEdit
+     ?(my?"ဒီပြင်ဆင်မှုတွေကို သိမ်းဆည်းပြီးတဲ့နောက် Bind the Album ကိုနှိပ်ပြီး စာအုပ်အဖြစ် အပ်ဒိတ်လုပ်နိုင်ပါတယ်။":"Save these edits, then choose Bind the Album when you are ready to publish the updated design.")
+     :(my?"Album ဖန်တီးပြီး ဓာတ်ပုံများ ထည့်သွင်းပြီးပါက Bind the Album ကိုနှိပ်ပြီး စာအုပ်ဒီဇိုင်းရွေးချယ်မှုများကို သတ်မှတ်နိုင်ပါတယ်။":"After adding photos, choose Bind the Album to customize and finish the book.");
  }
  overlay.querySelector(".memory-album-editor-status").textContent="";
  overlay.hidden=false;overlay.querySelector("#memoryAlbumEditorName").focus();
@@ -770,11 +816,13 @@ function addAlbumActions(card,album){
  const preview=document.createElement("button");
  preview.type="button";
  preview.className="memory-album-card-v2-preview";
- preview.dataset.memoryBookV2Preview="true";
  preview.dataset.albumId=album.id;
- preview.textContent=document.documentElement.lang==="my"?"V2 စာအုပ် Preview":"Preview new book (V2)";
- preview.setAttribute("aria-label",(document.documentElement.lang==="my"?"ဒီအယ်လ်ဘမ်၏ V2 စာအုပ် Preview":"Preview Memory Book V2 for ")+album.name);
- preview.addEventListener("click",event=>event.stopPropagation());
+ preview.textContent=document.documentElement.lang==="my"?"V2 ဒီဇိုင်းရွေးရန်":"Customize & Preview V2";
+ preview.setAttribute("aria-label",(document.documentElement.lang==="my"?"ဒီအယ်လ်ဘမ်၏ V2 ဒီဇိုင်းရွေးရန်":"Customize Memory Book V2 for ")+album.name);
+ preview.addEventListener("click",event=>{
+  event.stopPropagation();
+  showAlbumEditor(album,{previewAfterSave:true});
+ });
  card.append(preview);
 }
 document.getElementById("createMemoryAlbum")?.addEventListener("click",()=>showAlbumEditor(null));
@@ -2041,8 +2089,13 @@ function openUploadedMemoryAlbum(albumId){
    v2PreviewButton.id="memoryAlbumStoryPreviewV2";
    v2PreviewButton.className="memory-album-view-photos";
   }
-  v2PreviewButton.textContent="Memory Book V2 Preview";
+  v2PreviewButton.textContent=document.documentElement.lang==="my"?"V2 ဒီဇိုင်းရွေးပြီး Preview ကြည့်ရန်":"Customize & Preview V2";
   v2PreviewButton.dataset.albumId=album.id;
+  v2PreviewButton.onclick=event=>{
+   event.preventDefault();
+   event.stopPropagation();
+   showAlbumEditor(album,{previewAfterSave:true});
+  };
   v2PreviewButton.hidden=false;
   v2PreviewButton.removeAttribute("hidden");
   v2PreviewButton.style.setProperty("display","inline-flex","important");
