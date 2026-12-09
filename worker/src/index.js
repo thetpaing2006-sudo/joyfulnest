@@ -1369,7 +1369,7 @@ async function handleUploadMemoryAlbumBookPdf(request, env, session, albumId) {
     console.error("Memory book PDF upload session failed", { status: init.status });
     return json({ error: "Google Drive could not start the PDF upload." }, 502);
   }
-  const uploaded = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf", "Content-Length": String(file.size) }, body: await file.arrayBuffer() });
+  const uploaded = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: await file.arrayBuffer() });
   const driveFile = await uploaded.json().catch(() => ({}));
   if (!uploaded.ok || !driveFile.id) {
     console.error("Memory book PDF upload failed", { status: uploaded.status });
