@@ -708,7 +708,7 @@ export async function renderMemoryBookPdf(options={}) {
         titleTop=366;notesTop=pageSize.height-116;
       }else if(coverFormat==="editorial-minimal"){
         photoBox=item.photoId?{x:78,top:188,width:pageSize.width-156,height:210}:null;
-        titleTop=82;notesTop=pageSize.height-112;
+        titleTop=82;notesTop=pageSize.height-126;
       }else{
         photoBox=item.photoId?{x:42,top:166,width:pageSize.width-84,height:pageSize.height-282}:null;
       }
@@ -722,7 +722,7 @@ export async function renderMemoryBookPdf(options={}) {
         {text:"JOYFULNEST FAMILY MEMORIES",x:42,top:coverFormat==="photo-led"?28:42,width:pageSize.width-84,fontSize:9,minFontSize:8,weight:600,color:coverTheme.accent,align:"center",maxLines:1},
         {text:manifest.title,x:42,top:titleTop,width:pageSize.width-84,fontSize:coverFormat==="editorial-minimal"?30:27,minFontSize:18,weight:600,color:coverTheme.ink,align:"center",maxLines:2,lineHeight:31},
         {text:manifest.cover?.subtitle||"",x:42,top:titleTop+(coverFormat==="photo-led"?44:68),width:pageSize.width-84,fontSize:9,minFontSize:8,color:coverTheme.muted,align:"center",maxLines:1},
-        {text:String(manifest.momentDate||""),x:42,top:coverFormat==="photo-led"?pageSize.height-78:pageSize.height-102,width:pageSize.width-84,fontSize:10,minFontSize:9,color:coverTheme.muted,align:"center",maxLines:1}
+        {text:String(manifest.momentDate||""),x:42,top:coverFormat==="photo-led"?pageSize.height-78:coverFormat==="editorial-minimal"?pageSize.height-158:pageSize.height-102,width:pageSize.width-84,fontSize:10,minFontSize:9,color:coverTheme.muted,align:"center",maxLines:1}
       ];
       const coverNotes=String(manifest.cover?.notes||"").trim();
       if(coverNotes)coverBlocks.push({text:coverNotes,x:58,top:notesTop,width:pageSize.width-116,fontSize:8.5,minFontSize:7.2,color:coverTheme.ink,align:"center",maxLines:coverFormat==="photo-led"?3:4,lineHeight:11});
