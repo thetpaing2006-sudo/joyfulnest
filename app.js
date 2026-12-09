@@ -1437,6 +1437,30 @@ function bindMemoryBookControls(){
   const button=event.target.closest("[data-page-index]");
   if(button&&memoryBookPageFlip)memoryBookPageFlip.turnToPage(Number(button.dataset.pageIndex)||0);
  });
+ document.getElementById("memoryBookFontSelector")?.addEventListener("change",async event=>{
+  if(!activeMemoryAlbum)return;
+  const select=event.currentTarget,previousFont=memoryBookConfigForAlbum(activeMemoryAlbum).font;
+  const nextFont=memoryBookFontMap.has(select.value)?select.value:memoryBookDefaultFont;
+  const bookConfig=memoryBookConfigForAlbum(activeMemoryAlbum);bookConfig.font=nextFont;
+  select.disabled=true;
+  try{
+   await memoryBookApplyFont(nextFont,book);
+   const response=await fetch("/api/memory-albums/"+encodeURIComponent(activeMemoryAlbum.id),{
+    method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({bookConfig})
+   });
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||"Could not save the book font.");
+   activeMemoryAlbum.bookConfig=bookConfig;
+   activeMemoryAlbum.preparation=activeMemoryAlbum.preparation||{};
+   activeMemoryAlbum.preparation.status="needs_binding";
+   activeMemoryAlbum.preparation.dirtyReason="Memory Book font changed";
+   updateMemoryAlbumBindPanel(activeMemoryAlbum);
+  }catch(error){
+   select.value=previousFont;
+   await memoryBookApplyFont(previousFont,book);
+   alert(error.message||"Could not save the book font.");
+  }finally{select.disabled=false;}
+ });
  document.getElementById("memoryBookSoundToggle")?.addEventListener("click",event=>{
   memoryBookSoundMuted=!memoryBookSoundMuted;
   const button=event.currentTarget;
@@ -1479,6 +1503,11 @@ async function openMemoryAlbumBook(){
  const style=memoryAlbumStyle(activeMemoryAlbum.preparation?.activeManifest?.style||activeMemoryAlbum.bookStyle);
  book.dataset.style=style;
  const metadata=memoryBookBoundMetadata(activeMemoryAlbum)||{};
+ const manifestConfig=activeMemoryAlbum.preparation?.activeManifest?.bookConfig||metadata.bookConfig;
+ const bookConfig={...memoryBookConfigForAlbum(activeMemoryAlbum),...(manifestConfig||{})};
+ const fontSelect=document.getElementById("memoryBookFontSelector");
+ memoryBookPopulateFontSelect(fontSelect,bookConfig.font);
+ await memoryBookApplyFont(bookConfig.font,book);
  document.getElementById("memoryBookTitle").textContent=metadata.name||activeMemoryAlbum.name;
  if(!activeMemoryAlbum.preparation?.activeManifest){
   book.hidden=true;document.body.classList.remove("jn-book-open");document.documentElement.classList.remove("jn-book-open");
