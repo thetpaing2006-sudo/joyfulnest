@@ -1400,7 +1400,9 @@ async function handleReadMemoryAlbumBookPdf(env, session, albumId) {
   if (!album) return json({ error: "Album not found." }, 404);
   const preparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
   const pdf = preparation?.pdfExport;
-  if (!pdf?.fileId || Number(pdf.version) !== Number(preparation.activeVersion)) return json({ error: "A current PDF export is not available. Create the PDF first." }, 404);
+  // Serve the last successfully saved PDF even while a newer album version is being prepared.
+  // The upload handler replaces this reference only after the new PDF has been saved successfully.
+  if (!pdf?.fileId) return json({ error: "A saved PDF export is not available yet. Finish the book first." }, 404);
   const token = await getDriveAccessToken(env, session.family_id);
   const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(pdf.fileId) + "?alt=media", {
     headers: { Authorization: "Bearer " + token }
