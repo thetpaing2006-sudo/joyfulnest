@@ -7253,3 +7253,8 @@ html[lang="my"] .memory-book-page .memory-book-photo-unit .memory-book-photo-dat
     font-size:clamp(8px,2.2vw,10px)!important;
   }
 }
+
+
+/* Private family memory book PDF export action */
+.memory-album-pdf-button{margin-top:8px;background:#e8e1d2;color:#34483b;border:1px solid rgba(91,103,79,.24)}
+.memory-album-pdf-button[hidden]{display:none!important}
