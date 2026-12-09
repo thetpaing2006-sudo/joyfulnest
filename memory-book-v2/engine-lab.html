@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joyfulnest · WASM PDF Engine Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=DM+Serif+Display&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#33483b;--muted:#7c8278;--gold:#ad8750;--paper:#f7f2e8;--line:#e2d8c7}
+*{box-sizing:border-box}body{margin:0;background:#e9e5dc;color:var(--ink);font:15px/1.6 Inter,"Noto Sans Myanmar",sans-serif}
+.shell{max-width:1120px;margin:auto;padding:28px 18px 56px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}.brand{font-size:11px;letter-spacing:.2em;color:var(--gold);font-weight:700}.tag{font-size:12px;color:var(--muted)}
+h1{font:40px/1.12 "DM Serif Display",Georgia,serif;margin:8px 0 10px}.intro{color:var(--muted);max-width:680px;margin:0 0 22px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;background:#fffdf8;border:1px solid var(--line);padding:14px;border-radius:14px;margin-bottom:24px;box-shadow:0 8px 28px #51452b0d}
+label{display:grid;gap:5px;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.04em}select,button{font:inherit;border:1px solid #d9d0c1;border-radius:9px;background:#fffdf8;color:var(--ink);padding:9px 12px}button{cursor:pointer;font-weight:700}.primary{background:var(--ink);color:white;border-color:var(--ink);padding:10px 18px}.status{font-size:12px;color:var(--muted);min-width:150px}
+.spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.page{position:relative;aspect-ratio:3/4;overflow:hidden;background-color:var(--paper);background-image:radial-gradient(#b7a88920 .7px,transparent .7px),linear-gradient(115deg,#fff8 0%,transparent 40%,#c4b18a0b 100%);background-size:7px 7px,100% 100%;padding:7%;box-shadow:0 18px 45px #423b2d20;border:1px solid #ded3c0}
+.cover{display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:10%}.cover .eyebrow{font-size:10px;letter-spacing:.25em;color:var(--gold)}.cover h2{font:clamp(26px,4vw,46px)/1.12 "DM Serif Display",Georgia,serif;margin:10px 0}.cover .mytitle{font:clamp(17px,2.4vw,25px)/1.7 "Noto Sans Myanmar",sans-serif}.cover .rule{width:54px;height:1px;background:var(--gold);margin:18px auto}.cover .foot{font-size:10px;letter-spacing:.18em;color:var(--muted)}
+.pagehead{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.16em;color:var(--gold);margin-bottom:6%}.photos{display:grid;gap:5%;height:82%}.photos.n1{grid-template-columns:1fr}.photos.n2{grid-template-columns:1fr 1fr}.photos.n3{grid-template-columns:1.25fr .75fr;grid-template-rows:1fr 1fr}.photos.n3 .photo:first-child{grid-row:span 2}.photos.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.photo{position:relative;background:white;padding:7px 7px 27px;box-shadow:0 5px 12px #352c1d26;transform:rotate(-1.5deg);min-height:0}.photo:nth-child(even){transform:rotate(1.6deg)}.photo img{display:block;width:100%;height:100%;object-fit:cover;background:#ddd}.photo .caption{position:absolute;bottom:3px;left:5px;right:5px;text-align:center;font:14px "Caveat",cursive;color:#655743;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note{position:absolute;right:9%;bottom:8%;width:42%;min-height:15%;padding:12px 13px;background:#f5e7a9;box-shadow:2px 5px 12px #342a1d35;transform:rotate(2deg);font:15px/1.55 "Caveat","Noto Sans Myanmar",cursive;color:#655537}.note:before{content:"";position:absolute;top:-7px;left:42%;width:45px;height:14px;background:#ffffff80;transform:rotate(-4deg)}
+.story{display:flex;flex-direction:column;justify-content:center;padding:12%}.story h3{font:28px "DM Serif Display",serif;margin:0 0 20px}.story p{font:16px/2 "Noto Sans Myanmar",sans-serif}.story .en{font:14px/1.8 Inter,sans-serif;color:var(--muted);margin-top:18px}
+@media(max-width:680px){.shell{padding:20px 12px 40px}.spread{grid-template-columns:1fr;gap:16px}.page{max-width:470px;width:100%;margin:auto}.top{align-items:flex-start;flex-direction:column}h1{font-size:34px}.toolbar>*{flex:1}.status{flex-basis:100%}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <div class="top"><div class="brand">JOYFULNEST / MEMORY BOOK ENGINE LAB</div><div class="tag">Isolated experiment · No production changes</div></div>
+  <h1>A little book of memories.</h1>
+  <p class="intro">စမ်းသပ်စာအုပ် — မြန်မာစာပေါင်းဆက်မှု၊ English typography၊ ဓာတ်ပုံ Layout၊ စက္ကူ Texture နဲ့ Sticky Note ကို စမ်းသပ်ရန်ဖြစ်ပါတယ်။ ဒီစာမျက်နှာက production album သို့မဟုတ် Google Drive ကို မထိပါ။</p>
+  <section class="toolbar">
+    <label>LANGUAGE<select id="lang"><option value="my">မြန်မာ</option><option value="en">English</option><option value="mix">မြန်မာ + English</option></select></label>
+    <label>PHOTOS PER PAGE<select id="count"><option value="1">1 photo</option><option value="2" selected>2 photos</option><option value="3">3 photos</option><option value="4">4 photos</option></select></label>
+    <label>BOOK THEME<select id="theme"><option value="linen">Warm linen</option><option value="scrapbook">Scrapbook</option><option value="editorial">Editorial</option></select></label>
+    <button class="primary" id="make">Generate test PDF</button>
+    <span class="status" id="status">Ready to test.</span>
+  </section>
+  <section class="spread" id="spread" aria-label="Book page preview">
+    <article class="page cover"><div class="eyebrow">OUR LITTLE MOMENTS</div><div><h2>Beautiful Days</h2><div class="mytitle">အမှတ်တရ နေ့ရက်လေးများ</div><div class="rule"></div><div>Family Memories · 2026</div></div><div class="foot">JOYFULNEST FAMILY EDITION</div></article>
+    <article class="page"><div class="pagehead"><span>THE DAYS WE KEEP</span><span>01</span></div><div class="photos n2" id="samplephotos"><div class="photo"><img crossorigin="anonymous" src="https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=900&q=85" alt="Golden sunrise"><span class="caption">A golden morning</span></div><div class="photo"><img crossorigin="anonymous" src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=900&q=85" alt="Mountain lake"><span class="caption">Somewhere peaceful</span></div></div><div class="note">ဒီနေ့လေးကို အမြဲသတိရနေမယ်။</div></article>
+  </section>
+</main>
+<script type="module">
+const status=document.querySelector("#status"),spread=document.querySelector("#spread");
+const photoUrls=[
+ "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=900&q=85",
+ "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=900&q=85",
+ "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=900&q=85",
+ "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=900&q=85"
+];
+function safeText(lang){return lang==="en"?{my:"A day worth keeping.",en:"Little moments become our favourite stories."}:{my:"ဒီနေ့လေးကို အမြဲသတိရနေမယ်။",en:"အတူရှိခဲ့တဲ့ အချိန်လေးတွေက အဖိုးတန်ဆုံးပါ။"}}
+function makePage(i,count,lang,theme){
+ const labels=safeText(lang),page=document.createElement("article");page.className="page";
+ if(theme==="scrapbook")page.style.backgroundColor="#f7ead7";
+ if(theme==="editorial")page.style.backgroundColor="#f0f2ed";
+ const header=document.createElement("div");header.className="pagehead";header.innerHTML="<span>THE DAYS WE KEEP</span><span>0"+(i+1)+"</span>";
+ const grid=document.createElement("div");grid.className="photos n"+count;
+ for(let n=0;n<count;n++){const card=document.createElement("div");card.className="photo";const img=document.createElement("img");img.src=photoUrls[(i*count+n)%photoUrls.length];img.alt="Family memory";img.crossOrigin="anonymous";const cap=document.createElement("span");cap.className="caption";cap.textContent=["A golden morning","Somewhere peaceful","A day together","Little adventures"][(i*count+n)%4];card.append(img,cap);grid.append(card)}
+ const note=document.createElement("div");note.className="note";note.textContent=lang==="en"?"A moment to remember.":labels.my;
+ page.append(header,grid,note);return page;
+}
+document.querySelector("#count").addEventListener("change",()=>{});
+document.querySelector("#make").addEventListener("click",async()=>{
+ const button=document.querySelector("#make"),lang=document.querySelector("#lang").value,count=Number(document.querySelector("#count").value),theme=document.querySelector("#theme").value;
+ button.disabled=true;status.textContent="Loading the WASM PDF engine…";
+ try{
+  const {render}=await import("https://esm.sh/wasm-html-to-image@latest");
+  status.textContent="Preparing pages and photos…";
+  const cover=document.createElement("div");cover.className="page cover";cover.style.cssText="width:816px;height:1056px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:90px;background:#f7f2e8;background-image:radial-gradient(#b7a88920 .7px,transparent .7px);background-size:7px 7px;color:#33483b;font-family:'Noto Sans Myanmar',sans-serif";
+  const coverTop=document.createElement("div");coverTop.textContent="JOYFULNEST · FAMILY MEMORIES";coverTop.style.cssText="letter-spacing:5px;color:#ad8750;font-size:20px";
+  const coverMain=document.createElement("div");coverMain.innerHTML='<div style="font:72px Georgia,serif">Beautiful Days</div><div style="font:36px/1.8 \'Noto Sans Myanmar\',sans-serif;margin-top:24px">အမှတ်တရ နေ့ရက်လေးများ</div><div style="margin:35px auto;width:100px;border-top:2px solid #ad8750"></div><div style="font:22px Inter,sans-serif">Family Memories · 2026</div>';
+  const coverBottom=document.createElement("div");coverBottom.textContent="OUR LITTLE MOMENTS · JOYFULNEST";coverBottom.style.cssText="letter-spacing:4px;color:#7c8278;font-size:16px";cover.append(coverTop,coverMain,coverBottom);
+  const htmlPages=[cover.outerHTML];
+  for(let i=0;i<3;i++){
+    const page=makePage(i,count,lang,theme);
+    page.style.width="816px";page.style.height="1056px";page.style.padding="70px";page.style.backgroundColor=theme==="scrapbook"?"#f7ead7":theme==="editorial"?"#f0f2ed":"#f7f2e8";
+    const imgs=[...page.querySelectorAll("img")];
+    await Promise.all(imgs.map(async img=>{try{const r=await fetch(img.src,{mode:"cors"});const b=await r.blob();img.src=await new Promise(resolve=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.readAsDataURL(b)})}catch(e){img.remove()}}));
+    htmlPages.push(page.outerHTML);
+  }
+  status.textContent="Rendering multi-page PDF…";
+  const result=await render({value:htmlPages,width:816,height:1056,format:"pdf",scale:2});
+  const blob=new Blob([result.data],{type:"application/pdf"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="joyfulnest-wasm-engine-test.pdf";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  status.textContent="PDF generated · "+Math.round(blob.size/1024)+" KB · "+htmlPages.length+" pages";
+ }catch(error){console.error(error);status.textContent="Test failed: "+(error?.message||String(error))}
+ finally{button.disabled=false}
+});
+</script>
+</body></html>
