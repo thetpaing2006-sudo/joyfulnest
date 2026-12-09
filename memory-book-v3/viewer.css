@@ -226,7 +226,8 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
     animation:mobile-leaf-next 1.08s cubic-bezier(.4,0,.16,1) both!important;
   }
   .turning-sheet.mobile-turn.turn-backward{
-    transform-origin:left center!important;
+    /* Reverse page turn sweeps from the left edge across to the right. */
+    transform-origin:right center!important;
     animation:mobile-leaf-previous 1.08s cubic-bezier(.4,0,.16,1) both!important;
   }
   .turning-sheet.mobile-turn .turn-face{
@@ -259,6 +260,6 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
     transform:none!important;
   }
   .turning-sheet.mobile-turn.turn-backward{
-    transform-origin:left center!important;
+    transform-origin:right center!important;
   }
 }
