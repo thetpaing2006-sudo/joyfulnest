@@ -60,7 +60,7 @@ async function loadPhoto(item, index) {
     height: image.naturalHeight || 1,
     focalX: focalPoint.x,
     focalY: focalPoint.y,
-    caption: item.caption || "",
+    caption: item.caption || sessionStorage.getItem("jn-v3-ai-caption:" + albumId + ":" + item.id) || "",
     photoDate: item.photoDate || "",
     order: index,
     url,
@@ -161,6 +161,69 @@ function renderCurrentPage() {
   $("next").disabled = state.currentPage >= state.pages.length - 1;
   $("page-count").textContent = state.pages.length + " pages";
 }
+async function generateAICaptions() {
+  const button = $("generate-captions");
+  const candidates = state.photos.filter(photo => !String(photo.caption || "").trim()).slice(0, 20);
+  if (!candidates.length) {
+    setStatus("All preview photos already have captions. No AI request was made.");
+    return;
+  }
+  if (!sessionStorage.getItem("jn-v3-ai-privacy-notice")) {
+    const accepted = window.confirm(
+      "AI caption testing sends each selected private photo to Cloudflare Workers AI for processing. Captions are shown only in this Preview session and are not saved to Google Drive or your family album. Continue?"
+    );
+    if (!accepted) return;
+    sessionStorage.setItem("jn-v3-ai-privacy-notice", "1");
+  }
+  button.disabled = true;
+  const originalLabel = button.textContent;
+  let completed = 0;
+  let failed = 0;
+  for (let i = 0; i < candidates.length; i++) {
+    const photo = candidates[i];
+    setStatus("AI caption test: " + (i + 1) + " of " + candidates.length + " photos…");
+    try {
+      const response = await fetch("/api/memory-book-v3/ai-caption", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ albumId, mediaId: photo.id, language: state.language })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (response.status === 429) {
+          setStatus(result.error || "Today's Preview AI test limit has been reached.", true);
+          break;
+        }
+        throw new Error(result.error || "Caption generation failed (" + response.status + ").");
+      }
+      photo.caption = String(result.caption || "").trim();
+      if (!photo.caption) throw new Error("The AI returned an empty caption.");
+      photo.captionSource = "ai-preview";
+      sessionStorage.setItem("jn-v3-ai-caption:" + albumId + ":" + photo.id, photo.caption);
+      completed++;
+    } catch (error) {
+      failed++;
+      console.warn("V3 preview caption failed for one photo", { photoId: photo.id, message: error?.message || String(error) });
+      if (failed >= 3) {
+        setStatus("Stopped after 3 errors. " + completed + " caption(s) generated; " + (candidates.length - i - 1) + " photo(s) skipped.", true);
+        break;
+      }
+    }
+  }
+  const plan = planIntelligentMemoryBook(state.photos);
+  state.pages = plan.pages;
+  state.currentPage = 0;
+  renderCurrentPage();
+  button.textContent = completed ? "Captions generated in this preview" : originalLabel;
+  button.disabled = true;
+  if (completed || failed) {
+    setStatus(completed + " AI caption(s) generated for preview only." +
+      (failed ? " " + failed + " photo(s) failed." : "") +
+      " Nothing was saved to Google Drive or the family album.");
+  }
+}
+
 async function initialize() {
   if (!albumId) {
     setStatus("Open this Design Lab from an album so the album is already selected.", true);
@@ -214,5 +277,6 @@ $("next").addEventListener("click", () => {
 $("theme").addEventListener("change", event => { state.theme = event.target.value; applyTheme(); });
 $("language").addEventListener("change", event => { state.language = event.target.value; updateFontOptions(); });
 $("font").addEventListener("change", event => { state.font = event.target.value; applyFont(); });
+$("generate-captions").addEventListener("click", generateAICaptions);
 window.addEventListener("pagehide", () => state.urls.forEach(url => URL.revokeObjectURL(url)));
 initialize();
