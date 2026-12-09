@@ -945,6 +945,7 @@ async function createMemoryBookPdfFlipPages(album){
   image.className="memory-book-pdf-page-image";
   image.alt="Memory book page "+pageNumber;
   image.src=canvas.toDataURL("image/jpeg",.9);
+  if(typeof image.decode==="function"){try{await image.decode();}catch(error){}}
   element.append(image);pages.push(element);
   canvas.width=1;canvas.height=1;
   pdfPage.cleanup();
