@@ -486,8 +486,10 @@ function memoryBookPopulateFontSelect(select,fontId){
  select.value=memoryBookFontMap.has(fontId)?fontId:memoryBookDefaultFont;
 }
 function memoryBookStoryText(metadata,album){
- return String(metadata?.story||metadata?.description||metadata?.aboutNotes||album?.story||album?.description||album?.aboutNotes||"").trim();
+ const candidates=[album?.story,album?.description,album?.aboutNotes,metadata?.story,metadata?.description,metadata?.aboutNotes];
+ return candidates.map(value=>String(value||"").trim()).find(Boolean)||"";
 }
+
 function memoryBookConfigForAlbum(album){
  const saved=album?.bookConfig&&typeof album.bookConfig==="object"?album.bookConfig:{};
  const coverStyle=["heirloom","scrapbook","editorial","botanical"].includes(saved.coverStyle)?saved.coverStyle:"heirloom";
@@ -1058,8 +1060,9 @@ function memoryBookLayoutHash(value){
  return hash>>>0;
 }
 function memoryBookImageSource(item){
- return item?.viewerUrl||item?.thumbnailUrl||item?.legacyThumbnailUrl||"";
+ return item?.contentUrl||item?.legacyContentUrl||item?.viewerUrl||item?.thumbnailUrl||item?.legacyThumbnailUrl||"";
 }
+
 function isMemoryBookSinglePage(){
  return window.matchMedia("(max-width:700px), (pointer:coarse) and (max-width:900px)").matches;
 }
@@ -1088,6 +1091,13 @@ function updateMemoryBookThumbnailSelection(){
   if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
  });
 }
+function updateMemoryBookClosedBackCover(pageIndex,pageCount){
+ const overlay=document.getElementById("memoryBookBackCoverClosed");
+ if(!overlay)return;
+ const isLandscape=memoryBookPageFlip?.getOrientation?.()==="landscape";
+ const isFinalPage=pageCount>0&&pageIndex===pageCount-1;
+ overlay.hidden=!(isLandscape&&isFinalPage&&!memoryBookTurning);
+}
 function updateMemoryBookPageFlipNavigation(){
  if(!memoryBookPageFlip)return;
  const pageIndex=memoryBookPageFlip.getCurrentPageIndex()||0;
@@ -1105,8 +1115,10 @@ function updateMemoryBookPageFlipNavigation(){
  if(next)next.disabled=pageIndex>=pageCount-1||memoryBookTurning;
  const slider=document.getElementById("memoryBookPageSlider");
  if(slider){slider.max=String(Math.max(1,pageCount-1));slider.value=String(pageIndex);}
+ updateMemoryBookClosedBackCover(pageIndex,pageCount);
  updateMemoryBookThumbnailSelection();
 }
+
 function playMemoryBookFlipSound(){
  if(memoryBookSoundMuted)return;
  try{
@@ -1128,7 +1140,9 @@ function destroyMemoryBookFlipbook(){
  if(memoryBookPageFlip){try{memoryBookPageFlip.destroy();}catch(error){}}
  memoryBookPageFlip=null;memoryBookPageFlipAlbumId=null;memoryBookPageFlipMode=null;
  const host=document.getElementById("memoryBookFlipbook");if(host)host.replaceChildren();
+ const backCover=document.getElementById("memoryBookBackCoverClosed");if(backCover)backCover.hidden=true;
 }
+
 async function loadMemoryBookPdfViewerEngine(){
  if(window.pdfjsLib?.getDocument)return window.pdfjsLib;
  if(window.memoryBookPdfViewerPromise)return window.memoryBookPdfViewerPromise;
@@ -1188,6 +1202,16 @@ async function renderMemoryBookFlipbook(){
   if(loading){const small=loading.querySelector("small");if(small)small.textContent="Rendering PDF page "+pageNumber+" of "+memoryBookPdfDocument.numPages+"…";}
  }
  memoryBookReaderPageDescriptors=descriptors;
+ const closedBackCoverCanvas=document.getElementById("memoryBookBackCoverCanvas");
+ const sourceBackCoverCanvas=pageElements[pageElements.length-1]?.querySelector("canvas");
+ if(closedBackCoverCanvas&&sourceBackCoverCanvas){
+  closedBackCoverCanvas.width=sourceBackCoverCanvas.width;
+  closedBackCoverCanvas.height=sourceBackCoverCanvas.height;
+  const backContext=closedBackCoverCanvas.getContext("2d",{alpha:false});
+  backContext.fillStyle="#f7f3e9";
+  backContext.fillRect(0,0,closedBackCoverCanvas.width,closedBackCoverCanvas.height);
+  backContext.drawImage(sourceBackCoverCanvas,0,0);
+ }
  const mobile=isMemoryBookSinglePage();
  const availableWidth=Math.max(260,stage.clientWidth||window.innerWidth);
  const availableHeight=Math.max(320,stage.clientHeight||window.innerHeight*.7);
@@ -1206,7 +1230,10 @@ async function renderMemoryBookFlipbook(){
   memoryBookTurning=false;updateMemoryBookPageFlipNavigation();
   if(!memoryBookSoundMuted)playMemoryBookFlipSound();
  });
- pageFlip.on("changeState",event=>{memoryBookTurning=event.data==="flipping";updateMemoryBookPageFlipNavigation();});
+ pageFlip.on("changeState",event=>{
+  memoryBookTurning=event.data==="flipping";
+  updateMemoryBookPageFlipNavigation();
+ });
  memoryBookPageFlip=pageFlip;memoryBookPageFlipAlbumId=activeMemoryAlbumId;memoryBookPageFlipMode=mobile?"portrait":"landscape";
  host.hidden=false;if(loading)loading.hidden=true;
  renderMemoryBookThumbnails();updateMemoryBookPageFlipNavigation();
@@ -1506,24 +1533,61 @@ function memoryBookCanvasImage(source){
  });
 }
 function memoryBookImageCandidates(item){
- return [...new Set([item?.viewerUrl,item?.thumbnailUrl,item?.legacyThumbnailUrl].filter(Boolean))];
+ // Prefer the original approved media bytes; derivatives are fallbacks only.
+ return [...new Set([item?.contentUrl,item?.legacyContentUrl,item?.viewerUrl,item?.thumbnailUrl,item?.legacyThumbnailUrl].filter(Boolean))];
+}
+
+function memoryBookPdfTextLines(ctx,text,maxWidth,maxLines=8){
+ const value=String(text||"").trim().replace(/\r\n?/g,"\n");
+ if(!value||maxWidth<=0)return [];
+ const graphemes=typeof Intl!=="undefined"&&Intl.Segmenter
+  ?Array.from(new Intl.Segmenter("my",{granularity:"grapheme"}).segment(value),part=>part.segment)
+  :Array.from(value);
+ const lines=[];let line="";
+ for(const unit of graphemes){
+  if(unit==="\n"){lines.push(line.trimEnd());line="";continue;}
+  if(ctx.measureText(line+unit).width<=maxWidth||!line){line+=unit;continue;}
+  const breakAt=line.lastIndexOf(" ");
+  if(breakAt>0){
+   lines.push(line.slice(0,breakAt).trimEnd());
+   line=line.slice(breakAt+1).trimStart();
+  }else{lines.push(line.trimEnd());line="";}
+  line+=unit;
+ }
+ if(line.trim())lines.push(line.trimEnd());
+ if(lines.length>maxLines){
+  lines.length=maxLines;
+  const ellipsis="…";
+  const parts=typeof Intl!=="undefined"&&Intl.Segmenter
+   ?Array.from(new Intl.Segmenter("my",{granularity:"grapheme"}).segment(lines[maxLines-1]||""),part=>part.segment)
+   :Array.from(lines[maxLines-1]||"");
+  while(parts.length&&ctx.measureText(parts.join("")+ellipsis).width>maxWidth)parts.pop();
+  lines[maxLines-1]=parts.join("").trimEnd()+ellipsis;
+ }
+ return lines;
 }
 function drawMemoryBookPdfWrappedText(ctx,text,x,y,maxWidth,lineHeight,maxLines=8){
- const value=String(text||"").trim();if(!value)return 0;
- const words=/\s/.test(value)?value.split(/\s+/):Array.from(value);
- let line="";let lines=[];
- for(const word of words){
-  const next=line?line+" "+word:word;
-  if(ctx.measureText(next).width>maxWidth&&line){lines.push(line);line=word;}else line=next;
- }
- if(line)lines.push(line);
- if(lines.length>maxLines){lines=lines.slice(0,maxLines);lines[maxLines-1]=lines[maxLines-1].replace(/[ .,!؟၊]+$/,"…");}
+ const lines=memoryBookPdfTextLines(ctx,text,maxWidth,maxLines);
  lines.forEach((entry,index)=>ctx.fillText(entry,x,y+index*lineHeight,maxWidth));
  return lines.length;
 }
+
 function drawMemoryBookPdfCard(ctx,item,image,box,rotation=0,style="automatic",fontFamily="Noto Sans Myanmar"){
  const {x,y,w,h}=box;
- ctx.save();ctx.translate(x,y);ctx.rotate(rotation);
+ const inset=style==="editorial"?20:style==="botanical"?22:24;
+ const caption=String(item?.caption||"").trim();
+ const dateLabel=memoryPhotoDateDisplay(item);
+ const captionFontSize=style==="editorial"?22:24;
+ const captionLineHeight=27;
+ ctx.save();
+ ctx.textAlign="center";ctx.textBaseline="alphabetic";
+ ctx.font='500 '+captionFontSize+'px "'+fontFamily+'","Noto Sans Myanmar",sans-serif';
+ const captionLines=caption?memoryBookPdfTextLines(ctx,caption,Math.max(70,w-inset*2-12),3):[];
+ // The paper mount reserves only the space needed by the caption and date.
+ const captionArea=captionLines.length
+  ?22+captionLines.length*captionLineHeight+(dateLabel?34:12)
+  :(dateLabel?48:22);
+ ctx.translate(x,y);ctx.rotate(rotation);
  ctx.shadowColor="rgba(25,20,12,.16)";
  ctx.shadowBlur=style==="scrapbook"?22:style==="botanical"?19:16;
  ctx.shadowOffsetX=0;ctx.shadowOffsetY=style==="classic"||style==="botanical"?8:6;
@@ -1532,19 +1596,16 @@ function drawMemoryBookPdfCard(ctx,item,image,box,rotation=0,style="automatic",f
  ctx.strokeStyle="rgba(132,107,69,.16)";ctx.lineWidth=1;
  ctx.strokeRect(-w/2+.5,-h/2+.5,w-1,h-1);
 
- // Archival paper mount: generous cream window and a deeper lower print margin.
- const inset=style==="editorial"?20:style==="botanical"?22:24;
- const captionHeight=Math.max(84,Math.min(112,h*.22));
  const frameW=Math.max(80,w-inset*2);
- const frameH=Math.max(70,h-inset*2-captionHeight);
+ const frameH=Math.max(70,h-inset*2-captionArea);
  const frameX=-frameW/2,frameY=-h/2+inset;
  ctx.fillStyle=style==="botanical"?"#f4f5eb":"#f1eee5";
  ctx.fillRect(frameX,frameY,frameW,frameH);
  ctx.strokeStyle="rgba(125,109,82,.12)";ctx.lineWidth=1;
  ctx.strokeRect(frameX+.5,frameY+.5,frameW-1,frameH-1);
 
- if(image&&image.naturalWidth){
-  // Contain the complete original photo; never cut off faces or the edge of the scene.
+ if(image&&image.naturalWidth&&image.naturalHeight){
+  // Fit the complete source image inside the mount: no crop or edge clipping.
   const scale=Math.min(frameW/image.naturalWidth,frameH/image.naturalHeight);
   const drawW=image.naturalWidth*scale,drawH=image.naturalHeight*scale;
   const drawX=frameX+(frameW-drawW)/2,drawY=frameY+(frameH-drawH)/2;
@@ -1558,7 +1619,7 @@ function drawMemoryBookPdfCard(ctx,item,image,box,rotation=0,style="automatic",f
    ctx.textAlign="center";ctx.fillText("▶ VIDEO",drawX+68,drawY+38);
   }
 
-  // Four independent die-cut tabs sit over the actual visible photo corners.
+  // Four holders follow the actual contain-fitted photo corners.
   const tab=Math.max(15,Math.min(25,Math.min(drawW,drawH)*.105));
   const corners=[
    [[drawX,drawY],[drawX+tab,drawY],[drawX,drawY+tab]],
@@ -1577,14 +1638,18 @@ function drawMemoryBookPdfCard(ctx,item,image,box,rotation=0,style="automatic",f
    ctx.restore();
   });
  }
- const caption=String(item?.caption||"").trim();
+
  ctx.textAlign="center";ctx.fillStyle=style==="scrapbook"?"#624936":style==="botanical"?"#415543":"#455344";
- ctx.font=(style==="editorial"?"500 22px":"500 24px")+' "'+fontFamily+'","Noto Sans Myanmar",sans-serif';
- if(caption)drawMemoryBookPdfWrappedText(ctx,caption,0,h/2-captionHeight+27,w-inset*2,28,2);
- const dateLabel=memoryPhotoDateDisplay(item);
- if(dateLabel){ctx.fillStyle="#858574";ctx.font='18px "'+fontFamily+'","Noto Sans Myanmar",sans-serif';ctx.fillText(dateLabel,0,h/2-18,w-inset*2);}
+ ctx.font='500 '+captionFontSize+'px "'+fontFamily+'","Noto Sans Myanmar",sans-serif';
+ const captionTop=h/2-captionArea+22;
+ captionLines.forEach((line,index)=>ctx.fillText(line,0,captionTop+index*captionLineHeight,w-inset*2-12));
+ if(dateLabel){
+  ctx.fillStyle="#858574";ctx.font='18px "'+fontFamily+'","Noto Sans Myanmar",sans-serif';
+  ctx.fillText(dateLabel,0,h/2-16,w-inset*2-12);
+ }
  ctx.restore();
 }
+
 function drawMemoryBookPdfPage(canvas,album,items,pageIndex,layout,isCover=false,isBack=false,images=[],style="automatic",isStory=false){
  const ctx=canvas.getContext("2d");
  const W=900,H=1200;
@@ -1604,7 +1669,7 @@ function drawMemoryBookPdfPage(canvas,album,items,pageIndex,layout,isCover=false
  ctx.fillStyle=palette.paper;ctx.fillRect(60,60,W-120,H-120);
  ctx.strokeStyle=palette.edge;ctx.lineWidth=1;ctx.strokeRect(78,78,W-156,H-156);
  if(isStory){
-  const story=memoryBookStoryText(album,album);
+  const story=memoryBookStoryText(album,activeMemoryAlbum)||"No story has been added to this album yet.";
   ctx.textAlign="center";ctx.fillStyle=palette.accent;
   ctx.font='600 22px '+fontStack;ctx.fillText("THE ALBUM STORY",W/2,180);
   ctx.fillStyle=palette.ink;ctx.font='600 48px '+fontStack;
@@ -1763,7 +1828,12 @@ async function exportMemoryAlbumPdf(){
   const savedConfig=manifest.bookConfig||boundMetadata.bookConfig||album.bookConfig||{};
   const bookConfig={...memoryBookConfigForAlbum(album),...savedConfig};
   if(!memoryBookFontMap.has(bookConfig.font))bookConfig.font=memoryBookDefaultFont;
-  const bookAlbum={...album,...boundMetadata,bookConfig};
+  const storyText=[
+   album?.story,album?.description,album?.aboutNotes,
+   activeMemoryAlbum?.story,activeMemoryAlbum?.description,activeMemoryAlbum?.aboutNotes,
+   boundMetadata?.story,boundMetadata?.description,boundMetadata?.aboutNotes
+  ].map(value=>String(value||"").trim()).find(Boolean)||"";
+  const bookAlbum={...boundMetadata,...album,bookConfig,story:storyText,description:storyText,aboutNotes:storyText};
   const style=memoryAlbumStyle(manifest.style||bookAlbum.bookStyle);
   const fontFamily=await memoryBookApplyFont(bookConfig.font,document.getElementById("memory-book-modal"));
   if(document.fonts?.ready)await document.fonts.ready;
