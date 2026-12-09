@@ -115,7 +115,7 @@ export async function previewMemoryBookV2(albumId) {
 window.previewMemoryBookV2=previewMemoryBookV2;
 
 document.addEventListener("click",event=>{
-  const button=event.target?.closest?.("#memoryAlbumStoryPreviewV2");
+  const button=event.target?.closest?.("#memoryAlbumStoryPreviewV2,[data-memory-book-v2-preview]");
   if (!button) return;
   const albumId=button.dataset.albumId;
   if (!albumId) return;
