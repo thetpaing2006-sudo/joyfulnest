@@ -64,3 +64,20 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
 .ai-test button{width:100%;min-height:40px;border:0;border-radius:8px;background:#526f5b;color:#fff;font:600 11px Inter,"JNNotoSansMyanmar",sans-serif;padding:9px 12px;cursor:pointer}
 .ai-test button:disabled{opacity:.55;cursor:not-allowed}
 .ai-test p{margin:8px 0 0;color:#85877f;font-size:9px;line-height:1.6}
+
+.caption-editor{margin:14px 0 16px;padding:14px;border:1px solid #e6dfd3;border-radius:11px;background:#faf8f2}
+.caption-editor h3{font:400 19px "DM Serif Display",Georgia,serif;color:#34463b;margin:0 0 10px}
+.caption-editor label{margin:11px 0 6px}
+.caption-editor select{height:38px}
+.caption-editor textarea{display:block;width:100%;min-height:92px;resize:vertical;border:1px solid #e2dbcf;border-radius:8px;background:#fffefa;color:#34483b;padding:10px;font:12px/1.7 var(--book-font);overflow-wrap:anywhere}
+.caption-editor textarea:focus{outline:2px solid #d9c9ac;outline-offset:1px}
+.caption-editor-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+.caption-editor-foot span{font-size:9px;color:#8b887e}
+.caption-editor-foot button{min-height:36px;border:0;border-radius:8px;background:#526f5b;color:#fff;padding:8px 11px;font:600 10px Inter,"JNNotoSansMyanmar",sans-serif;cursor:pointer}
+.caption-editor-foot button:disabled{opacity:.45;cursor:not-allowed}
+.caption-editor>p{margin:9px 0 0;color:#89867c;font-size:9px;line-height:1.6}
+.photo-slot{cursor:pointer}
+.photo-slot.is-selected{outline:2px solid #b48b52;outline-offset:3px}
+.caption.sticky-note{height:auto!important;min-height:28px;max-height:18%;overflow:hidden;padding:7px 9px 8px;background:linear-gradient(145deg,#fff8d9,#f7edc4);border:1px solid rgba(157,126,70,.24);box-shadow:0 4px 9px rgba(57,48,31,.13);color:#554b36;font:500 clamp(7px,.95vw,10px)/1.55 var(--book-font);overflow-wrap:anywhere;white-space:pre-wrap;transform:rotate(var(--note-tilt,0deg));transform-origin:top left;border-radius:2px}
+.caption.sticky-note:before{content:"";position:absolute;top:0;left:50%;width:26px;height:6px;transform:translateX(-50%);background:rgba(198,177,126,.24)}
+@media(max-width:760px){.caption-editor{margin-top:12px}.caption-editor-foot button{font-size:9px}}
