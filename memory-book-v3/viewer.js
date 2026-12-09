@@ -159,7 +159,7 @@ function makeCaption(placement, photo) {
 }
 function renderPageElement(page, pageIndex) {
   const sheet = document.createElement("article");
-  sheet.className = "book-page layout-" + page.family;
+  sheet.className = "book-page page-" + (pageIndex % 2 === 0 ? "right" : "left") + " layout-" + page.family;
   sheet.dataset.layout = page.layout;
   for (const placement of page.placements) {
     const photo = state.photos.find(item => item.id === placement.photoId);
