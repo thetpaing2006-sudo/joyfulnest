@@ -1320,6 +1320,27 @@ async function handleMemoryAlbumPreparation(request, env, session, albumId) {
   }
   return json({ error: "Unsupported album preparation action." }, 400);
 }
+async function handleReadMemoryAlbumBookPdf(env, session, albumId) {
+  const album = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id = ? AND family_id = ?").bind(albumId, session.family_id).first();
+  if (!album) return json({ error: "Album not found." }, 404);
+  const preparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
+  const pdf = preparation?.pdfExport;
+  if (!pdf?.fileId || Number(pdf.version) !== Number(preparation.activeVersion)) return json({ error: "A current PDF export is not available. Create the PDF first." }, 404);
+  const token = await getDriveAccessToken(env, session.family_id);
+  const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(pdf.fileId) + "?alt=media", {
+    headers: { Authorization: "Bearer " + token }
+  });
+  if (!response.ok) return json({ error: "Google Drive could not open this memory book PDF." }, 502);
+  return new Response(response.body, {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": 'inline; filename="memory-book.pdf"',
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Cross-Origin-Resource-Policy": "same-origin"
+    }
+  });
+}
 async function handleUploadMemoryAlbumBookPdf(request, env, session, albumId) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) return json({ error: "Google Drive is not configured." }, 503);
   const album = await env.DB.prepare("SELECT id, name, drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ?").bind(albumId, session.family_id).first();
@@ -1870,6 +1891,11 @@ export default {
         return await handleMemoryAlbumPreparation(request, env, session, albumPreparationMatch[1]);
       }
       const albumPdfMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)\/book\.pdf$/);
+      if (albumPdfMatch && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleReadMemoryAlbumBookPdf(env, session, albumPdfMatch[1]);
+      }
       if (albumPdfMatch && request.method === "POST") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
