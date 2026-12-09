@@ -158,3 +158,56 @@ test("renders a complete PDF object sequence and embeds each original photo only
   assert.equal(pngEmbeds,6); // five text overlays plus the original PNG photo
   assert.equal(result.bytes[0],37);
 });
+
+test("verifies that PDF.js can render every page before accepting the PDF",async()=>{
+  const {verifyMemoryBookPdfWithPdfJs}=await import("./renderer.js");
+  const pdfBytes=new TextEncoder().encode("%PDF-1.7\\n"+("x".repeat(160))+"\\n%%EOF");
+  const rendered=[];
+  const pdfjs={
+    getDocument(){
+      return {
+        promise:Promise.resolve({
+          numPages:3,
+          async getPage(number){
+            return {
+              getViewport({scale}){return {width:300*scale,height:400*scale};},
+              render(){rendered.push(number);return {promise:Promise.resolve()};}
+            };
+          },
+          async destroy(){}
+        })
+      };
+    }
+  };
+  const result=await verifyMemoryBookPdfWithPdfJs(pdfBytes,pdfjs,3,{
+    canvasFactory(width,height){
+      return {width,height,getContext(){return {};}};
+    }
+  });
+  assert.deepEqual(rendered,[1,2,3]);
+  assert.deepEqual(result,{valid:true,pageCount:3,renderedPageCount:3});
+});
+test("rejects a PDF when any page fails PDF.js rendering",async()=>{
+  const {verifyMemoryBookPdfWithPdfJs}=await import("./renderer.js");
+  const pdfBytes=new TextEncoder().encode("%PDF-1.7\\n"+("x".repeat(160))+"\\n%%EOF");
+  const pdfjs={
+    getDocument(){
+      return {
+        promise:Promise.resolve({
+          numPages:2,
+          async getPage(number){
+            return {
+              getViewport(){return {width:80,height:100};},
+              render(){return {promise:number===2?Promise.reject(new Error("corrupt page")):Promise.resolve()};}
+            };
+          },
+          async destroy(){}
+        })
+      };
+    }
+  };
+  await assert.rejects(
+    verifyMemoryBookPdfWithPdfJs(pdfBytes,pdfjs,2,{canvasFactory(width,height){return {width,height,getContext(){return {};}};}}),
+    /corrupt page/
+  );
+});
