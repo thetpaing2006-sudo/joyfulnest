@@ -109,8 +109,17 @@
   box-shadow:inset 0 0 18px rgba(91,82,62,.045);
   font-family:Inter,"Noto Sans Myanmar",sans-serif;
 }
-#memoryAlbumBook .page.jn-book-page:hover,#memoryAlbumBook .jn-book-card:hover,#memoryAlbumBook .jn-book-photo-frame:hover{
-  transform:none!important;scale:none!important;rotate:none!important;animation:none!important;opacity:1!important;filter:none!important;
+#memoryAlbumBook .jn-book-stage:hover,
+#memoryAlbumBook .page.jn-book-page:hover,
+#memoryAlbumBook .jn-book-content:hover,
+#memoryAlbumBook .jn-book-card:hover,
+#memoryAlbumBook .jn-book-photo-frame:hover{
+  transform:none!important;scale:none!important;rotate:none!important;
+  animation:none!important;opacity:1!important;filter:none!important;z-index:auto!important;
+}
+#memoryAlbumBook button:hover{
+  transform:none!important;scale:none!important;rotate:none!important;
+  animation:none!important;opacity:1!important;filter:none!important;
 }
 #memoryAlbumBook .jn-book-cover-content{
   display:flex;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;
@@ -182,9 +191,9 @@
 #memoryAlbumBook .jn-book-photo-frame.is-missing{background:#e9e6dc}
 #memoryAlbumBook .jn-book-photo-placeholder{color:#9ba392;font-size:28px}
 #memoryAlbumBook .jn-book-play{
-  position:absolute;left:50%;top:50%;padding:8px 13px;border:1px solid rgba(255,255,255,.7);
-  border-radius:99px;background:rgba(30,43,34,.78);color:#fff;font:700 9px/1 Inter,sans-serif;
-  transform:translate(-50%,-50%);
+  position:absolute;inset:0;margin:auto;width:max-content;height:max-content;
+  padding:8px 13px;border:1px solid rgba(255,255,255,.7);border-radius:99px;
+  background:rgba(30,43,34,.78);color:#fff;font:700 9px/1 Inter,sans-serif;transform:none;
 }
 #memoryAlbumBook .jn-book-meta{
   display:grid;grid-template-columns:minmax(0,1fr) minmax(54px,64px);align-items:start;gap:5px 8px;
