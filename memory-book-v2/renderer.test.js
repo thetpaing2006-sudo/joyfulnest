@@ -48,7 +48,7 @@ test("defines photo boxes for every supported image layout",()=>{
 test("contain placement preserves image ratio and stays inside the photo frame",()=>{
   const box={x:20,top:40,width:300,height:200};
   const place=calculateContainedImagePlacement(4000,3000,box);
-  assert.equal(place.width/place.height,4/3);
+  assert.ok(Math.abs(place.width/place.height-(4/3))<0.000001);
   assert.ok(place.x>=box.x&&place.top>=box.top);
   assert.ok(place.x+place.width<=box.x+box.width+0.0001);
   assert.ok(place.top+place.height<=box.top+box.height+0.0001);
