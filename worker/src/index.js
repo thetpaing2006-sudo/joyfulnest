@@ -1019,7 +1019,52 @@ function isValidMemoryDate(value) {
 }
 function normalizeMemoryBookStyle(value) {
   const style = String(value || "automatic").trim().toLowerCase();
-  return ["automatic", "classic", "scrapbook", "editorial"].includes(style) ? style : "";
+  return ["automatic", "classic", "scrapbook", "editorial", "botanical"].includes(style) ? style : "";
+}
+const MEMORY_BOOK_DEFAULT_FONT = "MasterpieceUniRound--MasterpieceUniRound";
+const MEMORY_BOOK_LAYOUT_VALUES = new Set(["single", "two-horizontal", "two-vertical", "three-feature-left", "three-feature-top"]);
+function normalizeMemoryBookConfig(value) {
+  let input = value && typeof value === "object" ? value : {};
+  if (typeof value === "string") { try { input = JSON.parse(value) || {}; } catch (_) { input = {}; } }
+  const rawFont = String(input.font || MEMORY_BOOK_DEFAULT_FONT).trim();
+  const font = /^[A-Za-z0-9_-]{1,100}$/.test(rawFont) ? rawFont : MEMORY_BOOK_DEFAULT_FONT;
+  const photoOrder = Array.isArray(input.photoOrder)
+    ? [...new Set(input.photoOrder.map(id => String(id || "").trim()).filter(id => id && id.length <= 160))].slice(0, 2000) : [];
+  const pageLayouts = Array.isArray(input.pageLayouts)
+    ? input.pageLayouts.map(layout => MEMORY_BOOK_LAYOUT_VALUES.has(String(layout)) ? String(layout) : "").slice(0, 2000) : [];
+  return { font, photoOrder, pageLayouts };
+}
+function memoryAlbumBookConfigKey(familyId, albumId) { return "memory_album_config:" + familyId + ":" + albumId; }
+async function readMemoryAlbumBookConfig(env, familyId, albumId) {
+  const row = await env.DB.prepare("SELECT value_json FROM app_settings WHERE key = ? AND family_id = ? AND scope = 'family'")
+    .bind(memoryAlbumBookConfigKey(familyId, albumId), familyId).first();
+  if (!row?.value_json) return normalizeMemoryBookConfig({});
+  try { return normalizeMemoryBookConfig(JSON.parse(row.value_json)); } catch (_) { return normalizeMemoryBookConfig({}); }
+}
+async function writeMemoryAlbumBookConfig(env, familyId, albumId, value) {
+  const config = normalizeMemoryBookConfig(value);
+  const now = new Date().toISOString();
+  await env.DB.prepare(`INSERT INTO app_settings (key, value_json, scope, family_id, updated_at)
+    VALUES (?, ?, 'family', ?, ?)
+    ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, scope = 'family',
+      family_id = excluded.family_id, updated_at = excluded.updated_at`)
+    .bind(memoryAlbumBookConfigKey(familyId, albumId), JSON.stringify(config), familyId, now).run();
+  return config;
+}
+function memoryBookLayoutPhotoCount(layout) {
+  return layout === "two-horizontal" || layout === "two-vertical" ? 2
+    : layout === "three-feature-left" || layout === "three-feature-top" ? 3 : 1;
+}
+function memoryBookDefaultPageLayout(style, index) {
+  const layouts = {
+    classic: ["single", "two-vertical", "three-feature-left"],
+    scrapbook: ["three-feature-top", "two-horizontal", "single"],
+    editorial: ["single", "two-horizontal", "three-feature-left"],
+    botanical: ["two-vertical", "three-feature-top", "single"],
+    automatic: ["single", "two-horizontal", "three-feature-left"]
+  };
+  const sequence = layouts[style] || layouts.automatic;
+  return sequence[index % sequence.length];
 }
 function memoryAlbumPreparationKey(familyId, albumId) {
   return "memory_album_book:" + familyId + ":" + albumId;
@@ -1102,6 +1147,7 @@ async function beginMemoryAlbumPreparation(env, familyId, albumId) {
   const album = await env.DB.prepare("SELECT name, moment_date, about_notes, book_style FROM family_memory_albums WHERE id = ? AND family_id = ?")
     .bind(albumId, familyId).first();
   if (!album) throw new Error("Album not found.");
+  const bookConfig = await readMemoryAlbumBookConfig(env, familyId, albumId);
   const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'")
     .bind(familyId, albumId).first();
   const totalCount = Math.max(0, Number(count?.total) || 0);
@@ -1123,7 +1169,10 @@ async function beginMemoryAlbumPreparation(env, familyId, albumId) {
       name: album.name || "",
       momentDate: album.moment_date || "",
       aboutNotes: album.about_notes || "",
-      style: album.book_style || "automatic"
+      story: album.about_notes || "",
+      style: album.book_style || "automatic",
+      font: bookConfig.font,
+      bookConfig
     }),
     startedAt: now,
     updatedAt: now,
