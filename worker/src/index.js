@@ -1958,8 +1958,12 @@ export default {
 
     // Preview reads private media through the production API. The production
     // Worker revalidates this family session and uses its existing Drive secrets.
-    const previewMediaMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/(content|thumbnail)$/);
-    if (env.PREVIEW_READ_ONLY === "1" && request.method === "GET" && previewMediaMatch) {
+    const previewPrivateRead =
+      url.pathname === "/api/memories" ||
+      url.pathname === "/api/memory-albums" ||
+      /^\/api\/memory-albums\/[^/]+\/v2-source$/.test(url.pathname) ||
+      /^\/api\/memories\/[^/]+\/(content|thumbnail)$/.test(url.pathname);
+    if (env.PREVIEW_READ_ONLY === "1" && request.method === "GET" && previewPrivateRead) {
       const cookie = request.headers.get("Cookie") || "";
       if (!cookie) return json({ error: "Unauthorized." }, 401);
       let productionOrigin;
