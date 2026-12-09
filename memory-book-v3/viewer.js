@@ -238,6 +238,52 @@ function makeBlankPage() {
   page.append(mark);
   return page;
 }
+function balancePhotoPageParity() {
+  // Story is one physical leaf. An odd number of photo pages lets every
+  // remaining spread finish with a photo on both sides.
+  if (!state.pages.length || state.pages.length % 2 === 1) return;
+
+  const sourceIndex = [...state.pages.keys()].reverse()
+    .find(index => (state.pages[index].placements || []).length > 1);
+
+  if (sourceIndex !== undefined) {
+    const sourcePage = state.pages[sourceIndex];
+    const moved = sourcePage.placements.pop();
+    const photo = state.photos.find(item => item.id === moved.photoId);
+    const placement = {
+      photoId: moved.photoId,
+      box: { x: 54, y: 72, width: 324, height: 408, frameStyle: "gallery", rotation: 0, fit: "contain", objectPosition: "50% 50%" },
+      caption: photo?.caption ? { x: 62, y: 492, width: 308, height: 48 } : null
+    };
+    state.pages.splice(sourceIndex + 1, 0, {
+      family: "hero",
+      layout: "closing-single",
+      placements: [placement]
+    });
+    return;
+  }
+
+  // If every existing page is a single-photo page, combine the final two
+  // photos into a balanced pair rather than duplicating a photograph.
+  if (state.pages.length >= 2) {
+    const previous = state.pages[state.pages.length - 2].placements[0];
+    const last = state.pages[state.pages.length - 1].placements[0];
+    const pair = [previous, last].map((item, index) => {
+      const photo = state.photos.find(entry => entry.id === item.photoId);
+      const x = index === 0 ? 34 : 222;
+      return {
+        photoId: item.photoId,
+        box: { x, y: 112, width: 176, height: 270, frameStyle: "gallery", rotation: 0, fit: "contain", objectPosition: "50% 50%" },
+        caption: photo?.caption ? { x, y: 395, width: 176, height: 68 } : null
+      };
+    });
+    state.pages.splice(state.pages.length - 2, 2, {
+      family: "pair",
+      layout: "closing-pair",
+      placements: pair
+    });
+  }
+}
 function buildSpreads() {
   const spreads = [];
   if (!state.pages.length) return spreads;
@@ -467,6 +513,7 @@ async function initialize() {
   state.photos = loaded;
   const plan = planIntelligentMemoryBook(loaded);
   state.pages = plan.pages;
+  balancePhotoPageParity();
   state.spreads = buildSpreads();
   if (!state.pages.length) throw new Error("စာအုပ်စာမျက်နှာများကို မဖန်တီးနိုင်ပါ။");
   $("viewer-status").textContent = loaded.length + " ပုံ · Story + " + state.pages.length + " Photo Pages · စာအုပ်အပြည့်အစုံ";
