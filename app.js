@@ -1601,6 +1601,8 @@ async function openMemoryAlbumBook(){
  document.getElementById("memoryBookTitle").textContent=boundBookMeta.name||activeMemoryAlbum.name;
  if(!activeMemoryAlbum.preparation?.activeManifest){
   book.hidden=true;
+  document.documentElement.classList.remove("memory-reader-open");
+  document.body.classList.remove("memory-reader-open");
   document.getElementById("memoryAlbumDetailInline").hidden=false;
   updateMemoryAlbumBindPanel(activeMemoryAlbum);
   document.getElementById("memoryAlbumBindPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
