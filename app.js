@@ -1305,6 +1305,10 @@ function drawMemoryBookPdfCard(ctx,item,image,box,rotation=0,style="automatic"){
   const scale=Math.min(frameW/image.naturalWidth,frameH/image.naturalHeight);
   const drawW=image.naturalWidth*scale,drawH=image.naturalHeight*scale;
   ctx.drawImage(image,-drawW/2,-h/2+inset+(frameH-drawH)/2,drawW,drawH);
+  if(isMemoryVideo(item)){
+   ctx.fillStyle="rgba(37,52,43,.82)";ctx.fillRect(-frameW/2+14,-h/2+inset+14,112,38);
+   ctx.fillStyle="#fff";ctx.font="600 17px sans-serif";ctx.textAlign="center";ctx.fillText("▶ VIDEO",-frameW/2+70,-h/2+inset+40);
+  }
  }
  const caption=String(item?.caption||"").trim();
  ctx.textAlign="center";ctx.fillStyle="#455344";
@@ -1361,8 +1365,8 @@ async function createMemoryBookPdfPage(pdfDoc,album,items,pageIndex,layout,cover
  const photoItems=Array.isArray(items)?items:[];
  const images=[];
  for(const item of photoItems){
-  const source=memoryBookImageSource(item);
-  if(!source)throw new Error("A photo is missing from this album. Refresh the album and try again.");
+  const source=isMemoryVideo(item)?(item.thumbnailUrl||item.legacyThumbnailUrl||item.viewerUrl||""):memoryBookImageSource(item);
+  if(!source)throw new Error("A photo or video thumbnail is missing from this album. Refresh the album and try again.");
   try{images.push(await memoryBookCanvasImage(source));}
   catch(error){throw new Error("A photo could not be loaded for the PDF book. Check your Google Drive connection and try again.");}
   if(!images[images.length-1]?.naturalWidth)throw new Error("A photo could not be decoded for the PDF book.");
