@@ -61,6 +61,7 @@ function chooseLayout(requested,style,pageIndex,remaining) {
  */
 export function buildMemoryBookManifestFromAlbum(source={},options={}) {
   const album=source.album && typeof source.album==="object" ? source.album : {};
+  if (source.truncated) throw new RangeError("The album source was truncated. Load the complete album before building its Memory Book.");
   const albumId=text(album.id);
   if (!albumId) throw new TypeError("The album source is missing its album ID.");
   const rawMedia=Array.isArray(source.media) ? source.media : [];
