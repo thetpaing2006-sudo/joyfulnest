@@ -430,3 +430,14 @@ body.jn-book-open,html.jn-book-open{overflow:hidden!important}
     linear-gradient(#849b70,#849b70) right bottom/2px 13px no-repeat;
   opacity:.65;
 }
+
+
+/* The two-photo page is intentionally asymmetric, echoed in PDF export. */
+#memoryAlbumBook .jn-book-content[data-layout="two-horizontal"]{
+  grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr)!important;
+  grid-template-rows:minmax(0,1fr)!important;
+}
+#memoryAlbumBook .jn-book-content[data-layout="two-vertical"]{
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:minmax(0,1.16fr) minmax(0,.84fr)!important;
+}
