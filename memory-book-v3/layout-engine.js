@@ -7,7 +7,7 @@
  * The planner evaluates multiple editorial compositions for each consecutive
  * photo group, then uses dynamic programming to choose a balanced page sequence.
  */
-export const MEMORY_BOOK_V3_VERSION = "3.0.0";
+export const MEMORY_BOOK_V3_VERSION = "3.1.0";
 export const MEMORY_BOOK_V3_PAGE = Object.freeze({ width: 432, height: 576 });
 export const MEMORY_BOOK_V3_THEMES = Object.freeze({
   linen: { paper: "#f5f1e8", ink: "#263b32", accent: "#9a784b", muted: "#7b8077", texture: "linen" },
@@ -100,6 +100,8 @@ function photoMeta(photo, index) {
     id: safeText(photo?.id || "photo-" + index, 160),
     width, height, ratio,
     caption: safeText(photo?.caption, 1200),
+    focalX: Math.min(1, Math.max(0, Number(photo?.focalX ?? 0.5))),
+    focalY: Math.min(1, Math.max(0, Number(photo?.focalY ?? 0.5))),
     date: safeText(photo?.photoDate || photo?.date, 48),
     order: Number.isFinite(Number(photo?.order)) ? Number(photo.order) : index
   });
@@ -155,6 +157,15 @@ function materializePage(photos, template, page, index) {
       width: Math.round(slot.caption.w * body.width * 100) / 100,
       height: Math.round(slot.caption.h * body.height * 100) / 100
     } : null;
+    const mismatch = Math.abs(Math.log((photo.ratio || 1) / slotAspect(slot, page)));
+    const fit = mismatch > 0.95 ? "contain" : "cover";
+    const frameStyle = template.family === "hero" ? "gallery" : (photo.ratio > 1.25 ? "landscape-mat" : photo.ratio < 0.82 ? "portrait-mat" : "square-mat");
+    const tiltSeed = [...photo.id].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    const rotation = template.family === "mosaic" || template.family === "triptych" ? ((tiltSeed % 5) - 2) * 0.65 : 0;
+    box.fit = fit;
+    box.objectPosition = Math.round(photo.focalX * 100) + "% " + Math.round(photo.focalY * 100) + "%";
+    box.frameStyle = frameStyle;
+    box.rotation = rotation;
     return Object.freeze({ photoId: photo.id, box: Object.freeze(box), caption: caption && Object.freeze(caption), captionText: photo.caption });
   });
   return Object.freeze({
