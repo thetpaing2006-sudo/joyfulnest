@@ -203,6 +203,8 @@ test("renders a complete PDF object sequence and embeds each original photo only
           if(options?.borderColor&&options?.borderWidth===0.65)noteRectangles.push(options);
         },
         drawLine(){},
+        drawCircle(){},
+        drawEllipse(){},
         drawImage(image,options){if(options?.rotate)tiltedImages.push(options);}
       };
       pages.push(page);return page;
