@@ -1675,39 +1675,58 @@ function drawMemoryBookPdfWrappedText(ctx,text,x,y,maxWidth,lineHeight,maxLines=
 function drawMemoryBookPdfCard(ctx,item,image,box,rotation=0,style="automatic",fontFamily="Noto Sans Myanmar"){
  const {x,y,w,h}=box;
  ctx.save();ctx.translate(x,y);ctx.rotate(rotation);
- ctx.shadowColor="rgba(35,38,29,.2)";
- ctx.shadowBlur=style==="scrapbook"?24:style==="botanical"?20:16;
- ctx.shadowOffsetY=style==="classic"||style==="botanical"?12:9;
- ctx.fillStyle=style==="scrapbook"?"#fffdf7":style==="botanical"?"#fbfcf4":"#fff";
- ctx.fillRect(-w/2,-h/2,w,h);
+ ctx.shadowColor="rgba(25,20,12,.16)";
+ ctx.shadowBlur=style==="scrapbook"?22:style==="botanical"?19:16;
+ ctx.shadowOffsetX=0;ctx.shadowOffsetY=style==="classic"||style==="botanical"?8:6;
+ ctx.fillStyle="#fffdf9";ctx.fillRect(-w/2,-h/2,w,h);
  ctx.shadowColor="transparent";
- const inset=style==="editorial"?18:style==="botanical"?22:24;
+ ctx.strokeStyle="rgba(132,107,69,.16)";ctx.lineWidth=1;
+ ctx.strokeRect(-w/2+.5,-h/2+.5,w-1,h-1);
+
+ // Archival paper mount: generous cream window and a deeper lower print margin.
+ const inset=style==="editorial"?20:style==="botanical"?22:24;
  const captionHeight=Math.max(84,Math.min(112,h*.22));
- const frameW=Math.max(80,w-inset*2),frameH=Math.max(70,h-inset*2-captionHeight);
+ const frameW=Math.max(80,w-inset*2);
+ const frameH=Math.max(70,h-inset*2-captionHeight);
  const frameX=-frameW/2,frameY=-h/2+inset;
- ctx.fillStyle="#eee9df";ctx.fillRect(frameX,frameY,frameW,frameH);
+ ctx.fillStyle=style==="botanical"?"#f4f5eb":"#f1eee5";
+ ctx.fillRect(frameX,frameY,frameW,frameH);
+ ctx.strokeStyle="rgba(125,109,82,.12)";ctx.lineWidth=1;
+ ctx.strokeRect(frameX+.5,frameY+.5,frameW-1,frameH-1);
+
  if(image&&image.naturalWidth){
-  ctx.save();
-  ctx.beginPath();ctx.roundRect(frameX,frameY,frameW,frameH,style==="scrapbook"?4:2);ctx.clip();
-  const scale=Math.max(frameW/image.naturalWidth,frameH/image.naturalHeight);
-  const sourceW=frameW/scale,sourceH=frameH/scale;
-  const sourceX=(image.naturalWidth-sourceW)/2;
-  const sourceY=Math.max(0,Math.min(image.naturalHeight-sourceH,(image.naturalHeight-sourceH)*.2));
-  ctx.drawImage(image,sourceX,sourceY,sourceW,sourceH,frameX,frameY,frameW,frameH);
+  // Contain the complete original photo; never cut off faces or the edge of the scene.
+  const scale=Math.min(frameW/image.naturalWidth,frameH/image.naturalHeight);
+  const drawW=image.naturalWidth*scale,drawH=image.naturalHeight*scale;
+  const drawX=frameX+(frameW-drawW)/2,drawY=frameY+(frameH-drawH)/2;
+  ctx.save();ctx.beginPath();ctx.rect(frameX,frameY,frameW,frameH);ctx.clip();
+  ctx.drawImage(image,drawX,drawY,drawW,drawH);
   ctx.restore();
+
   if(isMemoryVideo(item)){
-   ctx.fillStyle="rgba(37,52,43,.82)";ctx.fillRect(frameX+14,frameY+14,112,38);
-   ctx.fillStyle="#fff";ctx.font='600 17px "'+fontFamily+'","Noto Sans Myanmar",sans-serif';ctx.textAlign="center";ctx.fillText("▶ VIDEO",frameX+70,frameY+40);
+   ctx.fillStyle="rgba(37,52,43,.82)";ctx.fillRect(drawX+12,drawY+12,112,38);
+   ctx.fillStyle="#fff";ctx.font='600 17px "'+fontFamily+'","Noto Sans Myanmar",sans-serif';
+   ctx.textAlign="center";ctx.fillText("▶ VIDEO",drawX+68,drawY+38);
   }
- }
- if(style==="classic"||style==="botanical"){
-  ctx.save();ctx.strokeStyle=style==="botanical"?"rgba(119,143,99,.88)":"rgba(174,147,91,.9)";
-  ctx.lineWidth=5;ctx.lineCap="square";
-  const length=Math.min(28,frameW*.1,frameH*.1),offset=5;
-  [[frameX+offset,frameY+offset,1,1],[frameX+frameW-offset,frameY+offset,-1,1],
-   [frameX+offset,frameY+frameH-offset,1,-1],[frameX+frameW-offset,frameY+frameH-offset,-1,-1]]
-   .forEach(([px,py,sx,sy])=>{ctx.beginPath();ctx.moveTo(px+sx*length,py);ctx.lineTo(px,py);ctx.lineTo(px,py+sy*length);ctx.stroke();});
-  ctx.restore();
+
+  // Four independent die-cut tabs sit over the actual visible photo corners.
+  const tab=Math.max(15,Math.min(25,Math.min(drawW,drawH)*.105));
+  const corners=[
+   [[drawX,drawY],[drawX+tab,drawY],[drawX,drawY+tab]],
+   [[drawX+drawW,drawY],[drawX+drawW-tab,drawY],[drawX+drawW,drawY+tab]],
+   [[drawX,drawY+drawH],[drawX,drawY+drawH-tab],[drawX+tab,drawY+drawH]],
+   [[drawX+drawW,drawY+drawH],[drawX+drawW,drawY+drawH-tab],[drawX+drawW-tab,drawY+drawH]]
+  ];
+  corners.forEach(points=>{
+   ctx.save();
+   ctx.shadowColor="rgba(35,25,12,.28)";ctx.shadowBlur=4;ctx.shadowOffsetX=1;ctx.shadowOffsetY=2;
+   const gradient=ctx.createLinearGradient(points[0][0],points[0][1],points[1][0],points[2][1]);
+   gradient.addColorStop(0,"#dfc98f");gradient.addColorStop(.48,"#b89558");gradient.addColorStop(1,"#5c4632");
+   ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);ctx.lineTo(points[1][0],points[1][1]);
+   ctx.lineTo(points[2][0],points[2][1]);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();
+   ctx.shadowColor="transparent";ctx.strokeStyle="rgba(255,248,225,.64)";ctx.lineWidth=.8;ctx.stroke();
+   ctx.restore();
+  });
  }
  const caption=String(item?.caption||"").trim();
  ctx.textAlign="center";ctx.fillStyle=style==="scrapbook"?"#624936":style==="botanical"?"#415543":"#455344";
