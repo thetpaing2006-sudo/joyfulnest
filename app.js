@@ -1334,7 +1334,7 @@ async function openMemoryAlbumBook(){
  const book=document.getElementById("memory-book-modal");if(!book)return;
  const version=Number(activeMemoryAlbum.preparation?.activeVersion||0);
  const pdf=activeMemoryAlbum.preparation?.pdfExport;
- if(!pdf?.fileId||Number(pdf.version)!==version){
+ if(activeMemoryAlbum.preparation?.status!=="ready"||!pdf?.fileId||Number(pdf.version)!==version){
   alert("Finish or update the album book first so the latest PDF is ready to read.");
   updateMemoryAlbumBindPanel(activeMemoryAlbum);return;
  }
@@ -1745,6 +1745,12 @@ async function exportMemoryAlbumPdf(){
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||"Google Drive could not save your finished book.");
   album.preparation.pdfExport=result.pdfExport;
+  const storyDownload=document.getElementById("memoryAlbumStoryDownloadPdf");
+  if(storyDownload){
+   storyDownload.hidden=false;
+   storyDownload.href="/api/memory-albums/"+encodeURIComponent(album.id)+"/book.pdf";
+   storyDownload.download=(String(album.name||"Family Memories").replace(/[\\/:*?"<>|]+/g,"-")||"Family Memories")+" - Memory Book.pdf";
+  }
   const my=document.documentElement.lang==="my";
   if(title)title.textContent=my?"စာအုပ်ကို အောင်မြင်စွာ အပြီးသတ်ပြီးပါပြီ":"Your memory book is ready";
   if(message)message.textContent=my?"စာမျက်နှာ "+bookPages.length+" မျက်နှာပါ စာအုပ်ကို Google Drive ထဲမှာ သိမ်းထားပါပြီ။":"Your "+bookPages.length+" designed pages are safely stored in this album's private Google Drive folder.";
@@ -1798,7 +1804,7 @@ function openUploadedMemoryAlbum(albumId){
  activeMemoryAlbumId=albumId;activeMemoryAlbum=album;
  activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,sourceGallery);
  const storyDownload=document.getElementById("memoryAlbumStoryDownloadPdf");
- const readyPdf=album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion);
+ const readyPdf=album.preparation?.status==="ready"&&album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion);
  if(storyDownload){
   storyDownload.hidden=!readyPdf;
   if(readyPdf){
