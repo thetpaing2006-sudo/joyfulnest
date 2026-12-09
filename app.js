@@ -892,6 +892,11 @@ function updateMemoryBookPageFlipNavigation(){
  const previous=document.getElementById("memoryBookPrevious");
  const next=document.getElementById("memoryBookNext");
  const count=document.getElementById("memoryBookPageCount");
+ const progress=document.querySelector(".memory-reader-progress");
+ const progressFill=document.getElementById("memoryBookProgressFill");
+ const progressValue=pageCount>1?Math.round((pageIndex/(pageCount-1))*100):0;
+ if(progress)progress.setAttribute("aria-valuenow",String(progressValue));
+ if(progressFill)progressFill.style.transform="scaleX("+(progressValue/100)+")";
  const isBackCover=pageCount>1&&pageIndex>=pageCount-1;
  if(memoryBookPdfMode){
   if(pageIndex<=0){if(count)count.textContent=document.documentElement.lang==="my"?"စာအုပ်အဖုံး":"Book cover";}
@@ -1565,14 +1570,21 @@ function bindMemoryBookControls(){
  },{passive:true});
  document.getElementById("memoryBookPrevious").addEventListener("click",()=>turnMemoryBookPage("prev"));
  document.getElementById("memoryBookNext").addEventListener("click",()=>turnMemoryBookPage("next"));
- document.getElementById("memoryBookBackToStory").addEventListener("click",()=>{
+ const closeReader=()=>{
   if(memoryBookTurning)return;
-  book.hidden=true;document.getElementById("memoryAlbumDetailInline").hidden=false;
- });
+  book.hidden=true;
+  document.documentElement.classList.remove("memory-reader-open");
+  document.body.classList.remove("memory-reader-open");
+  document.getElementById("memoryAlbumDetailInline").hidden=false;
+  document.getElementById("memoryAlbumStoryViewAlbum")?.focus({preventScroll:true});
+ };
+ document.getElementById("memoryBookBackToStory").addEventListener("click",closeReader);
  document.addEventListener("keydown",event=>{
-  if(book.hidden||memoryBookTurning||event.target.closest("input,textarea,select,video,[contenteditable=true]"))return;
-  if(event.key==="ArrowRight")turnMemoryBookPage("next");
-  if(event.key==="ArrowLeft")turnMemoryBookPage("prev");
+  if(book.hidden||event.target?.closest?.("input,textarea,select,video,[contenteditable=true]"))return;
+  if(event.key==="Escape"){event.preventDefault();closeReader();return;}
+  if(memoryBookTurning)return;
+  if(event.key==="ArrowRight"){event.preventDefault();turnMemoryBookPage("next");}
+  if(event.key==="ArrowLeft"){event.preventDefault();turnMemoryBookPage("prev");}
  });
 }
 async function openMemoryAlbumBook(){
@@ -1581,7 +1593,10 @@ async function openMemoryAlbumBook(){
  activeBookSpreadIndex=0;
  document.getElementById("memoryAlbumDetailInline").hidden=true;
  const book=document.getElementById("memoryAlbumBook");
- book.hidden=false;book.dataset.style=memoryAlbumStyle(activeMemoryAlbum.preparation?.activeManifest?.style||activeMemoryAlbum.bookStyle);
+ book.hidden=false;
+ document.documentElement.classList.add("memory-reader-open");
+ document.body.classList.add("memory-reader-open");
+ book.dataset.style=memoryAlbumStyle(activeMemoryAlbum.preparation?.activeManifest?.style||activeMemoryAlbum.bookStyle);
  const boundBookMeta=memoryBookBoundMetadata(activeMemoryAlbum)||{};
  document.getElementById("memoryBookTitle").textContent=boundBookMeta.name||activeMemoryAlbum.name;
  if(!activeMemoryAlbum.preparation?.activeManifest){
