@@ -9,8 +9,8 @@ import {
   verifyMemoryBookPdfWithPdfJs
 } from "./renderer.js";
 
-function makePreviewWindow() {
-  const preview=window.open("about:blank","_blank");
+function makePreviewWindow(preopenedWindow=null) {
+  const preview=preopenedWindow&&!preopenedWindow.closed?preopenedWindow:window.open("about:blank","_blank");
   if (!preview) {
     alert("Your browser blocked the preview window. Allow pop-ups for Joyfulnest and try again.");
     return null;
@@ -43,9 +43,9 @@ function setStatus(view,message) {
   if (view?.status && !view.window.closed) view.status.textContent=message;
 }
 
-export async function previewMemoryBookV2(albumId) {
+export async function previewMemoryBookV2(albumId,preopenedWindow=null) {
   if (!albumId) throw new TypeError("Choose an album before previewing Memory Book V2.");
-  const view=makePreviewWindow();
+  const view=makePreviewWindow(preopenedWindow);
   if (!view) return null;
   try {
     setStatus(view,"Loading the album and its approved photos…");
