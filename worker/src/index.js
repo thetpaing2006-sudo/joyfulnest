@@ -1467,7 +1467,7 @@ async function handleCreateMemoryAlbum(request, env, session) {
   const body = await readJson(request);
   const name = String(body.name || "").trim().slice(0, 80);
   const momentDate = body.momentDate ? String(body.momentDate).trim() : null;
-  const aboutNotes = String(body.aboutNotes || "").trim().slice(0, 5000) || null;
+  const aboutNotes = String(body.aboutNotes ?? body.story ?? body.description ?? "").trim().slice(0, 5000) || null;
   const bookStyle = normalizeMemoryBookStyle(body.bookStyle);
   const bookConfig = normalizeMemoryBookConfig(body.bookConfig);
   if (name.length < 2) return json({ error: "Album name must be 2–80 characters." }, 400);
@@ -1513,7 +1513,7 @@ async function handleCreateMemoryAlbum(request, env, session) {
   await clearFamilyMemoryListCaches(request, session.family_id);
   return json({
     ok: true,
-    album: { id, name, aboutNotes, momentDate, bookStyle, bookConfig, createdAt: now, updatedAt: now }
+    album: { id, name, aboutNotes, story: aboutNotes || "", description: aboutNotes || "", momentDate, bookStyle, bookConfig, createdAt: now, updatedAt: now }
   }, 201);
 }
 async function handleUpdateMemoryAlbum(request, env, session, albumId) {
@@ -1531,7 +1531,11 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
     : album.moment_date;
   const aboutNotes = Object.prototype.hasOwnProperty.call(body, "aboutNotes")
     ? (String(body.aboutNotes || "").trim().slice(0, 5000) || null)
-    : album.about_notes;
+    : Object.prototype.hasOwnProperty.call(body, "story")
+      ? (String(body.story || "").trim().slice(0, 5000) || null)
+      : Object.prototype.hasOwnProperty.call(body, "description")
+        ? (String(body.description || "").trim().slice(0, 5000) || null)
+        : album.about_notes;
   const bookStyle = Object.prototype.hasOwnProperty.call(body, "bookStyle")
     ? normalizeMemoryBookStyle(body.bookStyle)
     : normalizeMemoryBookStyle(album.book_style);
@@ -1570,7 +1574,7 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
     await markMemoryAlbumNeedsBinding(env, session.family_id, albumId, "Album settings changed");
     await clearFamilyMemoryListCaches(request, session.family_id);
   }
-  return json({ ok: true, album: { id: albumId, name, aboutNotes, momentDate, bookStyle, bookConfig, updatedAt: now } });
+  return json({ ok: true, album: { id: albumId, name, aboutNotes, story: aboutNotes || "", description: aboutNotes || "", momentDate, bookStyle, bookConfig, updatedAt: now } });
 }
 async function handleDeleteMemory(request, env, session, mediaId, ctx) {
   const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
@@ -2019,7 +2023,7 @@ export default {
             ? { ...stored, status: stored.activeManifest ? "needs_binding" : "not_bound",
                 pendingVersion: null, pendingManifest: null, error: null }
             : stored;
-          return { ...album, bookConfig: bookConfigs.get(album.id) || normalizeMemoryBookConfig({}), preparation };
+          return { ...album, story: album.aboutNotes || "", description: album.aboutNotes || "", bookConfig: bookConfigs.get(album.id) || normalizeMemoryBookConfig({}), preparation };
         });
         const result = json({ albums });
         await writeFamilyMediaCache(request, session.family_id, "all", "album-list", result, 15);
