@@ -39,7 +39,11 @@ test("uses the intended 6 by 8 inch PDF page geometry",()=>{
 test("defines photo boxes for every supported image layout",()=>{
   assert.equal(getMemoryBookPhotoBoxes("single-hero").length,1);
   assert.equal(getMemoryBookPhotoBoxes("two-up").length,2);
+  assert.equal(getMemoryBookPhotoBoxes("two-up-horizontal").length,2);
+  assert.equal(getMemoryBookPhotoBoxes("two-up-vertical").length,2);
   assert.equal(getMemoryBookPhotoBoxes("three-up").length,3);
+  assert.equal(getMemoryBookPhotoBoxes("three-up-feature-left").length,3);
+  assert.equal(getMemoryBookPhotoBoxes("three-up-feature-top").length,3);
   assert.equal(getMemoryBookPhotoBoxes("four-grid").length,4);
   assert.equal(getMemoryBookPhotoBoxes("full-bleed").length,1);
   assert.deepEqual(getMemoryBookPhotoBoxes("story"),[]);
