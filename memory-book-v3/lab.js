@@ -20,6 +20,20 @@ function supportedMedia(item) {
   return type === "image" || mime.startsWith("image/") ||
     (type === "video" && Boolean(item.hasThumbnail));
 }
+async function detectFocalPoint(image) {
+  if ("FaceDetector" in window) {
+    try {
+      const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 8 });
+      const faces = await detector.detect(image);
+      if (faces.length) {
+        const weighted = faces.map(face => { const b = face.boundingBox; const area = Math.max(1, b.width * b.height); return { x: (b.x + b.width / 2) / image.naturalWidth, y: (b.y + b.height / 2) / image.naturalHeight, weight: area }; });
+        const total = weighted.reduce((sum, face) => sum + face.weight, 0);
+        return { x: weighted.reduce((sum, face) => sum + face.x * face.weight, 0) / total, y: weighted.reduce((sum, face) => sum + face.y * face.weight, 0) / total };
+      }
+    } catch { /* Safe center crop fallback. */ }
+  }
+  return { x: 0.5, y: 0.5 };
+}
 async function loadPhoto(item, index) {
   const base = "/api/memories/" + encodeURIComponent(item.id);
   let response = await fetch(base + "/thumbnail", {
@@ -39,10 +53,13 @@ async function loadPhoto(item, index) {
   image.decoding = "async";
   image.src = url;
   await image.decode();
+  const focalPoint = await detectFocalPoint(image);
   return {
     id: item.id,
     width: image.naturalWidth || 1,
     height: image.naturalHeight || 1,
+    focalX: focalPoint.x,
+    focalY: focalPoint.y,
     caption: item.caption || "",
     photoDate: item.photoDate || "",
     order: index,
@@ -96,10 +113,13 @@ function makePhotoCard(placement, photo) {
   box.style.top = (geometry.y / MEMORY_BOOK_V3_PAGE.height * 100) + "%";
   box.style.width = (geometry.width / MEMORY_BOOK_V3_PAGE.width * 100) + "%";
   box.style.height = (geometry.height / MEMORY_BOOK_V3_PAGE.height * 100) + "%";
+  box.dataset.frame = geometry.frameStyle || "gallery";
+  box.style.setProperty("--photo-tilt", (geometry.rotation || 0) + "deg");
   const image = document.createElement("img");
   image.src = photo.url;
   image.alt = placement.captionText || "Family memory";
   image.style.objectFit = geometry.fit === "cover" ? "cover" : "contain";
+  image.style.objectPosition = geometry.objectPosition || "50% 50%";
   box.append(image);
   return box;
 }
