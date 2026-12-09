@@ -1359,7 +1359,7 @@ async function handleMemoryBookV3AICaption(request, env) {
     });
     return json({ error: "Workers AI could not generate a caption. The test slot has been reserved; please check the Preview logs before retrying." }, 502);
   }
-  const caption = String(task === "caption" ? result?.caption || "" : result?.answer || "").replace(/^[\"'\\s]+|[\"'\\s]+$/g, "").slice(0, 500);
+  const caption = String(task === "caption" ? result?.caption || "" : result?.answer || "").trim().replace(/^["']|["']$/g, "").slice(0, 500);
   if (!caption) {
     console.error("V3 AI caption returned empty output", {
       model, task, language,
