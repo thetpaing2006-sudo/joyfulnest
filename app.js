@@ -794,9 +794,9 @@ function updateMemoryAlbumBindPanel(album,mode){
   pdfButton.hidden=!pdfReady;
   const savedPdf=prep.pdfExport&&Number(prep.pdfExport.version)===Number(prep.activeVersion);
   pdfButton.disabled=Boolean(running||memoryBookPdfInFlight);
-  pdfButton.textContent=my?(savedPdf?"Google Drive မှ PDF ဖွင့်ရန်":"PDF စာအုပ် ထုတ်ရန်"):(savedPdf?"Open PDF in Google Drive":"Create PDF book");
+  pdfButton.textContent=my?(savedPdf?"Memory Book ကို ဖတ်ရန်":"PDF စာအုပ် ထုတ်ရန်"):(savedPdf?"Read finished book":"Create PDF book");
   pdfButton.onclick=()=>{
-   if(savedPdf&&prep.pdfExport.webViewLink)window.open(prep.pdfExport.webViewLink,"_blank","noopener");
+   if(savedPdf)openMemoryAlbumBook();
    else exportMemoryAlbumPdf();
   };
  }
@@ -1426,7 +1426,7 @@ async function exportMemoryAlbumPdf(){
   const my=document.documentElement.lang==="my";
   if(title)title.textContent=my?"PDF စာအုပ်ကို Google Drive ထဲ သိမ်းပြီးပါပြီ":"Your PDF book is saved in Google Drive";
   if(message)message.textContent=my?"စာမျက်နှာ "+bookPages.length+" မျက်နှာပါ PDF ကို Album folder ထဲမှာ သိမ်းထားပါပြီ။":"Saved "+bookPages.length+" designed pages in this album's private Google Drive folder.";
-  if(button){button.textContent=my?"PDF ကို Drive မှ ဖွင့်ရန်":"Open PDF in Google Drive";button.disabled=false;button.onclick=()=>{if(result.pdfExport?.webViewLink)window.open(result.pdfExport.webViewLink,"_blank","noopener");};}
+  if(button){button.textContent=my?"Memory Book ကို ဖတ်ရန်":"Read finished book";button.disabled=false;button.onclick=()=>openMemoryAlbumBook();}
  }catch(error){
   if(title)title.textContent="PDF export could not be completed";
   if(message)message.textContent=error.message||"Please try again.";
