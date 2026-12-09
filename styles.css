@@ -7601,3 +7601,10 @@ html[data-theme="dark"] .memory-reader .memory-book-navigation button{background
 @media(prefers-reduced-motion:reduce){
   .memory-reader *{scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
+
+#memoryAlbumDetailInline.memory-reader-parent-open{
+  position:static!important;display:block!important;min-height:0!important;
+}
+#memoryAlbumDetailInline.memory-reader-parent-open>:not(#memoryAlbumBook){
+  display:none!important;
+}
