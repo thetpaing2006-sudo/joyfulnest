@@ -44,6 +44,8 @@ export function buildMemoryBookManifestFromAlbum(source={},options={}){
   if(!albumId)throw new TypeError("The album source is missing its album ID.");
   const generatedAt=text(options.generatedAt)||new Date().toISOString();
   const config=album.bookConfig&&typeof album.bookConfig==="object"?album.bookConfig:{};
+  const requestedLanguage=String(options.language||config.language||"my").toLowerCase();
+  const language=requestedLanguage==="en"?"en":"my";
   const base=(Array.isArray(source.media)?source.media:[])
     .filter(item=>item&&typeof item==="object")
     .filter(item=>!item.moderationStatus||item.moderationStatus==="approved")
@@ -76,7 +78,7 @@ export function buildMemoryBookManifestFromAlbum(source={},options={}){
 
   const pages=[];
   let cursor=0,pageIndex=0;
-  const seed=albumId+"|"+generatedAt;
+  const seed=albumId+"|"+photos.map(photo=>photo.id).join("|");
   while(cursor<photos.length){
     const remaining=photos.length-cursor;
     const spec=chooseAutomaticLayout(seed,pageIndex,remaining);
@@ -87,6 +89,8 @@ export function buildMemoryBookManifestFromAlbum(source={},options={}){
   }
 
   const coverTemplate=chooseMemoryBookCoverTemplate(seed+"|cover");
+  const allowedThemes=new Set(["linen","heirloom","scrapbook","editorial","botanical"]);
+  const selectedTheme=allowedThemes.has(String(options.theme||""))?String(options.theme):coverTemplate.theme;
   const coverPhotoId=photos[0]?.id||null;
   const albumNotes=text(album.aboutNotes||album.about_notes||album.story||album.description).slice(0,240);
   const manifest=createMemoryBookManifest({
@@ -94,12 +98,12 @@ export function buildMemoryBookManifestFromAlbum(source={},options={}){
     title:text(album.name)||"Family Memories",
     momentDate:album.momentDate||album.moment_date||null,
     story:"",
-    theme:coverTemplate.theme,
-    language:"my",
+    theme:selectedTheme,
+    language,
     generatedAt,
     cover:{
-      style:coverTemplate.theme,
-      theme:coverTemplate.theme,
+      style:selectedTheme,
+      theme:selectedTheme,
       format:"automatic",
       templateId:coverTemplate.id,
       notes:albumNotes,

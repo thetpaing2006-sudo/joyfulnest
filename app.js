@@ -2137,6 +2137,22 @@ function openUploadedMemoryAlbum(albumId){
   v2PreviewButton.style.setProperty("visibility","visible","important");
   v2PreviewButton.style.setProperty("opacity","1","important");
   photosButton.insertAdjacentElement("afterend",v2PreviewButton);
+
+  let studioButton=document.getElementById("memoryAlbumStoryStudio");
+  if(!studioButton){
+   studioButton=document.createElement("button");
+   studioButton.type="button";
+   studioButton.id="memoryAlbumStoryStudio";
+   studioButton.className="memory-album-view-photos";
+  }
+  studioButton.textContent=document.documentElement.lang==="my"?"Photobook Studio ဖြင့် ဖန်တီးရန်":"Open Photobook Studio";
+  studioButton.dataset.albumId=album.id;
+  studioButton.onclick=event=>{
+   event.preventDefault();
+   event.stopPropagation();
+   window.location.assign("/memory-book-v2/studio.html?album="+encodeURIComponent(album.id));
+  };
+  v2PreviewButton.insertAdjacentElement("afterend",studioButton);
  }
  updateMemoryAlbumBindPanel(album);
  document.getElementById("memoryAlbumsOverview").hidden=true;

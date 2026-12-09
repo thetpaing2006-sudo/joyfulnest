@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f1e8">
+  <title>Memory Book Studio · Joyfulnest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Joyfulnest home"><span class="brand-mark">✿</span><span>JOYFULNEST</span><i>FAMILY MEMORIES</i></a>
+    <a class="back-link" href="/#memories">← Back to Joyfulnest</a>
+  </header>
+  <main class="studio">
+    <section class="intro">
+      <p class="eyebrow">A PRIVATE FAMILY KEEPSAKE</p>
+      <h1>Your memories,<br><em>beautifully gathered.</em></h1>
+      <p class="intro-copy">Turn every approved photo in an album into a thoughtfully arranged book. Photos and captions are gathered automatically from your family album.</p>
+    </section>
+
+    <section class="workspace" aria-label="Memory Book Studio">
+      <div class="settings-panel">
+        <div class="panel-heading"><span class="step">01</span><div><p class="eyebrow">THE COLLECTION</p><h2>Choose an album</h2></div></div>
+        <label for="albumSelect">Family album</label>
+        <select id="albumSelect"><option value="">Loading your albums…</option></select>
+        <div class="collection-note"><span class="note-icon">✧</span><span>No photo picking. Every approved photo and its saved caption are included automatically.</span></div>
+        <div class="stat-row">
+          <div><strong id="photoCount">—</strong><span>Photos</span></div>
+          <div><strong id="captionCount">—</strong><span>Captions</span></div>
+          <div><strong id="videoCount">—</strong><span>Video stills</span></div>
+        </div>
+
+        <div class="settings-divider"></div>
+        <div class="panel-heading compact"><span class="step">02</span><div><p class="eyebrow">THE DETAILS</p><h2>Set the mood</h2></div></div>
+        <label for="languageSelect">Book language</label>
+        <select id="languageSelect">
+          <option value="my" selected>မြန်မာ</option>
+          <option value="en">English</option>
+        </select>
+        <label for="themeSelect">Design direction</label>
+        <select id="themeSelect">
+          <option value="heirloom">Heirloom · warm & timeless</option>
+          <option value="scrapbook">Scrapbook · playful & personal</option>
+          <option value="editorial">Editorial · clean & modern</option>
+          <option value="botanical">Botanical · soft & natural</option>
+          <option value="linen">Linen · quiet & classic</option>
+        </select>
+        <label for="paperSelect">Page paper</label>
+        <select id="paperSelect">
+          <option value="paper-fiber">Fine paper grain</option>
+          <option value="snow-cotton">Soft white cotton</option>
+          <option value="golden-parchment">Warm parchment</option>
+          <option value="kraft-atelier">Kraft atelier</option>
+          <option value="canson-charcoal">Charcoal paper</option>
+        </select>
+        <button class="primary-button" id="generateButton" type="button" disabled><span>✦</span> Create my book preview</button>
+        <p class="privacy-note"><span>♧</span> Your photos stay in your family's connected Google Drive. The PDF is generated privately in this browser and is not saved to Joyfulnest.</p>
+        <p class="status" id="status" role="status" aria-live="polite">Loading your private album library…</p>
+      </div>
+
+      <div class="preview-panel">
+        <div class="preview-header">
+          <div><p class="eyebrow">LIVE BOOK PREVIEW</p><h2 id="previewTitle">A book is waiting to be made</h2></div>
+          <span class="private-tag">PRIVATE EDITION</span>
+        </div>
+        <div class="book-stage" id="bookStage">
+          <div class="empty-book" id="emptyState">
+            <div class="empty-cover"><span class="cover-flower">✿</span><small>JOYFULNEST · FAMILY MEMORIES</small><strong>Your story<br>begins here.</strong><i>Little moments, kept forever.</i></div>
+            <p>Choose an album to begin</p>
+          </div>
+          <div class="page-view" id="pageView" hidden>
+            <canvas id="pageCanvas" aria-label="Rendered memory book page"></canvas>
+          </div>
+          <div class="render-overlay" id="renderOverlay" hidden><div class="spinner"></div><strong id="renderTitle">Gathering your memories…</strong><span id="renderStatus">Preparing the album</span><div class="progress-track"><i id="progressBar"></i></div></div>
+        </div>
+        <div class="preview-controls" id="previewControls" hidden>
+          <button type="button" id="previousPage" aria-label="Previous page">←</button>
+          <span id="pageIndicator">Page 1 of 1</span>
+          <button type="button" id="nextPage" aria-label="Next page">→</button>
+        </div>
+        <div class="download-row" id="downloadRow" hidden>
+          <div><strong id="bookSummary">Your book is ready</strong><small id="bookMeta">PDF preview generated in this browser</small></div>
+          <a id="downloadPdf" class="download-button" href="#" download="joyfulnest-memory-book.pdf">↓ Download PDF</a>
+        </div>
+      </div>
+    </section>
+    <footer class="footer"><span>JOYFULNEST</span><span>Made of moments. Kept in your family.</span></footer>
+  </main>
+  <script type="module" src="./studio.js"></script>
+</body>
+</html>

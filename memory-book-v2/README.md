@@ -22,6 +22,19 @@ Memory Book V2 is being rebuilt as a separate, testable pipeline while the curre
 - Legacy Memory Book remains available until V2 passes the acceptance checklist.
 - Do not delete existing Drive PDFs or source photos during development or rollout.
 
+## Private Memory Book Studio
+
+Open `memory-book-v2/studio.html` from an authenticated Joyfulnest session, or use **Open Photobook Studio** from an album detail. The Studio accepts an album, language, design direction, and paper texture; it does not expose a per-photo picker. It fetches the family-scoped album source, automatically includes every approved supported image and available video poster, preserves stored captions, renders the PDF locally, verifies the PDF, and provides a page-by-page browser preview and download. It never uploads the preview PDF or changes the connected Drive album. The Studio is an isolated development feature until the acceptance checks are complete.
+
+## Album-to-book automation
+
+- The builder takes every approved image in the selected album automatically; there is no per-photo selection step.
+- Existing album photo order is respected first, then remaining approved media is appended by capture/creation date.
+- Saved album captions are carried onto the corresponding photo. Empty captions remain empty rather than generating invented text.
+- Approved video memories are included only when an approved poster thumbnail exists; videos without a poster are listed as excluded.
+- Layouts are automatically selected from the complete ordered album set. The language can be supplied as `my` or `en`; Myanmar is the default.
+- The fotobuch repository is used only as a design reference. Its source is not copied because it does not declare a license.
+
 ## Manifest contract
 
 manifest.js is a pure module with no DOM, network, database, or Drive dependencies.
