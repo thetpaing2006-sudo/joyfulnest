@@ -15,11 +15,13 @@ const LAYOUTS = Object.freeze({
   single:{layout:"single-hero",count:1},
   "single-hero":{layout:"single-hero",count:1},
   "full-bleed":{layout:"full-bleed",count:1},
-  "two-horizontal":{layout:"two-up",count:2},
-  "two-vertical":{layout:"two-up",count:2},
+  "two-horizontal":{layout:"two-up-horizontal",count:2},
+  "two-vertical":{layout:"two-up-vertical",count:2},
   "two-up":{layout:"two-up",count:2},
-  "three-feature-left":{layout:"three-up",count:3},
-  "three-feature-top":{layout:"three-up",count:3},
+  "two-up-horizontal":{layout:"two-up-horizontal",count:2},
+  "two-up-vertical":{layout:"two-up-vertical",count:2},
+  "three-feature-left":{layout:"three-up-feature-left",count:3},
+  "three-feature-top":{layout:"three-up-feature-top",count:3},
   "three-up":{layout:"three-up",count:3},
   "four-grid":{layout:"four-grid",count:4}
 });
