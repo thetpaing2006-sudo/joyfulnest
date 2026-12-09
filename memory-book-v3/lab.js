@@ -21,11 +21,18 @@ function supportedMedia(item) {
     (type === "video" && Boolean(item.hasThumbnail));
 }
 async function loadPhoto(item, index) {
-  const response = await fetch("/api/memories/" + encodeURIComponent(item.id) + "/thumbnail", {
+  const base = "/api/memories/" + encodeURIComponent(item.id);
+  let response = await fetch(base + "/thumbnail", {
     credentials: "same-origin", cache: "no-store", headers: { Accept: "image/*" }
   });
-  if (!response.ok) throw new Error("A private album thumbnail could not be read (" + response.status + ").");
+  if (!response.ok && String(item.mediaType || "").toLowerCase() !== "video") {
+    response = await fetch(base + "/content", {
+      credentials: "same-origin", cache: "no-store", headers: { Accept: "image/*" }
+    });
+  }
+  if (!response.ok) throw new Error("A private album image could not be read (" + response.status + ").");
   const blob = await response.blob();
+  if (!blob.type.startsWith("image/")) throw new Error("The album item did not return a supported image.");
   const url = URL.createObjectURL(blob);
   state.urls.push(url);
   const image = new Image();
