@@ -1018,7 +1018,7 @@ async function toggleMemoryBookFullscreen(){
  }
  try{
   if(typeof stage.requestFullscreen!=="function")throw new Error("Fullscreen API is unavailable");
-  await stage.requestFullscreen({navigationUI:"hide"});
+  await stage.requestFullscreen();
  }catch(error){
   memoryBookFullscreenFallback=true;
   stage.classList.add("is-fullscreen-fallback");
@@ -1074,6 +1074,8 @@ function updateMemoryBookPageFlipNavigation(){
   flipHost.classList.toggle("is-front-cover",pageIndex===0&&landscape);
   flipHost.classList.toggle("is-back-cover",isBackCover&&landscape);
  }
+ const stage=document.getElementById("memoryBookStage");
+ if(stage)stage.classList.toggle("has-open-spread",landscape&&pageIndex>0&&!isBackCover);
  if(pageIndex<=0){
   if(count)count.textContent=document.documentElement.lang==="my"?"စာအုပ်အဖုံး":"Book cover";
   activeBookSpreadIndex=0;
@@ -1172,7 +1174,6 @@ function renderMemoryBookFlipbook(pageOverride){
   root.style.width="100%";root.style.height="100%";
   host.append(root);
   const compact=isMemoryBookSinglePage();
-  const pdfSpread=memoryBookPdfMode&&!compact;
   const availableWidth=Math.max(260,Math.min(1100,host.clientWidth||520));
   const availableHeight=Math.max(360,host.clientHeight||640);
   const height=Math.max(360,Math.min(680,Math.floor(availableHeight-4)));
