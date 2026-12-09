@@ -170,7 +170,7 @@ async function generateAICaptions() {
   }
   if (!sessionStorage.getItem("jn-v3-ai-privacy-notice")) {
     const accepted = window.confirm(
-      "AI caption testing sends each selected private photo to Cloudflare Workers AI for processing. Captions are shown only in this Preview session and are not saved to Google Drive or your family album. Continue?"
+      "AI caption testing sends each selected private photo to Cloudflare Workers AI for processing. Captions are shown only in this Preview session and are not saved to Google Drive or your family album. This experiment is limited to 20 photos per UTC day on a best-effort Preview guard. Workers AI usage counts toward your Cloudflare allowance; paid-plan overage may be billable. Continue?"
     );
     if (!accepted) return;
     sessionStorage.setItem("jn-v3-ai-privacy-notice", "1");
