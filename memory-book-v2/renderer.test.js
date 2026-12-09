@@ -83,7 +83,9 @@ test("uses two full-width alternating rows for the vertical scrapbook layout",()
   assert.ok(rows[0].placement.top<rows[1].placement.top);
   assert.ok(rows[0].note.top+rows[0].note.height<rows[1].placement.top+12);
   assert.ok(rows[1].note.top+rows[1].note.height<=518);
-  assert.ok(rows.every(item=>item.note.width>=280));
+  assert.ok(rows.every(item=>item.note.width===184&&item.note.height===76));
+  assert.equal(rows[0].note.width,rows[1].note.width);
+  assert.equal(rows[0].note.height,rows[1].note.height);
   assert.equal(calculateScrapbookPhotoComposition("four-grid",[
     {width:1200,height:900},{width:1200,height:900},{width:1200,height:900},{width:1200,height:900}
   ]).length,0);
