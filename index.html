@@ -218,6 +218,7 @@
                 <div class="memory-album-story-actions">
                   <button type="button" id="memoryAlbumStoryViewAlbum" class="memory-album-view-album"><span class="memory-album-action-icon">▤</span> Read the book <span aria-hidden="true">↗</span></button>
                   <button type="button" id="memoryAlbumStoryViewPhotos" class="memory-album-view-photos"><span class="memory-album-action-icon">▦</span> Browse photos</button>
+                  <a id="memoryAlbumStoryDownloadPdf" class="memory-album-view-photos" href="#" download hidden>↓ Download PDF</a>
                   <button type="button" id="memoryAlbumStoryEdit" class="memory-album-story-edit">Edit details <span>✎</span></button>
                 </div>
               </div>
@@ -250,7 +251,36 @@
               <div class="memory-album-photo-grid" id="memoryAlbumPhotoGrid"></div>
             </div>
           </section>
-          <section class="jn-book-viewer" id="memory-book-modal" hidden role="dialog" aria-modal="true" aria-labelledby="memoryBookTitle" aria-label="Family memory book PDF reader">
+                  </section>
+        <section class="memories-videos" data-memory-panel="videos" hidden aria-label="Family videos">
+          <div class="memories-section-title"><div><p class="card-kicker">MOVING MOMENTS</p><h2>Family videos</h2></div><span id="memoryVideoCount">0 videos</span></div>
+          <div class="memory-video-library" id="memoryVideosGallery"></div>
+        </section>
+      </div>
+      <section class="drive-connect-overlay" id="driveConnectOverlay" hidden aria-label="Google Drive connection">
+        <div class="drive-connect-dialog" role="dialog" aria-modal="true" aria-labelledby="driveConnectTitle">
+          <div class="drive-dialog-top">
+            <div class="drive-dialog-icon" aria-hidden="true">▣</div>
+            <button class="drive-dialog-close" id="closeDriveSettings" type="button" aria-label="Close">×</button>
+          </div>
+          <p class="card-kicker">YOUR FAMILY · YOUR STORAGE</p>
+          <h2 id="driveConnectTitle">Connect Google Drive</h2>
+          <p class="drive-dialog-intro">Use your own Google Drive to keep family photos and videos together, while leaving your other Drive files private.</p>
+          <div class="drive-folder-preview">
+            <div class="drive-folder-row"><span>▰</span><strong>Google Drive</strong><small>Private</small></div>
+            <div class="drive-folder-selected"><span>▰</span><div><strong>Joyfulnest Family</strong><small>This folder will be used for Family Memories</small></div><em>Folder only</em></div>
+            <div class="drive-folder-placeholder"><span>＋</span><div><strong>Created automatically</strong><small>Joyfulnest creates and manages its own Family folder</small></div></div>
+          </div>
+          <div class="drive-permission-note"><span>♧</span><p><strong>Limited folder access</strong><br>Joyfulnest is designed to work only with the folder you select and its album folders — not your entire Drive.</p></div>
+          <button class="drive-connect-cta" id="connectGoogleDrivePreview" type="button"><span>G</span> Continue with Google</button>
+          <p class="drive-preview-message" id="drivePreviewMessage" role="status" aria-live="polite">Google Drive ကို ချိတ်ဆက်ပြီး Family Folder အသစ်တစ်ခုကို Joyfulnest က အလိုအလျောက် ဖန်တီးပေးပါမယ်။</p>
+        </div>
+      </section>
+      <div class="memories-privacy"><span>♙</span><div><strong>Private to your family</strong><small>Only invited family members can view these memories.</small></div></div>
+    </section>ion>
+
+  </main>
+  <section class="jn-book-viewer" id="memory-book-modal" hidden role="dialog" aria-modal="true" aria-labelledby="memoryBookTitle" aria-label="Family memory book PDF reader">
             <div class="jn-book-shell">
               <header class="jn-book-header">
                 <button type="button" id="memoryBookBackToStory" class="jn-book-close" aria-label="Back to album">← <span>Back</span></button>
@@ -289,35 +319,7 @@
                 <div class="jn-book-footer-mark">JOYFULNEST <i>✿</i></div>
               </footer>
             </div>
-          </section>        </section>
-        <section class="memories-videos" data-memory-panel="videos" hidden aria-label="Family videos">
-          <div class="memories-section-title"><div><p class="card-kicker">MOVING MOMENTS</p><h2>Family videos</h2></div><span id="memoryVideoCount">0 videos</span></div>
-          <div class="memory-video-library" id="memoryVideosGallery"></div>
-        </section>
-      </div>
-      <section class="drive-connect-overlay" id="driveConnectOverlay" hidden aria-label="Google Drive connection">
-        <div class="drive-connect-dialog" role="dialog" aria-modal="true" aria-labelledby="driveConnectTitle">
-          <div class="drive-dialog-top">
-            <div class="drive-dialog-icon" aria-hidden="true">▣</div>
-            <button class="drive-dialog-close" id="closeDriveSettings" type="button" aria-label="Close">×</button>
-          </div>
-          <p class="card-kicker">YOUR FAMILY · YOUR STORAGE</p>
-          <h2 id="driveConnectTitle">Connect Google Drive</h2>
-          <p class="drive-dialog-intro">Use your own Google Drive to keep family photos and videos together, while leaving your other Drive files private.</p>
-          <div class="drive-folder-preview">
-            <div class="drive-folder-row"><span>▰</span><strong>Google Drive</strong><small>Private</small></div>
-            <div class="drive-folder-selected"><span>▰</span><div><strong>Joyfulnest Family</strong><small>This folder will be used for Family Memories</small></div><em>Folder only</em></div>
-            <div class="drive-folder-placeholder"><span>＋</span><div><strong>Created automatically</strong><small>Joyfulnest creates and manages its own Family folder</small></div></div>
-          </div>
-          <div class="drive-permission-note"><span>♧</span><p><strong>Limited folder access</strong><br>Joyfulnest is designed to work only with the folder you select and its album folders — not your entire Drive.</p></div>
-          <button class="drive-connect-cta" id="connectGoogleDrivePreview" type="button"><span>G</span> Continue with Google</button>
-          <p class="drive-preview-message" id="drivePreviewMessage" role="status" aria-live="polite">Google Drive ကို ချိတ်ဆက်ပြီး Family Folder အသစ်တစ်ခုကို Joyfulnest က အလိုအလျောက် ဖန်တီးပေးပါမယ်။</p>
-        </div>
-      </section>
-      <div class="memories-privacy"><span>♙</span><div><strong>Private to your family</strong><small>Only invited family members can view these memories.</small></div></div>
-    </section>ion>
-
-  </main>
-  <script src="./app.js?v=20261209-pdf-reader-v1"></script>
+          </section>
+<script src="./app.js?v=20261209-pdf-reader-v1"></script>
 </body>
 </html>
