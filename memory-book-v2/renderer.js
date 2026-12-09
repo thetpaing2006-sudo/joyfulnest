@@ -429,8 +429,71 @@ async function addTextOverlay(PDFLib,pdfDoc,page,blocks,options={}) {
   page.drawImage(overlay,{x:0,y:0,width:pageSize.width,height:pageSize.height});
 }
 
-function drawBasePage(PDFLib,page,theme,pageSize,options={}) {
-  page.drawRectangle({x:0,y:0,width:pageSize.width,height:pageSize.height,color:pdfColor(PDFLib,theme.paper)});
+const TEXTURE_PATHS=Object.freeze({
+  paper:{linen:"paper-ivory",classic:"paper-ivory",automatic:"paper-ivory",editorial:"paper-ivory",botanical:"paper-cream",heirloom:"paper-vintage",scrapbook:"paper-cream"},
+  sticky:{linen:"sticky-cream",classic:"sticky-cream",automatic:"sticky-yellow",editorial:"sticky-cream",botanical:"sticky-sage",heirloom:"sticky-cream",scrapbook:"sticky-yellow"}
+});
+
+async function rasterizeSvgTexture(svgBytes,options={}) {
+  const blob=new Blob([svgBytes],{type:"image/svg+xml"});
+  let bitmap;
+  if(typeof createImageBitmap==="function") {
+    try { bitmap=await createImageBitmap(blob); } catch (_) {}
+  }
+  if(!bitmap && typeof document!=="undefined") {
+    const url=URL.createObjectURL(blob);
+    try {
+      bitmap=await new Promise((resolve,reject)=>{
+        const image=new Image();
+        image.onload=()=>resolve(image);
+        image.onerror=()=>reject(new Error("A Memory Book texture could not be decoded."));
+        image.src=url;
+      });
+    } finally { URL.revokeObjectURL(url); }
+  }
+  if(!bitmap) throw new Error("This browser cannot decode Memory Book SVG textures.");
+  try {
+    const width=Number(bitmap.width)||900,height=Number(bitmap.height)||1200;
+    const canvas=makeCanvas(width,height,options.canvasFactory);
+    const context=canvas.getContext("2d",{alpha:true});
+    if(!context) throw new Error("The Memory Book texture canvas is unavailable.");
+    context.drawImage(bitmap,0,0,width,height);
+    const blobPng=await canvasBlob(canvas,"image/png");
+    return new Uint8Array(await blobPng.arrayBuffer());
+  } finally { bitmap.close?.(); }
+}
+
+async function getEmbeddedTexture(PDFLib,pdfDoc,key,options,cache) {
+  if(cache.has(key)) return cache.get(key);
+  const file=key+".svg";
+  let pngBytes;
+  if(typeof options.loadTexture==="function") {
+    const loaded=await options.loadTexture(file);
+    pngBytes=toUint8Array(loaded?.bytes||loaded);
+    if(loaded?.mimeType && loaded.mimeType!=="image/png") {
+      pngBytes=await rasterizeSvgTexture(pngBytes,options);
+    }
+  } else {
+    const fetchImpl=options.fetchImpl||globalThis.fetch;
+    if(typeof fetchImpl!=="function") throw new Error("A fetch implementation is required to load Memory Book textures.");
+    const response=await fetchImpl("/memory-book-v2/assets/textures/"+file,{credentials:"same-origin",headers:{Accept:"image/svg+xml"}});
+    if(!response.ok) throw new Error("Memory Book texture "+file+" could not be loaded (HTTP "+response.status+").");
+    pngBytes=await rasterizeSvgTexture(new Uint8Array(await response.arrayBuffer()),options);
+  }
+  const image=await pdfDoc.embedPng(pngBytes);
+  cache.set(key,image);
+  return image;
+}
+
+async function drawPaperTexture(PDFLib,pdfDoc,page,pageSize,theme,options,cache) {
+  const themeKey=Object.entries(THEMES).find(([,value])=>value===theme)?.[0]||"linen";
+  const textureKey=TEXTURE_PATHS.paper[themeKey]||"paper-ivory";
+  const texture=await getEmbeddedTexture(PDFLib,pdfDoc,textureKey,options,cache);
+  page.drawImage(texture,{x:0,y:0,width:pageSize.width,height:pageSize.height});
+}
+
+async function drawBasePage(PDFLib,pdfDoc,page,theme,pageSize,options={},textureCache=new Map()) {
+  await drawPaperTexture(PDFLib,pdfDoc,page,pageSize,theme,options,textureCache);
   if (options.border!==false) {
     page.drawRectangle({
       x:24,y:24,width:pageSize.width-48,height:pageSize.height-48,
@@ -478,7 +541,7 @@ function getStickyNotePalette(theme) {
   return palettes[key]||palettes.scrapbook;
 }
 
-function drawStickyNote(PDFLib,page,note,pageSize,theme) {
+async function drawStickyNote(PDFLib,pdfDoc,page,note,pageSize,theme,options,textureCache) {
   if (!note||!(note.width>0&&note.height>0)) return;
   const palette=getStickyNotePalette(theme);
   const y=pageSize.height-note.top-note.height;
@@ -486,10 +549,13 @@ function drawStickyNote(PDFLib,page,note,pageSize,theme) {
     x:note.x+2,y:y-3,width:note.width,height:note.height,
     color:pdfColor(PDFLib,palette.shadow),opacity:0.14
   });
+  const themeKey=Object.entries(THEMES).find(([,value])=>value===theme)?.[0]||"scrapbook";
+  const stickyKey=TEXTURE_PATHS.sticky[themeKey]||"sticky-yellow";
+  const sticky=await getEmbeddedTexture(PDFLib,pdfDoc,stickyKey,options,textureCache);
+  page.drawImage(sticky,{x:note.x,y,width:note.width,height:note.height});
   page.drawRectangle({
     x:note.x,y,width:note.width,height:note.height,
-    color:pdfColor(PDFLib,palette.paper),
-    borderColor:pdfColor(PDFLib,palette.edge),borderWidth:0.65
+    borderColor:pdfColor(PDFLib,palette.edge),borderWidth:0.65,opacity:0.55
   });
   const tapeWidth=Math.min(42,note.width*0.28);
   page.drawRectangle({
@@ -573,6 +639,7 @@ export async function renderMemoryBookPdf(options={}) {
   pdfDoc.setCreator("Joyfulnest Memory Book V2");
   pdfDoc.setProducer("Joyfulnest Memory Book V2");
   const embedded=new Map();
+  const textureCache=new Map();
   async function getEmbedded(photoId) {
     if (!photoMap.has(photoId)) throw new Error("A page references a photo missing from the manifest: "+photoId);
     if (embedded.has(photoId)) return embedded.get(photoId);
@@ -591,7 +658,7 @@ export async function renderMemoryBookPdf(options={}) {
     const item=renderPlan[index];
     const page=pdfDoc.addPage([pageSize.width,pageSize.height]);
     if (item.type==="cover") {
-      drawBasePage(PDFLib,page,coverTheme,pageSize,{border:false});
+      await drawBasePage(PDFLib,pdfDoc,page,coverTheme,pageSize,{border:false,...options},textureCache);
       drawCoverDecoration(PDFLib,page,coverTheme,pageSize);
       if (item.photoId) {
         const image=await getEmbedded(item.photoId);
@@ -607,18 +674,18 @@ export async function renderMemoryBookPdf(options={}) {
         {text:String(manifest.momentDate||""),x:42,top:pageSize.height-102,width:pageSize.width-84,fontSize:10,minFontSize:9,color:coverTheme.muted,align:"center",maxLines:1}
       ],{pageSize,fontFamily,language,textScale,canvasFactory:options.canvasFactory});
     } else if (item.type==="endpaper") {
-      drawBasePage(PDFLib,page,theme,pageSize,{border:false});
+      await drawBasePage(PDFLib,pdfDoc,page,theme,pageSize,{border:false,...options},textureCache);
       page.drawRectangle({x:36,y:36,width:pageSize.width-72,height:pageSize.height-72,borderColor:pdfColor(PDFLib,theme.edge),borderWidth:0.55});
       page.drawLine({start:{x:pageSize.width/2,y:42},end:{x:pageSize.width/2,y:pageSize.height-42},color:pdfColor(PDFLib,theme.edge),thickness:0.25});
     } else if (item.type==="back-cover") {
-      drawBasePage(PDFLib,page,coverTheme,pageSize,{border:false});
+      await drawBasePage(PDFLib,pdfDoc,page,coverTheme,pageSize,{border:false,...options},textureCache);
       drawCoverDecoration(PDFLib,page,coverTheme,pageSize);
       await addTextOverlay(PDFLib,pdfDoc,page,[
         {text:"JOYFULNEST",x:42,top:pageSize.height/2-24,width:pageSize.width-84,fontSize:22,minFontSize:18,weight:600,color:coverTheme.ink,align:"center",maxLines:1},
         {text:"YOUR FAMILY  ·  YOUR MEMORIES",x:42,top:pageSize.height/2+16,width:pageSize.width-84,fontSize:9,minFontSize:8,color:coverTheme.muted,align:"center",maxLines:1}
       ],{pageSize,fontFamily,language,textScale,canvasFactory:options.canvasFactory});
     } else if (item.type==="story") {
-      drawBasePage(PDFLib,page,theme,pageSize);
+      await drawBasePage(PDFLib,pdfDoc,page,theme,pageSize,options,textureCache);
       page.drawLine({start:{x:58,y:pageSize.height-155},end:{x:pageSize.width-58,y:pageSize.height-155},color:pdfColor(PDFLib,theme.edge),thickness:0.7});
       const blocks=[
         {text:item.continuation?"THE ALBUM STORY  ·  CONTINUED":"THE ALBUM STORY",x:38,top:72,width:pageSize.width-76,fontSize:9,minFontSize:8,color:theme.accent,weight:600,align:"center",maxLines:1},
@@ -663,7 +730,7 @@ export async function renderMemoryBookPdf(options={}) {
           } else noteLayouts.push(null);
         }
       }
-      noteLayouts.forEach(note=>drawStickyNote(PDFLib,page,note,pageSize,theme));
+      for(const note of noteLayouts) await drawStickyNote(PDFLib,pdfDoc,page,note,pageSize,theme,options,textureCache);
       await addTextOverlay(PDFLib,pdfDoc,page,textBlocksForPhotoPage(manifest,item,index+1,renderPlan.length,theme,noteLayouts),{
         pageSize,fontFamily,language,textScale,canvasFactory:options.canvasFactory
       });
