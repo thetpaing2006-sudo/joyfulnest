@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Joyfulnest · V3 Design Lab</title>
+<link rel="stylesheet" href="./lab.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-mark">✦</span> JOYFULNEST <i>MEMORY BOOK V3</i></a>
+  <a class="back-link" href="javascript:history.back()">Back to Album</a>
+</header>
+<main class="lab">
+  <section class="intro">
+    <p class="eyebrow">INTELLIGENT PHOTO COMPOSITION</p>
+    <h1>Memory Book <em>Design Lab</em></h1>
+    <p>Exploring a new editorial layout for your family album. Your original photos remain in your connected Google Drive.</p>
+  </section>
+  <div class="workspace">
+    <aside class="settings">
+      <h2>Design direction</h2>
+      <label for="theme">Paper & colour</label>
+      <select id="theme">
+        <option value="linen">Natural linen</option>
+        <option value="botanical">Botanical garden</option>
+        <option value="editorial">Modern editorial</option>
+        <option value="heirloom">Heirloom archive</option>
+        <option value="scrapbook">Warm scrapbook</option>
+      </select>
+      <label for="language">Book language</label>
+      <select id="language">
+        <option value="my">မြန်မာ</option>
+        <option value="en">English</option>
+      </select>
+      <label for="font">Typography</label>
+      <select id="font"></select>
+      <div class="stats"><strong id="photo-count">—</strong><span>photos in this album</span></div>
+      <p class="status" id="status" role="status">Loading album…</p>
+      <div class="legend"><span></span> Automatic photo placement <span></span> Captions stay with their photos</div>
+    </aside>
+    <section class="preview">
+      <div class="preview-head">
+        <div><p class="eyebrow">LIVE COMPOSITION PREVIEW</p><h2 id="album-title">Your family story</h2></div>
+        <span id="page-count" class="page-count">— pages</span>
+      </div>
+      <div id="book-stage" class="book-stage"><div class="loading">Preparing your pages…</div></div>
+      <nav class="pager">
+        <button id="previous" type="button" disabled>←</button>
+        <span id="page-label">Page —</span>
+        <button id="next" type="button" disabled>→</button>
+      </nav>
+      <p class="privacy">Private preview · Read-only · No PDF is created or uploaded</p>
+    </section>
+  </div>
+</main>
+<script type="module" src="./lab.js"></script>
+</body>
+</html>
