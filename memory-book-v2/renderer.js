@@ -437,9 +437,18 @@ const ALLOWED_PAPER_TEXTURES=new Set([
   "paper-fiber","canson-charcoal","kraft-atelier","golden-parchment","snow-cotton"
 ]);
 
+const PAPER_TEXTURE_FILES=Object.freeze({
+  "paper-fiber":"paper-fiber.jpg",
+  "canson-charcoal":"canson-paper-texture-3.jpg",
+  "kraft-atelier":"canson-paper-texture2.jpg",
+  "golden-parchment":"white-paper-texture 4.jpg",
+  "snow-cotton":"white-paper-texture.jpg"
+});
+
 async function getEmbeddedTexture(PDFLib,pdfDoc,key,options,cache) {
   if(cache.has(key)) return cache.get(key);
-  const file=key+".jpg";
+  const file=PAPER_TEXTURE_FILES[key];
+  if(!file) throw new Error("Unknown Memory Book paper texture: "+key);
   let jpgBytes;
   if(typeof options.loadTexture==="function") {
     const loaded=await options.loadTexture(file);
