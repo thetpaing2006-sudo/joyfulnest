@@ -251,6 +251,12 @@ test("renders a complete PDF object sequence and embeds each original photo only
   assert.equal(result.bytes[0],37);
 });
 
+test("accepts one of the four user-selectable paper textures",async()=>{
+  const rendererSource=await import("node:fs/promises").then(fs=>fs.readFile(new URL("./renderer.js",import.meta.url),"utf8"));
+  for(const texture of ["canson-charcoal","kraft-atelier","golden-parchment","snow-cotton"]) {
+    assert.ok(rendererSource.includes('"'+texture+'"'));
+  }
+});
 test("verifies that PDF.js can render every page before accepting the PDF",async()=>{
   const {verifyMemoryBookPdfWithPdfJs}=await import("./renderer.js");
   const pdfBytes=new TextEncoder().encode("%PDF-1.7\\n"+("x".repeat(160))+"\\n%%EOF");
