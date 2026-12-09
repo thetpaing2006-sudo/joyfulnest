@@ -7608,3 +7608,38 @@ html[data-theme="dark"] .memory-reader .memory-book-navigation button{background
 #memoryAlbumDetailInline.memory-reader-parent-open>:not(#memoryAlbumBook){
   display:none!important;
 }
+
+
+/* Memory book reader refinement v16: balanced title, page proportions and spine. */
+.memory-reader .memory-album-book-heading{min-width:0;width:100%;padding-inline:clamp(4px,1.2vw,16px)}
+.memory-reader .memory-album-book-heading strong{
+  width:100%;max-width:620px;margin-inline:auto;
+  overflow:visible;text-overflow:clip;white-space:normal;
+  overflow-wrap:normal;word-break:normal;hyphens:manual;text-wrap:balance;
+  font-size:clamp(20px,2vw,29px);line-height:1.12;
+}
+.memory-reader .memory-book-stage{padding:clamp(8px,1.2vw,16px)!important}
+.memory-reader .memory-book-flipbook{max-width:100%!important;max-height:100%!important}
+.memory-reader .memory-book-flipbook .memory-book-flipbook-root{max-width:100%!important;max-height:100%!important}
+#memoryBookFlipbook .memory-book-pdf-spread-page{
+  aspect-ratio:1.58/1;box-shadow:inset 0 0 22px rgba(87,78,58,.07)!important;
+}
+#memoryBookFlipbook .memory-book-pdf-spread-page:after{
+  width:clamp(12px,1.5vw,22px);
+  background:linear-gradient(90deg,transparent 0%,rgba(58,52,39,.12) 34%,rgba(58,52,39,.2) 48%,rgba(255,255,255,.34) 52%,rgba(58,52,39,.12) 68%,transparent 100%);
+  opacity:.9;
+}
+#memoryBookFlipbook .memory-book-pdf-page{box-shadow:inset 0 0 18px rgba(91,82,62,.075)!important}
+#memoryBookFlipbook .memory-book-pdf-blank-page{background:linear-gradient(90deg,#eee8da,#f7f3e9 18%,#f7f3e9 82%,#eee8da)!important}
+@media(max-width:700px){
+  .memory-reader .memory-album-book-heading{padding-inline:2px}
+  .memory-reader .memory-album-book-heading strong{max-width:100%;font-size:clamp(15px,4.3vw,21px);line-height:1.08}
+  .memory-reader .memory-book-stage{padding:5px!important;background:linear-gradient(135deg,#354838 0%,#263a2d 48%,#1d3025 100%)!important}
+  .memory-reader .memory-book-flipbook{min-width:0!important;width:100%!important}
+  .memory-reader .memory-book-navigation button{padding-inline:9px!important}
+}
+@media(max-width:380px){
+  .memory-reader .memory-reader-header{grid-template-columns:36px minmax(0,1fr) 54px}
+  .memory-reader .memory-album-book-heading strong{font-size:15px}
+  .memory-reader-page-count{font-size:8px}
+}
