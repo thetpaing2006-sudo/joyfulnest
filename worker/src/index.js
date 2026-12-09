@@ -1028,11 +1028,13 @@ function normalizeMemoryBookConfig(value) {
   if (typeof value === "string") { try { input = JSON.parse(value) || {}; } catch (_) { input = {}; } }
   const rawFont = String(input.font || MEMORY_BOOK_DEFAULT_FONT).trim();
   const font = /^[A-Za-z0-9_-]{1,100}$/.test(rawFont) ? rawFont : MEMORY_BOOK_DEFAULT_FONT;
+  const coverStyle = ["heirloom", "scrapbook", "editorial", "botanical"].includes(String(input.coverStyle || "heirloom"))
+    ? String(input.coverStyle || "heirloom") : "heirloom";
   const photoOrder = Array.isArray(input.photoOrder)
     ? [...new Set(input.photoOrder.map(id => String(id || "").trim()).filter(id => id && id.length <= 160))].slice(0, 2000) : [];
   const pageLayouts = Array.isArray(input.pageLayouts)
     ? input.pageLayouts.map(layout => MEMORY_BOOK_LAYOUT_VALUES.has(String(layout)) ? String(layout) : "").slice(0, 2000) : [];
-  return { font, photoOrder, pageLayouts };
+  return { font, coverStyle, photoOrder, pageLayouts };
 }
 function memoryAlbumBookConfigKey(familyId, albumId) { return "memory_album_config:" + familyId + ":" + albumId; }
 async function readMemoryAlbumBookConfig(env, familyId, albumId) {
