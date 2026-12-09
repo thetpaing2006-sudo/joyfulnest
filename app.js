@@ -537,7 +537,7 @@ function showAlbumEditor(album){
  if(bindNote){
   const my=document.documentElement.lang==="my";
   bindNote.textContent=isEdit
-   ?(my?"ဤပြင်ဆင်မှုများကို သိမ်းဆည်းရုံဖြင့် လက်ရှိစာအုပ်သည် မပြောင်းလဲပါ။ အားလုံးပြင်ဆင်ပြီးပါက Bind the Book ကိုနှိပ်မှသာ စာအုပ်အသစ် အပ်ဒိတ်ဖြစ်ပါမည်။ ပြောင်းလဲသည့် စာမျက်နှာများကိုသာ ပြန်တည်ဆောက်ပြီး ကျန်စာမျက်နှာများကို ပြန်သုံးပါမည်။":"Saving these edits will not change your current book. When you are finished, press Bind the Book to publish the update. Only changed pages will be rebuilt; unchanged pages will be reused.")
+   ?(my?"ဤပြင်ဆင်မှုများကို သိမ်းဆည်းရုံဖြင့် လက်ရှိစာအုပ်သည် မပြောင်းလဲပါ။ အားလုံးပြင်ဆင်ပြီးပါက Bind the Album ကိုနှိပ်မှသာ စာအုပ်အသစ် အပ်ဒိတ်ဖြစ်ပါမည်။ ပြောင်းလဲသည့် စာမျက်နှာများကိုသာ ပြန်တည်ဆောက်ပြီး ကျန်စာမျက်နှာများကို ပြန်သုံးပါမည်။":"Saving these edits will not change your current book. When you are finished, press Bind the Album to publish the update. Only changed pages will be rebuilt; unchanged pages will be reused.")
    :(my?"Album ဖန်တီးပြီး ဓာတ်ပုံများ ထည့်သွင်းပြီးပါက Bind the Album ကိုနှိပ်ပြီး ပထမဆုံးစာအုပ်ကို တည်ဆောက်ပါ။":"After creating your album and adding photos, press Bind the Album to build your first book.");
  }
  overlay.querySelector(".memory-album-editor-status").textContent="";
@@ -760,7 +760,7 @@ function updateMemoryAlbumBindPanel(album,mode){
   message.textContent=failure
    ?(my?"စာအုပ်တည်ဆောက်ရာတွင် အမှားဖြစ်ခဲ့သည် — "+failure+"။ Bind ခလုတ်ကို ထပ်နှိပ်ပြီး ပြန်ကြိုးစားနိုင်ပါသည်။":"The book could not be prepared: "+failure+". Press Bind to retry.")
    :my
-    ?(isUpdate?"ပြင်ဆင်ချက်များ သိမ်းဆည်းပြီးပါပြီ။ Bind the Book ကိုနှိပ်မှသာ အယ်လ်ဘမ်စာအုပ်ကို အပ်ဒိတ်လုပ်ပါမည်။ မပြောင်းလဲသော စာမျက်နှာများကို ပြန်မတည်ဆောက်ပါ။":"ဓာတ်ပုံများ၊ Caption များနှင့် Design ကို စာအုပ်အဖြစ် တည်ဆောက်ရန် Bind the Album ကိုနှိပ်ပါ။")
+    ?(isUpdate?"ပြင်ဆင်ချက်များ သိမ်းဆည်းပြီးပါပြီ။ Bind the Album ကိုနှိပ်မှသာ အယ်လ်ဘမ်စာအုပ်ကို အပ်ဒိတ်လုပ်ပါမည်။ မပြောင်းလဲသော စာမျက်နှာများကို ပြန်မတည်ဆောက်ပါ။":"ဓာတ်ပုံများ၊ Caption များနှင့် Design ကို စာအုပ်အဖြစ် တည်ဆောက်ရန် Bind the Album ကိုနှိပ်ပါ။")
     :(isUpdate?"Your edits are saved, but the published book remains unchanged. Press Bind the Album to apply them. Only changed pages will be rebuilt.":"Press Bind the Album to prepare the selected design, photos and captions as a finished memory book.");
  }
  progress.hidden=!running&&!done;
@@ -907,8 +907,8 @@ async function loadMemoryBookPdfViewerEngine(){
   const script=document.createElement("script");
   script.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
   script.async=true;
-  script.onload=()=>window.pdfjsLib?.getDocument?resolve():reject(new Error("PDF reader did not initialize."));
-  script.onerror=()=>reject(new Error("Could not load the PDF page reader."));
+  script.onload=()=>window.pdfjsLib?.getDocument?resolve():reject(new Error("The book reader did not initialize."));
+  script.onerror=()=>reject(new Error("Could not load the book reader."));
   document.head.append(script);
  });
  window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -1238,7 +1238,7 @@ async function bindMemoryAlbumBook(albumId){
   updateMemoryAlbumBindPanel(album,"done");
   if(activeMemoryAlbumId===albumId&&activeMemoryAlbum){
    await exportMemoryAlbumPdf();
-   if(!(album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion)))return false;
+   if(!(album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion))){boundSuccessfully=false;return false;}
   }
   return true;
  }catch(error){
@@ -1276,8 +1276,8 @@ function loadMemoryBookPdfEngine(){
   const script=document.createElement("script");
   script.src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
   script.async=true;
-  script.onload=()=>window.PDFLib?.PDFDocument?resolve(window.PDFLib):reject(new Error("PDF engine did not initialize."));
-  script.onerror=()=>reject(new Error("Could not load the PDF book engine."));
+  script.onload=()=>window.PDFLib?.PDFDocument?resolve(window.PDFLib):reject(new Error("The book renderer did not initialize."));
+  script.onerror=()=>reject(new Error("Could not load the book renderer."));
   document.head.append(script);
  }).catch(error=>{window.memoryBookPdfEnginePromise=null;throw error;});
  return window.memoryBookPdfEnginePromise;
@@ -1406,7 +1406,7 @@ async function exportMemoryAlbumPdf(){
    for(let i=0;i<activeMemoryAlbumItems.length;i+=2)bookPages.push({items:activeMemoryAlbumItems.slice(i,i+2),layout:(memoryBookLayoutHash(album.id+"|"+i)%6)+1});
   }
   const exportedIds=bookPages.flatMap(page=>page.items.map(item=>item.id));
-  if(exportedIds.length!==activeMemoryAlbumItems.length||new Set(exportedIds).size!==activeMemoryAlbumItems.length)throw new Error("The bound book pages do not match the current album photos. Bind the album again before exporting.");
+  if(exportedIds.length!==activeMemoryAlbumItems.length||new Set(exportedIds).size!==activeMemoryAlbumItems.length)throw new Error("The bound book pages do not match the current album photos. Bind the album again to update the book.");
   await createMemoryBookPdfPage(pdf,album,[],0,1,true,false,style);
   for(let i=0;i<bookPages.length;i++){
    const page=bookPages[i];
