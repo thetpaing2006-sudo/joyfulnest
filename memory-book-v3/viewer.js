@@ -18,6 +18,7 @@ const state = {
   view: "cover",
   spreadIndex: 0,
   mobilePageIndex: 0,
+  turnFromMobilePageIndex: null,
   theme: "linen",
   language: "my",
   font: "JNStudioMasterpiece",
@@ -377,6 +378,9 @@ function renderDesktopSpread(direction) {
   }
   $("book-stage").replaceChildren(book);
 }
+function mobileSheetPageIndex(index) {
+  return index === 0 ? -1 : index - 1;
+}
 function renderMobilePage(direction) {
   const pageIndex = state.mobilePageIndex;
   const book = document.createElement("div");
@@ -385,11 +389,26 @@ function renderMobilePage(direction) {
   leaf.className = "book-leaf mobile-visible";
   leaf.append(pageIndex === 0 ? renderStoryPage() : renderPageElement(state.pages[pageIndex - 1], pageIndex - 1));
   book.append(leaf);
+
   if (direction === "next" && pageIndex > 0) {
-    book.append(makeTurningSheet(pageIndex - 1 === 0 ? -1 : pageIndex - 2, pageIndex === 0 ? -1 : pageIndex - 1, "next", true));
-  } else if (direction === "prev" && pageIndex < state.pages.length) {
-    book.append(makeTurningSheet(pageIndex, pageIndex - 1, "prev", true));
+    // The previously visible leaf turns away; its reverse reveals the new page.
+    book.append(makeTurningSheet(
+      mobileSheetPageIndex(pageIndex - 1),
+      mobileSheetPageIndex(pageIndex),
+      "next",
+      true
+    ));
+  } else if (direction === "prev" && state.turnFromMobilePageIndex !== null) {
+    // Reverse turns the current leaf back around the left binding.
+    // Its front is the page we are leaving; its reverse is the page we return to.
+    book.append(makeTurningSheet(
+      mobileSheetPageIndex(state.turnFromMobilePageIndex),
+      mobileSheetPageIndex(pageIndex),
+      "prev",
+      true
+    ));
   }
+  state.turnFromMobilePageIndex = null;
   $("book-stage").replaceChildren(book);
 }
 function currentPagePosition() {
@@ -455,8 +474,10 @@ function goPrevious() {
     if (isMobile()) state.mobilePageIndex = state.pages.length;
     else state.spreadIndex = state.spreads.length - 1;
   } else if (state.view === "pages" && isMobile()) {
-    if (state.mobilePageIndex > 0) state.mobilePageIndex--;
-    else state.view = "cover";
+    if (state.mobilePageIndex > 0) {
+      state.turnFromMobilePageIndex = state.mobilePageIndex;
+      state.mobilePageIndex--;
+    } else state.view = "cover";
   } else if (state.view === "pages") {
     if (state.spreadIndex > 0) state.spreadIndex--;
     else state.view = "cover";
