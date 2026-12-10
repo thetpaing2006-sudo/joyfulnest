@@ -62,6 +62,21 @@
     };
   }
 
+  function normalizeFamilyMember(member) {
+    const item = member || {};
+    const displayName = item.displayName || item.name || "Family member";
+    const initials = displayName.trim().split(/\\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
+    return {
+      ...item,
+      id: String(item.id || ""),
+      name: displayName,
+      displayName,
+      role: item.role || "member",
+      status: item.status || "active",
+      initials
+    };
+  }
+
   function normalizeAlbum(album, photos) {
     const item = album || {};
     const albumPhotos = (photos || []).filter(photo => photo.albumId === item.id).map(normalizePhoto);
@@ -90,7 +105,7 @@
     request,
     normalizePhoto,
     normalizeAlbum,
-    getCurrentUser: options => request("/auth/me", options),
+    getCurrentUser: options => request("/auth/me", options),\n    listFamilyMembers: async () => {\n      const result = await request("/family/members");\n      return (result.members || []).map(normalizeFamilyMember);\n    },
     login: credentials => request("/auth/login", { method: "POST", body: credentials }),
     logout: () => request("/auth/logout", { method: "POST" }),
     listMemories: async () => {
