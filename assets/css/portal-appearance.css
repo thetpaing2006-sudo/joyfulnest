@@ -89,3 +89,17 @@ html:root body #familySettingsPage .family-card-photos{display:none!important}
 html:root body #familySettingsPage .space-custom-note{order:3;grid-column:1/-1}
 html:root body #familySettingsPage .space-theme-controls label{display:grid!important}
 @media(max-width:760px){html:root body #familySettingsPage .family-settings-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}html:root body #familySettingsPage .family-setting-card:not([hidden]){padding:16px!important}html:root body #familySettingsPage .family-settings-top #backFromFamilySettings{width:auto!important}}
+
+/* Upload previews are form cards, not gallery thumbnails. */
+html:root body #memorySelectedPreview{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;gap:12px!important;height:auto!important;max-height:none!important;overflow:visible!important;align-items:start!important}
+html:root body #memorySelectedPreview .memory-selected-item{display:flex!important;flex-direction:column!important;gap:6px!important;min-width:0!important;width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:auto!important;overflow:visible!important;padding:8px!important;box-sizing:border-box!important;border-radius:12px!important}
+html:root body #memorySelectedPreview .memory-selected-item img{display:block!important;width:100%!important;height:auto!important;aspect-ratio:4/3!important;max-height:180px!important;object-fit:contain!important;position:static!important;border-radius:8px!important}
+html:root body #memorySelectedPreview .memory-selected-item small{font-size:12px!important;line-height:1.5!important}
+html:root body #memorySelectedPreview .memory-item-caption{display:block!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;font-size:16px!important;line-height:1.5!important;min-height:54px!important}
+html:root body #memorySelectedPreview>p{grid-column:1/-1!important;font-size:12px!important;line-height:1.6!important;color:var(--jn-muted-ink)!important;margin:0!important}
+html:root body .memory-dropzone .memory-choose-button,html:root body :is(.memory-share-button,.memory-album-editor button[type=submit]){background:var(--portal-accent,var(--jn-ink))!important;color:var(--portal-on-accent,var(--jn-paper))!important}
+html:root body :is(.memory-share-button,.memory-album-editor button[type=submit]):disabled{opacity:.65!important}
+html:root body :is(.memory-album-editor-status,#memoryUploadStatus).is-uploading{color:var(--jn-muted-ink)!important;font-size:12px!important;line-height:1.6!important}
+html:root body .memory-transfer-progress{display:block;width:100%;height:8px;accent-color:var(--portal-gold,var(--jn-saffron));margin:8px 0}
+html:root body .memory-transfer-progress[hidden]{display:none!important}
+@media(max-width:650px){html:root body #memorySelectedPreview{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}html:root body .memory-album-editor{max-height:calc(100dvh - 24px)!important;overflow-y:auto!important}html:root body .memory-album-editor :is(input,textarea,select){font-size:16px!important}html:root body .memory-album-editor .memory-selected-heading{margin:14px 0 8px!important}}
