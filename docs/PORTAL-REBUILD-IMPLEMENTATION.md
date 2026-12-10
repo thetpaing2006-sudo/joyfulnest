@@ -66,6 +66,19 @@ The design system is the visual source of truth for Family Hub, Family Finance, 
 7. **Mobile release preparation** — complete PWA/mobile web QA, then build and test native iOS/Android clients against the same API.
 8. **Verification and release** — run type/build/security tests, test role and family isolation, compare desktop/mobile UI against the handoff, and obtain explicit approval before production deployment.
 
+## Implementation progress
+
+Updated 2026-12-10 on `feature/manus-portal-foundation`:
+
+- Completed baseline source audit for the current static portal, Cloudflare Worker/D1, Drive-backed Memories endpoints, and Manus React prototype.
+- Added and loaded the canonical Manus token layer. Extended the visual language to the existing login, dashboard, Family Hub surfaces, and Memories.
+- Added a same-origin shared API client and migrated auth/session/logout, Drive connection, and Memories/Albums list retrieval to it.
+- Added authenticated `GET /api/family/members` for real active family identities.
+- Replaced the Album collection cards with Manus editorial cards; added year filters, search, real family sidebar, story-led detail styling, masonry photo gallery, and the existing accessible private-media lightbox.
+- Added PWA manifest, app icon, viewport-fit and safe-area preparation.
+- Added API and UI contract tests plus manifest checks to GitHub Actions. Latest verified workflow run should be checked on the draft PR before treating the newest commit as green.
+- Full desktop/tablet/mobile browser visual QA and live-account end-to-end testing are still outstanding. Do not call the redesign complete until these pass.
+
 ## Change safety
 
 - Work on `feature/manus-portal-foundation` until reviewed.
