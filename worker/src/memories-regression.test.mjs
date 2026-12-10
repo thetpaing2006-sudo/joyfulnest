@@ -54,7 +54,7 @@ assert.equal((await (await req('/api/memories?offset=1',owner)).json()).memories
 console.log('PASS: missing signing secret, authenticated fallback, pagination');
 
 // Family-scoped feature entitlement, no cross-family access, original metadata never invents dates.
-import {extractDriveMetadata,importDriveMetadata,readMemoryMetadata,resolvePhotoPlace} from './memory-metadata.js';
+import {extractDriveMetadata,importDriveMetadata,readMemoryMetadata,resolvePhotoPlace,writeMemoryMetadata,publicMemoryLocation,formatAutomaticPlace} from './memory-metadata.js';
 assert.deepEqual(extractDriveMetadata({time:'2026:11:30 14:21:09',location:{latitude:16.8,longitude:96.15}}),{date:'2026-11-30',time:'14:21:09',gps:{latitude:16.8,longitude:96.15}});
 assert.deepEqual(extractDriveMetadata({time:'2026:02:30 14:21:09',location:{latitude:190,longitude:0}}),{date:null,time:null,gps:null});
 assert.equal((await (await req('/api/memories/metadata-access',owner)).json()).enabled,true);
@@ -93,8 +93,8 @@ let lookups=0;const fake=async url=>{
 const point={latitude:16.8,longitude:96.15};
 assert.equal(await resolvePhotoPlace(env,'f2',{...point},fake),false);
 assert.equal(await resolvePhotoPlace(env,'f1',{...point,locationHidden:true},fake),false);
-assert.equal(await resolvePhotoPlace(env,'f1',{...point,manualLocation:true},fake),false);
-const p1={...point};assert.equal(await resolvePhotoPlace(env,'f1',p1,fake),true);assert.equal(p1.photoLocation,'Central Station');assert.equal(p1.locationArea,'Yangon, Myanmar');
+assert.equal(await resolvePhotoPlace(env,'f1',{...point,manualLocation:true,photoLocation:'Manual place'},fake),false);
+const p1={...point};assert.equal(await resolvePhotoPlace(env,'f1',p1,fake),true);assert.equal(p1.photoLocation,'Yangon, Myanmar');assert.equal(p1.locationArea,'');
 const p2={...point};assert.equal(await resolvePhotoPlace(env,'f1',p2,fake),true);assert.equal(lookups,1);
 const dateKey='platform.geoapify.daily:'+new Date().toISOString().slice(0,10);
 db.prepare("UPDATE app_settings SET value_json='500' WHERE key=?").run(dateKey);
@@ -113,7 +113,21 @@ assert.equal(await resolvePhotoPlace(env,'f1',{latitude:16.91,longitude:96.21},f
 env.GEOAPIFY_API_KEY='test-only-key';
 assert.equal(await resolvePhotoPlace(env,'f1',{latitude:16.91,longitude:96.21},async()=>new Response('{}',{status:403}),report),false);assert.equal(reason,'key_rejected');
 const place={latitude:16.91,longitude:96.21};
-assert.equal(await resolvePhotoPlace(env,'f1',place,async()=>new Response(JSON.stringify({features:[{properties:{name:'Public place',city:'Yangon',country:'Myanmar'}}]})),report),true);assert.equal(place.photoLocation,'Public place');assert.equal(reason,'resolved');
+assert.equal(await resolvePhotoPlace(env,'f1',place,async()=>new Response(JSON.stringify({features:[{properties:{name:'Public place',city:'Yangon',country:'Myanmar'}}]})),report),true);assert.equal(place.photoLocation,'Yangon, Myanmar');assert.equal(reason,'resolved');
 await lookupEdit('f1',false);
 assert.equal(await resolvePhotoPlace(env,'f1',{latitude:16.92,longitude:96.22},fake,report),false);assert.equal(reason,'lookup_off');
 console.log('PASS: lookup diagnostics, malformed key, provider denial, response variants and disabled family');
+
+assert.equal(formatAutomaticPlace({name:'Random nearby shop',suburb:'Botahtaung',city:'Yangon City',state:'Yangon',country:'Myanmar'}),'Botahtaung, Yangon, Myanmar');
+assert.equal(publicMemoryLocation({photoLocation:'Random shop',locationArea:'Yangon City, Yangon, Myanmar',locationSource:'geoapify'}).photoLocation,'Yangon, Myanmar');
+await writeMemoryMetadata(env,'f1','photo','m1',{latitude:16.8,longitude:96.15,photoLocation:'Random shop',locationArea:'Yangon City, Yangon, Myanmar',locationSource:'geoapify'});
+let list=await (await req('/api/memories',owner)).json();assert.equal(list.memories[0].photoLocation,'Yangon, Myanmar');
+const patchPlace=body=>worker.fetch(new Request('https://fixture.test/api/memories/m1',{method:'PATCH',headers:{cookie:'jn_session='+owner,Origin:'https://fixture.test','Content-Type':'application/json'},body:JSON.stringify(body)}),env,{});
+let saved=await patchPlace({photoLocation:'Family railway outing, Yangon, Myanmar'});
+assert.equal(saved.status,200);assert.equal((await saved.json()).location.photoLocation,'Family railway outing, Yangon, Myanmar');
+let manual=await readMemoryMetadata(env,'f1','photo','m1');assert.equal(manual.manualLocation,true);assert.equal(manual.locationSource,undefined);
+assert.equal(await resolvePhotoPlace(env,'f1',manual,fake),false);
+await lookupEdit('f1',true);
+saved=await patchPlace({photoLocation:''});assert.equal(saved.status,200);assert.equal((await saved.json()).location.photoLocation,'Yangon, Myanmar');
+manual=await readMemoryMetadata(env,'f1','photo','m1');assert.equal(manual.manualLocation,false);assert.equal(manual.latitude,16.8);
+console.log('PASS: nearby POI ignored, duplicate area removed, manual PATCH persists, reset reuses GPS cache');

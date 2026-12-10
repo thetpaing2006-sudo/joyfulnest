@@ -1,6 +1,6 @@
 import { handleFamilyRooms } from "./family-rooms.js";
 import { handlePlatformAppearance } from "./platform-appearance.js";
-import { cleanLocation,validTime,readMemoryMetadata,writeMemoryMetadata,readMemoryMetadataMap,importDriveMetadata,memoryIntelligenceEnabled,getAdminMemoryAccess } from "./memory-metadata.js";
+import { cleanLocation,validTime,readMemoryMetadata,writeMemoryMetadata,readMemoryMetadataMap,importDriveMetadata,memoryIntelligenceEnabled,getAdminMemoryAccess,publicMemoryLocation,setManualPhotoLocation,resolvePhotoPlace } from "./memory-metadata.js";
 const SESSION_COOKIE = "jn_session";
 const SESSION_DAYS = 7;
 const PBKDF2_ITERATIONS = 100000;
@@ -32,7 +32,7 @@ async function clearFamilyMediaCache(request, familyId, mediaId) {
 async function clearFamilyMemoryListCaches(request, familyId) {
   try {
     await Promise.all([
-      caches.default.delete(familyMediaCacheKey(request, familyId, "all", "gallery-list")),
+      caches.default.delete(familyMediaCacheKey(request, familyId, "all", "gallery-list-v2")),
       caches.default.delete(familyMediaCacheKey(request, familyId, "all", "album-list"))
     ]);
   } catch (_) {}
@@ -1049,6 +1049,7 @@ async function handleUpdateMemory(request, env, session, mediaId) {
   const now = new Date().toISOString();
   let contentChanged = false;
   let nextAlbumId = media.album_id;
+  let locationResult=null;
   if (Object.prototype.hasOwnProperty.call(body, "caption")) {
     const caption = String(body.caption || "").trim().slice(0, 500) || null;
     if (caption !== (media.caption || null)) {
@@ -1101,9 +1102,11 @@ async function handleUpdateMemory(request, env, session, mediaId) {
     const details=await readMemoryMetadata(env,session.family_id,"photo",mediaId);
     if(Object.prototype.hasOwnProperty.call(body,"photoDate")){details.manualDate=true;if(body.photoDate!==media.photo_date&&!Object.prototype.hasOwnProperty.call(body,"photoTime"))delete details.photoTime;}
     if(Object.prototype.hasOwnProperty.call(body,"photoTime")){details.photoTime=body.photoTime||null;details.manualDate=true;}
-    if(Object.prototype.hasOwnProperty.call(body,"photoLocation")){details.photoLocation=cleanLocation(body.photoLocation);details.manualLocation=true;delete details.locationArea;delete details.locationSource;}
+    if(Object.prototype.hasOwnProperty.call(body,"photoLocation"))setManualPhotoLocation(details,body.photoLocation);
     if(Object.prototype.hasOwnProperty.call(body,"locationHidden"))details.locationHidden=body.locationHidden===true;
-    await writeMemoryMetadata(env,session.family_id,"photo",mediaId,details);contentChanged=true;
+    // Clearing a custom name restores automatic GPS lookup, instead of permanently locking an empty value.
+    if(Object.prototype.hasOwnProperty.call(body,"photoLocation")&&!details.photoLocation&&!details.locationHidden)try{await resolvePhotoPlace(env,session.family_id,details);}catch{/* Manual edits still save when lookup is unavailable. */}
+    await writeMemoryMetadata(env,session.family_id,"photo",mediaId,details);locationResult=publicMemoryLocation(details);contentChanged=true;
   }
   const affectedAlbums = contentChanged ? [...new Set([media.album_id, nextAlbumId].filter(Boolean))] : [];
   if (contentChanged) {
@@ -1113,7 +1116,7 @@ async function handleUpdateMemory(request, env, session, mediaId) {
       clearFamilyMemoryListCaches(request, session.family_id)
     ]);
   }
-  return json({ ok: true });
+  return json({ ok: true, ...(locationResult?{location:locationResult}:{}) });
 }
 function isValidMemoryDate(value) {
   if (!value) return true;
@@ -1874,8 +1877,7 @@ async function handleListApprovedMemories(request, env, session) {
     } catch (_) { /* Keep existing session-checked URLs. */ }
     const extra=details.get(item.id)||{};
     return {
-      ...item,photoTime:extra.photoTime||null,photoLocation:extra.locationHidden?"":extra.photoLocation||"",locationHidden:extra.locationHidden===true,
-      latitude:extra.locationHidden?null:extra.latitude??null,longitude:extra.locationHidden?null:extra.longitude??null,locationArea:extra.locationHidden?"":extra.locationArea||"",locationSource:extra.locationHidden?null:extra.locationSource||null,
+      ...item,photoTime:extra.photoTime||null,...publicMemoryLocation(extra),
       contentUrl: new URL(contentPath, request.url).toString(),
       viewerUrl: viewerPath ? new URL(viewerPath, request.url).toString() : null,
       thumbnailUrl: thumbnailPath ? new URL(thumbnailPath, request.url).toString() : null,
@@ -2186,10 +2188,10 @@ export default {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
         const firstPage = !url.searchParams.has("offset") || url.searchParams.get("offset") === "0";
-        const cached = firstPage ? await readFamilyMediaCache(request, session.family_id, "all", "gallery-list") : null;
+        const cached = firstPage ? await readFamilyMediaCache(request, session.family_id, "all", "gallery-list-v2") : null;
         if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
         const result = await handleListApprovedMemories(request, env, session);
-        if (firstPage && result.ok) await writeFamilyMediaCache(request, session.family_id, "all", "gallery-list", result, 15);
+        if (firstPage && result.ok) await writeFamilyMediaCache(request, session.family_id, "all", "gallery-list-v2", result, 15);
         return result;
       }
 

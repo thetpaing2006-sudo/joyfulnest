@@ -8,6 +8,24 @@ export async function placeLookupEnabled(env,family){return Boolean(placeLookupC
 export function placeLookupConfigured(env){return Boolean(String(env.GEOAPIFY_API_KEY||"").trim())}
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 export const cleanLocation=v=>typeof v==="string"?v.trim().slice(0,250):"";
+export function cleanPlaceArea(parts){
+ const result=[];const keys=[];
+ for(const value of parts){const part=cleanLocation(value);if(!part)continue;const key=part.toLowerCase().replace(/\s+city$/i,"").trim();const i=keys.indexOf(key);if(i<0){keys.push(key);result.push(part)}else if(part.length<result[i].length)result[i]=part;}
+ return cleanLocation(result.join(", "));
+}
+export function formatAutomaticPlace(result){
+ // A nearby business or building is not proof the photograph was taken there.
+ return cleanPlaceArea([result.suburb||result.district||result.borough||result.neighbourhood,result.city||result.town||result.village||result.county,result.state,result.country]);
+}
+export function publicMemoryLocation(data){
+ if(data.locationHidden)return {photoLocation:"",locationArea:"",locationSource:null,locationHidden:true,latitude:null,longitude:null};
+ const source=data.locationSource||null;
+ const name=source==="geoapify"&&data.locationArea?cleanPlaceArea(String(data.locationArea).split(",")):cleanLocation(data.photoLocation);
+ return {photoLocation:name,locationArea:"",locationSource:source,locationHidden:false,latitude:data.latitude??null,longitude:data.longitude??null};
+}
+export function setManualPhotoLocation(data,value){
+ const name=cleanLocation(value);data.photoLocation=name;data.manualLocation=Boolean(name);delete data.locationArea;delete data.locationSource;return data;
+}
 export function validDate(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||""))return false;const d=new Date(v+"T00:00:00Z");return !isNaN(d)&&d.toISOString().slice(0,10)===v}
 export function validTime(v){return /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(v||"")}
 export function extractDriveMetadata(raw){
@@ -53,15 +71,14 @@ async function requestPlace(env,lat,lon,fetcher=fetch){
  if(!response.ok)return {status:response.status===401||response.status===403?"key_rejected":response.status===429?"provider_limit":response.status===400?"bad_request":"provider_error",httpStatus:response.status};
  let payload;try{payload=await response.json()}catch{return {status:"invalid_response"}}
  const result=payload?.results?.[0]||payload?.features?.[0]?.properties;if(!result)return {status:"no_match"};
- const name=cleanLocation(result.name||result.address_line1||result.formatted||result.city||result.country);
+ const name=formatAutomaticPlace(result);
  if(!name)return {status:"no_match"};
- const area=cleanLocation([...new Set([result.city||result.town||result.village||result.county,result.state,result.country].filter(Boolean))].join(", "));
- return {status:"resolved",place:{name,area,source:"geoapify"}};
+ return {status:"resolved",place:{name,area:"",source:"geoapify"}};
 }
 export async function resolvePhotoPlace(env,family,data,fetcher=fetch,report=()=>{}){
  if(!data||data.locationHidden){report("hidden");return false}
  if(data.photoLocation){report("already_named");return false}
- if(data.manualLocation){report("manual");return false}
+ if(data.manualLocation&&data.photoLocation){report("manual");return false}
  if(!Number.isFinite(data.latitude)||!Number.isFinite(data.longitude)||Math.abs(data.latitude)>90||Math.abs(data.longitude)>180){report("no_gps");return false}
  if(!await memoryIntelligenceEnabled(env,family)){report("feature_off");return false}
  if(!placeLookupConfigured(env)){report("key_missing");return false}
@@ -74,7 +91,7 @@ export async function resolvePhotoPlace(env,family,data,fetcher=fetch,report=()=
   if(!result.place){report(result.status);return false}
   cached=result.place;await writeSetting(env,family,cacheKey,cached);
  }
- data.photoLocation=cached.name;data.locationArea=cached.area||"";data.locationSource="geoapify";report("resolved");return true;
+ data.photoLocation=cached.area?cleanPlaceArea(String(cached.area).split(",")):cached.name;data.locationArea="";data.manualLocation=false;data.locationSource="geoapify";report("resolved");return true;
 }
 export async function importDriveMetadata(env,session,media,raw,{allowLocation=false,report=()=>{}}={}){
  const parsed=extractDriveMetadata(raw);const data=await readMemoryMetadata(env,session.family_id,"photo",media.id);
