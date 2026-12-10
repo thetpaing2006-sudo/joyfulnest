@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="./assets/css/manus-design-tokens.css?v=20261210-preview-refresh-v2">
   <link rel="stylesheet" href="./assets/css/manus-album-portal.css?v=20261210-manus-albums-v1">
   <link rel="stylesheet" href="./assets/css/joyfulnest-portal-editorial.css?v=20261210-portal-editorial-v2-pauklay">
-  <link rel="stylesheet" href="./assets/css/family-space-home.css?v=editorial-v1">
+  <link rel="stylesheet" href="./assets/css/family-space-home.css?v=identity-v2">
   <link rel="stylesheet" href="./assets/css/room-artwork.css?v=1">
   <link rel="stylesheet" href="./assets/css/family-rooms.css?v=20261210">
   <link rel="stylesheet" href="./assets/css/portal-navigation.css?v=20261210-compact">
@@ -102,7 +102,19 @@
     <section class="dashboard" id="dashboard" hidden>
       <div class="dashboard-top-controls"><div class="portal-wordmark" aria-label="Joyfulnest Family Space"><span class="portal-wordmark-mark" aria-hidden="true">✿</span><span class="portal-wordmark-text"><strong>Joyfulnest</strong><small>FAMILY SPACE</small></span></div><button class="theme-button dashboard-theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">အမှောင်</span></button><div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div></div>
       <div class="dashboard-heading"><div><p class="card-kicker">YOUR FAMILY SPACE</p><h1 id="dashboardTitle">မင်္ဂလာပါ</h1><p class="intro" id="dashboardSubtitle" data-portal-copy="dashboardSubtitle">Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။</p></div><button class="logout-button" id="logoutButton" type="button">ထွက်မည်</button></div>
-      <div class="dashboard-family"><span id="familySpaceAvatar" class="family-symbol">✿</span><div><small>FAMILY SPACE</small><strong id="familyName">Family</strong><span id="memberName">Owner</span><span id="dashboardMemberAvatar" class="family-profile-identity" hidden></span></div><button class="family-settings-open" id="openFamilySettings" type="button"><span aria-hidden="true">⚙</span><span data-i18n="familySettings">Family Settings</span></button></div>
+      <div class="dashboard-family family-identity-header">
+        <button type="button" class="family-identity-group" data-my-family aria-label="My Family">
+          <span id="familySpaceAvatar" class="family-symbol">✿</span>
+          <span class="family-identity-copy"><small>FAMILY SPACE</small><strong id="familyName">Family</strong><span id="familyIdentityCount" class="family-identity-count"></span></span>
+        </button>
+        <div class="family-identity-account">
+          <button type="button" id="openMyProfile" class="family-identity-profile" aria-label="My profile">
+            <span id="dashboardMemberAvatar" class="family-profile-identity"></span>
+            <span class="family-identity-person"><strong id="dashboardMemberName"></strong><small id="memberName">Owner</small></span>
+          </button>
+          <details id="familyIdentityActions" class="family-identity-actions"><summary aria-label="Family actions" title="Family actions">⋯</summary><div class="family-identity-menu"><button class="family-settings-open" id="openFamilySettings" type="button"><span aria-hidden="true">⚙</span><span data-i18n="familySettings">Family Settings</span></button></div></details>
+        </div>
+      </div>
       <section class="family-settings-page" id="familySettingsPage" hidden aria-label="Family Profile Settings" tabindex="0">
         <div class="family-settings-top"><nav class="portal-breadcrumb" aria-label="Family navigation"><button class="hub-back-button portal-home-link" id="backFromFamilySettings" type="button" aria-label="Go to family home"><svg class="portal-home-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="portal-home-text" data-i18n="hubBack">Home</span></button><span class="portal-crumb-divider" aria-hidden="true">/</span><span class="portal-current-room" aria-current="page" data-room-en="Settings" data-room-my="ဆက်တင်များ">Settings</span></nav><div><p class="card-kicker">YOUR FAMILY · YOUR IDENTITY</p><h2 data-i18n="familySettingsTitle">Family Profile Settings</h2></div></div>
         <div class="family-settings-grid"><section class="family-setting-card" id="globalAdminAppearanceCard" hidden><strong>Global Admin Console</strong><p class="family-setting-help">Manage Joyfulnest platform appearance.</p><a class="global-appearance-link" href="/admin-console.html#branding">Branding &amp; Appearance ↗</a></section>
@@ -385,9 +397,9 @@
   <script src="./assets/js/portal-appearance.js?v=5"></script>
   <script src="./assets/js/portal-copy-catalog.js?v=1"></script>
   <script src="./assets/js/photo-crop.js?v=1"></script>
-  <script src="./assets/js/space-customization.js?v=hero-image-5"></script>
+  <script src="./assets/js/space-customization.js?v=identity-v2"></script>
   <script src="./assets/js/family-editorial.js?v=1"></script>
-  <script src="./app.js?v=family-editorial-1"></script>
+  <script src="./app.js?v=identity-v2"></script>
 
 </body>
 </html>
