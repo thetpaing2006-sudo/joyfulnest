@@ -46,6 +46,7 @@
   function normalizePhoto(photo) {
     const item = photo || {};
     return {
+      ...item,
       id: String(item.id || ""),
       albumId: item.albumId || null,
       fileName: item.fileName || "",
@@ -65,6 +66,7 @@
     const item = album || {};
     const albumPhotos = (photos || []).filter(photo => photo.albumId === item.id).map(normalizePhoto);
     return {
+      ...item,
       id: String(item.id || ""),
       title: item.name || "",
       name: item.name || "",
@@ -77,6 +79,7 @@
       photoCount: albumPhotos.length,
       photos: albumPhotos,
       bookStyle: item.bookStyle || "classic",
+      bookConfig: item.bookConfig || null,
       preparation: item.preparation || null,
       createdAt: item.createdAt || null,
       updatedAt: item.updatedAt || null
