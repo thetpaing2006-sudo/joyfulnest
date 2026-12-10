@@ -19,6 +19,7 @@ const state = {
   spreadIndex: 0,
   mobilePageIndex: 0,
   turnFromMobilePageIndex: null,
+  coverTransition: null,
   theme: "linen",
   language: "my",
   font: "JNStudioMasterpiece",
@@ -327,7 +328,7 @@ function renderCover() {
   count.textContent = state.photos.length + " PHOTOGRAPHS  ·  " + state.pages.length + " PAGES";
   copy.append(brand, title, rule, subtitle, count);
   cover.append(copy);
-  $("book-stage").replaceChildren(cover);
+  return cover;
 }
 function renderBackCover() {
   const cover = document.createElement("section");
@@ -339,7 +340,7 @@ function renderBackCover() {
   small.textContent = "KEEP YOUR MEMORIES CLOSE";
   copy.append(small);
   cover.append(copy);
-  $("book-stage").replaceChildren(cover);
+  return cover;
 }
 function appendPageFace(container, pageIndex, sideClass) {
   const page = pageIndex === null ? makeBlankPage() : pageIndex === -1 ? renderStoryPage() : renderPageElement(state.pages[pageIndex], pageIndex);
@@ -416,11 +417,53 @@ function currentPagePosition() {
   const spread = state.spreads[state.spreadIndex];
   return spread?.left === -1 ? 0 : (spread?.left ?? 0) + 1;
 }
+function renderCoverTransition(mode) {
+  const mobile = isMobile();
+  const enteringBack = mode === "back-close" || mode === "back-open";
+  const pageIndex = mobile
+    ? (enteringBack ? state.pages.length - 1 : -1)
+    : (enteringBack
+        ? (state.spreads[state.spreads.length - 1]?.right ?? state.spreads[state.spreads.length - 1]?.left ?? 0)
+        : (state.spreads[0]?.right ?? 0));
+  const book = document.createElement("div");
+  book.className = "book-open is-turning";
+  if (mobile) {
+    const leaf = document.createElement("div");
+    leaf.className = "book-leaf mobile-visible";
+    leaf.append(pageIndex === -1 ? renderStoryPage() : renderPageElement(state.pages[pageIndex], pageIndex));
+    book.append(leaf);
+  } else {
+    const spread = enteringBack ? state.spreads[state.spreads.length - 1] : state.spreads[0];
+    const left = document.createElement("div");
+    left.className = "book-leaf left";
+    left.append(spread.left === -1 ? renderStoryPage() : spread.left == null ? makeBlankPage() : renderPageElement(state.pages[spread.left], spread.left));
+    const right = document.createElement("div");
+    right.className = "book-leaf right";
+    right.append(spread.right == null ? makeBlankPage() : renderPageElement(state.pages[spread.right], spread.right));
+    book.append(left, right);
+  }
+  const cover = enteringBack ? renderBackCover() : renderCover();
+  const sheet = document.createElement("div");
+  sheet.className = "cover-turn-sheet " + (mobile ? "mobile-cover-turn " : "desktop-cover-turn ") +
+    (mode.endsWith("open") ? "cover-reverse" : "cover-forward");
+  sheet.setAttribute("aria-hidden", "true");
+  cover.classList.add("turn-face", "front-face");
+  sheet.append(cover);
+  appendPageFace(sheet, pageIndex, "back-face");
+  sheet.addEventListener("animationend", event => {
+    if (event.target === sheet) sheet.remove();
+  }, { once: true });
+  book.append(sheet);
+  $("book-stage").replaceChildren(book);
+}
 function renderViewer(direction) {
-  if (state.view === "cover") {
-    renderCover();
+  if (state.coverTransition) {
+    renderCoverTransition(state.coverTransition);
+    state.coverTransition = null;
+  } else if (state.view === "cover") {
+    $("book-stage").replaceChildren(renderCover());
   } else if (state.view === "back") {
-    renderBackCover();
+    $("book-stage").replaceChildren(renderBackCover());
   } else if (isMobile()) {
     renderMobilePage(direction);
   } else {
@@ -457,12 +500,13 @@ function goNext() {
     state.view = "pages";
     state.spreadIndex = 0;
     state.mobilePageIndex = 0;
+    state.coverTransition = "front-open";
   } else if (state.view === "pages" && isMobile()) {
     if (state.mobilePageIndex < state.pages.length) state.mobilePageIndex++;
-    else state.view = "back";
+    else { state.view = "back"; state.coverTransition = "back-close"; }
   } else if (state.view === "pages") {
     if (state.spreadIndex < state.spreads.length - 1) state.spreadIndex++;
-    else state.view = "back";
+    else { state.view = "back"; state.coverTransition = "back-close"; }
   }
   state.direction = "next";
   renderViewer("next");
@@ -471,16 +515,17 @@ function goPrevious() {
   if (!state.pages.length) return;
   if (state.view === "back") {
     state.view = "pages";
+    state.coverTransition = "back-open";
     if (isMobile()) state.mobilePageIndex = state.pages.length;
     else state.spreadIndex = state.spreads.length - 1;
   } else if (state.view === "pages" && isMobile()) {
     if (state.mobilePageIndex > 0) {
       state.turnFromMobilePageIndex = state.mobilePageIndex;
       state.mobilePageIndex--;
-    } else state.view = "cover";
+    } else { state.view = "cover"; state.coverTransition = "front-close"; }
   } else if (state.view === "pages") {
     if (state.spreadIndex > 0) state.spreadIndex--;
-    else state.view = "cover";
+    else { state.view = "cover"; state.coverTransition = "front-close"; }
   }
   state.direction = "prev";
   renderViewer("prev");
