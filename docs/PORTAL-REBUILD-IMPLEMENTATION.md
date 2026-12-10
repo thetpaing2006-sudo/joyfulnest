@@ -76,6 +76,7 @@ Updated 2026-12-10 on `feature/manus-portal-foundation`:
 - Added authenticated `GET /api/family/members` for real active family identities.
 - Replaced the Album collection cards with Manus editorial cards; added year filters, search, real family sidebar, story-led detail styling, masonry photo gallery, and the existing accessible private-media lightbox.
 - Added PWA manifest, app icon, viewport-fit and safe-area preparation.
+- Added the first Family Hub backend slice for private family-only text posts, an authenticated feed API, a real composer, and empty/loading/error states. Video attachments, comments, reactions, and the 15-minute streaming workflow remain separate follow-on work.
 - Added API and UI contract tests plus manifest checks to GitHub Actions. Latest verified workflow run should be checked on the draft PR before treating the newest commit as green.
 - Full desktop/tablet/mobile browser visual QA and live-account end-to-end testing are still outstanding. Do not call the redesign complete until these pass.
 
