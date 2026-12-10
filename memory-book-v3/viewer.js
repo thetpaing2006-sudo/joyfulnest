@@ -391,11 +391,16 @@ function mobileSheetPageIndex(index) {
 }
 function renderMobilePage(direction) {
   const pageIndex = state.pendingMobilePageIndex ?? state.mobilePageIndex;
+  // During a backward turn, keep the departing page underneath the sheet.
+  // The target page is revealed only by the turning sheet's reverse face.
+  const visiblePageIndex = direction === "prev" && state.pendingMobilePageIndex !== null
+    ? state.mobilePageIndex
+    : pageIndex;
   const book = document.createElement("div");
   book.className = "book-open" + (direction ? " is-turning" : "");
   const leaf = document.createElement("div");
   leaf.className = "book-leaf mobile-visible";
-  leaf.append(pageIndex === 0 ? renderStoryPage() : renderPageElement(state.pages[pageIndex - 1], pageIndex - 1));
+  leaf.append(visiblePageIndex === 0 ? renderStoryPage() : renderPageElement(state.pages[visiblePageIndex - 1], visiblePageIndex - 1));
   book.append(leaf);
 
   if (direction === "next" && pageIndex > 0) {
