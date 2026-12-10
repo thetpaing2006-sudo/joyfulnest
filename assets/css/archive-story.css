@@ -166,3 +166,19 @@ html:root body .memory-lightbox .memory-lightbox-meta{padding:30px 18px 20px!imp
 html:root body .memory-lightbox .memory-lightbox-caption{font-size:clamp(18px,1.7vw,24px)!important;line-height:1.35!important}
 html:root body .memory-lightbox .memory-lightbox-context{font-size:12px!important}
 }
+
+/* Inline editing: photo remains visible beside the form. */
+html:root body .memory-lightbox.is-editing-memory .memory-lightbox-meta,
+html:root body .memory-lightbox.is-editing-memory .memory-editorial-nav,
+html:root body .memory-lightbox.is-editing-memory .memory-lightbox-close{display:none!important}
+html:root body .memory-lightbox.is-editing-memory{padding:16px!important}
+html:root body .memory-lightbox.is-editing-memory .memory-lightbox-content{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,390px)!important;grid-template-rows:minmax(0,1fr)!important;width:min(1000px,calc(100vw - 32px))!important;height:min(650px,calc(100dvh - 32px))!important;max-height:calc(100dvh - 32px)!important;gap:0!important;background:#202722!important}
+html:root body .memory-lightbox.is-editing-memory .memory-lightbox-media{grid-area:1/1!important;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
+html:root body .memory-lightbox.is-editing-memory .memory-lightbox-media :is(img,video){width:100%!important;height:100%!important;max-height:100%!important;object-fit:contain!important}
+html:root body .memory-lightbox.is-editing-memory .memory-update-panel{grid-area:1/2!important;position:relative!important;inset:auto!important;transform:none!important;width:100%!important;min-width:0!important;height:100%!important;box-sizing:border-box!important;overflow:auto!important;padding:22px!important;border:0!important;border-radius:0!important;background:#39433d!important;box-shadow:none!important;backdrop-filter:none!important}
+html:root body .memory-lightbox.is-editing-memory .memory-update-form{max-height:none!important;overflow:visible!important}
+@media(max-width:620px){
+html:root body .memory-lightbox.is-editing-memory .memory-lightbox-content{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;height:auto!important;overflow:auto!important}
+html:root body .memory-lightbox.is-editing-memory .memory-lightbox-media{flex:none!important;height: min(30dvh,240px)!important;aspect-ratio:auto!important}
+html:root body .memory-lightbox.is-editing-memory .memory-update-panel{height:auto!important;flex:none!important;padding:16px!important;overflow:visible!important}
+}
