@@ -295,3 +295,123 @@ html[data-theme="dark"] .submit-button:hover {
   gap: 0 !important;
   padding: 0 !important;
 }
+
+
+/* Shared Manus design language for the authenticated portal shell and modules. */
+:root {
+  --font-english-heading: "Playfair Display";
+  --font-ui: "DM Sans";
+  --radius: 1.15rem;
+}
+html[lang="en"] .dashboard-heading h1,
+html[lang="en"] .dashboard-section-heading h2,
+html[lang="en"] .module-card h2,
+html[lang="en"] .hub-heading h1,
+html[lang="en"] .hub-feed-heading h2,
+html[lang="en"] .login-intro h2,
+html[lang="en"] .login-card h2 {
+  font-family: "Playfair Display", Georgia, serif;
+}
+.dashboard-family,
+.family-setting-card,
+.login-card,
+.hub-sidebar-card,
+.hub-sidebar-note,
+.hub-composer,
+.hub-post {
+  border-color: var(--jn-line);
+  border-radius: 18px;
+  background: var(--jn-cream);
+  box-shadow: var(--shadow);
+}
+.dashboard-family {
+  padding: 22px 24px;
+}
+.dashboard-family strong {
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 600;
+}
+#dashboard .module-card {
+  border: 1px solid var(--jn-line);
+  border-radius: 18px;
+  background: var(--jn-cream);
+  box-shadow: 0 10px 30px rgba(48, 45, 34, .045);
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+#dashboard .module-card:hover {
+  transform: translateY(-3px);
+  border-color: #d2c8b8;
+  box-shadow: var(--shadow);
+}
+#dashboard .module-card-content h2 {
+  color: var(--jn-ink);
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 600;
+}
+#dashboard .module-card-content p {
+  color: var(--jn-muted-ink);
+  font-family: "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+#dashboard .module-card-content small {
+  color: var(--jn-saffron-dark);
+}
+.login-card {
+  border-radius: 20px;
+  border-color: var(--jn-line);
+  box-shadow: var(--shadow);
+}
+.login-card input[type="email"],
+.login-card input[type="password"],
+.login-card input[type="text"] {
+  border-color: var(--jn-line);
+  border-radius: 11px;
+  background: var(--jn-paper);
+}
+.login-card input:focus {
+  border-color: var(--jn-moss);
+  box-shadow: 0 0 0 3px rgba(113, 130, 107, .14);
+}
+.login-card .submit-button {
+  border-radius: 999px;
+  background: var(--jn-ink);
+  color: var(--jn-cream);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.login-card .submit-button:hover {
+  background: #35443e;
+  box-shadow: 0 8px 18px rgba(38, 51, 47, .16);
+}
+.hub-heading h1,
+.hub-sidebar-note strong,
+.family-settings-top h2 {
+  font-family: "Playfair Display", Georgia, serif;
+}
+.hub-post {
+  box-shadow: 0 8px 25px rgba(48, 45, 34, .04);
+}
+.hub-post-actions {
+  border-color: var(--jn-line);
+}
+html[data-theme="dark"] .dashboard-family,
+html[data-theme="dark"] .family-setting-card,
+html[data-theme="dark"] .login-card,
+html[data-theme="dark"] .hub-sidebar-card,
+html[data-theme="dark"] .hub-sidebar-note,
+html[data-theme="dark"] .hub-composer,
+html[data-theme="dark"] .hub-post,
+html[data-theme="dark"] #dashboard .module-card {
+  border-color: var(--jn-line);
+  background: var(--jn-cream);
+  box-shadow: none;
+}
+html[data-theme="dark"] #dashboard .module-card-content h2,
+html[data-theme="dark"] .dashboard-family strong,
+html[data-theme="dark"] .hub-post-text {
+  color: var(--jn-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  #dashboard .module-card,
+  .memory-album-library .manus-album-card {
+    transition: none !important;
+  }
+}
