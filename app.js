@@ -2503,7 +2503,9 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     const requestId=String((Number(viewer.dataset.mediaRequest)||0)+1);
     viewer.dataset.mediaRequest=requestId;
     if(isVideo){
+      viewer.style.setProperty("--memory-photo-ratio","1.7777778");
       const video=document.createElement("video");video.src=source;
+      video.addEventListener("loadedmetadata",()=>{if(viewer?.dataset.mediaRequest===requestId&&video.videoHeight)viewer.style.setProperty("--memory-photo-ratio",String(video.videoWidth/video.videoHeight));},{once:true});
       video.onerror=()=>{if(record?.legacyContentUrl&&video.src!==record.legacyContentUrl)video.src=record.legacyContentUrl;};
       video.controls=true;video.autoplay=true;video.playsInline=true;
       video.addEventListener("loadeddata",()=>{if(viewer?.dataset.mediaRequest===requestId)media.replaceChildren(video);},{once:true});
@@ -2544,6 +2546,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
           await new Promise(resolve=>window.setTimeout(resolve,135));
           if(viewer.dataset.mediaRequest!==requestId)return;
         }
+        viewer.style.setProperty("--memory-photo-ratio",String(nextImage.naturalWidth/nextImage.naturalHeight||1.5));
         nextImage.alt="Family memory "+(activeIndex+1);
         nextImage.className="memory-viewer-frame memory-viewer-revealing";
         media.replaceChildren(nextImage);
