@@ -543,3 +543,9 @@ a {
     font-size: max(16px, 1em);
   }
 }
+
+@media (max-width: 620px) {
+  .memory-album-library .manus-album-card .manus-album-cover {
+    height: 116px;
+  }
+}
