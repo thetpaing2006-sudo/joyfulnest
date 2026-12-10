@@ -395,3 +395,9 @@ html:root body .memory-lightbox .memory-lightbox-privacy{font-size:10px!importan
 html:root body .memory-lightbox>.memory-lightbox-credit{position:fixed!important;left:50%!important;bottom:max(3px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;z-index:21!important;max-width:calc(100% - 24px);width:max-content;color:#fff!important;opacity:.85!important;text-align:center;font-size:10px!important;text-shadow:0 1px 3px #000;line-height:1.25!important}
 html:root body .memory-lightbox.has-location-credit>.memory-editorial-nav{bottom:max(26px,calc(env(safe-area-inset-bottom) + 24px))!important}
 html:root body .memory-lightbox.is-editing-memory>.memory-lightbox-credit,html:root body .memory-lightbox.is-photo-expanded>.memory-lightbox-credit{display:none!important}
+
+/* Photo location uses the active branding palette; keep capture time understated. */
+html:root body .memory-lightbox .memory-lightbox-context{opacity:1!important;color:var(--jn-muted-ink)!important}
+html:root body .memory-lightbox .memory-detail-line{color:var(--jn-muted-ink)!important}
+html:root body .memory-lightbox .memory-detail-place{display:flex;align-items:flex-start;gap:5px;color:var(--jn-moss)!important;color:color-mix(in srgb,var(--jn-moss) 72%,var(--jn-ink) 28%)!important;font-weight:500!important}
+html:root body .memory-lightbox .memory-detail-place::before{content:"";display:block;flex:0 0 12px;width:12px;height:12px;margin-top:2px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E") center/contain no-repeat}
