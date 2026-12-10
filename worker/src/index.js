@@ -1,5 +1,6 @@
 import { handleFamilyRooms } from "./family-rooms.js";
 import { handlePlatformAppearance } from "./platform-appearance.js";
+import { cleanLocation,validTime,readMemoryMetadata,writeMemoryMetadata,readMemoryMetadataMap,importDriveMetadata,memoryIntelligenceEnabled,getAdminMemoryAccess } from "./memory-metadata.js";
 const SESSION_COOKIE = "jn_session";
 const SESSION_DAYS = 7;
 const PBKDF2_ITERATIONS = 100000;
@@ -649,7 +650,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   if (uploadSession.status === "complete" && uploadSession.media_id) return json({ ok: true, mediaId: uploadSession.media_id, alreadyCompleted: true });
   if (uploadSession.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired." }, 410);
   const token = await getDriveAccessToken(env, session.family_id);
-  const metadataResponse = await googleApi(token, "/files/" + encodeURIComponent(driveFileId) + "?fields=id,name,mimeType,size,parents,trashed,appProperties");
+  const metadataResponse = await googleApi(token, "/files/" + encodeURIComponent(driveFileId) + "?fields=id,name,mimeType,size,parents,trashed,appProperties,imageMediaMetadata(time,location)");
   const metadata = await metadataResponse.json().catch(() => ({}));
   if (!metadataResponse.ok || metadata.trashed || !Array.isArray(metadata.parents) ||
       !metadata.parents.includes(uploadSession.drive_folder_id) ||
@@ -711,6 +712,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
     env.DB.prepare("UPDATE memory_upload_sessions SET status = 'complete', media_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND user_id = ?")
       .bind(mediaId, now, sessionId, session.family_id, session.user_id)
   ]);
+  if(uploadSession.mime_type.startsWith("image/"))try{await importDriveMetadata(env,session,{id:mediaId,photo_date:null},metadata.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
   await markMemoryAlbumNeedsBinding(env, session.family_id, uploadSession.album_id, "New photos or videos were added");
   await clearFamilyMemoryListCaches(request, session.family_id);
   return json({ ok: true, mediaId, fileName: metadata.name || uploadSession.file_name, moderationStatus: "approved" }, 201);
@@ -747,7 +749,7 @@ async function handleMemoryUpload(request, env, session) {
       parents: [album.folderId]
     })], { type: "application/json" }));
     uploadForm.append("file", file, String(file.name || "family-memory"));
-    const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,videoMediaMetadata", {
+    const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,videoMediaMetadata,imageMediaMetadata(time,location)", {
       method: "POST",
       headers: { Authorization: "Bearer " + accessToken },
       body: uploadForm
@@ -811,6 +813,7 @@ async function handleMemoryUpload(request, env, session) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
   `).bind(id, session.family_id, session.user_id, uploaded.id, thumbnailDriveFileId, viewerDriveFileId, album.albumId,
     uploaded.name || file.name || "Family memory", caption, String(form.get("story") || "").trim().slice(0, 5000) || null, mimeType, mediaType, now, now).run();
+  if(mediaType==="image")try{await importDriveMetadata(env,session,{id,photo_date:null},uploaded.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
   await markMemoryAlbumNeedsBinding(env, session.family_id, album.albumId, "New photos or videos were added");
   await clearFamilyMemoryListCaches(request, session.family_id);
   return json({
@@ -1042,6 +1045,7 @@ async function handleUpdateMemory(request, env, session, mediaId) {
   const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, caption, story, photo_date FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
     .bind(mediaId, session.family_id).first();
   if (!media) return json({ error: "Memory not found." }, 404);
+  if (Object.prototype.hasOwnProperty.call(body,"photoTime")&&body.photoTime&&(!validTime(body.photoTime)||!(Object.prototype.hasOwnProperty.call(body,"photoDate")?body.photoDate:media.photo_date)))return json({error:"Choose a valid capture date and time."},400);
   const now = new Date().toISOString();
   let contentChanged = false;
   let nextAlbumId = media.album_id;
@@ -1092,6 +1096,14 @@ async function handleUpdateMemory(request, env, session, mediaId) {
       nextAlbumId = albumId;
       contentChanged = true;
     }
+  }
+  if(["photoDate","photoTime","photoLocation","locationHidden"].some(key=>Object.prototype.hasOwnProperty.call(body,key))){
+    const details=await readMemoryMetadata(env,session.family_id,"photo",mediaId);
+    if(Object.prototype.hasOwnProperty.call(body,"photoDate")){details.manualDate=true;if(body.photoDate!==media.photo_date&&!Object.prototype.hasOwnProperty.call(body,"photoTime"))delete details.photoTime;}
+    if(Object.prototype.hasOwnProperty.call(body,"photoTime")){details.photoTime=body.photoTime||null;details.manualDate=true;}
+    if(Object.prototype.hasOwnProperty.call(body,"photoLocation")){details.photoLocation=cleanLocation(body.photoLocation);details.manualLocation=true;}
+    if(Object.prototype.hasOwnProperty.call(body,"locationHidden"))details.locationHidden=body.locationHidden===true;
+    await writeMemoryMetadata(env,session.family_id,"photo",mediaId,details);contentChanged=true;
   }
   const affectedAlbums = contentChanged ? [...new Set([media.album_id, nextAlbumId].filter(Boolean))] : [];
   if (contentChanged) {
@@ -1652,12 +1664,13 @@ async function handleCreateMemoryAlbum(request, env, session) {
     if (winner) return json({ error: "An album with this name already exists." }, 409);
     throw error;
   }
+  if(cleanLocation(body.location))await writeMemoryMetadata(env,session.family_id,"album",id,{location:cleanLocation(body.location)});
   await writeMemoryAlbumBookConfig(env, session.family_id, id, bookConfig);
   await markMemoryAlbumNeedsBinding(env, session.family_id, id, "New album");
   await clearFamilyMemoryListCaches(request, session.family_id);
   return json({
     ok: true,
-    album: { id, name, aboutNotes, story: aboutNotes || "", description: aboutNotes || "", momentDate, bookStyle, bookConfig, createdAt: now, updatedAt: now }
+    album: { id, name, location:cleanLocation(body.location), aboutNotes, story: aboutNotes || "", description: aboutNotes || "", momentDate, bookStyle, bookConfig, createdAt: now, updatedAt: now }
   }, 201);
 }
 async function handleUpdateMemoryAlbum(request, env, session, albumId) {
@@ -1703,6 +1716,7 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
     if (!driveRename.ok) return json({ error: "Google Drive could not rename this album." }, 502);
   }
   const now = new Date().toISOString();
+  if(Object.prototype.hasOwnProperty.call(body,"location")){await writeMemoryMetadata(env,session.family_id,"album",albumId,{location:cleanLocation(body.location)});await clearFamilyMemoryListCaches(request,session.family_id);}
   const albumSettingsChanged = name !== album.name ||
     aboutNotes !== (album.about_notes || null) ||
     momentDate !== (album.moment_date || null) ||
@@ -1845,6 +1859,7 @@ async function handleListApprovedMemories(request, env, session) {
     try { signingKey = await getFamilyMediaSigningKey(env); }
     catch (error) { console.warn("Gallery media signing unavailable", { errorName: error?.name || "Error" }); }
   }
+  const details=await readMemoryMetadataMap(env,session.family_id,"photo",(rows.results||[]).map(item=>item.id));
   const memories = await Promise.all((rows.results || []).map(async item => {
     const legacyContentUrl = "/api/memories/" + encodeURIComponent(item.id) + "/content";
     const legacyThumbnailUrl = "/api/memories/" + encodeURIComponent(item.id) + "/thumbnail";
@@ -1857,8 +1872,10 @@ async function handleListApprovedMemories(request, env, session) {
       ]);
       [contentPath, thumbnailPath, viewerPath] = signed;
     } catch (_) { /* Keep existing session-checked URLs. */ }
+    const extra=details.get(item.id)||{};
     return {
-      ...item,
+      ...item,photoTime:extra.photoTime||null,photoLocation:extra.locationHidden?"":extra.photoLocation||"",locationHidden:extra.locationHidden===true,
+      latitude:extra.locationHidden?null:extra.latitude??null,longitude:extra.locationHidden?null:extra.longitude??null,
       contentUrl: new URL(contentPath, request.url).toString(),
       viewerUrl: viewerPath ? new URL(viewerPath, request.url).toString() : null,
       thumbnailUrl: thumbnailPath ? new URL(thumbnailPath, request.url).toString() : null,
@@ -2054,6 +2071,7 @@ export default {
     try {
       if (url.pathname === "/api/platform/appearance") return await handlePlatformAppearance(request,env);
       if (url.pathname === "/api/admin/appearance") return await handlePlatformAppearance(request,env,await getSession(request,env));
+      if (url.pathname === "/api/admin/memory-intelligence") return await getAdminMemoryAccess(request,env,await getSession(request,env));
       // Private routes require an active non-guest membership, including signed media links.
       if (url.pathname !== "/api/drive/callback" && /^\/(?:api\/(?:memories|memory-albums|drive|family\/hub)(?:\/|$)|media\/family\/)/.test(url.pathname)) {
         const access = await getSession(request, env);
@@ -2113,6 +2131,26 @@ export default {
       const signedMediaMatch = url.pathname.match(/^\/media\/family\/([^/]+)\/([^/]+)\/(image|video|thumbnail|viewer)\/(\d+)\/([A-Za-z0-9_-]+)$/);
       if (signedMediaMatch && request.method === "GET") {
         return await handleServeSignedFamilyMedia(request, env, signedMediaMatch[1], signedMediaMatch[2], signedMediaMatch[3], signedMediaMatch[4], signedMediaMatch[5]);
+      }
+      if(url.pathname==="/api/memories/metadata-access"&&request.method==="GET"){
+        const session=await getSession(request,env);
+        return json({enabled:await memoryIntelligenceEnabled(env,session.family_id)});
+      }
+      const importMatch=url.pathname.match(/^\/api\/memory-albums\/([^/]+)\/import-metadata$/);
+      if(importMatch&&request.method==="POST"){
+        const session=await getSession(request,env);
+        if(!session)return json({error:"Unauthorized."},401);
+        if(!["owner","family_admin"].includes(session.role)||!await memoryIntelligenceEnabled(env,session.family_id))return json({error:"Metadata import is not enabled for this family."},403);
+        const albumId=importMatch[1],body=await readJson(request),offset=Number(body.offset||0);
+        if(!Number.isSafeInteger(offset)||offset<0)return json({error:"Invalid offset."},400);
+        const album=await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id=? AND family_id=?").bind(albumId,session.family_id).first();
+        if(!album)return json({error:"Album not found."},404);
+        const rows=await env.DB.prepare("SELECT id,drive_file_id,photo_date FROM family_media WHERE album_id=? AND family_id=? AND moderation_status='approved' AND media_type='image' ORDER BY id LIMIT 5 OFFSET ?").bind(albumId,session.family_id,offset).all();
+        const token=await getDriveAccessToken(env,session.family_id);let updated=0,failed=0;
+        for(const item of rows.results||[]){try{const response=await googleApi(token,"/files/"+encodeURIComponent(item.drive_file_id)+"?fields=imageMediaMetadata(time,location)");if(!response.ok){failed++;continue}const data=await response.json();if(await importDriveMetadata(env,session,item,data.imageMediaMetadata,{allowLocation:true}))updated++;}catch{failed++;}}
+        await clearFamilyMemoryListCaches(request,session.family_id);
+        const processed=(rows.results||[]).length;
+        return json({processed,updated,failed,nextOffset:processed===5?offset+5:null});
       }
       if (url.pathname === "/api/memories/upload-sessions" && request.method === "POST") {
         const session = await getSession(request, env);
@@ -2214,6 +2252,7 @@ export default {
           const albumId = row.key.slice(("memory_album_book:" + session.family_id + ":").length);
           try { preparations.set(albumId, JSON.parse(row.value_json)); } catch (_) {}
         }
+        const locationDetails=await readMemoryMetadataMap(env,session.family_id,"album",(rows.results||[]).map(album=>album.id));
         const albums = (rows.results || []).map(album => {
           const stored = preparations.get(album.id) || { status: "not_bound", activeVersion: 0, activeManifest: null };
           // Recover legacy auto-preparation records written before the explicit Bind workflow.
@@ -2221,7 +2260,7 @@ export default {
             ? { ...stored, status: stored.activeManifest ? "needs_binding" : "not_bound",
                 pendingVersion: null, pendingManifest: null, error: null }
             : stored;
-          return { ...album, story: album.aboutNotes || "", description: album.aboutNotes || "", bookConfig: bookConfigs.get(album.id) || normalizeMemoryBookConfig({}), preparation };
+          return { ...album, location:locationDetails.get(album.id)?.location||"", story: album.aboutNotes || "", description: album.aboutNotes || "", bookConfig: bookConfigs.get(album.id) || normalizeMemoryBookConfig({}), preparation };
         });
         const result = json({ albums });
         await writeFamilyMediaCache(request, session.family_id, "all", "album-list", result, 15);

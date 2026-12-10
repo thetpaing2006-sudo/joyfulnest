@@ -51,7 +51,7 @@
       albumId: item.albumId || null,
       fileName: item.fileName || "",
       caption: item.caption || "",
-      photoDate: item.photoDate || item.createdAt || null,
+      photoDate: item.photoDate || null,
       createdAt: item.createdAt || null,
       mimeType: item.mimeType || "",
       mediaType: item.mediaType || (String(item.mimeType || "").startsWith("video/") ? "video" : "image"),
@@ -154,6 +154,7 @@
       body: {
         name: data.name,
         momentDate: data.momentDate,
+        location: data.location || "",
         aboutNotes: data.story || "",
         bookStyle: data.bookStyle || "classic"
       }
@@ -163,6 +164,7 @@
       body: {
         ...(Object.prototype.hasOwnProperty.call(data, "name") ? { name: data.name } : {}),
         ...(Object.prototype.hasOwnProperty.call(data, "momentDate") ? { momentDate: data.momentDate } : {}),
+        ...(Object.prototype.hasOwnProperty.call(data, "location") ? { location: data.location } : {}),
         ...(Object.prototype.hasOwnProperty.call(data, "story") ? { aboutNotes: data.story } : {})
       }
     }),

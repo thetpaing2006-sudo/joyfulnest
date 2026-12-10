@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="./assets/css/family-space-home.css?v=20261210-dashboard-v3">
   <link rel="stylesheet" href="./assets/css/family-rooms.css?v=20261210">
   <link rel="stylesheet" href="./assets/css/portal-navigation.css?v=20261210-compact">
-  <link rel="stylesheet" href="./assets/css/archive-story.css?v=28">
+  <link rel="stylesheet" href="./assets/css/archive-story.css?v=29">
   <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=1">
 </head>
 <body class="app-auth-pending">
@@ -264,7 +264,7 @@
           <section class="memory-album-detail-inline" id="memoryAlbumDetailInline" hidden aria-label="About this moment">
             <div class="archive-detail-actions"><button type="button" id="memoryAlbumDetailInlineBack" class="archive-back">← All albums</button><button id="memoryAlbumStoryEdit" type="button" class="memory-album-create-button">✎ Update Album</button></div>
             <header id="memoryAlbumStory" class="archive-detail-header">
-              <div class="archive-story-intro"><time id="memoryAlbumStoryDate"></time><h1 id="memoryAlbumStoryTitle" tabindex="-1"></h1><p id="memoryAlbumStoryNotes"></p></div>
+              <div class="archive-story-intro"><time id="memoryAlbumStoryDate"></time><span id="memoryAlbumStoryLocation" class="archive-location" hidden></span><h1 id="memoryAlbumStoryTitle" tabindex="-1"></h1><p id="memoryAlbumStoryNotes"></p></div>
               <div class="archive-facts" aria-label="Album details"><div><strong id="archiveYear"></strong><span>Year</span></div><div><strong id="archivePhotos"></strong><span>Photos</span></div><div><strong id="archiveVideos"></strong><span>Videos</span></div>
               </div>
             </header>
@@ -286,9 +286,9 @@
             </div>
             <div id="memoryAlbumDetailGallery" class="memory-album-photo-view" hidden>
               <div class="memory-album-photo-view-heading">
-                <h2>From the album</h2>
+                <h2>From the album</h2><button type="button" id="importAlbumMetadata" class="memory-album-create-button" hidden>Import date &amp; GPS</button>
               </div>
-              <div class="memory-album-photo-grid" id="memoryAlbumPhotoGrid"></div>
+              <p id="importAlbumMetadataStatus" class="archive-metadata-status" role="status"></p><div class="memory-album-photo-grid" id="memoryAlbumPhotoGrid"></div>
             </div>
           </section>
                   </section>
@@ -363,10 +363,10 @@
               </footer>
             </div>
           </section>
-<script src="./assets/js/portal-api.js?v=20261210-family-space-home"></script>
+<script src="./assets/js/portal-api.js?v=20261210-metadata"></script>
   <script src="./assets/js/rooms/room-client.js?v=20261210-compact-nav"></script>
   <script src="./assets/js/portal-appearance.js?v=1"></script>
-  <script src="./app.js?v=archive-story-28"></script>
+  <script src="./app.js?v=archive-story-29"></script>
 
 </body>
 </html>

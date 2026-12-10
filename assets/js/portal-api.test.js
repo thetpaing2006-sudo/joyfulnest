@@ -149,3 +149,5 @@ test("sends authenticated same-origin JSON requests and surfaces API errors", as
     password: "secret"
   });
 });
+
+test("capture date is not inferred from upload date",()=>{const api=loadApi();assert.equal(api.normalizePhoto({createdAt:"2026-12-10T05:00:00Z"}).photoDate,null);});

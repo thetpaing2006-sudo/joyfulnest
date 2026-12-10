@@ -1,0 +1,65 @@
+import { isAppearanceAdmin } from "./platform-appearance.js";
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const prefix=(kind,family)=>"memory_metadata:"+kind+":"+family+":";
+const featureKey=family=>"feature:memory_intelligence:"+family;
+const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
+export const cleanLocation=v=>typeof v==="string"?v.trim().slice(0,250):"";
+export function validDate(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||""))return false;const d=new Date(v+"T00:00:00Z");return !isNaN(d)&&d.toISOString().slice(0,10)===v}
+export function validTime(v){return /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(v||"")}
+export function extractDriveMetadata(raw){
+ const s=String(raw?.time||"").trim();
+ const match=s.match(/^(\d{4})[:-](\d{2})[:-](\d{2})(?:[ T](\d{2}:\d{2}(?::\d{2})?))?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$/);
+ const date=match?[match[1],match[2],match[3]].join("-"):"";
+ const lat=raw?.location?.latitude,lon=raw?.location?.longitude;
+ const gps=typeof lat==="number"&&typeof lon==="number"&&Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180?{latitude:lat,longitude:lon}:null;
+ return {date:validDate(date)?date:null,time:validDate(date)&&validTime(match?.[4])?match[4]:null,gps};
+}
+async function getSetting(env,family,key){
+ const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='family' AND family_id=?").bind(key,family).first();
+ try{return JSON.parse(row?.value_json||"null")}catch{return null}
+}
+async function writeSetting(env,family,key,value){
+ await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_at) VALUES (?,?,'family',?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at WHERE scope='family' AND family_id=excluded.family_id").bind(key,JSON.stringify(value),family,new Date().toISOString()).run();
+}
+export async function memoryIntelligenceEnabled(env,family){
+ const flag=await getSetting(env,family,featureKey(family));
+ if(typeof flag==="boolean")return flag;
+ const initial=await env.DB.prepare("SELECT family_id FROM audit_logs WHERE action='initial_owner_created' AND target_type='user' AND actor_user_id=target_id ORDER BY created_at ASC LIMIT 1").first();
+ return Boolean(initial?.family_id&&initial.family_id===family);
+}
+export async function readMemoryMetadata(env,family,kind,id){return await getSetting(env,family,prefix(kind,family)+id)||{}}
+export async function writeMemoryMetadata(env,family,kind,id,value){await writeSetting(env,family,prefix(kind,family)+id,value)}
+export async function readMemoryMetadataMap(env,family,kind,ids){
+ const result=new Map();const base=prefix(kind,family);
+ for(let i=0;i<ids.length;i+=75){const chunk=ids.slice(i,i+75);const rows=await env.DB.prepare("SELECT key,value_json FROM app_settings WHERE family_id=? AND scope='family' AND key IN ("+chunk.map(()=>"?").join(",")+")").bind(family,...chunk.map(id=>base+id)).all();
+ for(const row of rows.results||[]){try{result.set(row.key.slice(base.length),JSON.parse(row.value_json))}catch{}}}
+ return result;
+}
+export async function importDriveMetadata(env,session,media,raw,{allowLocation=false}={}){
+ const parsed=extractDriveMetadata(raw);const data=await readMemoryMetadata(env,session.family_id,"photo",media.id);
+ let changed=false;let date=media.photo_date||null;
+ if(parsed.date&&!date&&!data.manualDate){date=parsed.date;await env.DB.prepare("UPDATE family_media SET photo_date=? WHERE id=? AND family_id=? AND photo_date IS NULL").bind(date,media.id,session.family_id).run();changed=true}
+ if(parsed.date===date&&parsed.time&&!data.photoTime&&!data.manualDate){data.photoTime=parsed.time;changed=true}
+ if(allowLocation&&parsed.gps&&!data.manualLocation&&!data.locationHidden&&data.latitude==null&&data.longitude==null){
+  Object.assign(data,parsed.gps);changed=true;
+ }
+ if(changed)await writeMemoryMetadata(env,session.family_id,"photo",media.id,data);
+ return changed;
+}
+export async function getAdminMemoryAccess(request,env,session){
+ if(!session)return reply({error:"Sign in first."},401);
+ if(!await isAppearanceAdmin(env,session))return reply({error:"Global Admin only."},403);
+ if(request.method==="GET"){
+  const rows=await env.DB.prepare("SELECT id,name FROM families ORDER BY name COLLATE NOCASE").all();
+  return reply({families:await Promise.all((rows.results||[]).map(async f=>({...f,enabled:await memoryIntelligenceEnabled(env,f.id)})))});
+ }
+ if(request.method!=="POST")return reply({error:"Method not allowed."},405);
+ if(request.headers.get("Origin")!==new URL(request.url).origin)return reply({error:"Invalid origin."},403);
+ let body;try{body=await request.json()}catch{return reply({error:"Invalid JSON."},400)}
+ if(typeof body?.familyId!=="string"||typeof body?.enabled!=="boolean")return reply({error:"Choose a family and access setting."},400);
+ const f=await env.DB.prepare("SELECT id FROM families WHERE id=?").bind(body.familyId).first();
+ if(!f)return reply({error:"Family not found."},404);
+ await writeSetting(env,f.id,featureKey(f.id),body.enabled);
+ await env.DB.prepare("INSERT INTO audit_logs(id,family_id,actor_user_id,action,target_type,target_id,metadata_json,created_at) VALUES (?,?,?,'memory_intelligence_access_updated','family',?,?,?)").bind(crypto.randomUUID(),f.id,session.user_id,f.id,JSON.stringify({enabled:body.enabled}),new Date().toISOString()).run();
+ return reply({ok:true,enabled:body.enabled});
+}

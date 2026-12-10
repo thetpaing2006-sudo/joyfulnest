@@ -395,6 +395,7 @@ function showFamilyHub(){
   document.getElementById("hubComposerAvatar").textContent=(window.currentJoyfulnestUser.displayName||"J").trim().charAt(0).toUpperCase();
   loadFamilyHubPosts();
 }
+let memoryIntelligenceAccess=false;
 async function showMemories(target={}){
   const user=window.currentJoyfulnestUser;
   if(!user||user.role==="guest")return;
@@ -423,7 +424,9 @@ async function showMemories(target={}){
   document.getElementById("memoryAlbumDetailInline").hidden=true;
   document.getElementById("memoryAlbumsOverview").hidden=false;
   document.getElementById("memoryAlbumsHeading").hidden=false;
-  await loadApprovedMemories();
+  memoryIntelligenceAccess=false;
+  const [access]=await Promise.all([window.JoyfulnestAPI.request("/memories/metadata-access").catch(()=>({enabled:false})),loadApprovedMemories()]);
+  if(window.currentJoyfulnestUser?.id===user.id)memoryIntelligenceAccess=access?.enabled===true;
   if(window.currentJoyfulnestUser?.id===user.id&&!document.getElementById("memoriesPage").hidden&&target.albumId)openUploadedMemoryAlbum(target.albumId);
 }
 document.querySelectorAll("[data-open-memories]").forEach(card=>{
@@ -855,7 +858,7 @@ function showAlbumEditor(album,options={}){
     <button type="button" class="memory-album-editor-close" aria-label="Close">×</button>
     <small id="memoryAlbumEditorEyebrow">BUILD YOUR MEMORY BOOK</small><h3 id="memoryAlbumEditorTitle">New album</h3>
     <label for="memoryAlbumEditorName">Album name</label><input id="memoryAlbumEditorName" maxlength="80" placeholder="e.g. Our December Together" required>
-    <div class="memory-album-editor-grid"><div><label for="memoryAlbumEditorDate">Moment date</label><input id="memoryAlbumEditorDate" type="date"></div></div>
+    <div class="memory-album-editor-grid"><div><label for="memoryAlbumEditorDate">Moment date</label><input id="memoryAlbumEditorDate" type="date"></div><div><label for="memoryAlbumEditorLocation">Location</label><input id="memoryAlbumEditorLocation" maxlength="250" placeholder="Yangon, Myanmar"></div></div>
     <label for="memoryAlbumEditorNotes">About the moment</label><textarea id="memoryAlbumEditorNotes" rows="4" maxlength="5000" placeholder="Write the story behind this album..."></textarea>
     <div class="memory-book-style-picker" role="radiogroup" aria-label="Choose album book style">
       <label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="automatic" checked><span class="memory-book-style-swatch style-automatic"></span><strong>Automatic Balanced</strong><small>Varied feature, duo and collage pages</small></label>
@@ -936,6 +939,7 @@ function showAlbumEditor(album,options={}){
    const albumId=overlay.dataset.albumId||"";
    const name=overlay.querySelector("#memoryAlbumEditorName").value.trim();
    const momentDate=overlay.querySelector("#memoryAlbumEditorDate").value||null;
+   const location=overlay.querySelector("#memoryAlbumEditorLocation").value.trim();
    const aboutNotes=overlay.querySelector("#memoryAlbumEditorNotes").value.trim();
    const bookStyle="automatic";
    const bookConfig={
@@ -960,7 +964,7 @@ function showAlbumEditor(album,options={}){
     const response=await fetch(albumId?"/api/memory-albums/"+encodeURIComponent(albumId):"/api/memory-albums",{
      method:albumId?"PATCH":"POST",credentials:"same-origin",
      headers:{"Content-Type":"application/json"},
-     body:JSON.stringify(bindAfterSave || previewAfterSave ? {name,momentDate,aboutNotes,bookStyle,bookConfig} : {name,momentDate,aboutNotes})
+     body:JSON.stringify(bindAfterSave || previewAfterSave ? {name,momentDate,location,aboutNotes,bookStyle,bookConfig} : {name,momentDate,location,aboutNotes})
     });
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||"Could not save this album.");
@@ -1023,6 +1027,7 @@ function showAlbumEditor(album,options={}){
  overlay.querySelector("#memoryAlbumEditorTitle").textContent=bindFlow?(album?.preparation?.activeVersion?"Update your memory book":"Bind your memory book"):isEdit?"Edit album":"Create album";
  overlay.querySelector("#memoryAlbumEditorName").value=album?.name||"";
  overlay.querySelector("#memoryAlbumEditorDate").value=album?.momentDate||"";
+ overlay.querySelector("#memoryAlbumEditorLocation").value=album?.location||"";
  overlay.querySelector("#memoryAlbumEditorNotes").value=album?.aboutNotes||"";
  overlay.querySelectorAll('input[name="memoryBookStyle"]').forEach(input=>{input.checked=input.value===memoryAlbumStyle(album?.bookStyle);});
  const editorConfig=memoryBookConfigForAlbum(album);
@@ -1300,7 +1305,7 @@ async function loadApprovedMemories(){
    card.className="manus-album-card memory-uploaded-album-card";
    card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");
    card.dataset.year=familyAlbumYear(album);
-   card.dataset.search=(album.name+" "+(album.aboutNotes||album.story||"")+" "+(album.location||"")+" "+card.dataset.year+" "+currentItems.map(item=>[item.caption,item.contributorName].filter(Boolean).join(" ")).join(" ")).toLowerCase();
+   card.dataset.search=(album.name+" "+(album.aboutNotes||album.story||"")+" "+(album.location||"")+" "+card.dataset.year+" "+currentItems.map(item=>[item.caption,item.contributorName,item.photoDate,item.photoLocation].filter(Boolean).join(" ")).join(" ")).toLowerCase();
    card.setAttribute("aria-label","Open album "+album.name);
    const cover=document.createElement("div");
    cover.className="manus-album-cover";
@@ -1326,7 +1331,7 @@ async function loadApprovedMemories(){
    const meta=document.createElement("div");
    meta.className="manus-album-meta";
    const date=document.createElement("span");
-   date.textContent=formatAlbumDate(album.momentDate);
+   date.textContent=[formatAlbumDate(album.momentDate),album.location].filter(Boolean).join(" · ");
    const dot=document.createElement("span");
    dot.className="manus-album-dot";
    const count=document.createElement("span");
@@ -1975,6 +1980,7 @@ async function bindMemoryAlbumBook(albumId){
    let boundMeta={};try{boundMeta=JSON.parse(album.preparation?.activeManifest?.bookSignature||"{}");}catch(error){}
    document.getElementById("memoryBookTitle").textContent=boundMeta.name||album.name;
    document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(album.momentDate);
+   renderAlbumMetadata(album);
    document.getElementById("memoryAlbumStoryNotes").textContent=String(album.aboutNotes||"").trim()||"This moment is waiting for its story. Add a few words about what made this day special.";
    document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!String(album.aboutNotes||"").trim());
    if(!document.getElementById("memory-book-modal").hidden){
@@ -2498,6 +2504,19 @@ function showMemoryAlbumPhotos(){
  renderMemoryAlbumDetailPhotos();
  requestAnimationFrame(()=>gallery.scrollIntoView({behavior:"smooth",block:"start"}));
 }
+function renderAlbumMetadata(album){
+   const albumId=album.id;
+   const place=document.getElementById("memoryAlbumStoryLocation");place.textContent=album.location||"";place.hidden=!album.location;
+   const importBtn=document.getElementById("importAlbumMetadata"),importStatus=document.getElementById("importAlbumMetadataStatus");
+   importBtn.hidden=!(memoryIntelligenceAccess&&["owner","family_admin"].includes(window.currentJoyfulnestUser?.role));
+   importStatus.textContent="";
+   importBtn.onclick=async()=>{
+     importBtn.disabled=true;const userId=window.currentJoyfulnestUser?.id;let offset=0,processed=0,updated=0,failed=0;
+     try{do{const result=await window.JoyfulnestAPI.request("/memory-albums/"+encodeURIComponent(albumId)+"/import-metadata",{method:"POST",body:{offset}});processed+=result.processed;updated+=result.updated;failed+=result.failed;offset=result.nextOffset;importStatus.textContent="Checking originals: "+processed+" photos…";}while(offset!==null&&activeMemoryAlbumId===albumId&&window.currentJoyfulnestUser?.id===userId);
+       if(window.currentJoyfulnestUser?.id!==userId)return;await loadApprovedMemories();if(activeMemoryAlbumId===albumId){openUploadedMemoryAlbum(albumId);importStatus.textContent=updated+" updated · "+processed+" checked"+(failed?" · "+failed+" could not be read":"")+". Missing metadata can be entered manually.";}
+     }catch(error){importStatus.textContent=error.message;}finally{importBtn.disabled=false;}
+   };
+}
 function openUploadedMemoryAlbum(albumId){
  const sourceGallery=document.getElementById("approvedMemoryGallery");
  const detail=document.getElementById("memoryAlbumDetailInline");
@@ -2516,6 +2535,7 @@ function openUploadedMemoryAlbum(albumId){
  document.getElementById("memoryAlbumStoryTitle").textContent = album.name;
  document.getElementById("memoryAlbumStoryNotes").textContent = album.aboutNotes || album.story || album.description || "";
  document.getElementById("memoryAlbumStoryDate").textContent = album.momentDate ? formatAlbumDate(album.momentDate) : "";
+ renderAlbumMetadata(album);
  document.getElementById("memoryAlbumStoryEdit").onclick = () => showAlbumEditor(album);
  document.getElementById("memoryAlbumsOverview").hidden=true;
  document.getElementById("memoryAlbumsHeading").hidden=true;
@@ -2606,6 +2626,9 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     const caption=panel.querySelector(".memory-update-caption");
     const album=panel.querySelector(".memory-update-album");
     caption.value=record.caption||"";
+    const date=panel.querySelector("#memoryUpdateDate"),time=panel.querySelector("#memoryUpdateTime"),place=panel.querySelector("#memoryUpdateLocation"),hidden=panel.querySelector("#memoryUpdateLocationHidden");
+    date.value=record.photoDate||"";time.value=record.photoTime||"";place.value=record.photoLocation||"";hidden.checked=record.locationHidden===true;
+    const initial={date:date.value,time:time.value,place:place.value,hidden:hidden.checked};
     const story=panel.querySelector(".memory-update-story");story.value=record.story||"";
     album.replaceChildren();
     (activeGallery._memoryAlbums||gallery._memoryAlbums||[]).forEach(a=>{const option=document.createElement("option");option.value=a.id;option.textContent=a.name;option.selected=a.id===record.albumId;album.append(option);});
@@ -2617,6 +2640,11 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
       event.preventDefault();
       const save=form.querySelector(".memory-update-save");save.disabled=true;save.textContent="Saving...";
       const patch={caption:caption.value.trim(),story:story.value.trim()};if(album.value)patch.albumId=album.value;
+      if(date.value!==initial.date)patch.photoDate=date.value||null;
+      if(time.value!==initial.time||!date.value&&initial.date)patch.photoTime=date.value?time.value||null:null;
+      if(time.value&&!date.value){alert("Choose the capture date before entering time.");save.disabled=false;save.textContent="Save changes";return;}
+      if(place.value.trim()!==initial.place)patch.photoLocation=place.value.trim();
+      if(hidden.checked!==initial.hidden)patch.locationHidden=hidden.checked;
       try{
         await updateMemoryRecord(record.id,patch);
         const priorGallery=activeGallery;
@@ -2716,7 +2744,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     viewer.querySelector(".memory-lightbox-privacy").textContent=homeText("Shared privately with your family","မိသားစုအတွင်း သီးသန့်မျှဝေထားပါသည်");
     const title=viewer.querySelector(".memory-lightbox-caption");fitMemoryTitle(title,record?.caption||"",18,24,false);title.hidden=!title.textContent;
     const story=viewer.querySelector(".memory-lightbox-story");story.textContent=record?.story||"";story.hidden=!story.textContent;
-    viewer.querySelector(".memory-lightbox-context").textContent=[record?.contributorName,record?.photoDate?formatAlbumDate(record.photoDate):""].filter(Boolean).join(" · ");
+    viewer.querySelector(".memory-lightbox-context").textContent=[record?.contributorName,record?.photoDate?[formatAlbumDate(record.photoDate),record.photoTime].filter(Boolean).join(" "):"Date taken unknown",record?.locationHidden?"Location hidden":record?.photoLocation||(Number.isFinite(record?.latitude)&&Number.isFinite(record?.longitude)?record.latitude.toFixed(5)+", "+record.longitude.toFixed(5):"")].filter(Boolean).join(" · ");
     viewer.querySelector(".memory-lightbox-update").onclick=()=>{viewer.querySelector(".memory-editorial-menu")?.removeAttribute("open");openUpdateForm(record);};
     viewer.querySelector(".memory-lightbox-delete").onclick=async()=>{if(!record)return;try{await deleteMemoryRecord(record.id);closeViewer();}catch(err){alert(err.message);}};
     viewer.querySelector(".memory-lightbox-prev").disabled=items.length<2;
@@ -2758,7 +2786,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     activeIndex=items.indexOf(card);
     if(!viewer){
       viewer=document.createElement("div");viewer.className="memory-lightbox";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Family photo viewer");
-      viewer.innerHTML='<div class="memory-lightbox-content"><button class="memory-lightbox-close" type="button" aria-label="Close">×</button><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><details class="memory-editorial-menu"><summary aria-label="Photo options">⋯</summary><div class="memory-editorial-menu-list"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></details><span class="memory-lightbox-caption"></span><span class="memory-lightbox-context"></span><p class="memory-lightbox-story" hidden></p><span class="memory-lightbox-count"></span><div class="memory-lightbox-privacy"></div></div></div><div class="memory-editorial-nav"><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption / Title (optional)</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateStory">Story (optional)</label><textarea id="memoryUpdateStory" class="memory-update-story" rows="5" maxlength="5000" placeholder="Tell the story behind this memory..."></textarea><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div>';
+      viewer.innerHTML='<div class="memory-lightbox-content"><button class="memory-lightbox-close" type="button" aria-label="Close">×</button><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><details class="memory-editorial-menu"><summary aria-label="Photo options">⋯</summary><div class="memory-editorial-menu-list"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></details><span class="memory-lightbox-caption"></span><span class="memory-lightbox-context"></span><p class="memory-lightbox-story" hidden></p><span class="memory-lightbox-count"></span><div class="memory-lightbox-privacy"></div></div></div><div class="memory-editorial-nav"><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption / Title (optional)</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateStory">Story (optional)</label><textarea id="memoryUpdateStory" class="memory-update-story" rows="5" maxlength="5000" placeholder="Tell the story behind this memory..."></textarea><div class="memory-metadata-fields"><label for="memoryUpdateDate">Date taken</label><input id="memoryUpdateDate" type="date"><label for="memoryUpdateTime">Time taken (local camera time)</label><input id="memoryUpdateTime" type="time" step="1"><label for="memoryUpdateLocation">Location</label><input id="memoryUpdateLocation" maxlength="250" placeholder="Place, city, country"><label class="memory-location-privacy"><input id="memoryUpdateLocationHidden" type="checkbox"> Hide location from family gallery</label></div><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div>';
       viewer.addEventListener("click",e=>{
         if(e.target===viewer||e.target.closest(".memory-lightbox-close")){closeViewer();return;}
         if(!viewer.classList.contains("is-editing-memory")&&e.target.closest(".memory-lightbox-media")?.querySelector("img.memory-viewer-frame")){if(viewer.classList.contains("is-photo-expanded"))collapseExpandedPhoto();else expandPhoto();}

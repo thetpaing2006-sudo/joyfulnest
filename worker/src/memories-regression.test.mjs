@@ -2,7 +2,10 @@ import worker from './index.js';
 import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 const db=new DatabaseSync(':memory:');
-db.exec(`CREATE TABLE sessions(id, user_id, family_id, token_hash, expires_at);
+db.exec(`CREATE TABLE app_settings(key TEXT PRIMARY KEY,value_json,scope,family_id,updated_at);
+CREATE TABLE audit_logs(id,family_id,actor_user_id,action,target_type,target_id,metadata_json,created_at);
+INSERT INTO audit_logs VALUES('boot','f1','owner','initial_owner_created','user','owner',NULL,'2025-01-01');
+CREATE TABLE sessions(id, user_id, family_id, token_hash, expires_at);
 CREATE TABLE users(id,email,display_name,status);
 CREATE TABLE family_members(user_id,family_id,role,status,created_at);
 CREATE TABLE families(id,name);
@@ -17,12 +20,12 @@ INSERT INTO family_media VALUES('m1','f1','a1','Shared moment','2025-12-10','202
 INSERT INTO family_hub_posts VALUES('post1','f1','owner','A family note','2026-12-08','family',null),('post2','f2','other','Other family note','2026-12-10','family',null);`);
 // Match the current archive listing's nullable story column.
 db.exec('ALTER TABLE family_media ADD COLUMN story TEXT');
-const owner='a'.repeat(64), guest='b'.repeat(64);
-for(const [token,uid] of [[owner,'owner'],[guest,'guest']]){
+const owner='a'.repeat(64), guest='b'.repeat(64),other='c'.repeat(64);
+for(const [token,uid] of [[owner,'owner'],[guest,'guest'],[other,'other']]){
  const hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('hex');
- db.prepare('INSERT INTO sessions VALUES (?,?,?,?,?)').run(uid,uid,'f1',hash,'2099-01-01');
+ db.prepare('INSERT INTO sessions VALUES (?,?,?,?,?)').run(uid,uid,uid==='other'?'f2':'f1',hash,'2099-01-01');
 }
-const env={DB:{prepare(sql){return {bind(...args){const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args),all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:stmt.run(...args).changes}})}}}}},TOKEN_ENCRYPTION_KEY:'a'.repeat(64)};
+const env={DB:{prepare(sql){const make=(args)=>{const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args),all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:stmt.run(...args).changes}})}};return {...make([]),bind(...args){return make(args)}}}},TOKEN_ENCRYPTION_KEY:'a'.repeat(64)};
 const req=async(path,token)=>worker.fetch(new Request('https://fixture.test'+path,{headers:token?{cookie:'jn_session='+token}:{}}),env,{});
 let res=await req('/api/family/home?date=2026-12-10',owner);
 assert.equal(res.status,200);const data=await res.json();assert.equal(data.featured.id,'a1');assert.equal(data.featured.count,1);assert.equal(data.featured.onThisDay,1);assert.equal(data.activity.length,2);assert.ok(!JSON.stringify(data).includes('Other family'));
@@ -49,3 +52,29 @@ assert.equal((await req('/api/memories/m1/content')).status,401);
 assert.equal((await req('/api/memories?offset=1',owner)).status,200);
 assert.equal((await (await req('/api/memories?offset=1',owner)).json()).memories.length,0);
 console.log('PASS: missing signing secret, authenticated fallback, pagination');
+
+// Family-scoped feature entitlement, no cross-family access, original metadata never invents dates.
+import {extractDriveMetadata,importDriveMetadata,readMemoryMetadata} from './memory-metadata.js';
+assert.deepEqual(extractDriveMetadata({time:'2026:11:30 14:21:09',location:{latitude:16.8,longitude:96.15}}),{date:'2026-11-30',time:'14:21:09',gps:{latitude:16.8,longitude:96.15}});
+assert.deepEqual(extractDriveMetadata({time:'2026:02:30 14:21:09',location:{latitude:190,longitude:0}}),{date:null,time:null,gps:null});
+assert.equal((await (await req('/api/memories/metadata-access',owner)).json()).enabled,true);
+assert.equal((await (await req('/api/memories/metadata-access',other)).json()).enabled,false);
+assert.equal((await req('/api/admin/memory-intelligence',other)).status,403);
+assert.equal((await req('/api/admin/memory-intelligence',guest)).status,403);
+assert.equal((await req('/api/admin/memory-intelligence')).status,401);
+const adminEdit=(familyId,enabled,token=owner)=>worker.fetch(new Request('https://fixture.test/api/admin/memory-intelligence',{method:'POST',headers:{cookie:'jn_session='+token,Origin:'https://fixture.test','Content-Type':'application/json'},body:JSON.stringify({familyId,enabled})}),env,{});
+assert.equal((await adminEdit('f2',true,other)).status,403);
+assert.equal((await adminEdit('f1',false)).status,200);
+assert.equal((await (await req('/api/memories/metadata-access',owner)).json()).enabled,false);
+const importRequest=token=>worker.fetch(new Request('https://fixture.test/api/memory-albums/x1/import-metadata',{method:'POST',headers:{cookie:'jn_session='+token,Origin:'https://fixture.test','Content-Type':'application/json'},body:'{}'}),env,{});
+assert.equal((await importRequest(other)).status,403);
+assert.equal((await adminEdit('f1',true)).status,200);
+assert.equal((await importRequest(owner)).status,404);
+await importDriveMetadata(env,{family_id:'f2'},{id:'other1',photo_date:null},{time:'2026:11:30 14:21:09',location:{latitude:16.8,longitude:96.15}},{allowLocation:false});
+assert.equal(db.prepare("SELECT photo_date FROM family_media WHERE id='other1'").get().photo_date,'2026-11-30');
+const extra=await readMemoryMetadata(env,'f2','photo','other1');
+assert.equal(extra.photoTime,'14:21:09');assert.equal(extra.latitude,undefined);
+await importDriveMetadata(env,{family_id:'f1'},{id:'m1',photo_date:'2025-12-10'},{time:'2025:12:10 09:03:02',location:{latitude:16.8,longitude:96.15}},{allowLocation:true});
+listing=await (await req('/api/memories',owner)).json();assert.equal(listing.memories[0].latitude,16.8);assert.equal(listing.memories[0].photoTime,'09:03:02');
+assert.equal((await (await req('/api/memories',other)).json()).memories[0].latitude,null);
+console.log('PASS: metadata extraction, owner beta, feature toggle, guest/other-family denial and original photo date');

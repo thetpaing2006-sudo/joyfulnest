@@ -372,3 +372,6 @@ html:root body #memoriesPage #memoryAlbumDetailGallery #memoryAlbumPhotoGrid{mar
  html:root body #memoriesPage #memoryAlbumStory .archive-facts div{padding:4px 11px!important}
  html:root body #memoriesPage #memoryAlbumDetailGallery:not([hidden]){padding-top:13px!important}
 }
+
+/* Memory metadata */
+.archive-location{display:inline-block;margin-inline-start:.75rem;color:var(--jn-muted-ink,inherit);font-size:.9rem}.archive-location:not([hidden])::before{content:"· ";}.archive-metadata-status{font-size:.875rem;color:var(--jn-muted-ink,inherit);margin:0 0 .75rem}.archive-metadata-status:empty{display:none}#importAlbumMetadata[hidden],.archive-location[hidden]{display:none!important}.memory-metadata-fields{display:grid;gap:.375rem;margin:.5rem 0}.memory-metadata-fields input:not([type=checkbox]){width:100%;min-width:0;padding:.55rem .65rem;border:1px solid currentColor;border-radius:.5rem;background:transparent;color:inherit;font:inherit}.memory-location-privacy{display:flex;align-items:center;gap:.5rem}.memory-location-privacy input{width:auto}.memory-album-photo-view-heading{flex-wrap:wrap;gap:.75rem}
