@@ -19,12 +19,12 @@
   <link rel="stylesheet" href="./assets/css/manus-design-tokens.css?v=20261210-preview-refresh-v2">
   <link rel="stylesheet" href="./assets/css/manus-album-portal.css?v=20261210-manus-albums-v1">
   <link rel="stylesheet" href="./assets/css/joyfulnest-portal-editorial.css?v=20261210-portal-editorial-v2-pauklay">
-  <link rel="stylesheet" href="./assets/css/family-space-home.css?v=identity-v2">
+  <link rel="stylesheet" href="./assets/css/family-space-home.css?v=crystal-presence-1">
   <link rel="stylesheet" href="./assets/css/room-artwork.css?v=1">
   <link rel="stylesheet" href="./assets/css/family-rooms.css?v=20261210">
   <link rel="stylesheet" href="./assets/css/portal-navigation.css?v=20261210-compact">
   <link rel="stylesheet" href="./assets/css/archive-story.css?v=photo-crop-1">
-  <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=hero-image-5">
+  <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=crystal-presence-1">
   <link rel="stylesheet" href="./assets/css/portal-typography.css?v=3">
 </head>
 <body class="app-auth-pending">
@@ -107,6 +107,7 @@
           <span id="familySpaceAvatar" class="family-symbol">✿</span>
           <span class="family-identity-copy"><small>FAMILY SPACE</small><strong id="familyName">Family</strong><span id="familyIdentityCount" class="family-identity-count"></span></span>
         </button>
+        <div id="familyPresence" class="family-presence" aria-label="Family activity" hidden></div>
         <div class="family-identity-account">
           <button type="button" id="openMyProfile" class="family-identity-profile" aria-label="My profile">
             <span id="dashboardMemberAvatar" class="family-profile-identity"></span>
@@ -121,12 +122,12 @@
           <section class="family-setting-card" id="spaceMemberSettings">
  <div class="family-profile-preview"><div class="family-profile-placeholder" id="personalProfilePreview" aria-hidden="true">✿</div><div><strong data-custom-en="My profile photo" data-custom-my="ကိုယ်ပိုင် Profile ပုံ">My profile photo</strong><p data-custom-en="Visible to active members of this Family Space." data-custom-my="မိမိမိသားစုဝင်များသာ ကြည့်နိုင်ပါသည်။">Visible to active members of this Family Space.</p></div></div>
  <div class="space-photo-actions"><button type="button" data-photo-pick="profilePhoto" data-custom-en="Choose from memories" data-custom-my="အမှတ်တရပုံများမှ ရွေးရန်">Choose from memories</button><button type="button" data-photo-upload="profilePhoto" data-custom-en="Upload photo" data-custom-my="ပုံအသစ်တင်ရန်">Upload photo</button><button type="button" data-photo-clear="profilePhoto" data-custom-en="Remove" data-custom-my="ဖယ်ရှားရန်">Remove</button></div>
- <div class="space-theme-controls"><strong data-custom-en="My theme" data-custom-my="ကိုယ်ပိုင် Theme">My theme</strong><label>Light<select id="memberLightPalette"></select></label><label>Dark<select id="memberDarkPalette"></select></label><button type="button" data-save-theme="member" data-custom-en="Save my theme" data-custom-my="ကိုယ်ပိုင် Theme သိမ်းရန်">Save my theme</button><p class="family-setting-help" data-custom-en="Only changes the appearance for your own account." data-custom-my="ကိုယ်ပိုင်အကောင့်အတွက်သာ ပြောင်းလဲမည်။">Only changes the appearance for your own account.</p></div>
+ <div class="space-theme-controls"><strong data-custom-en="My theme" data-custom-my="ကိုယ်ပိုင် Theme">My theme</strong><label>Light<select id="memberLightPalette"></select></label><label>Dark<select id="memberDarkPalette"></select></label><label><span data-custom-en="Surface style" data-custom-my="မျက်နှာပြင်စတိုင်">Surface style</span><select id="memberSurfaceStyle"><option value="">Use family style</option><option value="standard">Standard</option><option value="crystal">Crystal Glass</option></select></label><button type="button" data-save-theme="member" data-custom-en="Save my theme" data-custom-my="ကိုယ်ပိုင် Theme သိမ်းရန်">Save my theme</button><p class="family-setting-help" data-custom-en="Only changes the appearance for your own account." data-custom-my="ကိုယ်ပိုင်အကောင့်အတွက်သာ ပြောင်းလဲမည်။">Only changes the appearance for your own account.</p></div>
  </section>
  <section class="family-setting-card" id="spaceSharedSettings" hidden>
  <div class="family-profile-preview"><div class="family-profile-placeholder" id="familyProfilePreview" aria-hidden="true">✿</div><div><strong data-custom-en="Family profile photo" data-custom-my="မိသားစု Profile ပုံ">Family profile photo</strong><p data-custom-en="Shared by your Family Space." data-custom-my="မိသားစုအတွက် အားလုံးမြင်ရမည့်ပုံ။">Shared by your Family Space.</p></div></div><div class="space-photo-actions"><button type="button" data-photo-pick="familyPhoto" data-custom-en="Choose from memories" data-custom-my="အမှတ်တရပုံများမှ ရွေးရန်">Choose from memories</button><button type="button" data-photo-upload="familyPhoto" data-custom-en="Upload photo" data-custom-my="ပုံအသစ်တင်ရန်">Upload photo</button><button type="button" data-photo-clear="familyPhoto" data-custom-en="Remove" data-custom-my="ဖယ်ရှားရန်">Remove</button></div>
  <strong data-custom-en="Memories cover photo" data-custom-my="အမှတ်တရ Album မျက်နှာဖုံးပုံ">Memories cover photo</strong><p data-custom-en="The wide hero image at the top of the Albums page." data-custom-my="Album စာမျက်နှာအပေါ်ဆုံးရှိ Hero ပုံ။">The wide hero image at the top of the Albums page.</p><div id="spaceCoverPreview" class="space-cover-preview"><span>Default cover</span></div><div class="space-photo-actions"><button type="button" data-photo-pick="coverPhoto" data-custom-en="Choose from memories" data-custom-my="အမှတ်တရပုံများမှ ရွေးရန်">Choose from memories</button><button type="button" data-photo-upload="coverPhoto" data-custom-en="Upload photo" data-custom-my="ပုံအသစ်တင်ရန်">Upload photo</button><button type="button" data-photo-clear="coverPhoto" data-custom-en="Restore default" data-custom-my="မူလပုံ ပြန်ထားရန်">Restore default</button></div>
- <div class="space-theme-controls"><strong data-custom-en="Family Space themes" data-custom-my="မိသားစုအိမ် Theme များ">Family Space themes</strong><label>Light<select id="familyLightPalette"></select></label><label>Dark<select id="familyDarkPalette"></select></label><button type="button" data-save-theme="family" data-custom-en="Save family themes" data-custom-my="မိသားစု Theme သိမ်းရန်">Save family themes</button><p class="family-setting-help" data-custom-en="Applies to this family unless a member chooses their own theme." data-custom-my="မိသားစုအတွက် သက်ရောက်ပါမည်။ Member ကိုယ်ပိုင် Theme ရွေးထားပါက ၎င်းကို အသုံးပြုပါမည်။">Applies to this family unless a member chooses their own theme.</p></div></section>
+ <div class="space-theme-controls"><strong data-custom-en="Family Space themes" data-custom-my="မိသားစုအိမ် Theme များ">Family Space themes</strong><label>Light<select id="familyLightPalette"></select></label><label>Dark<select id="familyDarkPalette"></select></label><label><span data-custom-en="Surface style" data-custom-my="မျက်နှာပြင်စတိုင်">Surface style</span><select id="familySurfaceStyle"><option value="">Standard</option><option value="crystal">Crystal Glass</option></select></label><button type="button" data-save-theme="family" data-custom-en="Save family themes" data-custom-my="မိသားစု Theme သိမ်းရန်">Save family themes</button><p class="family-setting-help" data-custom-en="Applies to this family unless a member chooses their own theme." data-custom-my="မိသားစုအတွက် သက်ရောက်ပါမည်။ Member ကိုယ်ပိုင် Theme ရွေးထားပါက ၎င်းကို အသုံးပြုပါမည်။">Applies to this family unless a member chooses their own theme.</p></div></section>
  <section class="family-setting-card space-custom-note" id="spaceCustomizationStatusCard"><p id="spaceCustomizationStatus" role="status" aria-live="polite"></p><small data-custom-en="New uploads go to the Family Space Photos album on your family’s connected Google Drive. Photos are not made public." data-custom-my="ပုံအသစ်များကို မိသားစု Google Drive ရှိ Family Space Photos Album ထဲ သိမ်းပါမည်။ အများပြည်သူ မမြင်နိုင်ပါ။">New uploads go to the Family Space Photos album on your family’s connected Google Drive. Photos are not made public.</small></section>
  <dialog id="spacePhotoDialog" aria-labelledby="spacePhotoDialogTitle"><div class="space-picker-heading"><strong id="spacePhotoDialogTitle" data-custom-en="Choose a family photo" data-custom-my="မိသားစုဓာတ်ပုံ ရွေးချယ်ရန်">Choose a family photo</strong><button id="spacePhotoClose" type="button" aria-label="Close">×</button></div><input id="spacePhotoSearch" type="search" placeholder="Search photos" aria-label="Search photos"><div id="spacePhotoGrid" class="space-photo-grid"></div><button id="spacePhotoMore" type="button" hidden>Show more</button></dialog>
  <input id="spacePhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden>
@@ -397,8 +398,8 @@
   <script src="./assets/js/portal-appearance.js?v=5"></script>
   <script src="./assets/js/portal-copy-catalog.js?v=1"></script>
   <script src="./assets/js/photo-crop.js?v=1"></script>
-  <script src="./assets/js/space-customization.js?v=identity-v2"></script>
-  <script src="./assets/js/family-editorial.js?v=1"></script>
+  <script src="./assets/js/space-customization.js?v=crystal-presence-1"></script>
+  <script src="./assets/js/family-editorial.js?v=crystal-presence-1"></script>
   <script src="./app.js?v=identity-v2"></script>
 
 </body>
