@@ -58,14 +58,14 @@ This document records the verified integration boundary between the Manus editor
 
 - `assets/js/portal-api.js` is the shared same-origin API client and response normalizer.
 - `app.js` uses it for login, session restore, logout, Drive connection status/start, and Memories/Albums list retrieval.
-- `GET /api/family/members` and `JoyfulnestAPI.listFamilyMembers()` provide real active family identities for the Manus member switcher; the static Manus demo identities must not be shipped as real data.
+- `GET /api/family/members` and `JoyfulnestAPI.listFamilyMembers()` provide real active family identities for the Manus family sidebar; the static Manus demo identities must not be shipped as real data.
+- The Album collection now renders editorial cards, year filters, search, and a family-member sidebar from authenticated Worker data.
+- Album story detail uses current album metadata, a masonry photo gallery, and the existing accessible private-media lightbox.
 - The API adapter preserves additional Worker fields used by existing Family Memories and Memory Book workflows.
 - `assets/js/portal-api.test.js` tests private media normalization, album mapping, same-origin session behavior, and error propagation.
 
 ## Remaining UI migration work
 
-- Replace the current book-cover album collection cards with the Manus editorial album cards.
-- Rebuild album detail as the Manus story-led detail page with masonry gallery and accessible lightbox.
-- Preserve existing album edit, upload, captions, dates, Drive folder lifecycle, and book export actions as compatible secondary actions.
-- Remove demo/mock member identities and derive family member details from authenticated family-member data once the corresponding member endpoint is available.
-- Keep the current all-memories feed and video feed functional during the staged album UI replacement.
+- Complete browser visual QA against the Manus desktop, tablet, and mobile reference.
+- Verify album card click/keyboard behavior, year filters, search, family member sidebar, album editing, upload, captions, dates, private-media lightbox, and book export actions against live family accounts.
+- Keep the current all-memories feed and video feed functional during the staged portal migration.
