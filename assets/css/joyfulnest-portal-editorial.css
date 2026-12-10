@@ -1,9 +1,17 @@
 /* Joyfulnest editorial portal system. Shared across all first-party screens.
    Latin typography is deliberately independent of the selected UI language:
    mixed English/Myanmar content must retain Playfair/DM Sans. */
+@font-face {
+  font-family: "Myanmar Pauklay";
+  src: url("../fonts/MyanmarPauklay/MyanmarPauklay.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+1000-109F, U+A9E0-A9FF, U+AA60-AA7F;
+}
 :root {
-  --portal-display: "Playfair Display", "Noto Serif Myanmar", Georgia, serif;
-  --portal-ui: "DM Sans", "Noto Sans Myanmar", sans-serif;
+  --portal-display: "Playfair Display", "Myanmar Pauklay", "Noto Serif Myanmar", Georgia, serif;
+  --portal-ui: "DM Sans", "Myanmar Pauklay", "Noto Sans Myanmar", sans-serif;
   --portal-on-accent: #fffdf8;
   --portal-accent: #26332f;
   --portal-accent-hover: #40554d;

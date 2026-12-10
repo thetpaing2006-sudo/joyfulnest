@@ -43,8 +43,8 @@ const translations = {
 const root=document.documentElement;
 /* Apply typography saved from the Admin Preview on this browser. */
 const typographyDefaults={
-  bodyFont:"MyanmarSansPro/MyanmarSansPro.ttf",
-  headingFont:"MasterpieceUniRound/MasterpieceUniRound.ttf",
+  bodyFont:"MyanmarPauklay/MyanmarPauklay.ttf",
+  headingFont:"MyanmarPauklay/MyanmarPauklay.ttf",
   englishBody:"DM Sans",
   englishHeading:"Playfair Display"
 };
@@ -67,7 +67,7 @@ function loadEnglishFont(name){
 function applyTypography(){
   let saved={};
   try{saved=JSON.parse(localStorage.getItem("joyfulnest-font-preview")||"{}")||{};}catch(error){}
-  const settings={...typographyDefaults,...saved,englishBody:typographyDefaults.englishBody,englishHeading:typographyDefaults.englishHeading};
+  const settings={...saved,...typographyDefaults};
   const mmBody=loadMyanmarFont(settings.bodyFont,"body");
   const mmHeading=loadMyanmarFont(settings.headingFont,"heading");
   loadEnglishFont(settings.englishBody);loadEnglishFont(settings.englishHeading);loadEnglishFont("Caveat");
