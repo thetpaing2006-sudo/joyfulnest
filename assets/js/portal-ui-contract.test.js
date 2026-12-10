@@ -139,3 +139,16 @@ test("additional rooms use the same application shell and real private/shared AP
   assert.ok(migration.includes("family_calendar_events"));
   assert.ok(migration.includes("family_room_items"));
 });
+
+test("five signed-in room headers share compact Home breadcrumbs and memory tabs", () => {
+  const nav = readFileSync(new URL("assets/css/portal-navigation.css", root), "utf8");
+  assert.ok(html.indexOf("portal-navigation.css") > html.indexOf("family-rooms.css"));
+  for (const id of ["backFromMemories","backToDashboard","backFromFamilyFinance","backFromFamilySettings","backFromFamilyRoom"]) {
+    assert.ok(html.includes('class="hub-back-button portal-home-link" id="'+id+'"'));
+  }
+  assert.ok(html.includes('aria-current="page"'));
+  assert.ok(html.includes('id="openMemoryUpload"'));
+  assert.ok(nav.includes("flex-direction:row!important"));
+  assert.ok(nav.includes("border-bottom-color:var(--jn-ink)"));
+  assert.ok(nav.includes("width:auto!important"));
+});

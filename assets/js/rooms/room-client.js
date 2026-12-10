@@ -27,7 +27,7 @@ function open(room,opts={}){
  if(!user()||user().role==="guest"||!routeLabels[room])return;
  for(const id of ["publicContent","loginPage","dashboard","familyHubPage","memoriesPage","familyFinancePage"])document.getElementById(id).hidden=true;
  active=room;page().hidden=false;setURL(room);page().scrollTop=0;window.scrollTo({top:0});
- document.getElementById("familyRoomTitle").textContent=T(...routeLabels[room]);
+ document.getElementById("familyRoomTitle").textContent=T(...routeLabels[room]);document.getElementById("portalCurrentRoom").textContent=T(...routeLabels[room]);
  document.getElementById("familyRoomIdentity").textContent=user().familyName||"";
  if(room==="calendar"){calendarView=matchMedia("(max-width:650px)").matches?"agenda":"month";calendarDate=new Date();filter="all";}
  load(room,opts)
@@ -109,7 +109,7 @@ async function loadHub(){const u=user(),seq=++hubToken;if(!u||u.role==="guest")r
  if(kitchen.status==="fulfilled"){const plans=kitchen.value.items.filter(i=>i.kind==="meal"&&i.dueDate===today);meal.replaceChildren(...(plans.length?plans.map(i=>button(i.title+" ↗",()=>open("kitchen"),"room-hub-row")):[status(T("No meal plan for tonight.","ညစာအစီအစဉ် မရှိသေးပါ။"))]))}else meal.replaceChildren(status(T("Kitchen data not connected.","စားသောက်ရေး data မချိတ်ဆက်ရသေးပါ။")))
 }
 function restore(){const route=location.hash.match(/^#family\/(calendar|kitchen|personal|memories|finance|notes)$/)?.[1];if(!user()||user().role==="guest")return false;if(routeLabels[route])open(route);else if(route==="memories")window.showMemories();else if(route==="finance"){if(!window.homeCanFinance(user()))return false;window.showFamilyFinance();}else if(route==="notes")window.showFamilyHub();else return false;return true}
-window.JoyfulnestRooms={open,hide,loadHub,restore,refresh:()=>{if(active){document.getElementById("familyRoomTitle").textContent=T(...routeLabels[active]);load(active)}},setURL};
+window.JoyfulnestRooms={open,hide,loadHub,restore,refresh:()=>{if(active){document.getElementById("familyRoomTitle").textContent=T(...routeLabels[active]);document.getElementById("portalCurrentRoom").textContent=T(...routeLabels[active]);load(active)}},setURL};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-room-open]");if(!b)return;open(b.dataset.roomOpen,{create:b.dataset.roomCreate==="true",kind:b.dataset.roomKind})});
 window.addEventListener("popstate",()=>{if(user()&&!restore())window.showDashboard(user())});
 })();

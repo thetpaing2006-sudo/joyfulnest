@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="./assets/css/joyfulnest-portal-editorial.css?v=20261210-portal-editorial-v2-pauklay">
   <link rel="stylesheet" href="./assets/css/family-space-home.css?v=20261210">
   <link rel="stylesheet" href="./assets/css/family-rooms.css?v=20261210">
+  <link rel="stylesheet" href="./assets/css/portal-navigation.css?v=20261210-compact">
 </head>
 <body class="app-auth-pending">
   <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
@@ -99,7 +100,7 @@
       <div class="dashboard-heading"><div><p class="card-kicker">YOUR FAMILY SPACE</p><h1 id="dashboardTitle">မင်္ဂလာပါ</h1><p class="intro" id="dashboardSubtitle">Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။</p></div><button class="logout-button" id="logoutButton" type="button">ထွက်မည်</button></div>
       <div class="dashboard-family"><span class="family-symbol">✿</span><div><small>FAMILY SPACE</small><strong id="familyName">Family</strong><span id="memberName">Owner</span></div><button class="family-settings-open" id="openFamilySettings" type="button"><span aria-hidden="true">⚙</span><span data-i18n="familySettings">Family Settings</span></button></div>
       <section class="family-settings-page" id="familySettingsPage" hidden aria-label="Family Profile Settings" tabindex="0">
-        <div class="family-settings-top"><button class="hub-back-button" id="backFromFamilySettings" type="button">← <span data-i18n="settingsBack">Family Room</span></button><div><p class="card-kicker">YOUR FAMILY · YOUR IDENTITY</p><h2 data-i18n="familySettingsTitle">Family Profile Settings</h2></div></div>
+        <div class="family-settings-top"><nav class="portal-breadcrumb" aria-label="Family navigation"><button class="hub-back-button portal-home-link" id="backFromFamilySettings" type="button" aria-label="Go to family home"><svg class="portal-home-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="portal-home-text" data-i18n="hubBack">Home</span></button><span class="portal-crumb-divider" aria-hidden="true">/</span><span class="portal-current-room" aria-current="page" data-room-en="Settings" data-room-my="ဆက်တင်များ">Settings</span></nav><div><p class="card-kicker">YOUR FAMILY · YOUR IDENTITY</p><h2 data-i18n="familySettingsTitle">Family Profile Settings</h2></div></div>
         <div class="family-settings-grid">
           <section class="family-setting-card"><div class="family-profile-preview"><div class="family-profile-placeholder" id="familyProfilePreview" aria-hidden="true">✿</div><div><strong data-i18n="familyPhotoTitle">Family Profile Picture</strong><p data-i18n="familyPhotoLater">Family profile photo selection from Memories is planned.</p></div></div><div class="family-setting-actions"><button type="button" disabled data-i18n="uploadPhotoLater">Upload Photo · Coming later</button></div></section>
           <section class="family-setting-card"><label for="familyNameInput" data-i18n="familyNameLabel">Family Name</label><input id="familyNameInput" type="text" maxlength="80" autocomplete="off" placeholder="Enter family name"><p class="family-setting-help" data-i18n="familyNameHelp">This name will appear across your Family Room and Family Hub.</p><div class="family-setting-actions"><span class="family-settings-message" id="familySettingsMessage" role="status" aria-live="polite"></span><button type="button" class="family-save-button" id="saveFamilySettings" data-i18n="saveChanges">Save Changes</button></div></section>
@@ -136,7 +137,7 @@
 
     <section class="family-hub-page" id="familyHubPage" hidden aria-label="Family Hub">
       <div class="hub-topbar">
-        <button class="hub-back-button" id="backToDashboard" type="button"><span aria-hidden="true">←</span> <span data-i18n="hubBack">Family Room</span></button>
+        <nav class="portal-breadcrumb" aria-label="Family navigation"><button class="hub-back-button portal-home-link" id="backToDashboard" type="button" aria-label="Go to family home"><svg class="portal-home-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="portal-home-text" data-i18n="hubBack">Home</span></button><span class="portal-crumb-divider" aria-hidden="true">/</span><span class="portal-current-room" aria-current="page" data-room-en="Family Notes" data-room-my="မိသားစုမှတ်စု">Family Notes</span></nav>
         <div class="hub-top-controls">
           <button class="theme-button hub-theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">အမှောင်</span></button>
           <div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div>
@@ -170,7 +171,7 @@
 
     <section class="family-finance-page" id="familyFinancePage" hidden aria-label="Family Finance">
       <div class="family-finance-topbar">
-        <button class="hub-back-button" id="backFromFamilyFinance" type="button">← <span>Family Room</span></button>
+        <nav class="portal-breadcrumb" aria-label="Family navigation"><button class="hub-back-button portal-home-link" id="backFromFamilyFinance" type="button" aria-label="Go to family home"><svg class="portal-home-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="portal-home-text" data-i18n="hubBack">Home</span></button><span class="portal-crumb-divider" aria-hidden="true">/</span><span class="portal-current-room" aria-current="page" data-room-en="Finance" data-room-my="ငွေကြေး">Finance</span></nav>
         <div class="family-finance-heading"><p class="card-kicker">YOUR FAMILY'S MONEY</p><h1>Family Finance</h1></div>
         <a class="family-finance-open-link" href="https://family-expense-portal-ui.pages.dev/" target="_blank" rel="noopener noreferrer">Open in new tab ↗</a>
       </div>
@@ -185,10 +186,10 @@
       </div>
     </section>
 
-    <section id="familyRoomPage" hidden aria-label="Family room"><div class="room-top"><button id="backFromFamilyRoom" class="hub-back-button" type="button">← Family Hub</button><div class="portal-wordmark"><span class="portal-wordmark-mark">✿</span><span class="portal-wordmark-text"><strong>Joyfulnest</strong><small id="familyRoomIdentity"></small></span></div><button class="theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon">☾</span><span class="theme-label">Dark mode</span></button><div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div></div><header class="room-title"><p class="card-kicker">YOUR FAMILY SPACE</p><h1 id="familyRoomTitle"></h1></header><div id="familyRoomBody"></div></section><dialog id="roomDialog" aria-label="Room details"></dialog>
+    <section id="familyRoomPage" hidden aria-label="Family room"><div class="room-top"><nav class="portal-breadcrumb" aria-label="Family navigation"><button class="hub-back-button portal-home-link" id="backFromFamilyRoom" type="button" aria-label="Go to family home"><svg class="portal-home-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="portal-home-text" data-i18n="hubBack">Home</span></button><span class="portal-crumb-divider" aria-hidden="true">/</span><span class="portal-current-room" aria-current="page" id="portalCurrentRoom"></span></nav><div class="portal-wordmark"><span class="portal-wordmark-mark">✿</span><span class="portal-wordmark-text"><strong>Joyfulnest</strong><small id="familyRoomIdentity"></small></span></div><button class="theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon">☾</span><span class="theme-label">Dark mode</span></button><div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div></div><header class="room-title"><p class="card-kicker">YOUR FAMILY SPACE</p><h1 id="familyRoomTitle"></h1></header><div id="familyRoomBody"></div></section><dialog id="roomDialog" aria-label="Room details"></dialog>
     <section class="memories-page" id="memoriesPage" hidden aria-label="Family Memories">
       <div class="memories-topbar">
-        <button class="hub-back-button" id="backFromMemories" type="button">← <span>Family Room</span></button>
+        <nav class="portal-breadcrumb" aria-label="Family navigation"><button class="hub-back-button portal-home-link" id="backFromMemories" type="button" aria-label="Go to family home"><svg class="portal-home-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="portal-home-text" data-i18n="hubBack">Home</span></button><span class="portal-crumb-divider" aria-hidden="true">/</span><span class="portal-current-room" aria-current="page" data-room-en="Memories" data-room-my="အမှတ်တရများ">Memories</span></nav>
         <div class="memories-top-actions">
           <div class="memories-family-chip"><span>✿</span><strong id="memoriesFamilyName">Family</strong></div>
           <button class="drive-status-button memory-storage-top" id="openDriveSettings" type="button" aria-label="Manage family storage"><span class="drive-status-dot"></span><span class="drive-status-label">Storage · Checking…</span></button>
@@ -204,7 +205,7 @@
           <button class="memories-tab" type="button" data-memory-tab="albums" role="tab" aria-selected="false">Albums</button>
           <button class="memories-tab" type="button" data-memory-tab="videos" role="tab" aria-selected="false">Videos</button>
         </div>
-        <button class="memories-add-button" id="openMemoryUpload" type="button"><span aria-hidden="true">＋</span> Add memories</button>
+        <button class="memories-add-button" id="openMemoryUpload" type="button"><span class="memory-add-icon" aria-hidden="true">+</span><span class="memory-add-label">Add memories</span></button>
       </div>
       <section class="memory-composer" id="memoryUploadNote" hidden aria-label="Add family memories">
         <div class="memory-composer-dialog" role="dialog" aria-modal="true" aria-labelledby="memoryComposerTitle" tabindex="-1">
@@ -399,8 +400,8 @@
             </div>
           </section>
 <script src="./assets/js/portal-api.js?v=20261210-family-space-home"></script>
-  <script src="./assets/js/rooms/room-client.js?v=20261210"></script>
-  <script src="./app.js?v=20261210-family-rooms"></script>
+  <script src="./assets/js/rooms/room-client.js?v=20261210-compact-nav"></script>
+  <script src="./app.js?v=20261210-compact-nav"></script>
 <script type="module" src="./memory-book-v2/preview.js?v=20261210-preview-refresh-v2"></script>
 </body>
 </html>

@@ -1,0 +1,58 @@
+/* Shared quiet navigation. Home is a destination, not a large CTA. */
+html:root body .page-shell .portal-breadcrumb{
+ display:flex!important;align-items:center!important;flex:0 1 auto!important;min-width:0;gap:10px!important;
+ margin:0!important;padding:0!important;color:var(--jn-muted-ink);font:500 13px/1.5 var(--portal-ui);
+}
+html:root body .page-shell .portal-breadcrumb .portal-home-link{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+ flex:0 0 auto!important;width:auto!important;min-width:0!important;min-height:44px!important;height:auto!important;
+ margin:0!important;padding:6px 8px!important;border:0!important;border-radius:9px!important;
+ background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;color:var(--jn-ink)!important;
+ font:600 13px/1.35 var(--portal-ui)!important;white-space:nowrap!important;transform:none!important;
+}
+html:root body .page-shell .portal-breadcrumb .portal-home-link:hover{background:var(--jn-paper-deep)!important}
+.portal-home-icon{width:18px;height:18px;flex-shrink:0}
+.portal-crumb-divider{color:var(--jn-muted-ink);opacity:.65;font-weight:400}
+.portal-current-room{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jn-muted-ink)}
+html:root body .page-shell .portal-breadcrumb .portal-home-link:focus-visible{outline:2px solid var(--portal-gold)!important;outline-offset:2px!important}
+/* Memories: a tab strip and one small primary action, not two full-width bars. */
+html:root body .page-shell #memoriesPage .memories-topbar{margin:0 0 24px!important;padding:0 0 10px!important;gap:10px!important;min-height:0!important}
+html:root body .page-shell #memoriesPage .memories-heading{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0 0 18px!important;padding:0!important;min-height:0!important}
+html:root body .page-shell #memoriesPage .memories-heading h1{font-size:clamp(32px,4vw,48px)!important}
+html:root body .page-shell #memoriesPage .memories-heading-mark{display:none!important}
+html:root body .page-shell #memoriesPage .memory-navigation{
+ display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:10px!important;
+ margin:0 0 20px!important;padding:0 0 8px!important;border-bottom:1px solid var(--jn-line)!important;width:100%!important;
+}
+html:root body .page-shell #memoriesPage .memory-navigation .memories-tabs{
+ width:auto!important;flex:0 1 auto!important;min-width:0!important;display:flex!important;justify-content:flex-start!important;gap:20px!important;
+ padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;
+}
+html:root body .page-shell #memoriesPage .memory-navigation .memories-tabs .memories-tab{
+ width:auto!important;flex:0 0 auto!important;min-height:44px!important;padding:8px 3px!important;
+ font:600 14px/1.35 var(--portal-ui)!important;background:none!important;color:var(--jn-muted-ink)!important;
+ border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;box-shadow:none!important;transform:none!important;
+}
+html:root body .page-shell #memoriesPage .memory-navigation .memories-tabs .memories-tab.is-active{
+ background:none!important;color:var(--jn-ink)!important;border-bottom-color:var(--jn-ink)!important;
+}
+html:root body .page-shell #memoriesPage .memory-navigation .memories-tabs .memories-tab::after{display:none!important}
+html:root body .page-shell #memoriesPage .memory-navigation .memories-add-button{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;flex:0 0 auto!important;
+ width:auto!important;min-width:0!important;min-height:40px!important;height:auto!important;padding:8px 15px!important;margin:0!important;
+ border-radius:9px!important;border:1px solid var(--portal-accent)!important;background:var(--portal-accent)!important;color:var(--portal-on-accent)!important;
+ font:600 13px/1.4 var(--portal-ui)!important;box-shadow:none!important;backdrop-filter:none!important;transform:none!important;filter:none!important;
+}
+html:root body .page-shell #memoriesPage .memory-navigation .memories-add-button .memory-add-label{font:inherit!important}
+html:root body .page-shell #memoriesPage .memory-navigation .memories-add-button .memory-add-icon{font-size:20px!important;line-height:1!important}
+html:root body .page-shell #memoriesPage .memory-navigation .memories-add-button:hover{background:var(--portal-accent-hover)!important}
+@media(max-width:650px){
+ html:root body .page-shell .portal-breadcrumb{gap:5px!important;font-size:12px!important}
+ html:root body .page-shell .portal-breadcrumb .portal-home-link{padding:5px!important;gap:5px!important;font-size:12px!important}
+ html:root body .page-shell #memoriesPage .memories-topbar{margin-bottom:12px!important;flex-wrap:wrap!important}
+ html:root body .page-shell #memoriesPage .memories-heading{margin-bottom:10px!important}
+ html:root body .page-shell #memoriesPage .memory-navigation{gap:8px!important;margin-bottom:12px!important}
+ html:root body .page-shell #memoriesPage .memory-navigation .memories-tabs{gap:12px!important}
+ html:root body .page-shell #memoriesPage .memory-navigation .memories-tabs .memories-tab{font-size:12px!important}
+ html:root body .page-shell #memoriesPage .memory-navigation .memories-add-button{padding:8px 10px!important;min-height:44px!important;font-size:12px!important}
+}

@@ -1005,16 +1005,16 @@ async function handleSaveMemoryViewerImage(request, env, session, mediaId) {
 }
 
 async function handleServeApprovedMemory(request, env, session, mediaId) {
-  const cached = await readFamilyMediaCache(request, session.family_id, mediaId, "content");
-  if (cached) {
-    const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=3600");
-    return new Response(cached.body, { status: cached.status, headers });
-  }
   const media = await env.DB.prepare("SELECT drive_file_id, mime_type, file_name, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
   const canPreviewPending = session.role === "owner" && ["pending_review", "manual_review"].includes(media?.moderation_status);
   if (!media || (media.moderation_status !== "approved" && !canPreviewPending)) {
     return json({ error: "Memory not found or not available." }, 404);
+  }
+  const cached = await readFamilyMediaCache(request, session.family_id, mediaId, "content");
+  if (cached && media.moderation_status === "approved") {
+    const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=3600");
+    return new Response(cached.body, { status: cached.status, headers });
   }
   const accessToken = await getDriveAccessToken(env, session.family_id);
   const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?alt=media", {
@@ -1026,12 +1026,12 @@ async function handleServeApprovedMemory(request, env, session, mediaId) {
     headers: {
       "Content-Type": media.mime_type,
       "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(media.file_name),
-      "Cache-Control": "private, max-age=3600",
+      "Cache-Control": media.moderation_status === "approved" ? "private, max-age=3600" : "no-store",
       "X-Content-Type-Options": "nosniff",
       "Cross-Origin-Resource-Policy": "same-origin"
     }
   });
-  await writeFamilyMediaCache(request, session.family_id, mediaId, "content", result);
+  if (media.moderation_status === "approved") await writeFamilyMediaCache(request, session.family_id, mediaId, "content", result);
   return result;
 }
 
@@ -1830,15 +1830,29 @@ async function handleListApprovedMemories(request, env, session) {
     LIMIT 200 OFFSET ?
   `).bind(session.family_id,rawOffset).all();
   const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
-  const signingKey = await getFamilyMediaSigningKey(env);
+  // Metadata is available independently from the optional signed-media optimization.
+  // Fallback routes still require active, non-guest, same-family sessions.
+  let signingKey = null;
+  if ((rows.results || []).length && typeof env.TOKEN_ENCRYPTION_KEY === "string" && /^[0-9a-f]{64}$/i.test(env.TOKEN_ENCRYPTION_KEY)) {
+    try { signingKey = await getFamilyMediaSigningKey(env); }
+    catch (error) { console.warn("Gallery media signing unavailable", { errorName: error?.name || "Error" }); }
+  }
   const memories = await Promise.all((rows.results || []).map(async item => {
-    const contentPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, item.mediaType === "video" ? "video" : "image", expiry);
-    const thumbnailPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, "thumbnail", expiry);
-    const viewerPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, "viewer", expiry);
+    const legacyContentUrl = "/api/memories/" + encodeURIComponent(item.id) + "/content";
+    const legacyThumbnailUrl = "/api/memories/" + encodeURIComponent(item.id) + "/thumbnail";
+    let contentPath = legacyContentUrl, thumbnailPath = legacyThumbnailUrl, viewerPath = null;
+    if (signingKey) try {
+      const signed = await Promise.all([
+        signFamilyMediaPath(signingKey, session.family_id, item.id, item.mediaType === "video" ? "video" : "image", expiry),
+        signFamilyMediaPath(signingKey, session.family_id, item.id, "thumbnail", expiry),
+        item.viewerDriveFileId ? signFamilyMediaPath(signingKey, session.family_id, item.id, "viewer", expiry) : null
+      ]);
+      [contentPath, thumbnailPath, viewerPath] = signed;
+    } catch (_) { /* Keep existing session-checked URLs. */ }
     return {
       ...item,
       contentUrl: new URL(contentPath, request.url).toString(),
-      viewerUrl: item.viewerDriveFileId ? new URL(viewerPath, request.url).toString() : null,
+      viewerUrl: viewerPath ? new URL(viewerPath, request.url).toString() : null,
       thumbnailUrl: thumbnailPath ? new URL(thumbnailPath, request.url).toString() : null,
       legacyContentUrl: "/api/memories/" + encodeURIComponent(item.id) + "/content",
       legacyThumbnailUrl: "/api/memories/" + encodeURIComponent(item.id) + "/thumbnail"
@@ -2119,10 +2133,11 @@ export default {
       if (url.pathname === "/api/memories" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
-        const cached = await readFamilyMediaCache(request, session.family_id, "all", "gallery-list");
+        const firstPage = !url.searchParams.has("offset") || url.searchParams.get("offset") === "0";
+        const cached = firstPage ? await readFamilyMediaCache(request, session.family_id, "all", "gallery-list") : null;
         if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
         const result = await handleListApprovedMemories(request, env, session);
-        if (result.ok) await writeFamilyMediaCache(request, session.family_id, "all", "gallery-list", result, 15);
+        if (firstPage && result.ok) await writeFamilyMediaCache(request, session.family_id, "all", "gallery-list", result, 15);
         return result;
       }
 
