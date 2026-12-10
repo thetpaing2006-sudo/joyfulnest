@@ -159,6 +159,83 @@ function showDashboard(user){
   renderDashboard(user);
 }
 
+function formatFamilyHubPostDate(value){
+ const date=new Date(value);
+ if(!Number.isFinite(date.getTime()))return "";
+ try{
+  return new Intl.DateTimeFormat(language==="my"?"my-MM":"en-US",{dateStyle:"medium",timeStyle:"short"}).format(date);
+ }catch(error){return date.toLocaleString();}
+}
+function renderFamilyHubPosts(posts){
+ const host=document.getElementById("hubFeed");
+ if(!host)return;
+ host.replaceChildren();
+ if(!posts.length){
+  const empty=document.createElement("div");
+  empty.className="hub-feed-empty";
+  const title=document.createElement("strong");
+  title.textContent=language==="my"?"မိသားစုရဲ့ ပထမဆုံးမျှဝေမှုကို စတင်လိုက်ပါ။":"Your family's first moment starts here.";
+  const note=document.createElement("p");
+  note.textContent=language==="my"?"မိသားစုဝင်များသာ မြင်နိုင်တဲ့ Post လေးတစ်ခု မျှဝေလိုက်ပါ။":"Share a post that only active members of your family can see.";
+  empty.append(title,note);
+  host.append(empty);
+  return;
+ }
+ posts.forEach(post=>{
+  const article=document.createElement("article");
+  article.className="hub-post";
+  const header=document.createElement("div");
+  header.className="hub-post-header";
+  const avatar=document.createElement("div");
+  avatar.className="hub-avatar";
+  avatar.textContent=(post.authorName||"J").trim().charAt(0).toUpperCase();
+  const author=document.createElement("div");
+  const name=document.createElement("strong");
+  name.textContent=post.authorName||"Family member";
+  const date=document.createElement("small");
+  date.textContent=formatFamilyHubPostDate(post.createdAt);
+  author.append(name,date);
+  const privacy=document.createElement("span");
+  privacy.className="hub-post-privacy";
+  privacy.textContent=language==="my"?"မိသားစုဝင်များသာ":"Family only";
+  header.append(avatar,author,privacy);
+  const text=document.createElement("p");
+  text.className="hub-post-text";
+  text.textContent=post.body;
+  const footer=document.createElement("div");
+  footer.className="hub-post-actions";
+  const privateLabel=document.createElement("small");
+  privateLabel.textContent=language==="my"?"သီးသန့် မိသားစု Feed":"Private family feed";
+  footer.append(privateLabel);
+  article.append(header,text,footer);
+  host.append(article);
+ });
+}
+async function loadFamilyHubPosts(){
+ const host=document.getElementById("hubFeed");
+ if(!host)return;
+ host.setAttribute("aria-busy","true");
+ host.replaceChildren();
+ const loading=document.createElement("div");
+ loading.className="hub-feed-loading";
+ loading.textContent=language==="my"?"မိသားစု Post များကို ဖတ်ရှုနေပါသည်…":"Loading family posts…";
+ host.append(loading);
+ try{
+  const posts=await window.JoyfulnestAPI.listFamilyHubPosts();
+  renderFamilyHubPosts(posts);
+ }catch(error){
+  host.replaceChildren();
+  const notice=document.createElement("div");
+  notice.className="hub-feed-empty is-error";
+  notice.textContent=error.status===401
+   ?(language==="my"?"ပြန်လည်ဝင်ရောက်ရန် လိုအပ်ပါသည်။":"Please sign in again.")
+   :(language==="my"?"Family Hub ကို ယခုဖွင့်၍မရသေးပါ။ ပြန်ကြိုးစားပါ။":"Family Hub could not be loaded. Please try again.");
+  host.append(notice);
+ }finally{
+  host.setAttribute("aria-busy","false");
+ }
+}
+
 function showFamilyHub(){
   if(!window.currentJoyfulnestUser)return;
   document.getElementById("publicContent").hidden=true;
@@ -168,6 +245,7 @@ function showFamilyHub(){
   document.getElementById("hubFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
   document.getElementById("hubComposerName").textContent=window.currentJoyfulnestUser.displayName||"Share a moment";
   document.getElementById("hubComposerAvatar").textContent=(window.currentJoyfulnestUser.displayName||"J").trim().charAt(0).toUpperCase();
+  loadFamilyHubPosts();
 }
 function showMemories(){
   if(!window.currentJoyfulnestUser)return;
