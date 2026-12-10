@@ -13,13 +13,15 @@
   <title>Joyfulnest — Your Family, Together</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Serif+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Serif+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=20261210-preview-refresh-v2">
   <link rel="stylesheet" href="./memory-book.css?v=20261210-preview-refresh-v2">
   <link rel="stylesheet" href="./assets/css/manus-design-tokens.css?v=20261210-preview-refresh-v2">
   <link rel="stylesheet" href="./assets/css/manus-album-portal.css?v=20261210-manus-albums-v1">
+  <link rel="stylesheet" href="./assets/css/joyfulnest-portal-editorial.css?v=20261210-portal-editorial-v1">
 </head>
-<body class="app-auth-pending">\n  <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
+<body class="app-auth-pending">
+  <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
   <main class="page-shell">
     <div id="publicContent">
       <header class="topbar">
@@ -91,7 +93,7 @@
     </section>
 
     <section class="dashboard" id="dashboard" hidden>
-      <div class="dashboard-top-controls"><button class="theme-button dashboard-theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">အမှောင်</span></button><div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div></div>
+      <div class="dashboard-top-controls"><div class="portal-wordmark" aria-label="Joyfulnest Family Space"><span class="portal-wordmark-mark" aria-hidden="true">✿</span><span class="portal-wordmark-text"><strong>Joyfulnest</strong><small>FAMILY SPACE</small></span></div><button class="theme-button dashboard-theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">အမှောင်</span></button><div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div></div>
       <div class="dashboard-heading"><div><p class="card-kicker">YOUR FAMILY SPACE</p><h1 id="dashboardTitle">မင်္ဂလာပါ</h1><p class="intro" id="dashboardSubtitle">Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။</p></div><button class="logout-button" id="logoutButton" type="button">ထွက်မည်</button></div>
       <div class="dashboard-family"><span class="family-symbol">✿</span><div><small>FAMILY SPACE</small><strong id="familyName">Family</strong><span id="memberName">Owner</span></div><button class="family-settings-open" id="openFamilySettings" type="button"><span aria-hidden="true">⚙</span><span data-i18n="familySettings">Family Settings</span></button></div>
       <section class="family-settings-page" id="familySettingsPage" hidden aria-label="Family Profile Settings" tabindex="0">
@@ -104,8 +106,8 @@
       </section>
       <div class="dashboard-section-heading"><div><p class="card-kicker">MADE FOR YOUR FAMILY</p><h2>Your Family Space</h2><p>Everything your family needs, gathered in one place.</p></div></div>
       <div class="dashboard-grid">
-        <article class="module-card" data-open-family-hub tabindex="0" role="button" aria-label="Open Family Hub"><img class="module-card-image" src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Family spending time together"><div class="module-card-content"><h2>Family Hub</h2><p>မိသားစုဝင်များနှင့် Post၊ ဓာတ်ပုံ၊ ဗီဒီယိုများ မျှဝေရန်</p><small>Coming soon</small></div></article>
-        <article class="module-card" data-open-memories tabindex="0" role="button" aria-label="Open Family Memories"><img class="module-card-image" src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Friends sharing a happy memory"><div class="module-card-content"><h2>Memories</h2><p>မိသားစုရဲ့ ဓာတ်ပုံ၊ ဗီဒီယိုနှင့် အမှတ်တရ Album များ</p><small>Coming soon</small></div></article>
+        <article class="module-card" data-open-family-hub tabindex="0" role="button" aria-label="Open Family Hub"><img class="module-card-image" src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Family spending time together"><div class="module-card-content"><h2>Family Hub</h2><p>မိသားစုဝင်များနှင့် Post၊ ဓာတ်ပုံ၊ ဗီဒီယိုများ မျှဝေရန်</p><small>Open Family Hub ↗</small></div></article>
+        <article class="module-card" data-open-memories tabindex="0" role="button" aria-label="Open Family Memories"><img class="module-card-image" src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Friends sharing a happy memory"><div class="module-card-content"><h2>Memories</h2><p>မိသားစုရဲ့ ဓာတ်ပုံ၊ ဗီဒီယိုနှင့် အမှတ်တရ Album များ</p><small>Open Memories ↗</small></div></article>
         <article class="module-card" data-open-family-finance tabindex="0" role="button" aria-label="Open Family Finance"><img class="module-card-image" src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Financial planning and calculator"><div class="module-card-content"><h2>Family Finance</h2><p>မိသားစုဝင်ငွေ၊ ထွက်ငွေနှင့် စုဆောင်းငွေများ</p><small>Open Family Finance</small></div></article>
         <article class="module-card"><img class="module-card-image" src="https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Calendar and daily planning"><div class="module-card-content"><h2>Family Calendar</h2><p>မိသားစု၏ နေ့စဉ်အစီအစဉ်များနှင့် သတိပေးချက်များ</p><small>Coming soon</small></div></article>
         <article class="module-card"><img class="module-card-image" src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Fresh food prepared for a family meal"><div class="module-card-content"><h2>Dining & Kitchen</h2><p>Menu၊ Recipe နှင့် Grocery List</p><small>Coming soon</small></div></article>
@@ -378,7 +380,7 @@
             </div>
           </section>
 <script src="./assets/js/portal-api.js?v=20261210-preview-refresh-v2"></script>
-  <script src="./app.js?v=20261210-preview-refresh-v2"></script>
+  <script src="./app.js?v=20261210-portal-editorial-v1"></script>
 <script type="module" src="./memory-book-v2/preview.js?v=20261210-preview-refresh-v2"></script>
 </body>
 </html>

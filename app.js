@@ -45,8 +45,8 @@ const root=document.documentElement;
 const typographyDefaults={
   bodyFont:"MyanmarSansPro/MyanmarSansPro.ttf",
   headingFont:"MasterpieceUniRound/MasterpieceUniRound.ttf",
-  englishBody:"Inter",
-  englishHeading:"DM Serif Display"
+  englishBody:"DM Sans",
+  englishHeading:"Playfair Display"
 };
 const typographyFontCache=new Map();
 function loadMyanmarFont(path,role){
@@ -57,7 +57,7 @@ function loadMyanmarFont(path,role){
   style.textContent='@font-face{font-family:"'+family+'";src:url("./assets/fonts/'+path.replace(/"/g,"%22")+'") format("truetype");font-style:normal;font-weight:100 900;font-display:swap}';
   document.head.appendChild(style);typographyFontCache.set(path,family);return family;
 }
-const loadedEnglishFonts=new Set(["Inter","DM Serif Display"]);
+const loadedEnglishFonts=new Set(["DM Sans","Playfair Display"]);
 function loadEnglishFont(name){
   if(!name||["Arial","system-ui","Georgia"].includes(name)||loadedEnglishFonts.has(name))return;
   const link=document.createElement("link");link.rel="stylesheet";
@@ -67,7 +67,7 @@ function loadEnglishFont(name){
 function applyTypography(){
   let saved={};
   try{saved=JSON.parse(localStorage.getItem("joyfulnest-font-preview")||"{}")||{};}catch(error){}
-  const settings={...typographyDefaults,...saved};
+  const settings={...typographyDefaults,...saved,englishBody:typographyDefaults.englishBody,englishHeading:typographyDefaults.englishHeading};
   const mmBody=loadMyanmarFont(settings.bodyFont,"body");
   const mmHeading=loadMyanmarFont(settings.headingFont,"heading");
   loadEnglishFont(settings.englishBody);loadEnglishFont(settings.englishHeading);loadEnglishFont("Caveat");

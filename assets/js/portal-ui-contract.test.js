@@ -80,3 +80,19 @@ test("Family Finance opens the existing Sayin product without copying finance da
   assert.ok(app.includes('familyId:String(user.familyId||user.family_id||"")'));
   assert.ok(app.includes('frame.src=frame.dataset.src'));
 });
+
+test("shared editorial typography and theme apply across the first-party portal", () => {
+  const editorial = readFileSync(new URL("assets/css/joyfulnest-portal-editorial.css", root), "utf8");
+  assert.ok(html.includes("family=DM+Sans:wght@400;500;600;700"));
+  assert.ok(html.includes("family=Playfair+Display:wght@500;600;700"));
+  assert.ok(html.indexOf("joyfulnest-portal-editorial.css") > html.indexOf("manus-album-portal.css"));
+  assert.ok(app.includes('englishBody:"DM Sans"'));
+  assert.ok(app.includes('englishHeading:"Playfair Display"'));
+  assert.ok(editorial.includes('--portal-display: "Playfair Display", "Noto Serif Myanmar"'));
+  assert.ok(editorial.includes('--portal-ui: "DM Sans", "Noto Sans Myanmar"'));
+  for (const selector of ["#publicContent", "#dashboard", "#familyHubPage", "#memoriesPage", "#familySettingsPage", "#loginPage", "#familyFinancePage"]) {
+    assert.ok(editorial.includes(selector), selector + " has a shared theme treatment");
+  }
+  assert.ok(editorial.includes('html[data-theme="dark"]'));
+  assert.ok(editorial.includes("@media(max-width:650px)"));
+});
