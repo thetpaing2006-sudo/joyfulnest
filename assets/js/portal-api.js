@@ -85,6 +85,8 @@
 
   const api = {
     request,
+    normalizePhoto,
+    normalizeAlbum,
     getCurrentUser: () => request("/auth/me"),
     login: credentials => request("/auth/login", { method: "POST", body: credentials }),
     logout: () => request("/auth/logout", { method: "POST" }),
