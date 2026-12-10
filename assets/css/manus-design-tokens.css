@@ -512,3 +512,32 @@ html[data-theme="dark"] #memoriesPage .memory-album-story-notes {
     border-radius: 18px;
   }
 }
+
+
+/* Mobile browser / future native-webview safe-area preparation. */
+html {
+  scroll-padding-top: max(12px, env(safe-area-inset-top));
+  -webkit-text-size-adjust: 100%;
+}
+#dashboard,
+#familyHubPage,
+#memoriesPage,
+#loginPage {
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+#dashboard .dashboard-top-controls,
+#familyHubPage .hub-topbar,
+#memoriesPage .memories-topbar,
+#loginPage .login-top-controls {
+  padding-top: env(safe-area-inset-top);
+}
+button,
+[role="button"],
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+input,
+textarea,
+select {
+  font-size: max(16px, 1em);
+}
