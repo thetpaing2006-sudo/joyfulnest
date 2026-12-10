@@ -892,6 +892,49 @@ function showMemoryLoadError(message){
 function clearMemoryLoadError(){
  document.getElementById("memoryLoadError")?.remove();
 }
+let manusAlbumSelectedYear="all";
+let manusAlbumSearchValue="";
+function applyManusAlbumFilters(){
+ const query=manusAlbumSearchValue.trim().toLowerCase();
+ document.querySelectorAll("#memoryAlbumsGallery .manus-album-card").forEach(card=>{
+  const year=card.dataset.year||"";
+  const search=card.dataset.search||"";
+  card.hidden=(manusAlbumSelectedYear!=="all"&&year!==manusAlbumSelectedYear)||(query&&!search.includes(query));
+ });
+}
+function renderManusAlbumFilters(albums){
+ const host=document.getElementById("manusAlbumYearFilters");
+ const search=document.getElementById("manusAlbumSearch");
+ if(!host||!search)return;
+ if(!search.dataset.bound){
+  search.value=manusAlbumSearchValue;
+  search.addEventListener("input",()=>{
+   manusAlbumSearchValue=search.value;
+   applyManusAlbumFilters();
+  });
+  search.dataset.bound="true";
+ }
+ const years=[...new Set((albums||[]).map(album=>String(album.year||album.momentDate||"").slice(0,4)).filter(year=>/^\\d{4}$/.test(year)))].sort((a,b)=>b.localeCompare(a));
+ if(manusAlbumSelectedYear!=="all"&&!years.includes(manusAlbumSelectedYear))manusAlbumSelectedYear="all";
+ host.replaceChildren();
+ const options=[{value:"all",label:"All years"},...years.map(year=>({value:year,label:year}))];
+ options.forEach(option=>{
+  const button=document.createElement("button");
+  button.type="button";
+  button.className="manus-year-filter"+(manusAlbumSelectedYear===option.value?" is-active":"");
+  button.dataset.year=option.value;
+  button.textContent=option.label;
+  button.setAttribute("aria-pressed",manusAlbumSelectedYear===option.value?"true":"false");
+  button.addEventListener("click",()=>{
+   manusAlbumSelectedYear=option.value;
+   renderManusAlbumFilters(albums);
+   applyManusAlbumFilters();
+  });
+  host.append(button);
+ });
+ applyManusAlbumFilters();
+}
+
 async function loadApprovedMemories(){
  const gallery=document.getElementById("approvedMemoryGallery");if(!gallery)return;
  try{
@@ -936,6 +979,8 @@ async function loadApprovedMemories(){
     const card=document.createElement("article");
    card.className="memory-album-card manus-album-card memory-uploaded-album-card";
    card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");
+   card.dataset.year=String(album.year||album.momentDate||"").slice(0,4);
+   card.dataset.search=(album.name+" "+(album.aboutNotes||album.story||"")+" "+card.dataset.year).toLowerCase();
    card.setAttribute("aria-label","Open album "+album.name);
    const cover=document.createElement("div");
    cover.className="manus-album-cover";
@@ -987,6 +1032,7 @@ async function loadApprovedMemories(){
    }
    addAlbumActions(card,album);ag.append(card);
    });
+   renderManusAlbumFilters(albums);
    if(!albums.length){
     const empty=document.createElement("div");empty.className="memory-albums-empty";
     empty.innerHTML='<span aria-hidden="true">✦</span><strong>Your family story starts here</strong><p>Create your first memory book and keep the moments together.</p><button type="button" class="memory-album-empty-create">Create your first album</button>';
