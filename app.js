@@ -892,6 +892,47 @@ function showMemoryLoadError(message){
 function clearMemoryLoadError(){
  document.getElementById("memoryLoadError")?.remove();
 }
+let manusFamilyMembersLoaded=false;
+async function loadManusFamilyMembers(){
+ const host=document.getElementById("manusFamilyMembers");
+ if(!host||manusFamilyMembersLoaded)return;
+ try{
+  const members=await window.JoyfulnestAPI.listFamilyMembers();
+  host.replaceChildren();
+  if(!members.length){
+   const empty=document.createElement("p");
+   empty.className="manus-family-loading";
+   empty.textContent="No active family members yet.";
+   host.append(empty);
+  }
+  members.forEach(member=>{
+   const person=document.createElement("div");
+   person.className="manus-family-person";
+   const avatar=document.createElement("span");
+   avatar.className="manus-family-avatar";
+   avatar.textContent=member.initials||"✿";
+   const details=document.createElement("span");
+   details.className="manus-family-person-details";
+   const name=document.createElement("strong");
+   name.textContent=member.displayName||member.name;
+   const role=document.createElement("small");
+   const roles={owner:"Family owner",family_admin:"Family admin",parent:"Parent",child:"Child",guest:"Guest"};
+   role.textContent=roles[member.role]||"Member";
+   details.append(name,role);
+   person.append(avatar,details);
+   host.append(person);
+  });
+  manusFamilyMembersLoaded=true;
+ }catch(error){
+  host.replaceChildren();
+  const notice=document.createElement("p");
+  notice.className="manus-family-loading";
+  notice.textContent="Family member details are temporarily unavailable.";
+  host.append(notice);
+  console.warn("Family member list unavailable",error?.status||error?.message||"request failed");
+ }
+}
+
 let manusAlbumSelectedYear="all";
 let manusAlbumSearchValue="";
 function applyManusAlbumFilters(){
@@ -951,6 +992,7 @@ async function loadApprovedMemories(){
    return;
   }
   const memories=mr.value;
+  loadManusFamilyMembers();
   let albums=[];
   let albumsError="";
   if(ar.status==="fulfilled"){
