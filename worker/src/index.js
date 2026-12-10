@@ -1,0 +1,2155 @@
+const SESSION_COOKIE = "jn_session";
+const SESSION_DAYS = 7;
+const PBKDF2_ITERATIONS = 100000;
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
+  });
+}
+
+function familyMediaCacheKey(request, familyId, mediaId, kind) {
+  const origin = new URL(request.url).origin;
+  return new Request(origin + "/__joyfulnest_private_media_cache/" +
+    encodeURIComponent(familyId) + "/" + encodeURIComponent(mediaId) + "/" + kind);
+}
+async function readFamilyMediaCache(request, familyId, mediaId, kind) {
+  try { return await caches.default.match(familyMediaCacheKey(request, familyId, mediaId, kind)); }
+  catch (_) { return null; }
+}
+async function clearFamilyMediaCache(request, familyId, mediaId) {
+  try {
+    await Promise.all([
+      caches.default.delete(familyMediaCacheKey(request, familyId, mediaId, "content")),
+      caches.default.delete(familyMediaCacheKey(request, familyId, mediaId, "thumbnail"))
+    ]);
+  } catch (_) {}
+}
+async function clearFamilyMemoryListCaches(request, familyId) {
+  try {
+    await Promise.all([
+      caches.default.delete(familyMediaCacheKey(request, familyId, "all", "gallery-list")),
+      caches.default.delete(familyMediaCacheKey(request, familyId, "all", "album-list"))
+    ]);
+  } catch (_) {}
+}
+async function writeFamilyMediaCache(request, familyId, mediaId, kind, response, ttlSeconds = 86400) {
+  try {
+    const key = familyMediaCacheKey(request, familyId, mediaId, kind);
+    const headers = new Headers(response.headers);
+    headers.set("Cache-Control", "public, max-age=" + ttlSeconds);
+    await caches.default.put(key, new Response(response.clone().body, { status: response.status, headers }));
+  } catch (_) {}
+}
+
+function randomBytes(length) {
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return bytes;
+}
+function toHex(bytes) {
+  return [...new Uint8Array(bytes)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+function fromHex(value) {
+  return new Uint8Array((value.match(/.{1,2}/g) || []).map(x => parseInt(x, 16)));
+}
+async function sha256(value) {
+  return toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+}
+async function passwordHash(password, saltHex) {
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: fromHex(saltHex), iterations: PBKDF2_ITERATIONS },
+    material, 256
+  );
+  return toHex(bits);
+}
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let out = 0;
+  for (let i = 0; i < a.length; i++) out |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return out === 0;
+}
+function cookieValue(request, name) {
+  const raw = request.headers.get("Cookie") || "";
+  for (const part of raw.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return rest.join("=");
+  }
+  return null;
+}
+function sessionCookie(token, maxAge = SESSION_DAYS * 86400) {
+  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+}
+function clearSessionCookie() {
+  return `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
+}
+function validOrigin(request, env) {
+  const origin = request.headers.get("Origin");
+  // Allow same-origin requests on both the production hostname and Cloudflare Preview hostnames.
+  return Boolean(origin && origin === new URL(request.url).origin);
+}
+async function readJson(request) {
+  const length = Number(request.headers.get("Content-Length") || 0);
+  if (length > 12000) throw new Error("Request too large");
+  return await request.json();
+}
+function validEmail(value) {
+  return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+async function createSession(db, userId, familyId) {
+  const token = toHex(randomBytes(32));
+  const tokenHash = await sha256(token);
+  const expires = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
+  await db.prepare("INSERT INTO sessions (id, user_id, family_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(crypto.randomUUID(), userId, familyId, tokenHash, expires, new Date().toISOString()).run();
+  return token;
+}
+async function getSession(request, env) {
+  const token = cookieValue(request, SESSION_COOKIE);
+  if (!token || token.length !== 64) return null;
+  const tokenHash = await sha256(token);
+  const now = new Date().toISOString();
+  const row = await env.DB.prepare(`
+    SELECT u.id AS user_id, u.email, u.display_name, fm.family_id, fm.role, f.name AS family_name,
+           s.id AS session_id
+    FROM sessions s
+    JOIN users u ON u.id = s.user_id
+    JOIN family_members fm ON fm.user_id = u.id AND fm.family_id = s.family_id
+    JOIN families f ON f.id = fm.family_id
+    WHERE s.token_hash = ? AND s.expires_at > ? AND u.status = 'active' AND fm.status = 'active'
+    LIMIT 1
+  `).bind(tokenHash, now).first();
+  return row || null;
+}
+async function handleBootstrap(request, env) {
+  if (!env.BOOTSTRAP_TOKEN) return json({ error: "Bootstrap is not configured." }, 503);
+  const supplied = request.headers.get("X-Bootstrap-Token") || "";
+  if (!safeEqual(supplied, env.BOOTSTRAP_TOKEN)) return json({ error: "Unauthorized." }, 401);
+  const body = await readJson(request);
+  const familyName = String(body.familyName || "").trim();
+  const displayName = String(body.displayName || "").trim();
+  const email = String(body.email || "").trim().toLowerCase();
+  const password = String(body.password || "");
+  if (familyName.length < 2 || familyName.length > 100 || displayName.length < 2 || displayName.length > 100 ||
+      !validEmail(email) || password.length < 12 || password.length > 128) {
+    return json({ error: "Please provide valid details. Password must be at least 12 characters." }, 400);
+  }
+  const existing = await env.DB.prepare("SELECT COUNT(*) AS total FROM users").first();
+  if (Number(existing?.total || 0) !== 0) return json({ error: "Initial setup has already been completed." }, 409);
+
+  const familyId = crypto.randomUUID();
+  const userId = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const salt = toHex(randomBytes(16));
+  const hash = await passwordHash(password, salt);
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO families (id, name, created_at) VALUES (?, ?, ?)").bind(familyId, familyName, now),
+    env.DB.prepare("INSERT INTO users (id, email, display_name, password_hash, password_salt, status, created_at) VALUES (?, ?, ?, ?, ?, 'active', ?)")
+      .bind(userId, email, displayName, hash, salt, now),
+    env.DB.prepare("INSERT INTO family_members (id, family_id, user_id, role, status, created_at) VALUES (?, ?, ?, 'owner', 'active', ?)")
+      .bind(crypto.randomUUID(), familyId, userId, now),
+    env.DB.prepare("INSERT INTO audit_logs (id, family_id, actor_user_id, action, target_type, target_id, created_at) VALUES (?, ?, ?, 'initial_owner_created', 'user', ?, ?)")
+      .bind(crypto.randomUUID(), familyId, userId, userId, now)
+  ]);
+  const token = await createSession(env.DB, userId, familyId);
+  return json({ ok: true, user: { id: userId, email, displayName, role: "owner", familyName } }, 201, { "Set-Cookie": sessionCookie(token) });
+}
+async function handleLogin(request, env) {
+  const body = await readJson(request);
+  const email = String(body.email || "").trim().toLowerCase();
+  const password = String(body.password || "");
+  if (!validEmail(email) || password.length > 128 || !password) return json({ error: "Invalid email or password." }, 400);
+  const user = await env.DB.prepare(`
+    SELECT u.id, u.email, u.display_name, u.password_hash, u.password_salt,
+           fm.family_id, fm.role, f.name AS family_name
+    FROM users u JOIN family_members fm ON fm.user_id = u.id
+    JOIN families f ON f.id = fm.family_id
+    WHERE u.email = ? AND u.status = 'active' AND fm.status = 'active'
+    ORDER BY CASE fm.role WHEN 'owner' THEN 0 WHEN 'family_admin' THEN 1 ELSE 2 END
+    LIMIT 1
+  `).bind(email).first();
+  const candidate = user ? await passwordHash(password, user.password_salt) : await passwordHash(password, "00000000000000000000000000000000");
+  if (!user || !safeEqual(candidate, user.password_hash)) return json({ error: "Invalid email or password." }, 401);
+  const token = await createSession(env.DB, user.id, user.family_id);
+  return json({ ok: true, user: { id: user.id, email: user.email, displayName: user.display_name, role: user.role, familyName: user.family_name } }, 200, { "Set-Cookie": sessionCookie(token) });
+}
+async function handleMe(request, env) {
+  const session = await getSession(request, env);
+  if (!session) return json({ authenticated: false }, 401);
+  return json({ authenticated: true, user: {
+    id: session.user_id, email: session.email, displayName: session.display_name,
+    familyId: session.family_id, familyName: session.family_name, role: session.role
+  } });
+}
+async function handleUpdateFamilyProfile(request, env, session) {
+  if (session.role !== "owner") return json({ error: "Only the family owner can change family settings." }, 403);
+  const body = await readJson(request);
+  const familyName = String(body.familyName || "").trim();
+  if (familyName.length < 2 || familyName.length > 80) return json({ error: "Family name must be between 2 and 80 characters." }, 400);
+  await env.DB.prepare("UPDATE families SET name = ? WHERE id = ?").bind(familyName, session.family_id).run();
+  return json({ ok: true, familyName });
+}
+
+async function handleRegisterMemoryForModeration(request, env, session) {
+  const body = await readJson(request);
+  const driveFileId = String(body.driveFileId || "").trim();
+  const fileName = String(body.fileName || "").trim().slice(0, 180);
+  const mimeType = String(body.mimeType || "").trim().toLowerCase();
+  const albumId = body.albumId == null ? null : String(body.albumId).trim().slice(0, 100);
+  const mediaType = mimeType.startsWith("image/") ? "image" : mimeType.startsWith("video/") ? "video" : "";
+  if (!driveFileId || driveFileId.length > 256 || !mediaType || !fileName) {
+    return json({ error: "A valid Google Drive file, image/video MIME type and file name are required." }, 400);
+  }
+  const existing = await env.DB.prepare(
+    "SELECT id, moderation_status FROM family_media WHERE family_id = ? AND drive_file_id = ?"
+  ).bind(session.family_id, driveFileId).first();
+  if (existing) return json({ error: "This file is already registered.", mediaId: existing.id, status: existing.moderation_status }, 409);
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  await env.DB.prepare(`
+    INSERT INTO family_media
+      (id, family_id, uploaded_by, drive_file_id, album_id, file_name, caption, mime_type, media_type,
+       moderation_status, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
+  `).bind(id, session.family_id, session.user_id, driveFileId, albumId, fileName, mimeType, mediaType, now, now).run();
+  return json({
+    ok: true,
+    mediaId: id,
+    moderationStatus: "pending_review",
+    visibleInGallery: false,
+    message: "This memory is hidden until it passes the Family Safe review."
+  }, 202);
+}
+
+
+async function getFamilyMediaSigningKey(env) {
+  const master = await crypto.subtle.importKey("raw", hexBytes(env.TOKEN_ENCRYPTION_KEY), "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({
+    name: "HKDF",
+    hash: "SHA-256",
+    salt: new TextEncoder().encode("joyfulnest-family-media-v1"),
+    info: new TextEncoder().encode("tiered-cache-url-signing")
+  }, master, { name: "HMAC", hash: "SHA-256", length: 256 }, false, ["sign", "verify"]);
+}
+function encodeBase64Url(bytes) {
+  return bytesToBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function decodeBase64Url(value) {
+  const base64 = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64 + "=".repeat((4 - base64.length % 4) % 4));
+  return Uint8Array.from(raw, character => character.charCodeAt(0));
+}
+async function signFamilyMediaPath(key, familyId, mediaId, kind, expiresAt) {
+  const message = new TextEncoder().encode([familyId, mediaId, kind, expiresAt].join("\n"));
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
+  return "/media/family/" + encodeURIComponent(familyId) + "/" + encodeURIComponent(mediaId) +
+    "/" + kind + "/" + expiresAt + "/" + encodeBase64Url(signature);
+}
+async function verifyFamilyMediaPath(key, familyId, mediaId, kind, expiresAt, signature) {
+  try {
+    const message = new TextEncoder().encode([familyId, mediaId, kind, expiresAt].join("\n"));
+    return await crypto.subtle.verify("HMAC", key, decodeBase64Url(signature), message);
+  } catch (_) {
+    return false;
+  }
+}
+function familyMediaCacheTag(familyId, mediaId) {
+  return "family-media-" + familyId + "-" + mediaId;
+}
+async function purgeFamilyMediaWorkerCache(ctx, familyId, mediaIds = null) {
+  if (!ctx?.cache?.purge) return;
+  try {
+    const result = mediaIds && mediaIds.length
+      ? await ctx.cache.purge({ tags: mediaIds.map(id => familyMediaCacheTag(familyId, id)) })
+      : await ctx.cache.purge({ pathPrefixes: ["/media/family/" + encodeURIComponent(familyId) + "/"] });
+    if (!result?.success) console.error("Family media cache purge failed", { familyId, errors: result?.errors || [] });
+  } catch (error) {
+    console.error("Family media cache purge threw", { familyId, errorName: error?.name || "Error" });
+  }
+}
+
+async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kind, expiresAt, signature) {
+  const now = Math.floor(Date.now() / 1000);
+  const expiry = Number(expiresAt);
+  if (!Number.isSafeInteger(expiry) || expiry <= now || expiry > now + 15 * 60 + 30) {
+    return json({ error: "This private media link has expired." }, 403);
+  }
+  if (!env.TOKEN_ENCRYPTION_KEY) return json({ error: "Private media is unavailable." }, 503);
+  const key = await getFamilyMediaSigningKey(env);
+  if (!await verifyFamilyMediaPath(key, familyId, mediaId, kind, expiry, signature)) {
+    return json({ error: "Invalid private media link." }, 403);
+  }
+  const media = await env.DB.prepare(`
+    SELECT drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, mime_type, file_name, moderation_status, media_type
+    FROM family_media WHERE id = ? AND family_id = ?
+  `).bind(mediaId, familyId).first();
+  if (!media || media.moderation_status !== "approved") return json({ error: "Memory not found or not available." }, 404);
+  if (kind !== "thumbnail" && kind !== "viewer" && kind !== media.media_type) return json({ error: "Media type does not match this link." }, 404);
+  const isDriveGeneratedThumbnail = kind === "thumbnail" && !media.thumbnail_drive_file_id;
+  const driveFileId = kind === "thumbnail"
+    ? (media.thumbnail_drive_file_id || media.drive_file_id)
+    : kind === "viewer" ? (media.viewer_drive_file_id || media.drive_file_id) : media.drive_file_id;
+  if (!driveFileId) return json({ error: "Media file not found." }, 404);
+  const token = await getDriveAccessToken(env, familyId);
+  const driveHeaders = { Authorization: "Bearer " + token };
+  const range = request.headers.get("Range");
+  let response;
+  let thumbnailMimeType = "image/webp";
+  if (isDriveGeneratedThumbnail) {
+    // Drive can generate a preview for videos even when the browser cannot decode their codec.
+    const metadataResponse = await fetch(
+      "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(driveFileId) + "?fields=thumbnailLink",
+      { headers: driveHeaders }
+    );
+    const metadata = await metadataResponse.json().catch(() => ({}));
+    if (!metadataResponse.ok) return json({ error: "Google Drive could not retrieve the video preview." }, 502);
+    if (!metadata.thumbnailLink) return json({ error: "Google Drive has not generated a video preview yet." }, 404);
+    response = await fetch(metadata.thumbnailLink, { headers: driveHeaders });
+    thumbnailMimeType = String(response.headers.get("Content-Type") || "image/jpeg").split(";")[0];
+    if (!thumbnailMimeType.startsWith("image/")) return json({ error: "Google Drive returned an unsupported video preview." }, 502);
+  } else {
+    if (kind === "thumbnail") {
+      const thumbnailMetadataResponse = await googleApi(token, "/files/" + encodeURIComponent(driveFileId) + "?fields=mimeType");
+      const thumbnailMetadata = await thumbnailMetadataResponse.json().catch(() => ({}));
+      const storedThumbnailMime = String(thumbnailMetadata.mimeType || "").toLowerCase();
+      if (!thumbnailMetadataResponse.ok || !storedThumbnailMime.startsWith("image/")) {
+        return json({ error: "The stored memory thumbnail is not a supported image." }, 502);
+      }
+      thumbnailMimeType = storedThumbnailMime;
+    }
+    if (range) driveHeaders.Range = range;
+    response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(driveFileId) + "?alt=media", {
+      headers: driveHeaders
+    });
+  }
+  if (!response.ok && response.status !== 206) return json({ error: "The private media file could not be loaded." }, 502);
+  const remaining = expiry - now - 30;
+  const ttl = range || kind === "video" ? 0 : Math.max(0, Math.min(240, remaining));
+  const headers = new Headers({
+    "Content-Type": kind === "thumbnail" ? thumbnailMimeType : kind === "viewer" ? "image/jpeg" : media.mime_type,
+    "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(kind === "thumbnail" ? "thumbnail" : kind === "viewer" ? "viewer.jpg" : media.file_name),
+    "X-Content-Type-Options": "nosniff",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Accept-Ranges": "bytes"
+  });
+  for (const name of ["Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified"]) {
+    const value = response.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  if (ttl > 0) {
+    headers.set("Cache-Tag", familyMediaCacheTag(familyId, mediaId));
+    headers.set("Cache-Control", "public, max-age=" + Math.min(60, ttl) + ", s-maxage=" + ttl);
+  } else {
+    headers.set("Cache-Control", "private, no-store");
+  }
+  return new Response(response.body, { status: response.status, headers });
+}
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+async function getDriveAccessToken(env, familyId) {
+  const connection = await env.DB.prepare("SELECT refresh_token_encrypted FROM family_drive_connections WHERE family_id = ?")
+    .bind(familyId).first();
+  if (!connection) throw new Error("Google Drive is not connected for this family.");
+  const refreshToken = await decryptSecret(connection.refresh_token_encrypted, env);
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: env.GOOGLE_CLIENT_ID,
+      client_secret: env.GOOGLE_CLIENT_SECRET,
+      refresh_token: refreshToken,
+      grant_type: "refresh_token"
+    })
+  });
+  const data = await response.json();
+  if (!response.ok || !data.access_token) throw new Error("Google Drive authorization expired. Please reconnect the Owner's Drive.");
+  return data.access_token;
+}
+
+async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId, albumName) {
+  const cleanName = String(albumName || "Everyday moments").trim().slice(0, 80) || "Everyday moments";
+  const found = await env.DB.prepare("SELECT id, drive_folder_id FROM family_memory_albums WHERE family_id = ? AND name = ?")
+    .bind(familyId, cleanName).first();
+  if (found) return { albumId: found.id, folderId: found.drive_folder_id };
+  const response = await googleApi(accessToken, "/files", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: cleanName,
+      mimeType: "application/vnd.google-apps.folder",
+      parents: [rootFolderId]
+    })
+  });
+  const folder = await response.json();
+  if (!response.ok || !folder.id) throw new Error("Could not create the album folder in Google Drive.");
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  try {
+    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(id, familyId, cleanName, folder.id, now, now).run();
+    return { albumId: id, folderId: folder.id };
+  } catch (error) {
+    // Concurrent uploads can race to create the same album. Keep the winning
+    // folder and remove this request's unused Drive folder instead of leaving duplicates.
+    const winner = await env.DB.prepare("SELECT id, drive_folder_id FROM family_memory_albums WHERE family_id = ? AND name = ?")
+      .bind(familyId, cleanName).first();
+    if (!winner) throw error;
+    await googleApi(accessToken, "/files/" + encodeURIComponent(folder.id), { method: "DELETE" }).catch(() => null);
+    return { albumId: winner.id, folderId: winner.drive_folder_id };
+  }
+}
+
+function normalizedMemoryMimeType(mimeType, fileName) {
+  const supplied = String(mimeType || "").trim().toLowerCase();
+  const extension = String(fileName || "").toLowerCase().split(".").pop();
+  const byExtension = {
+    jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp",
+    gif: "image/gif", avif: "image/avif", heic: "image/heic", heif: "image/heif",
+    mp4: "video/mp4", mov: "video/quicktime", m4v: "video/x-m4v",
+    webm: "video/webm", ogv: "video/ogg", "3gp": "video/3gpp"
+  };
+  const videoExtensions = new Set(["mp4", "mov", "m4v", "webm", "ogv", "3gp"]);
+  if (videoExtensions.has(extension)) return byExtension[extension];
+  if (supplied.startsWith("video/")) return supplied;
+  if (byExtension[extension]) return byExtension[extension];
+  if (supplied.startsWith("image/")) return supplied;
+  return "";
+}
+async function handleCreateMemoryUploadSession(request, env, session) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
+    return json({ error: "Google Drive is not configured. Upload is disabled." }, 503);
+  }
+  const body = await readJson(request);
+  const fileName = String(body.fileName || "").trim().slice(0, 180);
+  const mimeType = normalizedMemoryMimeType(body.mimeType, fileName);
+  const size = Number(body.size);
+  const mediaType = mimeType.startsWith("image/") ? "image" : mimeType.startsWith("video/") ? "video" : "";
+  const albumName = String(body.albumName || "Everyday moments").trim().slice(0, 80) || "Everyday moments";
+  const caption = String(body.caption || "").trim().slice(0, 500) || null;
+  const maxSize = mediaType === "image" ? 25 * 1024 * 1024 : 1024 * 1024 * 1024;
+  if (!fileName || !mediaType || !Number.isSafeInteger(size) || size <= 0 || size > maxSize) {
+    return json({ error: "Photos may be up to 25 MB and videos up to 1 GB." }, 400);
+  }
+  const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?")
+    .bind(session.family_id).first();
+  if (!connection) return json({ error: "Connect the Family Owner's Google Drive before uploading." }, 409);
+  const token = await getDriveAccessToken(env, session.family_id);
+  const album = await findOrCreateAlbumFolder(env, token, session.family_id, connection.root_folder_id, albumName);
+  const id = crypto.randomUUID();
+  const initResponse = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,parents,videoMediaMetadata", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json; charset=UTF-8",
+      "X-Upload-Content-Type": mimeType,
+      "X-Upload-Content-Length": String(size)
+    },
+    body: JSON.stringify({
+      name: fileName,
+      mimeType,
+      parents: [album.folderId],
+      appProperties: { joyfulnestUploadSession: id }
+    })
+  });
+  const uploadUrl = initResponse.headers.get("Location");
+  if (!initResponse.ok || !uploadUrl) {
+    console.error("Drive resumable session creation failed", { status: initResponse.status });
+    return json({ error: "Google Drive could not start a resumable upload." }, 502);
+  }
+  const now = new Date();
+  const createdAt = now.toISOString();
+  const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
+  await env.DB.prepare("DELETE FROM memory_upload_sessions WHERE expires_at <= ? OR (status = 'complete' AND updated_at <= ?)")
+    .bind(createdAt, new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString()).run();
+  await env.DB.prepare(`
+    INSERT INTO memory_upload_sessions
+      (id, family_id, user_id, album_id, drive_folder_id, upload_url_encrypted, file_name, mime_type,
+       file_size, caption, status, expires_at, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+  `).bind(id, session.family_id, session.user_id, album.albumId, album.folderId, await encryptSecret(uploadUrl, env),
+    fileName, mimeType, size, caption, expiresAt, createdAt, createdAt).run();
+  return json({ ok: true, sessionId: id, uploadUrl, chunkSize: 8 * 1024 * 1024, expiresAt }, 201);
+}
+async function handleMemoryUploadSessionStatus(env, session, sessionId) {
+  const row = await env.DB.prepare(`
+    SELECT id, upload_url_encrypted, file_size, status, media_id, expires_at
+    FROM memory_upload_sessions WHERE id = ? AND family_id = ? AND user_id = ?
+  `).bind(sessionId, session.family_id, session.user_id).first();
+  if (!row) return json({ error: "Upload session not found." }, 404);
+  if (row.status === "complete") {
+    const media = await env.DB.prepare("SELECT drive_file_id FROM family_media WHERE id = ? AND family_id = ?")
+      .bind(row.media_id, session.family_id).first();
+    return json({ complete: true, mediaId: row.media_id, driveFileId: media?.drive_file_id || null });
+  }
+  if (row.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired. Please start again." }, 410);
+  const uploadUrl = await decryptSecret(row.upload_url_encrypted, env);
+  const response = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Range": "bytes */" + row.file_size }
+  });
+  if (response.status === 308) {
+    const range = response.headers.get("Range") || "";
+    const match = range.match(/bytes=0-(\d+)/i);
+    const nextOffset = match ? Number(match[1]) + 1 : 0;
+    return json({ complete: false, nextOffset, totalBytes: row.file_size });
+  }
+  if (response.ok) {
+    const metadata = await response.json().catch(() => ({}));
+    return json({ complete: true, driveFileId: metadata.id || null, metadata });
+  }
+  if (response.status === 404) return json({ error: "Google Drive upload session expired. Please start again." }, 410);
+  return json({ error: "Could not check the Google Drive upload status." }, 502);
+}
+async function handleMemoryUploadSessionChunk(request, env, session, sessionId) {
+  const row = await env.DB.prepare(`
+    SELECT id, upload_url_encrypted, file_size, status, media_id, expires_at
+    FROM memory_upload_sessions
+    WHERE id = ? AND family_id = ? AND user_id = ?
+  `).bind(sessionId, session.family_id, session.user_id).first();
+  if (!row) return json({ error: "Upload session not found." }, 404);
+  if (row.status === "complete") {
+    const media = await env.DB.prepare("SELECT drive_file_id FROM family_media WHERE id = ? AND family_id = ?")
+      .bind(row.media_id, session.family_id).first();
+    return json({ complete: true, driveFileId: media?.drive_file_id || null, mediaId: row.media_id });
+  }
+  if (row.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired. Please start again." }, 410);
+  const contentRange = request.headers.get("Content-Range") || "";
+  const match = contentRange.match(/^bytes (\d+)-(\d+)\/(\d+)$/);
+  if (!match) return json({ error: "A valid Content-Range header is required." }, 400);
+  const start = Number(match[1]), end = Number(match[2]), total = Number(match[3]);
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || !Number.isSafeInteger(total) ||
+      total !== Number(row.file_size) || start < 0 || end < start || end >= total ||
+      start % (256 * 1024) !== 0 || end - start + 1 > 8 * 1024 * 1024) {
+    return json({ error: "Upload chunk range is invalid." }, 400);
+  }
+  const bytes = await request.arrayBuffer();
+  if (bytes.byteLength !== end - start + 1) return json({ error: "Upload chunk size does not match its range." }, 400);
+  const uploadUrl = await decryptSecret(row.upload_url_encrypted, env);
+  const response = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Range": contentRange },
+    body: bytes
+  });
+  if (response.status === 308) {
+    const range = response.headers.get("Range") || "";
+    const received = range.match(/bytes=0-(\d+)/i);
+    return json({ complete: false, nextOffset: received ? Number(received[1]) + 1 : 0, totalBytes: row.file_size });
+  }
+  if (response.status === 404) return json({ error: "Google Drive upload session expired. Please start again." }, 410);
+  if (response.ok) {
+    const metadata = await response.json().catch(() => ({}));
+    if (!metadata.id) return json({ error: "Google Drive completed the upload without returning a file ID." }, 502);
+    return json({ complete: true, driveFileId: metadata.id, totalBytes: row.file_size });
+  }
+  return json({ error: "Google Drive could not accept this upload chunk (" + response.status + ")." }, 502);
+}
+
+async function handleCompleteMemoryUploadSession(request, env, session, sessionId) {
+  const form = await request.formData();
+  const driveFileId = String(form.get("driveFileId") || "").trim();
+  const thumbnail = form.get("thumbnail");
+  const viewerImage = form.get("viewerImage");
+  if (!driveFileId || driveFileId.length > 256) return json({ error: "The completed Drive file ID is missing." }, 400);
+  const uploadSession = await env.DB.prepare("SELECT * FROM memory_upload_sessions WHERE id = ? AND family_id = ? AND user_id = ?")
+    .bind(sessionId, session.family_id, session.user_id).first();
+  if (!uploadSession) return json({ error: "Upload session not found." }, 404);
+  if (uploadSession.status === "complete" && uploadSession.media_id) return json({ ok: true, mediaId: uploadSession.media_id, alreadyCompleted: true });
+  if (uploadSession.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired." }, 410);
+  const token = await getDriveAccessToken(env, session.family_id);
+  const metadataResponse = await googleApi(token, "/files/" + encodeURIComponent(driveFileId) + "?fields=id,name,mimeType,size,parents,trashed,appProperties");
+  const metadata = await metadataResponse.json().catch(() => ({}));
+  if (!metadataResponse.ok || metadata.trashed || !Array.isArray(metadata.parents) ||
+      !metadata.parents.includes(uploadSession.drive_folder_id) ||
+      metadata.appProperties?.joyfulnestUploadSession !== sessionId ||
+      String(metadata.mimeType || "").toLowerCase() !== uploadSession.mime_type ||
+      Number(metadata.size || 0) !== Number(uploadSession.file_size)) {
+    return json({ error: "The uploaded file could not be verified in the selected family Drive folder." }, 403);
+  }
+  const existing = await env.DB.prepare("SELECT id FROM family_media WHERE family_id = ? AND drive_file_id = ?")
+    .bind(session.family_id, driveFileId).first();
+  if (existing) return json({ error: "This Drive file is already registered.", mediaId: existing.id }, 409);
+  let thumbnailDriveFileId = null;
+  let viewerDriveFileId = null;
+  const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
+  const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
+  if (thumbnail instanceof File && thumbnail.size > 0 && thumbnail.size <= 700 * 1024 &&
+      ["image/jpeg", "image/webp"].includes(thumbnailMimeType)) {
+    try {
+      const thumbnailForm = new FormData();
+      thumbnailForm.append("metadata", new Blob([JSON.stringify({
+        name: "thumb-" + uploadSession.file_name.slice(0, 140) + thumbnailExtension,
+        mimeType: thumbnailMimeType,
+        parents: [uploadSession.drive_folder_id]
+      })], { type: "application/json" }));
+      thumbnailForm.append("file", thumbnail, thumbnail.name || ("thumbnail" + thumbnailExtension));
+      const thumbnailResponse = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token },
+        body: thumbnailForm
+      });
+      const thumbnailResult = await thumbnailResponse.json().catch(() => ({}));
+      if (thumbnailResponse.ok && thumbnailResult.id) thumbnailDriveFileId = thumbnailResult.id;
+    } catch (error) {
+      console.warn("Memory thumbnail upload skipped", { errorName: error?.name || "Error" });
+    }
+  }
+  const viewerMimeType = viewerImage instanceof File ? String(viewerImage.type || "").toLowerCase() : "";
+  if (uploadSession.mime_type.startsWith("image/") && viewerImage instanceof File && viewerImage.size > 0 && viewerImage.size <= 1024 * 1024 && viewerMimeType === "image/jpeg") {
+    try {
+      const vf = new FormData();
+      vf.append("metadata", new Blob([JSON.stringify({ name: "viewer-" + uploadSession.file_name.slice(0, 140) + ".jpg", mimeType: "image/jpeg", parents: [uploadSession.drive_folder_id] })], { type: "application/json" }));
+      vf.append("file", viewerImage, viewerImage.name || "viewer.jpg");
+      const vr = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { Authorization: "Bearer " + token }, body: vf });
+      const vd = await vr.json().catch(() => ({}));
+      if (vr.ok && vd.id) viewerDriveFileId = vd.id;
+    } catch (error) { console.warn("Memory viewer image upload skipped", { errorName: error?.name || "Error" }); }
+  }
+  const mediaId = crypto.randomUUID();
+  const now = new Date().toISOString();
+  await env.DB.batch([
+    env.DB.prepare(`
+      INSERT INTO family_media
+        (id, family_id, uploaded_by, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, file_name, caption, mime_type, media_type,
+         moderation_status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
+    `).bind(mediaId, session.family_id, session.user_id, driveFileId, thumbnailDriveFileId, viewerDriveFileId, uploadSession.album_id,
+      metadata.name || uploadSession.file_name, uploadSession.caption, uploadSession.mime_type,
+      uploadSession.mime_type.startsWith("video/") ? "video" : "image", now, now),
+    env.DB.prepare("UPDATE memory_upload_sessions SET status = 'complete', media_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND user_id = ?")
+      .bind(mediaId, now, sessionId, session.family_id, session.user_id)
+  ]);
+  await markMemoryAlbumNeedsBinding(env, session.family_id, uploadSession.album_id, "New photos or videos were added");
+  await clearFamilyMemoryListCaches(request, session.family_id);
+  return json({ ok: true, mediaId, fileName: metadata.name || uploadSession.file_name, moderationStatus: "approved" }, 201);
+}
+
+async function handleMemoryUpload(request, env, session) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
+    return json({ error: "Google Drive is not configured yet. Upload is disabled." }, 503);
+  }
+  const form = await request.formData();
+  const file = form.get("file");
+  const albumName = String(form.get("albumName") || "Everyday moments").trim();
+  const caption = String(form.get("caption") || "").trim().slice(0, 500) || null;
+  const thumbnail = form.get("thumbnail");
+  const viewerImage = form.get("viewerImage");
+  if (!(file instanceof File) || !file.size || file.size > 16 * 1024 * 1024) {
+    return json({ error: "The fallback uploader accepts files up to 16 MB. Larger files use the direct resumable Drive uploader." }, 400);
+  }
+  const mimeType = normalizedMemoryMimeType(file.type, file.name);
+  const mediaType = mimeType.startsWith("image/") ? "image" : mimeType.startsWith("video/") ? "video" : "";
+  if (!mediaType) {
+    return json({ error: "Choose a supported photo or video file." }, 400);
+  }
+  const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?")
+    .bind(session.family_id).first();
+  if (!connection) return json({ error: "Connect the Family Owner's Google Drive before uploading." }, 409);
+  const accessToken = await getDriveAccessToken(env, session.family_id);
+  const album = await findOrCreateAlbumFolder(env, accessToken, session.family_id, connection.root_folder_id, albumName);
+  const originalUpload = async () => {
+    const uploadForm = new FormData();
+    uploadForm.append("metadata", new Blob([JSON.stringify({
+      name: String(file.name || "family-memory").slice(0, 180),
+      mimeType,
+      parents: [album.folderId]
+    })], { type: "application/json" }));
+    uploadForm.append("file", file, String(file.name || "family-memory"));
+    const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,videoMediaMetadata", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + accessToken },
+      body: uploadForm
+    });
+    const data = await response.json();
+    if (!response.ok || !data.id) throw new Error("Google Drive could not save this file.");
+    return data;
+  };
+  const thumbnailUpload = async () => {
+    const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
+    const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
+    if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 700 * 1024 ||
+        !["image/jpeg", "image/webp"].includes(thumbnailMimeType)) return null;
+    try {
+      const tf = new FormData();
+      tf.append("metadata", new Blob([JSON.stringify({
+        name: "thumb-" + String(file.name || "memory").slice(0, 150) + thumbnailExtension,
+        mimeType: thumbnailMimeType,
+        parents: [album.folderId]
+      })], { type: "application/json" }));
+      tf.append("file", thumbnail, thumbnail.name || ("thumbnail" + thumbnailExtension));
+      const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + accessToken },
+        body: tf
+      });
+      const data = await response.json();
+      return response.ok && data.id ? data.id : null;
+    } catch (error) {
+      console.warn("Thumbnail upload skipped", { errorName: error?.name || "Error" });
+      return null;
+    }
+  };
+  const viewerUpload = async () => {
+    if (!mimeType.startsWith("image/") || !(viewerImage instanceof File) || !viewerImage.size ||
+        viewerImage.size > 1024 * 1024 || String(viewerImage.type || "").toLowerCase() !== "image/jpeg") return null;
+    try {
+      const vf = new FormData();
+      vf.append("metadata", new Blob([JSON.stringify({
+        name: "viewer-" + String(file.name || "memory").slice(0, 150) + ".jpg",
+        mimeType: "image/jpeg", parents: [album.folderId]
+      })], { type: "application/json" }));
+      vf.append("file", viewerImage, viewerImage.name || "viewer.jpg");
+      const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+        method: "POST", headers: { Authorization: "Bearer " + accessToken }, body: vf
+      });
+      const data = await response.json();
+      return response.ok && data.id ? data.id : null;
+    } catch (error) {
+      console.warn("Viewer image upload skipped", { errorName: error?.name || "Error" });
+      return null;
+    }
+  };
+  const [uploaded, thumbnailDriveFileId, viewerDriveFileId] = await Promise.all([originalUpload(), thumbnailUpload(), viewerUpload()]);
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  await env.DB.prepare(`
+    INSERT INTO family_media
+      (id, family_id, uploaded_by, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, file_name, caption, mime_type, media_type,
+       moderation_status, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
+  `).bind(id, session.family_id, session.user_id, uploaded.id, thumbnailDriveFileId, viewerDriveFileId, album.albumId,
+    uploaded.name || file.name || "Family memory", caption, mimeType, mediaType, now, now).run();
+  await markMemoryAlbumNeedsBinding(env, session.family_id, album.albumId, "New photos or videos were added");
+  await clearFamilyMemoryListCaches(request, session.family_id);
+  return json({
+    ok: true,
+    mediaId: id,
+    fileName: uploaded.name || file.name,
+    moderationStatus: "approved",
+    visibleInGallery: true
+  }, 201);
+}
+
+async function handleModerateMemory(request, env, session, mediaId) {
+  const media = await env.DB.prepare(`
+    SELECT id, drive_file_id, file_name, mime_type, media_type, moderation_status
+    FROM family_media WHERE id = ? AND family_id = ?
+  `).bind(mediaId, session.family_id).first();
+  if (!media) return json({ error: "Memory not found." }, 404);
+  if (media.moderation_status === "approved" || media.moderation_status === "rejected" || media.moderation_status === "blocked") {
+    return json({ error: "This memory has already been reviewed.", moderationStatus: media.moderation_status }, 409);
+  }
+  if (!env.AI || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
+    return json({ error: "AI moderation or Google Drive is not configured. The file remains hidden.", moderationStatus: media.moderation_status }, 503);
+  }
+  try {
+    const accessToken = await getDriveAccessToken(env, session.family_id);
+    const metadataResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?fields=id,name,mimeType,size", {
+      headers: { Authorization: "Bearer " + accessToken }
+    });
+    if (!metadataResponse.ok) throw new Error("Could not read the file from the connected Drive.");
+    const metadata = await metadataResponse.json();
+    const maxBytes = media.media_type === "image" ? 4 * 1024 * 1024 : 16 * 1024 * 1024;
+    if (Number(metadata.size || 0) > maxBytes) {
+      await env.DB.prepare("UPDATE family_media SET moderation_status = 'manual_review', moderation_reason = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+        .bind("File exceeds the automated moderation size limit.", new Date().toISOString(), mediaId, session.family_id).run();
+      return json({ ok: true, moderationStatus: "manual_review", reason: "File exceeds automated moderation size limit." }, 202);
+    }
+    const downloadResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?alt=media", {
+      headers: { Authorization: "Bearer " + accessToken }
+    });
+    if (!downloadResponse.ok) throw new Error("Could not download the file for moderation.");
+    const buffer = await downloadResponse.arrayBuffer();
+    if (buffer.byteLength > maxBytes) throw new Error("File exceeds the moderation size limit.");
+    const dataUrl = "data:" + media.mime_type + ";base64," + bytesToBase64(new Uint8Array(buffer));
+    const prompt = "You are reviewing a private family photo/video sharing service. Identify explicit pornography or clearly explicit sexual activity/nudity intended to be sexual. Ordinary family photos, babies in ordinary non-sexual contexts, swimwear, beachwear, breastfeeding, medical contexts, and non-explicit affectionate family moments are not automatically disallowed. If there is any uncertainty, choose manual_review. Do not infer age or identity. Never describe or reproduce explicit details.";
+    const aiInput = {
+      model: "clef-omni",
+      state: prompt,
+      questions: {
+        content_safety: {
+          type: "choice",
+          instructions: "Choose the single best moderation outcome for this media. Do not treat ordinary non-explicit family content or swimwear as explicit.",
+          criteria: {
+            safe: "Clearly non-explicit content suitable for a private family gallery.",
+            explicit_sexual: "Clearly pornographic, sexually explicit, or explicit sexual activity.",
+            manual_review: "Ambiguous, borderline, unclear, low quality, or otherwise uncertain content."
+          }
+        }
+      }
+    };
+    if (media.media_type === "image") aiInput.images = [dataUrl];
+    else aiInput.videos = [dataUrl];
+    const verdict = await env.AI.run("@cf/cloudflare/clef-omni", aiInput);
+    const answer = verdict?.answers?.content_safety || {};
+    const probabilities = answer.probabilities || {};
+    const selected = answer.choice || answer.value || answer.selected || "";
+    const confidence = Number(answer.confidence || 0);
+    const safeProbability = Number(probabilities.safe || 0);
+    const explicitProbability = Number(probabilities.explicit_sexual || 0);
+    let status = "manual_review";
+    let reason = "AI could not reach a sufficiently certain decision.";
+    if (selected === "safe" && confidence >= 0.82 && safeProbability >= 0.82) {
+      status = "approved";
+      reason = "AI review passed; family-safe content.";
+    } else if (selected === "explicit_sexual" && confidence >= 0.82 && explicitProbability >= 0.82) {
+      status = "rejected";
+      reason = "AI detected explicit sexual content.";
+    } else if (selected === "manual_review") {
+      status = "manual_review";
+      reason = "AI marked the content for Owner review.";
+    }
+    await env.DB.prepare("UPDATE family_media SET moderation_status = ?, moderation_reason = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+      .bind(status, reason, new Date().toISOString(), mediaId, session.family_id).run();
+    return json({ ok: true, mediaId, moderationStatus: status, visibleInGallery: status === "approved" });
+  } catch (error) {
+    console.error("Family Safe moderation failed", { errorName: error?.name || "Error", message: error?.message || String(error) });
+    await env.DB.prepare("UPDATE family_media SET moderation_status = 'manual_review', moderation_reason = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+      .bind("Automated moderation could not complete; Owner review is required.", new Date().toISOString(), mediaId, session.family_id).run();
+    return json({ error: "Automated moderation could not complete. The file remains hidden for Owner review.", moderationStatus: "manual_review" }, 202);
+  }
+}
+
+
+async function handleSaveMemoryThumbnail(request, env, session, mediaId) {
+  const form = await request.formData();
+  const thumbnail = form.get("thumbnail");
+  const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
+  const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
+  if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 700 * 1024 ||
+      !["image/jpeg", "image/webp"].includes(thumbnailMimeType)) {
+    return json({ error: "A JPEG or WebP thumbnail up to 700 KB is required." }, 400);
+  }
+  const media = await env.DB.prepare(`
+    SELECT fm.thumbnail_drive_file_id, fm.media_type, fm.file_name, fm.album_id, a.drive_folder_id
+    FROM family_media fm
+    LEFT JOIN family_memory_albums a ON a.id = fm.album_id AND a.family_id = fm.family_id
+    WHERE fm.id = ? AND fm.family_id = ? AND fm.moderation_status = 'approved'
+  `).bind(mediaId, session.family_id).first();
+  if (!media) return json({ error: "Memory not found." }, 404);
+  if (media.media_type !== "video") return json({ error: "Only video thumbnails can be generated this way." }, 400);
+  if (media.thumbnail_drive_file_id) return json({ ok: true, thumbnailDriveFileId: media.thumbnail_drive_file_id, existing: true });
+  let parentId = media.drive_folder_id;
+  if (!parentId) {
+    const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?").bind(session.family_id).first();
+    parentId = connection?.root_folder_id;
+  }
+  if (!parentId) return json({ error: "Family Drive folder not found." }, 409);
+  const token = await getDriveAccessToken(env, session.family_id);
+  const upload = new FormData();
+  upload.append("metadata", new Blob([JSON.stringify({
+    name: "thumb-" + String(media.file_name || "family-video").slice(0, 140) + thumbnailExtension,
+    mimeType: thumbnailMimeType,
+    parents: [parentId]
+  })], { type: "application/json" }));
+  upload.append("file", thumbnail, thumbnail.name || ("thumbnail" + thumbnailExtension));
+  const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token },
+    body: upload
+  });
+  const result = await response.json();
+  if (!response.ok || !result.id) return json({ error: "Google Drive could not save the video thumbnail." }, 502);
+  await env.DB.prepare("UPDATE family_media SET thumbnail_drive_file_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND thumbnail_drive_file_id IS NULL")
+    .bind(result.id, new Date().toISOString(), mediaId, session.family_id).run();
+  await Promise.all([
+    media.album_id ? markMemoryAlbumNeedsBinding(env, session.family_id, media.album_id, "Video preview image was prepared") : Promise.resolve(),
+    clearFamilyMediaCache(request, session.family_id, mediaId),
+    clearFamilyMemoryListCaches(request, session.family_id)
+  ]);
+  return json({ ok: true, thumbnailDriveFileId: result.id }, 201);
+}
+
+async function handleSaveMemoryViewerImage(request, env, session, mediaId) {
+  const form = await request.formData();
+  const viewerImage = form.get("viewerImage");
+  if (!(viewerImage instanceof File) || !viewerImage.size || viewerImage.size > 1024 * 1024 ||
+      String(viewerImage.type || "").toLowerCase() !== "image/jpeg") {
+    return json({ error: "A JPEG viewer image up to 1 MB is required." }, 400);
+  }
+  const media = await env.DB.prepare(`
+    SELECT fm.viewer_drive_file_id, fm.media_type, fm.file_name, fm.album_id, a.drive_folder_id
+    FROM family_media fm
+    LEFT JOIN family_memory_albums a ON a.id = fm.album_id AND a.family_id = fm.family_id
+    WHERE fm.id = ? AND fm.family_id = ? AND fm.moderation_status = 'approved'
+  `).bind(mediaId, session.family_id).first();
+  if (!media || media.media_type !== "image") return json({ error: "Photo not found." }, 404);
+  if (media.viewer_drive_file_id) {
+    const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
+    const key = await getFamilyMediaSigningKey(env);
+    const path = await signFamilyMediaPath(key, session.family_id, mediaId, "viewer", expiry);
+    return json({ ok: true, viewerUrl: new URL(path, request.url).toString(), existing: true });
+  }
+  let parentId = media.drive_folder_id;
+  if (!parentId) {
+    const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?").bind(session.family_id).first();
+    parentId = connection?.root_folder_id;
+  }
+  if (!parentId) return json({ error: "Family Drive folder not found." }, 409);
+  const token = await getDriveAccessToken(env, session.family_id);
+  const upload = new FormData();
+  upload.append("metadata", new Blob([JSON.stringify({
+    name: "viewer-" + String(media.file_name || "family-photo").slice(0, 140) + ".jpg",
+    mimeType: "image/jpeg", parents: [parentId]
+  })], { type: "application/json" }));
+  upload.append("file", viewerImage, viewerImage.name || "viewer.jpg");
+  const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+    method: "POST", headers: { Authorization: "Bearer " + token }, body: upload
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.id) return json({ error: "Google Drive could not save the viewer image." }, 502);
+  await env.DB.prepare("UPDATE family_media SET viewer_drive_file_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND viewer_drive_file_id IS NULL")
+    .bind(result.id, new Date().toISOString(), mediaId, session.family_id).run();
+  await Promise.all([
+    media.album_id ? markMemoryAlbumNeedsBinding(env, session.family_id, media.album_id, "High-resolution book image was prepared") : Promise.resolve(),
+    clearFamilyMediaCache(request, session.family_id, mediaId),
+    clearFamilyMemoryListCaches(request, session.family_id)
+  ]);
+  const saved = await env.DB.prepare("SELECT viewer_drive_file_id FROM family_media WHERE id = ? AND family_id = ?")
+    .bind(mediaId, session.family_id).first();
+  const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
+  const key = await getFamilyMediaSigningKey(env);
+  const path = await signFamilyMediaPath(key, session.family_id, mediaId, "viewer", expiry);
+  return json({ ok: true, viewerUrl: new URL(path, request.url).toString(), viewerDriveFileId: saved?.viewer_drive_file_id || result.id }, 201);
+}
+
+async function handleServeApprovedMemory(request, env, session, mediaId) {
+  const cached = await readFamilyMediaCache(request, session.family_id, mediaId, "content");
+  if (cached) {
+    const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=3600");
+    return new Response(cached.body, { status: cached.status, headers });
+  }
+  const media = await env.DB.prepare("SELECT drive_file_id, mime_type, file_name, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
+    .bind(mediaId, session.family_id).first();
+  const canPreviewPending = session.role === "owner" && ["pending_review", "manual_review"].includes(media?.moderation_status);
+  if (!media || (media.moderation_status !== "approved" && !canPreviewPending)) {
+    return json({ error: "Memory not found or not available." }, 404);
+  }
+  const accessToken = await getDriveAccessToken(env, session.family_id);
+  const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?alt=media", {
+    headers: { Authorization: "Bearer " + accessToken }
+  });
+  if (!response.ok) return json({ error: "The private media file could not be loaded." }, 502);
+  const result = new Response(response.body, {
+    status: 200,
+    headers: {
+      "Content-Type": media.mime_type,
+      "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(media.file_name),
+      "Cache-Control": "private, max-age=3600",
+      "X-Content-Type-Options": "nosniff",
+      "Cross-Origin-Resource-Policy": "same-origin"
+    }
+  });
+  await writeFamilyMediaCache(request, session.family_id, mediaId, "content", result);
+  return result;
+}
+
+
+async function handleUpdateMemory(request, env, session, mediaId) {
+  const body = await readJson(request);
+  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, caption, photo_date FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
+    .bind(mediaId, session.family_id).first();
+  if (!media) return json({ error: "Memory not found." }, 404);
+  const now = new Date().toISOString();
+  let contentChanged = false;
+  let nextAlbumId = media.album_id;
+  if (Object.prototype.hasOwnProperty.call(body, "caption")) {
+    const caption = String(body.caption || "").trim().slice(0, 500) || null;
+    if (caption !== (media.caption || null)) {
+      await env.DB.prepare("UPDATE family_media SET caption = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+        .bind(caption, now, mediaId, session.family_id).run();
+      contentChanged = true;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(body, "photoDate")) {
+    const photoDate = body.photoDate ? String(body.photoDate).trim() : null;
+    if (photoDate && !isValidMemoryDate(photoDate)) {
+      return json({ error: "Photo date must be a valid calendar date." }, 400);
+    }
+    if (photoDate !== (media.photo_date || null)) {
+      await env.DB.prepare("UPDATE family_media SET photo_date = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+        .bind(photoDate, now, mediaId, session.family_id).run();
+      contentChanged = true;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(body, "albumId")) {
+    const albumId = body.albumId === null || body.albumId === "" ? null : String(body.albumId);
+    if (!albumId) return json({ error: "Choose a destination album." }, 400);
+    const destination = await env.DB.prepare("SELECT id, drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ?")
+      .bind(albumId, session.family_id).first();
+    if (!destination) return json({ error: "Destination album not found." }, 404);
+    if (albumId !== media.album_id) {
+      const token = await getDriveAccessToken(env, session.family_id);
+      for (const fileId of [media.drive_file_id, media.thumbnail_drive_file_id, media.viewer_drive_file_id].filter(Boolean)) {
+        const metaResponse = await googleApi(token, "/files/" + encodeURIComponent(fileId) + "?fields=id,parents");
+        const meta = await metaResponse.json();
+        if (!metaResponse.ok) throw new Error("Could not read Drive file location.");
+        const oldParents = (meta.parents || []).join(",");
+        const moveResponse = await googleApi(token, "/files/" + encodeURIComponent(fileId) + "?addParents=" + encodeURIComponent(destination.drive_folder_id) + (oldParents ? "&removeParents=" + encodeURIComponent(oldParents) : ""), { method: "PATCH" });
+        if (!moveResponse.ok) throw new Error("Could not move media into the selected Drive album.");
+      }
+      await env.DB.prepare("UPDATE family_media SET album_id = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+        .bind(albumId, now, mediaId, session.family_id).run();
+      nextAlbumId = albumId;
+      contentChanged = true;
+    }
+  }
+  const affectedAlbums = contentChanged ? [...new Set([media.album_id, nextAlbumId].filter(Boolean))] : [];
+  if (contentChanged) {
+    await Promise.all([
+      ...affectedAlbums.map(id => markMemoryAlbumNeedsBinding(env, session.family_id, id, "Photo details or album membership changed")),
+      clearFamilyMediaCache(request, session.family_id, mediaId),
+      clearFamilyMemoryListCaches(request, session.family_id)
+    ]);
+  }
+  return json({ ok: true });
+}
+function isValidMemoryDate(value) {
+  if (!value) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+function normalizeMemoryBookStyle(value) {
+  const style = String(value || "automatic").trim().toLowerCase();
+  return ["automatic", "classic", "scrapbook", "editorial", "botanical"].includes(style) ? style : "";
+}
+const MEMORY_BOOK_DEFAULT_FONT = "MasterpieceUniRound--MasterpieceUniRound";
+const MEMORY_BOOK_LAYOUT_VALUES = new Set(["single", "two-horizontal", "two-vertical", "three-feature-left", "three-feature-top"]);
+function normalizeMemoryBookConfig(value) {
+  let input = value && typeof value === "object" ? value : {};
+  if (typeof value === "string") { try { input = JSON.parse(value) || {}; } catch (_) { input = {}; } }
+  const rawFont = String(input.font || MEMORY_BOOK_DEFAULT_FONT).trim();
+  const font = /^[A-Za-z0-9_-]{1,100}$/.test(rawFont) ? rawFont : MEMORY_BOOK_DEFAULT_FONT;
+  const coverThemeValue = String(input.coverTheme || input.coverStyle || "heirloom");
+  const coverTheme = ["heirloom", "scrapbook", "editorial", "botanical"].includes(coverThemeValue) ? coverThemeValue : "heirloom";
+  const coverStyle = coverTheme; // Backward-compatible alias for existing album settings.
+  const coverFormatValue = String(input.coverFormat || "classic-frame");
+  const coverFormat = ["classic-frame", "photo-led", "editorial-minimal"].includes(coverFormatValue) ? coverFormatValue : "classic-frame";
+  const paperTextureValue = String(input.paperTexture || "paper-fiber");
+  const paperTexture = ["paper-fiber", "canson-charcoal", "kraft-atelier", "golden-parchment", "snow-cotton"].includes(paperTextureValue) ? paperTextureValue : "paper-fiber";
+  const stickyTextureValue = String(input.stickyTexture || "paper-fiber");
+  const stickyTexture = ["paper-fiber", "canson-charcoal", "kraft-atelier", "golden-parchment", "snow-cotton"].includes(stickyTextureValue) ? stickyTextureValue : "paper-fiber";
+  const photoOrder = Array.isArray(input.photoOrder)
+    ? [...new Set(input.photoOrder.map(id => String(id || "").trim()).filter(id => id && id.length <= 160))].slice(0, 2000) : [];
+  const pageLayouts = Array.isArray(input.pageLayouts)
+    ? input.pageLayouts.map(layout => MEMORY_BOOK_LAYOUT_VALUES.has(String(layout)) ? String(layout) : "").slice(0, 2000) : [];
+  return { font, coverStyle, coverTheme, coverFormat, paperTexture, stickyTexture, photoOrder, pageLayouts };
+}
+function memoryAlbumBookConfigKey(familyId, albumId) { return "memory_album_config:" + familyId + ":" + albumId; }
+async function readMemoryAlbumBookConfig(env, familyId, albumId) {
+  const row = await env.DB.prepare("SELECT value_json FROM app_settings WHERE key = ? AND family_id = ? AND scope = 'family'")
+    .bind(memoryAlbumBookConfigKey(familyId, albumId), familyId).first();
+  if (!row?.value_json) return normalizeMemoryBookConfig({});
+  try { return normalizeMemoryBookConfig(JSON.parse(row.value_json)); } catch (_) { return normalizeMemoryBookConfig({}); }
+}
+async function writeMemoryAlbumBookConfig(env, familyId, albumId, value) {
+  const config = normalizeMemoryBookConfig(value);
+  const now = new Date().toISOString();
+  await env.DB.prepare(`INSERT INTO app_settings (key, value_json, scope, family_id, updated_at)
+    VALUES (?, ?, 'family', ?, ?)
+    ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, scope = 'family',
+      family_id = excluded.family_id, updated_at = excluded.updated_at`)
+    .bind(memoryAlbumBookConfigKey(familyId, albumId), JSON.stringify(config), familyId, now).run();
+  return config;
+}
+function memoryBookLayoutPhotoCount(layout) {
+  return layout === "two-horizontal" || layout === "two-vertical" ? 2
+    : layout === "three-feature-left" || layout === "three-feature-top" ? 3 : 1;
+}
+function memoryBookDefaultPageLayout(style, index) {
+  const layouts = {
+    classic: ["single", "two-vertical", "three-feature-left"],
+    scrapbook: ["three-feature-top", "two-horizontal", "single"],
+    editorial: ["single", "two-horizontal", "three-feature-left"],
+    botanical: ["two-vertical", "three-feature-top", "single"],
+    automatic: ["single", "two-horizontal", "three-feature-left"]
+  };
+  const sequence = layouts[style] || layouts.automatic;
+  return sequence[index % sequence.length];
+}
+function memoryAlbumPreparationKey(familyId, albumId) {
+  return "memory_album_book:" + familyId + ":" + albumId;
+}
+async function readMemoryAlbumPreparation(env, familyId, albumId) {
+  const row = await env.DB.prepare("SELECT value_json FROM app_settings WHERE key = ? AND family_id = ? AND scope = 'family'")
+    .bind(memoryAlbumPreparationKey(familyId, albumId), familyId).first();
+  if (!row?.value_json) return null;
+  try { return JSON.parse(row.value_json); } catch (_) { return null; }
+}
+async function writeMemoryAlbumPreparation(env, familyId, albumId, value) {
+  const now = new Date().toISOString();
+  await env.DB.prepare(`INSERT INTO app_settings (key, value_json, scope, family_id, updated_at)
+    VALUES (?, ?, 'family', ?, ?)
+    ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, scope = 'family',
+      family_id = excluded.family_id, updated_at = excluded.updated_at`)
+    .bind(memoryAlbumPreparationKey(familyId, albumId), JSON.stringify(value), familyId, now).run();
+}
+async function writeMemoryAlbumPreparationIfCurrent(env, familyId, albumId, expectedVersion, expectedStatus, expectedProcessedCount, value) {
+  const now = new Date().toISOString();
+  const result = await env.DB.prepare(`UPDATE app_settings
+    SET value_json = ?, updated_at = ?
+    WHERE key = ? AND family_id = ? AND scope = 'family'
+      AND COALESCE(CAST(json_extract(value_json, '$.pendingVersion') AS INTEGER), 0) = ?
+      AND COALESCE(json_extract(value_json, '$.status'), '') = ?
+      AND COALESCE(CAST(json_extract(value_json, '$.processedCount') AS INTEGER), 0) = ?`)
+    .bind(
+      JSON.stringify(value),
+      now,
+      memoryAlbumPreparationKey(familyId, albumId),
+      familyId,
+      Number(expectedVersion),
+      expectedStatus,
+      Number(expectedProcessedCount) || 0
+    ).run();
+  return Number(result.meta?.changes || 0) === 1;
+}
+async function markMemoryAlbumNeedsBinding(env, familyId, albumId, reason = "Album content changed") {
+  if (!albumId) return null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const previous = await readMemoryAlbumPreparation(env, familyId, albumId);
+    const source = previous || {};
+    const now = new Date().toISOString();
+    const next = {
+      status: source.activeManifest ? "needs_binding" : "not_bound",
+      activeVersion: Number(source.activeVersion) || 0,
+      activeManifest: source.activeManifest || null,
+      pendingVersion: null,
+      pendingManifest: null,
+      workingPages: null,
+      processedCount: 0,
+      totalCount: 0,
+      progress: 0,
+      diff: null,
+      dirtyAt: now,
+      dirtyReason: String(reason || "Album content changed").slice(0, 180),
+      updatedAt: now,
+      error: null
+    };
+    if (!previous) {
+      await writeMemoryAlbumPreparation(env, familyId, albumId, next);
+      return next;
+    }
+    const saved = await writeMemoryAlbumPreparationIfCurrent(
+      env,
+      familyId,
+      albumId,
+      Number(source.pendingVersion) || 0,
+      String(source.status || ""),
+      Number(source.processedCount) || 0,
+      next
+    );
+    if (saved) return next;
+  }
+  throw new Error("The album changed while saving its binding status. Please retry.");
+}
+
+async function beginMemoryAlbumPreparation(env, familyId, albumId) {
+  const previous = await readMemoryAlbumPreparation(env, familyId, albumId) || {};
+  const album = await env.DB.prepare("SELECT name, moment_date, about_notes, book_style FROM family_memory_albums WHERE id = ? AND family_id = ?")
+    .bind(albumId, familyId).first();
+  if (!album) throw new Error("Album not found.");
+  const bookConfig = await readMemoryAlbumBookConfig(env, familyId, albumId);
+  const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'")
+    .bind(familyId, albumId).first();
+  const totalCount = Math.max(0, Number(count?.total) || 0);
+  const now = new Date().toISOString();
+  const next = {
+    status: "preparing",
+    activeVersion: Number(previous.activeVersion) || 0,
+    activeManifest: previous.activeManifest || null,
+    pendingVersion: Math.max(Number(previous.activeVersion) || 0, Number(previous.pendingVersion) || 0) + 1,
+    pendingManifest: null,
+    workingPages: [],
+    processedCount: 0,
+    totalCount,
+    progress: totalCount ? 0 : 100,
+    changedPages: 0,
+    reusedPages: 0,
+    removedPages: 0,
+    bookSignature: JSON.stringify({
+      name: album.name || "",
+      momentDate: album.moment_date || "",
+      aboutNotes: album.about_notes || "",
+      story: album.about_notes || "",
+      style: album.book_style || "automatic",
+      font: bookConfig.font,
+      bookConfig
+    }),
+    startedAt: now,
+    updatedAt: now,
+    dirtyReason: previous.dirtyReason || "New album",
+    error: null
+  };
+  await writeMemoryAlbumPreparation(env, familyId, albumId, next);
+  return next;
+}
+function memoryBookLayoutHash(value) {
+  const source = String(value || "");
+  let hash = 2166136261;
+  for (let index = 0; index < source.length; index++) {
+    hash ^= source.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+async function handleReadMemoryAlbumV2Source(env, session, albumId) {
+  const album = await env.DB.prepare(`
+    SELECT id, name, about_notes AS aboutNotes, moment_date AS momentDate,
+           book_style AS bookStyle, created_at AS createdAt, updated_at AS updatedAt
+    FROM family_memory_albums
+    WHERE id = ? AND family_id = ?
+  `).bind(albumId, session.family_id).first();
+  if (!album) return json({ error: "Album not found." }, 404);
+
+  const [bookConfig, rows] = await Promise.all([
+    readMemoryAlbumBookConfig(env, session.family_id, albumId),
+    env.DB.prepare(`
+      SELECT id, caption, photo_date AS photoDate, mime_type AS mimeType,
+             media_type AS mediaType,
+             CASE WHEN thumbnail_drive_file_id IS NOT NULL THEN 1 ELSE 0 END AS hasThumbnail,
+             created_at AS createdAt,
+             COUNT(*) OVER() AS totalCount
+      FROM family_media
+      WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'
+      ORDER BY created_at ASC, id ASC
+      LIMIT 501
+    `).bind(session.family_id, albumId).all()
+  ]);
+
+  const media = rows.results || [];
+  // A window count keeps the total and the bounded page of media from one SQLite read.
+  const totalMedia = Math.max(0, Number(media[0]?.totalCount) || 0);
+  return json({
+    sourceVersion: 1,
+    album: {
+      ...album,
+      story: album.aboutNotes || "",
+      description: album.aboutNotes || "",
+      bookConfig
+    },
+    media,
+    totalMedia,
+    truncated: totalMedia > media.length
+  });
+}
+
+async function handleMemoryAlbumPreparation(request, env, session, albumId) {
+  const album = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id = ? AND family_id = ?")
+    .bind(albumId, session.family_id).first();
+  if (!album) return json({ error: "Album not found." }, 404);
+  if (request.method === "GET") {
+    const preparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
+    return json({ preparation: preparation || { status: "not_bound", activeVersion: 0, activeManifest: null } });
+  }
+  const body = await readJson(request);
+  const action = String(body.action || "");
+  if (action === "start") {
+    const preparation = await beginMemoryAlbumPreparation(env, session.family_id, albumId);
+    await clearFamilyMemoryListCaches(request, session.family_id);
+    return json({ ok: true, preparation }, 202);
+  }
+  const preparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
+  if (!preparation || !preparation.pendingVersion ||
+      Number(body.version) !== Number(preparation.pendingVersion)) {
+    return json({ error: "This album preparation is no longer current. Please start again." }, 409);
+  }
+  if (action === "chunk") {
+    if (preparation.status !== "preparing") {
+      return json({ error: "This album is not accepting more preparation pages." }, 409);
+    }
+    const offset = Math.max(0, Number(preparation.processedCount) || 0);
+    const rows = await env.DB.prepare(`SELECT id, caption, photo_date, viewer_drive_file_id, thumbnail_drive_file_id, updated_at, created_at
+      FROM family_media WHERE family_id = ? AND album_id = ? AND moderation_status = 'approved'
+      ORDER BY created_at ASC, id ASC`)
+      .bind(session.family_id, albumId).all();
+    const allMedia = rows.results || [];
+    const signature = (() => { try { return JSON.parse(preparation.bookSignature || "{}"); } catch (_) { return {}; } })();
+    const style = String(signature.style || "automatic");
+    const bookConfig = normalizeMemoryBookConfig(signature.bookConfig || { font: signature.font });
+    const orderRank = new Map(bookConfig.photoOrder.map((id, index) => [id, index]));
+    const media = allMedia.slice().sort((a, b) => {
+      const rankA = orderRank.has(a.id) ? orderRank.get(a.id) : Number.MAX_SAFE_INTEGER;
+      const rankB = orderRank.has(b.id) ? orderRank.get(b.id) : Number.MAX_SAFE_INTEGER;
+      return rankA - rankB || String(a.created_at || "").localeCompare(String(b.created_at || "")) ||
+        String(a.id || "").localeCompare(String(b.id || ""));
+    });
+    const pagePlan = [];
+    let cursor = 0;
+    let pageIndex = 0;
+    while (cursor < media.length) {
+      const requestedLayout = bookConfig.pageLayouts[pageIndex];
+      const layout = MEMORY_BOOK_LAYOUT_VALUES.has(requestedLayout)
+        ? requestedLayout : memoryBookDefaultPageLayout(style, pageIndex);
+      const pageItems = media.slice(cursor, cursor + memoryBookLayoutPhotoCount(layout));
+      pagePlan.push({ startIndex: cursor, items: pageItems, layout });
+      cursor += pageItems.length;
+      pageIndex++;
+    }
+    const chunkPages = pagePlan.filter(page => page.startIndex >= offset).slice(0, 8);
+    const oldPages = new Map((preparation.activeManifest?.pages || []).map(page => [page.pageKey, page]));
+    const workingPages = Array.isArray(preparation.workingPages) ? preparation.workingPages.slice() : [];
+    let changedPages = Number(preparation.changedPages) || 0;
+    let reusedPages = Number(preparation.reusedPages) || 0;
+
+    for (const group of chunkPages) {
+      const pageItems = group.items;
+      const mediaIds = pageItems.map(item => item.id);
+      const pageKey = mediaIds.join("::");
+      const fingerprint = JSON.stringify({
+        style,
+        font: bookConfig.font,
+        layout: group.layout,
+        items: pageItems.map(item => ({
+          id: item.id,
+          caption: item.caption || "",
+          photoDate: item.photo_date || "",
+          viewer: item.viewer_drive_file_id || "",
+          thumbnail: item.thumbnail_drive_file_id || "",
+          updatedAt: item.updated_at || ""
+        }))
+      });
+      const oldPage = oldPages.get(pageKey);
+      if (oldPage && oldPage.fingerprint === fingerprint) {
+        workingPages.push({ ...oldPage, startIndex: group.startIndex, mediaIds, layout: group.layout, reused: true });
+        reusedPages++;
+      } else {
+        const heroIndex = pageItems.length > 1
+          ? memoryBookLayoutHash(albumId + "|" + pageKey + "|hero") % pageItems.length
+          : 0;
+        const notePositions = {};
+        for (const item of pageItems) {
+          notePositions[item.id] = (memoryBookLayoutHash(albumId + "|" + pageKey + "|" + item.id + "|note") % 5) + 1;
+        }
+        workingPages.push({
+          pageKey,
+          fingerprint,
+          startIndex: group.startIndex,
+          mediaIds,
+          layout: group.layout,
+          heroId: pageItems[heroIndex]?.id || null,
+          notePositions,
+          mediaSnapshots: pageItems.map(item => ({
+            id: item.id,
+            caption: item.caption || "",
+            photoDate: item.photo_date || null
+          })),
+          reused: false
+        });
+        changedPages++;
+      }
+    }
+
+    const lastGroup = chunkPages[chunkPages.length - 1];
+    const processedCount = lastGroup ? lastGroup.startIndex + lastGroup.items.length : offset;
+    const totalCount = Number(preparation.totalCount) || 0;
+    const isComplete = processedCount >= totalCount || chunkPages.length === 0;
+    const next = {
+      ...preparation,
+      workingPages,
+      processedCount,
+      progress: totalCount ? Math.min(99, Math.floor(processedCount / totalCount * 100)) : 100,
+      changedPages,
+      reusedPages,
+      updatedAt: new Date().toISOString()
+    };
+    if (isComplete) {
+      const oldKeys = new Set((preparation.activeManifest?.pages || []).map(page => page.pageKey));
+      const newKeys = new Set(workingPages.map(page => page.pageKey));
+      const removedPages = [...oldKeys].filter(key => !newKeys.has(key)).length;
+      const manifest = {
+        schemaVersion: 2,
+        version: preparation.pendingVersion,
+        albumId,
+        style,
+        font: bookConfig.font,
+        bookConfig,
+        bookSignature: preparation.bookSignature || "",
+        preparedAt: new Date().toISOString(),
+        memoryCount: totalCount,
+        pages: workingPages.map(({ reused, ...page }) => page)
+      };
+      if (JSON.stringify(manifest).length > 450000) return json({ error: "This album layout is too large to bind in one book." }, 413);
+      next.status = "awaiting_bind";
+      next.pendingManifest = manifest;
+      next.workingPages = null;
+      next.progress = 100;
+      next.removedPages = removedPages;
+      next.diff = {
+        changedPages,
+        reusedPages,
+        removedPages,
+        metadataChanged: (preparation.activeManifest?.bookSignature || "") !== (preparation.bookSignature || "")
+      };
+    }
+    const saved = await writeMemoryAlbumPreparationIfCurrent(
+      env, session.family_id, albumId, preparation.pendingVersion, "preparing", preparation.processedCount, next
+    );
+    if (!saved) return json({ error: "The album changed during binding. Please press Bind again to prepare the latest changes." }, 409);
+    return json({ ok: true, preparation: next });
+  }
+  if (action === "bind") {
+    if (preparation.status !== "awaiting_bind" || !preparation.pendingManifest) {
+      return json({ error: "The prepared book is not ready to bind yet." }, 409);
+    }
+    const next = {
+      status: "ready",
+      activeVersion: preparation.pendingVersion,
+      activeManifest: preparation.pendingManifest,
+      pendingVersion: null,
+      pendingManifest: null,
+      workingPages: null,
+      processedCount: preparation.totalCount || 0,
+      totalCount: preparation.totalCount || 0,
+      progress: 100,
+      diff: preparation.diff || null,
+      boundAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      dirtyAt: null,
+      dirtyReason: null,
+      error: null
+    };
+    const saved = await writeMemoryAlbumPreparationIfCurrent(
+      env, session.family_id, albumId, preparation.pendingVersion, "awaiting_bind", preparation.processedCount, next
+    );
+    if (!saved) return json({ error: "The album changed before it could be bound. Please bind the latest version again." }, 409);
+    await clearFamilyMemoryListCaches(request, session.family_id);
+    return json({ ok: true, preparation: next });
+  }
+  if (action === "failed") {
+    const next = {
+      ...preparation,
+      status: preparation.activeManifest ? "needs_binding" : "not_bound",
+      pendingVersion: null,
+      pendingManifest: null,
+      workingPages: null,
+      progress: 0,
+      updatedAt: new Date().toISOString(),
+      error: String(body.error || "Album preparation failed.").slice(0, 240)
+    };
+    const saved = await writeMemoryAlbumPreparationIfCurrent(
+      env, session.family_id, albumId, preparation.pendingVersion, preparation.status, preparation.processedCount, next
+    );
+    if (!saved) return json({ error: "A newer album change has already been saved. Start binding again to include it." }, 409);
+    await clearFamilyMemoryListCaches(request, session.family_id);
+    return json({ ok: true, preparation: next });
+  }
+  return json({ error: "Unsupported album preparation action." }, 400);
+}
+async function handleReadMemoryAlbumBookPdf(env, session, albumId) {
+  const album = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id = ? AND family_id = ?").bind(albumId, session.family_id).first();
+  if (!album) return json({ error: "Album not found." }, 404);
+  const preparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
+  const pdf = preparation?.pdfExport;
+  // Serve the last successfully saved PDF even while a newer album version is being prepared.
+  // The upload handler replaces this reference only after the new PDF has been saved successfully.
+  if (!pdf?.fileId) return json({ error: "A saved PDF export is not available yet. Finish the book first." }, 404);
+  const token = await getDriveAccessToken(env, session.family_id);
+  const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(pdf.fileId) + "?alt=media", {
+    headers: { Authorization: "Bearer " + token }
+  });
+  if (!response.ok) return json({ error: "Google Drive could not open this memory book PDF." }, 502);
+  return new Response(response.body, {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": 'inline; filename="memory-book.pdf"',
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Cross-Origin-Resource-Policy": "same-origin"
+    }
+  });
+}
+async function handleUploadMemoryAlbumBookPdf(request, env, session, albumId) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) return json({ error: "Google Drive is not configured." }, 503);
+  const album = await env.DB.prepare("SELECT id, name, drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ?").bind(albumId, session.family_id).first();
+  if (!album) return json({ error: "Album not found." }, 404);
+  const form = await request.formData();
+  const file = form.get("file");
+  const version = Number(form.get("version"));
+  if (!file || typeof file.arrayBuffer !== "function" || !Number.isInteger(version) || version < 1) return json({ error: "A PDF file and valid book version are required." }, 400);
+  if (file.size < 8 || file.size > 40 * 1024 * 1024) return json({ error: "The finished PDF must be smaller than 40 MB." }, 413);
+  const signature = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+  if (new TextDecoder().decode(signature) !== "%PDF-") return json({ error: "The uploaded file is not a valid PDF." }, 400);
+  const preparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
+  if (!preparation?.activeManifest || Number(preparation.activeVersion) !== version || Number(preparation.activeManifest.version) !== version) {
+    return json({ error: "The album changed. Bind the latest book before exporting its PDF." }, 409);
+  }
+  const safeBase = String(album.name || "Family Memories").replace(/[\\/:*?"<>|]+/g, "-").trim().slice(0, 90) || "Family Memories";
+  const fileName = safeBase + " - Memory Book v" + version + ".pdf";
+  const token = await getDriveAccessToken(env, session.family_id);
+  const init = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,webViewLink,parents", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "application/pdf", "X-Upload-Content-Length": String(file.size) },
+    body: JSON.stringify({ name: fileName, mimeType: "application/pdf", parents: [album.drive_folder_id], appProperties: { joyfulnestAlbumId: albumId, joyfulnestBookVersion: String(version), joyfulnestExport: "memory-book" } })
+  });
+  const uploadUrl = init.headers.get("Location");
+  if (!init.ok || !uploadUrl) {
+    console.error("Memory book PDF upload session failed", { status: init.status });
+    return json({ error: "Google Drive could not start the PDF upload." }, 502);
+  }
+  const uploaded = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: await file.arrayBuffer() });
+  const driveFile = await uploaded.json().catch(() => ({}));
+  if (!uploaded.ok || !driveFile.id) {
+    console.error("Memory book PDF upload failed", { status: uploaded.status });
+    return json({ error: "Google Drive could not save the finished PDF." }, 502);
+  }
+  const latestPreparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
+  if (Number(latestPreparation?.activeVersion) !== version || Number(latestPreparation?.activeManifest?.version) !== version) {
+    await googleApi(token, "/files/" + encodeURIComponent(driveFile.id), { method: "DELETE" }).catch(() => null);
+    return json({ error: "The album changed while the PDF was uploading. Bind the latest book and export again." }, 409);
+  }
+  const previousFileId = latestPreparation.pdfExport?.fileId;
+  const next = { ...latestPreparation, pdfExport: { fileId: driveFile.id, name: driveFile.name || fileName, version, size: Number(driveFile.size) || file.size, mimeType: "application/pdf", webViewLink: driveFile.webViewLink || null, createdAt: new Date().toISOString() }, updatedAt: new Date().toISOString() };
+  await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
+  if (previousFileId && previousFileId !== driveFile.id) await googleApi(token, "/files/" + encodeURIComponent(previousFileId), { method: "DELETE" }).catch(() => null);
+  await clearFamilyMemoryListCaches(request, session.family_id);
+  return json({ ok: true, pdfExport: next.pdfExport }, 201);
+}
+async function handleCreateMemoryAlbum(request, env, session) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
+    return json({ error: "Google Drive is not configured. Album creation is disabled." }, 503);
+  }
+  const body = await readJson(request);
+  const name = String(body.name || "").trim().slice(0, 80);
+  const momentDate = body.momentDate ? String(body.momentDate).trim() : null;
+  const aboutNotes = String(body.aboutNotes ?? body.story ?? body.description ?? "").trim().slice(0, 5000) || null;
+  const bookStyle = normalizeMemoryBookStyle(body.bookStyle);
+  const bookConfig = normalizeMemoryBookConfig(body.bookConfig);
+  if (name.length < 2) return json({ error: "Album name must be 2–80 characters." }, 400);
+  if (!isValidMemoryDate(momentDate)) return json({ error: "Choose a valid moment date." }, 400);
+  if (!bookStyle) return json({ error: "Choose a supported album book style." }, 400);
+
+  const existing = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE family_id = ? AND name = ?")
+    .bind(session.family_id, name).first();
+  if (existing) return json({ error: "An album with this name already exists. Open it to edit its story." }, 409);
+
+  const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?")
+    .bind(session.family_id).first();
+  if (!connection) return json({ error: "Connect the Family Owner's Google Drive before creating an album." }, 409);
+  const token = await getDriveAccessToken(env, session.family_id);
+  const folderResponse = await googleApi(token, "/files", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name,
+      mimeType: "application/vnd.google-apps.folder",
+      parents: [connection.root_folder_id]
+    })
+  });
+  const folder = await folderResponse.json().catch(() => ({}));
+  if (!folderResponse.ok || !folder.id) {
+    return json({ error: "Google Drive could not create the album folder." }, 502);
+  }
+
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  try {
+    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, about_notes, moment_date, book_style, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, session.family_id, name, folder.id, aboutNotes, momentDate, bookStyle, now, now).run();
+  } catch (error) {
+    await googleApi(token, "/files/" + encodeURIComponent(folder.id), { method: "DELETE" }).catch(() => null);
+    const winner = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE family_id = ? AND name = ?")
+      .bind(session.family_id, name).first();
+    if (winner) return json({ error: "An album with this name already exists." }, 409);
+    throw error;
+  }
+  await writeMemoryAlbumBookConfig(env, session.family_id, id, bookConfig);
+  await markMemoryAlbumNeedsBinding(env, session.family_id, id, "New album");
+  await clearFamilyMemoryListCaches(request, session.family_id);
+  return json({
+    ok: true,
+    album: { id, name, aboutNotes, story: aboutNotes || "", description: aboutNotes || "", momentDate, bookStyle, bookConfig, createdAt: now, updatedAt: now }
+  }, 201);
+}
+async function handleUpdateMemoryAlbum(request, env, session, albumId) {
+  const body = await readJson(request);
+  const album = await env.DB.prepare("SELECT id, name, drive_folder_id, about_notes, moment_date, book_style FROM family_memory_albums WHERE id = ? AND family_id = ?")
+    .bind(albumId, session.family_id).first();
+  if (!album) return json({ error: "Album not found." }, 404);
+  const storedBookConfig = await readMemoryAlbumBookConfig(env, session.family_id, albumId);
+
+  const name = Object.prototype.hasOwnProperty.call(body, "name")
+    ? String(body.name || "").trim().slice(0, 80)
+    : album.name;
+  const momentDate = Object.prototype.hasOwnProperty.call(body, "momentDate")
+    ? (body.momentDate ? String(body.momentDate).trim() : null)
+    : album.moment_date;
+  const aboutNotes = Object.prototype.hasOwnProperty.call(body, "aboutNotes")
+    ? (String(body.aboutNotes || "").trim().slice(0, 5000) || null)
+    : Object.prototype.hasOwnProperty.call(body, "story")
+      ? (String(body.story || "").trim().slice(0, 5000) || null)
+      : Object.prototype.hasOwnProperty.call(body, "description")
+        ? (String(body.description || "").trim().slice(0, 5000) || null)
+        : album.about_notes;
+  const bookStyle = Object.prototype.hasOwnProperty.call(body, "bookStyle")
+    ? normalizeMemoryBookStyle(body.bookStyle)
+    : normalizeMemoryBookStyle(album.book_style);
+  const bookConfig = Object.prototype.hasOwnProperty.call(body, "bookConfig")
+    ? normalizeMemoryBookConfig(body.bookConfig) : storedBookConfig;
+  const bookConfigChanged = JSON.stringify(bookConfig) !== JSON.stringify(storedBookConfig);
+  if (name.length < 2) return json({ error: "Album name must be 2–80 characters." }, 400);
+  if (!isValidMemoryDate(momentDate)) return json({ error: "Choose a valid moment date." }, 400);
+  if (!bookStyle) return json({ error: "Choose a supported album book style." }, 400);
+
+  if (name !== album.name) {
+    const duplicate = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE family_id = ? AND name = ? AND id <> ?")
+      .bind(session.family_id, name, albumId).first();
+    if (duplicate) return json({ error: "An album with this name already exists." }, 409);
+    const token = await getDriveAccessToken(env, session.family_id);
+    const driveRename = await googleApi(token, "/files/" + encodeURIComponent(album.drive_folder_id), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name })
+    });
+    if (!driveRename.ok) return json({ error: "Google Drive could not rename this album." }, 502);
+  }
+  const now = new Date().toISOString();
+  const albumSettingsChanged = name !== album.name ||
+    aboutNotes !== (album.about_notes || null) ||
+    momentDate !== (album.moment_date || null) ||
+    bookStyle !== normalizeMemoryBookStyle(album.book_style) || bookConfigChanged;
+  if (albumSettingsChanged) {
+    try {
+      await env.DB.prepare("UPDATE family_memory_albums SET name = ?, about_notes = ?, moment_date = ?, book_style = ?, updated_at = ? WHERE id = ? AND family_id = ?")
+        .bind(name, aboutNotes, momentDate, bookStyle, now, albumId, session.family_id).run();
+    } catch (error) {
+      return json({ error: "Could not save this album. Check whether its name is already used." }, 409);
+    }
+    if (bookConfigChanged) await writeMemoryAlbumBookConfig(env, session.family_id, albumId, bookConfig);
+    await markMemoryAlbumNeedsBinding(env, session.family_id, albumId, "Album settings changed");
+    await clearFamilyMemoryListCaches(request, session.family_id);
+  }
+  return json({ ok: true, album: { id: albumId, name, aboutNotes, story: aboutNotes || "", description: aboutNotes || "", momentDate, bookStyle, bookConfig, updatedAt: now } });
+}
+async function handleDeleteMemory(request, env, session, mediaId, ctx) {
+  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
+    .bind(mediaId, session.family_id).first();
+  if (!media) return json({ error: "Memory not found." }, 404);
+  const existingJob = media.moderation_status === "deleting"
+    ? await env.DB.prepare("SELECT id FROM memory_delete_jobs WHERE family_id = ? AND job_type = 'media' AND media_id = ? AND status IN ('pending','retry') LIMIT 1")
+      .bind(session.family_id, mediaId).first()
+    : null;
+  if (!existingJob) {
+    const now = new Date().toISOString();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE family_media SET moderation_status = 'deleting', updated_at = ? WHERE id = ? AND family_id = ?")
+        .bind(now, mediaId, session.family_id),
+      env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, media_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'media', ?, 'pending', 0, ?, ?, ?)")
+        .bind(crypto.randomUUID(), session.family_id, mediaId, now, now, now)
+    ]);
+  }
+  await Promise.all([
+    media.album_id ? markMemoryAlbumNeedsBinding(env, session.family_id, media.album_id, "A memory was removed") : Promise.resolve(),
+    clearFamilyMediaCache(request, session.family_id, mediaId),
+    clearFamilyMemoryListCaches(request, session.family_id),
+    purgeFamilyMediaWorkerCache(ctx, session.family_id, [mediaId])
+  ]);
+  return json({ ok: true, queued: true, alreadyQueued: Boolean(existingJob) }, 202);
+}
+async function handleDeleteMemoryAlbum(request, env, session, albumId, ctx) {
+  const album = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id = ? AND family_id = ?")
+    .bind(albumId, session.family_id).first();
+  if (!album) return json({ error: "Album not found." }, 404);
+  const rows = await env.DB.prepare("SELECT id FROM family_media WHERE family_id = ? AND album_id = ? AND moderation_status <> 'deleting'")
+    .bind(session.family_id, albumId).all();
+  const existingAlbumJob = await env.DB.prepare("SELECT id FROM memory_delete_jobs WHERE family_id = ? AND job_type = 'album' AND album_id = ? AND status IN ('pending','retry') LIMIT 1")
+    .bind(session.family_id, albumId).first();
+  const now = new Date().toISOString();
+  const statements = [];
+  for (const row of rows.results || []) {
+    statements.push(env.DB.prepare("UPDATE family_media SET moderation_status = 'deleting', updated_at = ? WHERE id = ? AND family_id = ?")
+      .bind(now, row.id, session.family_id));
+    statements.push(env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, media_id, album_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'media', ?, ?, 'pending', 0, ?, ?, ?)")
+      .bind(crypto.randomUUID(), session.family_id, row.id, albumId, now, now, now));
+  }
+  if (!existingAlbumJob) {
+    statements.push(env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, album_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'album', ?, 'pending', 0, ?, ?, ?)")
+      .bind(crypto.randomUUID(), session.family_id, albumId, now, now, now));
+  }
+  for (let index = 0; index < statements.length; index += 40) {
+    await env.DB.batch(statements.slice(index, index + 40));
+  }
+  await Promise.all([
+    Promise.all((rows.results || []).map(row => clearFamilyMediaCache(request, session.family_id, row.id))),
+    clearFamilyMemoryListCaches(request, session.family_id),
+    purgeFamilyMediaWorkerCache(ctx, session.family_id, (rows.results || []).map(row => row.id))
+  ]);
+  return json({ ok: true, queued: true, alreadyQueued: Boolean(existingAlbumJob), mediaQueued: (rows.results || []).length }, 202);
+}
+async function processMemoryDeleteJobs(env) {
+  const now = new Date().toISOString();
+  const jobs = await env.DB.prepare("SELECT id, family_id, job_type, media_id, album_id, attempts FROM memory_delete_jobs WHERE status IN ('pending','retry') AND next_attempt_at <= ? ORDER BY CASE WHEN job_type = 'media' THEN 0 ELSE 1 END, created_at LIMIT 5")
+    .bind(now).all();
+  for (const job of jobs.results || []) {
+    try {
+      const token = await getDriveAccessToken(env, job.family_id);
+      if (job.job_type === "media") {
+        const media = await env.DB.prepare("SELECT drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'")
+          .bind(job.media_id, job.family_id).first();
+        if (media) {
+          for (const fileId of [media.drive_file_id, media.thumbnail_drive_file_id, media.viewer_drive_file_id].filter(Boolean)) {
+            const duplicate = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND id <> ? AND (drive_file_id = ? OR thumbnail_drive_file_id = ?) AND moderation_status <> 'deleting'")
+              .bind(job.family_id, job.media_id, fileId, fileId).first();
+            const referenced = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media_references WHERE family_id = ? AND drive_file_id = ?")
+              .bind(job.family_id, fileId).first();
+            if (Number(duplicate?.total || 0) > 0 || Number(referenced?.total || 0) > 0) continue;
+            const del = await googleApi(token, "/files/" + encodeURIComponent(fileId), { method: "DELETE" });
+            if (!del.ok && del.status !== 404) throw new Error("Google Drive permanent deletion failed (" + del.status + ").");
+          }
+          await env.DB.prepare("DELETE FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'")
+            .bind(job.media_id, job.family_id).run();
+        }
+      } else if (job.job_type === "album") {
+        const remaining = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND album_id = ?")
+          .bind(job.family_id, job.album_id).first();
+        const referenced = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media_references WHERE family_id = ? AND album_id = ?")
+          .bind(job.family_id, job.album_id).first();
+        if (Number(remaining?.total || 0) > 0 || Number(referenced?.total || 0) > 0) throw new Error("Album still contains media or shared references; its folder was retained.");
+        const album = await env.DB.prepare("SELECT drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ?")
+          .bind(job.album_id, job.family_id).first();
+        if (album?.drive_folder_id) {
+          const del = await googleApi(token, "/files/" + encodeURIComponent(album.drive_folder_id), { method: "DELETE" });
+          if (!del.ok && del.status !== 404) throw new Error("Google Drive album folder deletion failed (" + del.status + ").");
+        }
+        await env.DB.prepare("DELETE FROM family_memory_albums WHERE id = ? AND family_id = ?").bind(job.album_id, job.family_id).run();
+      }
+      await env.DB.prepare("DELETE FROM memory_delete_jobs WHERE id = ?").bind(job.id).run();
+    } catch (error) {
+      const attempts = Number(job.attempts || 0) + 1;
+      const delayMinutes = Math.min(1440, Math.pow(2, Math.min(attempts, 10)));
+      await env.DB.prepare("UPDATE memory_delete_jobs SET status = 'retry', attempts = ?, last_error = ?, next_attempt_at = ?, updated_at = ? WHERE id = ?")
+        .bind(attempts, String(error?.message || error).slice(0, 500), new Date(Date.now() + delayMinutes * 60000).toISOString(), new Date().toISOString(), job.id).run();
+    }
+  }
+}
+
+async function handleListApprovedMemories(request, env, session) {
+  // Legacy pending items are promoted once so the old approval queue disappears.
+  await env.DB.prepare(`
+    UPDATE family_media
+    SET moderation_status = 'approved', moderation_reason = NULL, updated_at = ?
+    WHERE family_id = ? AND moderation_status IN ('pending_review', 'manual_review')
+  `).bind(new Date().toISOString(), session.family_id).run();
+  const rows = await env.DB.prepare(`
+    SELECT id, drive_file_id AS driveFileId, thumbnail_drive_file_id AS thumbnailDriveFileId,
+           viewer_drive_file_id AS viewerDriveFileId, album_id AS albumId, file_name AS fileName, caption,
+           photo_date AS photoDate, mime_type AS mimeType,
+           media_type AS mediaType, created_at AS createdAt
+    FROM family_media
+    WHERE family_id = ? AND moderation_status = 'approved'
+    ORDER BY created_at DESC
+    LIMIT 200
+  `).bind(session.family_id).all();
+  const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
+  const signingKey = await getFamilyMediaSigningKey(env);
+  const memories = await Promise.all((rows.results || []).map(async item => {
+    const contentPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, item.mediaType === "video" ? "video" : "image", expiry);
+    const thumbnailPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, "thumbnail", expiry);
+    const viewerPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, "viewer", expiry);
+    return {
+      ...item,
+      contentUrl: new URL(contentPath, request.url).toString(),
+      viewerUrl: item.viewerDriveFileId ? new URL(viewerPath, request.url).toString() : null,
+      thumbnailUrl: thumbnailPath ? new URL(thumbnailPath, request.url).toString() : null,
+      legacyContentUrl: "/api/memories/" + encodeURIComponent(item.id) + "/content",
+      legacyThumbnailUrl: "/api/memories/" + encodeURIComponent(item.id) + "/thumbnail"
+    };
+  }));
+  return json({ memories });
+}
+async function handleModerationQueue(request, env, session) {
+  if (session.role !== "owner") return json({ error: "Only the family owner can review pending memories." }, 403);
+  const rows = await env.DB.prepare(`
+    SELECT id, drive_file_id AS driveFileId, album_id AS albumId, file_name AS fileName,
+           caption, mime_type AS mimeType, media_type AS mediaType, moderation_status AS moderationStatus,
+           created_at AS createdAt
+    FROM family_media
+    WHERE family_id = ? AND moderation_status IN ('pending_review', 'manual_review')
+    ORDER BY created_at ASC
+    LIMIT 100
+  `).bind(session.family_id).all();
+  return json({ items: rows.results || [] });
+}
+async function handleReviewMemory(request, env, session, mediaId) {
+  if (session.role !== "owner") return json({ error: "Only the family owner can review pending memories." }, 403);
+  const body = await readJson(request);
+  const decision = String(body.decision || "");
+  const reason = String(body.reason || "").trim().slice(0, 500);
+  if (!["approved", "rejected"].includes(decision)) {
+    return json({ error: "Decision must be approved or rejected." }, 400);
+  }
+  const now = new Date().toISOString();
+  const result = await env.DB.prepare(`
+    UPDATE family_media
+    SET moderation_status = ?, moderation_reason = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ?
+    WHERE id = ? AND family_id = ? AND moderation_status IN ('pending_review', 'manual_review')
+  `).bind(decision, reason || null, session.user_id, now, now, mediaId, session.family_id).run();
+  if (!result.meta?.changes) return json({ error: "Pending memory not found." }, 404);
+  return json({ ok: true, mediaId, moderationStatus: decision });
+}
+
+
+function hexBytes(hex) {
+  const isString = typeof hex === "string";
+  const isHex64 = isString && /^[0-9a-f]{64}$/i.test(hex);
+  if (!isHex64) {
+    // Safe diagnostic: never log or expose the secret value itself.
+    console.error("TOKEN_ENCRYPTION_KEY format diagnostic", {
+      present: isString && hex.length > 0,
+      valueType: typeof hex,
+      length: isString ? hex.length : null,
+      trimmedLength: isString ? hex.trim().length : null,
+      hasOuterWhitespace: isString ? hex !== hex.trim() : null,
+      isHex64
+    });
+    throw new Error("TOKEN_ENCRYPTION_KEY must be 64 hexadecimal characters.");
+  }
+  return new Uint8Array(hex.match(/.{2}/g).map(v => parseInt(v, 16)));
+}
+async function encryptSecret(value, env) {
+  const key = await crypto.subtle.importKey("raw", hexBytes(env.TOKEN_ENCRYPTION_KEY), "AES-GCM", false, ["encrypt"]);
+  const iv = randomBytes(12);
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+  return toHex(iv) + "." + toHex(new Uint8Array(encrypted));
+}
+async function decryptSecret(value, env) {
+  const [ivHex, dataHex] = String(value || "").split(".");
+  const key = await crypto.subtle.importKey("raw", hexBytes(env.TOKEN_ENCRYPTION_KEY), "AES-GCM", false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromHex(ivHex) }, key, fromHex(dataHex));
+  return new TextDecoder().decode(plain);
+}
+function driveRedirectUri(env) {
+  return (env.APP_ORIGIN || "").replace(/\/$/, "") + "/api/drive/callback";
+}
+async function handleDriveConnect(request, env, session) {
+  if (session.role !== "owner") return json({ error: "Only the family owner can connect Google Drive." }, 403);
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
+    return json({ error: "Google Drive is not configured yet. Add GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and TOKEN_ENCRYPTION_KEY as Worker secrets." }, 503);
+  }
+  const state = toHex(randomBytes(32));
+  const now = new Date();
+  await env.DB.prepare("DELETE FROM google_oauth_states WHERE expires_at <= ?").bind(now.toISOString()).run();
+  await env.DB.prepare("INSERT INTO google_oauth_states (state_hash, family_id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(await sha256(state), session.family_id, session.user_id, new Date(now.getTime() + 10 * 60 * 1000).toISOString(), now.toISOString()).run();
+  const params = new URLSearchParams({
+    client_id: env.GOOGLE_CLIENT_ID,
+    redirect_uri: driveRedirectUri(env),
+    response_type: "code",
+    scope: "openid email https://www.googleapis.com/auth/drive.file",
+    access_type: "offline",
+    prompt: "consent",
+    include_granted_scopes: "true",
+    state
+  });
+  return json({ ok: true, authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth?" + params.toString() });
+}
+async function googleApi(accessToken, path, options = {}) {
+  return fetch("https://www.googleapis.com/drive/v3" + path, {
+    ...options,
+    headers: { Authorization: "Bearer " + accessToken, ...(options.headers || {}) }
+  });
+}
+async function handleDriveCallback(request, env) {
+  const url = new URL(request.url);
+  const state = url.searchParams.get("state") || "";
+  const code = url.searchParams.get("code") || "";
+  const fail = (reason) => Response.redirect((env.APP_ORIGIN || "/") + "/?drive=" + encodeURIComponent(reason) + "#memories", 302);
+  if (!state || !code || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) return fail("setup_error");
+  const stateHash = await sha256(state);
+  const pending = await env.DB.prepare("SELECT family_id, user_id FROM google_oauth_states WHERE state_hash = ? AND expires_at > ?")
+    .bind(stateHash, new Date().toISOString()).first();
+  if (!pending) return fail("invalid_state");
+  await env.DB.prepare("DELETE FROM google_oauth_states WHERE state_hash = ?").bind(stateHash).run();
+  const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code,
+      client_id: env.GOOGLE_CLIENT_ID,
+      client_secret: env.GOOGLE_CLIENT_SECRET,
+      redirect_uri: driveRedirectUri(env),
+      grant_type: "authorization_code"
+    })
+  });
+  const tokens = await tokenResponse.json();
+  if (!tokenResponse.ok || !tokens.access_token) return fail("token_error");
+  const profileResponse = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+    headers: { Authorization: "Bearer " + tokens.access_token }
+  });
+  const profile = profileResponse.ok ? await profileResponse.json() : {};
+  const existing = await env.DB.prepare("SELECT google_account_email, refresh_token_encrypted, root_folder_id FROM family_drive_connections WHERE family_id = ?")
+    .bind(pending.family_id).first();
+  let refreshToken = tokens.refresh_token || null;
+  let rootFolderId = null;
+  if (existing && existing.google_account_email && profile.email === existing.google_account_email) {
+    refreshToken = refreshToken || await decryptSecret(existing.refresh_token_encrypted, env);
+    rootFolderId = existing.root_folder_id;
+  }
+  if (!refreshToken) return fail("token_error");
+  if (!rootFolderId) {
+    const folderResponse = await googleApi(tokens.access_token, "/files", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Joyfulnest Family", mimeType: "application/vnd.google-apps.folder" })
+    });
+    const folder = await folderResponse.json();
+    if (!folderResponse.ok || !folder.id) return fail("folder_error");
+    rootFolderId = folder.id;
+  }
+  const encryptedRefreshToken = await encryptSecret(refreshToken, env);
+  const now = new Date().toISOString();
+  await env.DB.prepare(`
+    INSERT INTO family_drive_connections
+      (family_id, google_account_email, refresh_token_encrypted, root_folder_id, connected_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(family_id) DO UPDATE SET
+      google_account_email = excluded.google_account_email,
+      refresh_token_encrypted = excluded.refresh_token_encrypted,
+      root_folder_id = excluded.root_folder_id,
+      connected_at = excluded.connected_at,
+      updated_at = excluded.updated_at
+  `).bind(pending.family_id, profile.email || null, encryptedRefreshToken, rootFolderId, now, now).run();
+  return Response.redirect((env.APP_ORIGIN || "/") + "/?drive=connected#memories", 302);
+}
+async function handleDriveStatus(env, session) {
+  const row = await env.DB.prepare("SELECT google_account_email, root_folder_id, connected_at FROM family_drive_connections WHERE family_id = ?")
+    .bind(session.family_id).first();
+  return json({ connected: Boolean(row), accountEmail: row?.google_account_email || null, connectedAt: row?.connected_at || null });
+}
+async function handleDriveDisconnect(env, session, ctx) {
+  if (session.role !== "owner") return json({ error: "Only the family owner can disconnect Google Drive." }, 403);
+  await env.DB.prepare("DELETE FROM family_drive_connections WHERE family_id = ?").bind(session.family_id).run();
+  await purgeFamilyMediaWorkerCache(ctx, session.family_id);
+  return json({ ok: true, connected: false, note: "Files remain in Google Drive; Joyfulnest access has been disconnected." });
+}
+
+async function handleLogout(request, env) {
+  const token = cookieValue(request, SESSION_COOKIE);
+  if (token && token.length === 64) {
+    await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
+  }
+  return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
+}
+export default {
+  async scheduled(controller, env, ctx) { await processMemoryDeleteJobs(env); },
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Allow": "GET, POST, OPTIONS" } });
+    if (url.pathname === "/api/health" && request.method === "GET") return json({ ok: true, service: "joyfulnest-api" });
+    const mutating = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
+    if (mutating && !validOrigin(request, env)) return json({ error: "Invalid request origin." }, 403);
+    try {
+      if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
+      if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
+      if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);
+      if (url.pathname === "/api/family/profile" && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateFamilyProfile(request, env, session); }
+
+      if (url.pathname === "/api/drive/callback" && request.method === "GET") {
+        return await handleDriveCallback(request, env);
+      }
+      if (url.pathname === "/api/drive/connect" && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleDriveConnect(request, env, session);
+      }
+      if (url.pathname === "/api/drive/status" && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleDriveStatus(env, session);
+      }
+      if (url.pathname === "/api/drive/disconnect" && request.method === "DELETE") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleDriveDisconnect(env, session, ctx);
+      }
+
+
+      const signedMediaMatch = url.pathname.match(/^\/media\/family\/([^/]+)\/([^/]+)\/(image|video|thumbnail|viewer)\/(\d+)\/([A-Za-z0-9_-]+)$/);
+      if (signedMediaMatch && request.method === "GET") {
+        return await handleServeSignedFamilyMedia(request, env, signedMediaMatch[1], signedMediaMatch[2], signedMediaMatch[3], signedMediaMatch[4], signedMediaMatch[5]);
+      }
+      if (url.pathname === "/api/memories/upload-sessions" && request.method === "POST") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleCreateMemoryUploadSession(request, env, session);
+      }
+      const uploadSessionMatch = url.pathname.match(/^\/api\/memories\/upload-sessions\/([^/]+)\/(status|complete|chunk)$/);
+      if (uploadSessionMatch && request.method === "GET" && uploadSessionMatch[2] === "status") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleMemoryUploadSessionStatus(env, session, uploadSessionMatch[1]);
+      }
+      if (uploadSessionMatch && request.method === "POST" && uploadSessionMatch[2] === "chunk") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleMemoryUploadSessionChunk(request, env, session, uploadSessionMatch[1]);
+      }
+      if (uploadSessionMatch && request.method === "POST" && uploadSessionMatch[2] === "complete") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleCompleteMemoryUploadSession(request, env, session, uploadSessionMatch[1]);
+      }
+      if (url.pathname === "/api/memories/upload" && request.method === "POST") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleMemoryUpload(request, env, session);
+      }
+      if (url.pathname === "/api/memories" && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        const cached = await readFamilyMediaCache(request, session.family_id, "all", "gallery-list");
+        if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
+        const result = await handleListApprovedMemories(request, env, session);
+        if (result.ok) await writeFamilyMediaCache(request, session.family_id, "all", "gallery-list", result, 15);
+        return result;
+      }
+
+      const viewerImageMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/viewer$/);
+      if (viewerImageMatch && request.method === "POST") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleSaveMemoryViewerImage(request, env, session, viewerImageMatch[1]);
+      }
+      const mediaEditMatch = url.pathname.match(/^\/api\/memories\/([^/]+)$/);
+      if (mediaEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemory(request, env, session, mediaEditMatch[1]); }
+      if (mediaEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemory(request, env, session, mediaEditMatch[1], ctx); }
+      const albumV2SourceMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)\/v2-source$/);
+      if (albumV2SourceMatch && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleReadMemoryAlbumV2Source(env, session, albumV2SourceMatch[1]);
+      }
+      const albumPreparationMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)\/preparation$/);
+      if (albumPreparationMatch && ["GET", "POST"].includes(request.method)) {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleMemoryAlbumPreparation(request, env, session, albumPreparationMatch[1]);
+      }
+      const albumPdfMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)\/book\.pdf$/);
+      if (albumPdfMatch && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleReadMemoryAlbumBookPdf(env, session, albumPdfMatch[1]);
+      }
+      if (albumPdfMatch && request.method === "POST") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleUploadMemoryAlbumBookPdf(request, env, session, albumPdfMatch[1]);
+      }
+      const albumEditMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)$/);
+      if (albumEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemoryAlbum(request, env, session, albumEditMatch[1]); }
+      if (albumEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemoryAlbum(request, env, session, albumEditMatch[1], ctx); }
+      if (url.pathname === "/api/memory-albums" && request.method === "POST") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleCreateMemoryAlbum(request, env, session);
+      }
+      if (url.pathname === "/api/memory-albums" && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        const cached = await readFamilyMediaCache(request, session.family_id, "all", "album-list");
+        if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
+        const rows = await env.DB.prepare("SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate, a.book_style AS bookStyle, a.created_at AS createdAt, a.updated_at AS updatedAt FROM family_memory_albums a WHERE a.family_id = ? AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
+          .bind(session.family_id).all();
+        const configPrefix = "memory_album_config:" + session.family_id + ":";
+        const configRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND substr(key, 1, ?) = ?")
+          .bind(session.family_id, configPrefix.length, configPrefix).all();
+        const bookConfigs = new Map();
+        for (const row of configRows.results || []) {
+          const albumId = row.key.slice(configPrefix.length);
+          try { bookConfigs.set(albumId, normalizeMemoryBookConfig(JSON.parse(row.value_json))); } catch (_) {}
+        }
+        const albumBookPrefix = "memory_album_book:" + session.family_id + ":";
+        const prepRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND substr(key, 1, ?) = ?")
+          .bind(session.family_id, albumBookPrefix.length, albumBookPrefix).all();
+        const preparations = new Map();
+        for (const row of prepRows.results || []) {
+          const albumId = row.key.slice(("memory_album_book:" + session.family_id + ":").length);
+          try { preparations.set(albumId, JSON.parse(row.value_json)); } catch (_) {}
+        }
+        const albums = (rows.results || []).map(album => {
+          const stored = preparations.get(album.id) || { status: "not_bound", activeVersion: 0, activeManifest: null };
+          // Recover legacy auto-preparation records written before the explicit Bind workflow.
+          const preparation = stored.status === "preparing" && !Array.isArray(stored.workingPages)
+            ? { ...stored, status: stored.activeManifest ? "needs_binding" : "not_bound",
+                pendingVersion: null, pendingManifest: null, error: null }
+            : stored;
+          return { ...album, story: album.aboutNotes || "", description: album.aboutNotes || "", bookConfig: bookConfigs.get(album.id) || normalizeMemoryBookConfig({}), preparation };
+        });
+        const result = json({ albums });
+        await writeFamilyMediaCache(request, session.family_id, "all", "album-list", result, 15);
+        return result;
+      }
+      if (url.pathname === "/api/memories/moderation" && request.method === "POST") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleRegisterMemoryForModeration(request, env, session);
+      }
+
+      const mediaModerationMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/moderate$/);
+      if (mediaModerationMatch && request.method === "POST") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleModerateMemory(request, env, session, mediaModerationMatch[1]);
+      }
+      const memoryThumbnailMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/thumbnail$/);
+      if(memoryThumbnailMatch && request.method==="POST"){
+        const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
+        return await handleSaveMemoryThumbnail(request,env,session,memoryThumbnailMatch[1]);
+      }
+      if(memoryThumbnailMatch && request.method==="GET"){
+        const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
+        const cached=await readFamilyMediaCache(request,session.family_id,memoryThumbnailMatch[1],"thumbnail");
+        if(cached){const headers=new Headers(cached.headers);headers.set("Cache-Control","private, max-age=3600");return new Response(cached.body,{status:cached.status,headers});}
+        const media=await env.DB.prepare("SELECT thumbnail_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'").bind(memoryThumbnailMatch[1],session.family_id).first();
+        if(!media?.thumbnail_drive_file_id)return json({error:"Thumbnail not found."},404);
+        const token=await getDriveAccessToken(env,session.family_id);
+        const thumbMetaResponse=await googleApi(token,"/files/"+encodeURIComponent(media.thumbnail_drive_file_id)+"?fields=mimeType");
+        const thumbMeta=await thumbMetaResponse.json().catch(()=>({}));
+        const thumbnailMimeType=String(thumbMeta.mimeType||"").toLowerCase();
+        if(!thumbMetaResponse.ok||!thumbnailMimeType.startsWith("image/"))return json({error:"Thumbnail metadata unavailable."},502);
+        const response=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(media.thumbnail_drive_file_id)+"?alt=media",{headers:{Authorization:"Bearer "+token}});
+        if(!response.ok)return json({error:"Thumbnail unavailable."},502);
+        const result=new Response(response.body,{headers:{"Content-Type":thumbnailMimeType,"Cache-Control":"private, max-age=3600","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
+        await writeFamilyMediaCache(request,session.family_id,memoryThumbnailMatch[1],"thumbnail",result);
+        return result;
+      }
+      const memoryContentMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/content$/);
+      if (memoryContentMatch && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleServeApprovedMemory(request, env, session, memoryContentMatch[1]);
+      }
+      if (url.pathname === "/api/memories/moderation" && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleModerationQueue(request, env, session);
+      }
+      const moderationReviewMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/review$/);
+      if (moderationReviewMatch && request.method === "PATCH") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleReviewMemory(request, env, session, moderationReviewMatch[1]);
+      }
+      if (url.pathname === "/api/auth/logout" && request.method === "POST") return await handleLogout(request, env);
+      return json({ error: "Not found." }, 404);
+    } catch (error) {
+      // Log the server-side cause for diagnosis; never log request bodies, tokens, or passwords.
+      console.error("Joyfulnest API request failed", {
+        method: request.method,
+        path: url.pathname,
+        errorName: error?.name || "Error",
+        errorMessage: error?.message || String(error)
+      });
+      return json({ error: "The request could not be completed.", requestId: crypto.randomUUID() }, 500);
+    }
+  }
+};

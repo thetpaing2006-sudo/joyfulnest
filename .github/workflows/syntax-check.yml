@@ -1,0 +1,27 @@
+name: Syntax checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check frontend JavaScript
+        run: node --check app.js
+      - name: Check Worker JavaScript as an ES module
+        run: node --input-type=module --check < worker/src/index.js
+      - name: Check Memory Book V2 modules
+        run: |
+          for file in memory-book-v2/*.js; do
+            node --experimental-default-type=module --check "$file"
+          done
+      - name: Run Memory Book V2 tests
+        run: node --experimental-default-type=module --test memory-book-v2/*.test.js

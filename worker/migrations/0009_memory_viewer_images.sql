@@ -1,0 +1,1 @@
+ALTER TABLE family_media ADD COLUMN viewer_drive_file_id TEXT;

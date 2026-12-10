@@ -8,17 +8,19 @@ const translations = {
     feature3:"စားသောက်ရေး",feature3Desc:"Menu၊ Recipe နှင့် Grocery List",
     feature4:"မိသားစုငွေကြေး",feature4Desc:"ဝင်ငွေ၊ ထွက်ငွေနှင့် Saving",
     feature5:"တစ်ဦးချင်းကိုယ်ပိုင်နေရာများ",feature5Desc:"မိသားစုဝင်တိုင်းအတွက် ကိုယ်ပိုင်အခန်းနှင့် လုပ်ဆောင်စရာများ",
-    brandLine:"YOUR FAMILY · YOUR SPACE · YOUR MEMORIES",
-    welcome:"ပြန်လည်ကြိုဆိုပါတယ်",loginTitle:"သင့်မိသားစုအိမ်သို့ ဝင်ပါ",
-    loginSubtitle:"သင့်မိသားစုက ဖိတ်ကြားထားသော အကောင့်ဖြင့် ဝင်ရောက်ပါ။",
+    brandLine:"A Place to Belong",
+    welcome:"ပြန်လည်ကြိုဆိုပါတယ်",loginTitle:"Joyfulnest သို့ ဝင်ပါ",
+    loginSubtitle:"သင့် Joyfulnest Account ဖြင့် ဝင်ရောက်ပါ။",
     emailLabel:"အီးမေးလ်",passwordLabel:"စကားဝှက်",remember:"ဒီစက်မှာ မှတ်ထားရန်",
     forgot:"စကားဝှက်မေ့နေပါသလား?",signIn:"ဝင်ရောက်မည်",
-    invite:"Joyfulnest သည် ဖိတ်ကြားထားသော မိသားစုဝင်များအတွက်သာ ဖြစ်သည်။",
-    footer:"မိသားစုအတူတကွ ပိုမိုနီးကပ်စေဖို့",theme:"အမှောင်",
-    demoMessage:"Login စနစ်ကို မချိတ်ဆက်ရသေးပါ။ Preview အတွက်သာ ဖြစ်ပါတယ်။"
+    invite:"",
+    footer:"မိသားစုအတူတကွ ပိုမိုနီးကပ်စေဖို့",navSpace:"ကျွန်ုပ်တို့၏နေရာ",navStory:"ကျွန်ုပ်တို့အကြောင်း",heroCta:"Joyfulnest ကို လေ့လာရန်",strip:"အမှတ်တရလေးတွေ၊ ထာဝရတန်ဖိုးရှိတဲ့ မိသားစုအချိန်လေးတွေ။",spacesKicker:"နေ့စဉ်အတူတကွရှိဖို့ ဖန်တီးထားသည်",spacesTitle:"မိသားစုအတွက် လိုအပ်သမျှ<br><em>တစ်နေရာတည်းမှာ။</em>",spacesIntro:"မိသားစုရဲ့ နေ့စဉ်ဘဝ၊ အစီအစဉ်နဲ့ အမှတ်တရတွေကို တစ်နေရာတည်းမှာ စုစည်းထားနိုင်ဖို့။",aboutKicker:"ပိုမိုနီးကပ်စွာ အတူရှိဖို့",aboutTitle:"နေ့စဉ်အခိုက်အတန့်တိုင်းမှာ နီးကပ်စွာ။<br><em>အရေးကြီးတဲ့အချိန်တိုင်းမှာ အတူတကွ။</em>",aboutText1:"နေ့တိုင်းပြောဖြစ်တဲ့ စကားလေးတွေကနေ အချိန်ကြာကြာ သိမ်းထားချင်တဲ့ အမှတ်တရတွေအထိ — Joyfulnest က မိသားစုအတွက် ကိုယ်ပိုင်ဒစ်ဂျစ်တယ်အိမ်လေးတစ်ခုပါ။",aboutText2:"ကိုယ်ပိုင် Account ဖြင့် ဝင်ရောက်ပြီး မိမိမိသားစုအဖွဲ့သို့ Join လုပ်နိုင်သလို Family အသစ်တစ်ခုကိုလည်း ဖန်တီးနိုင်ပါတယ်။",loginIntro:"ကိုယ်ပိုင် Account ဖြင့် ဝင်ရောက်ပြီး မိမိ Family အဖွဲ့ကို Join လုပ်ပါ၊ သို့မဟုတ် Family အသစ်တစ်ခု ဖန်တီးပါ။",theme:"အမှောင်",backHome:"ပင်မစာမျက်နှာသို့ ပြန်သွားရန်",theme:"အမှောင်",hubBack:"Family Room",familySettings:"Family Settings",settingsBack:"Family Room",familySettingsTitle:"Family Profile Settings",familyPhotoTitle:"Family Profile Picture",familyPhotoLater:"Upload or change your family photo after R2 is connected.",uploadPhotoLater:"Upload Photo · Coming later",familyNameLabel:"Family Name",familyNameHelp:"This name will appear across your Family Room and Family Hub.",cardPhotosTitle:"Dashboard Card Photos",cardPhotosLater:"Change each card photo after Cloudflare R2 is connected.",changeLater:"Change · Later",saveChanges:"Save Changes",hubIntro:"မိသားစုရဲ့ နေ့စဉ်အကြောင်းအရာလေးတွေကို တစ်နေရာတည်းမှာ မျှဝေပါ။",hubYourSpace:"မိသားစုရဲ့ ကိုယ်ပိုင်နေရာ",hubPrivate:"ဖိတ်ကြားထားသူများသာ ကြည့်ရှုနိုင်သည်",hubGentleTitle:"နေ့တိုင်း ပိုမိုနီးကပ်စွာ။",hubGentleText:"မိသားစုဝင်တွေအတွက်သာ သီးသန့်မျှဝေတဲ့ နေရာလေးပါ။",hubComposerHint:"မိသားစုနဲ့ မျှဝေချင်တဲ့ အကြောင်းအရာလေး ရှိပါသလား။",hubAddPost:"Post အသစ်တင်ရန်",hubPostPlaceholder:"မိသားစုနဲ့ မျှဝေချင်တာလေး ရေးပါ...",hubPostPreviewNote:"Post သိမ်းဆည်းခြင်းကို နောက်အဆင့်တွင် ချိတ်ဆက်ပါမည်။",hubCancel:"မလုပ်တော့ပါ",hubPost:"တင်မည်",hubLatest:"နောက်ဆုံးမျှဝေထားမှုများ",hubPreviewLabel:"အစမ်းမြင်ကွင်း",hubToday:"ယနေ့ · မိသားစုဝင်",hubYesterday:"မနေ့က · မိသားစုဝင်",hubPostOne:"ဒီနေ့ အားလုံးအတူတူ နေ့လယ်စာစားခဲ့ကြတာ ပျော်စရာလေးပါ ❤️",hubPostTwo:"အမှတ်တရလေးတွေကို ဒီနေရာမှာ အတူတူ သိမ်းထားကြရအောင်။",hubLike:"ကြိုက်နှစ်သက်သည်",hubComment:"မှတ်ချက်",hubDemo:"နမူနာ Post",hubEnd:"လောလောဆယ် ကြည့်ရှုပြီးပါပြီ။",
+    demoMessage:"Login စနစ်ကို မချိတ်ဆက်ရသေးပါ။ Preview အတွက်သာ ဖြစ်ပါတယ်。",
+    signingIn:"ဝင်ရောက်နေပါသည်...",loginFailed:"အီးမေးလ် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။",
+    loginError:"ယခုအချိန်တွင် ဝင်ရောက်၍မရပါ။ ခဏနေမှ ထပ်ကြိုးစားပါ။",loginSuccess:"အောင်မြင်စွာ ဝင်ရောက်ပြီးပါပြီ။"
   },
   en: {
-    eyebrow:"A private little space for your family",
+    eyebrow:"A little space for your family",
     headline:"A little world<br><em>for your family.</em>",
     intro:"Bring everyday family life closer together and create more memories, side by side.",
     feature1:"Family memories",feature1Desc:"Photos, videos and sharing",
@@ -26,50 +28,2980 @@ const translations = {
     feature3:"Dining & kitchen",feature3Desc:"Menus, recipes and grocery lists",
     feature4:"Family finances",feature4Desc:"Income, expenses and savings",
     feature5:"Personal spaces",feature5Desc:"A private room and activities for every family member",
-    brandLine:"YOUR FAMILY · YOUR SPACE · YOUR MEMORIES",
-    welcome:"WELCOME BACK",loginTitle:"Come on in",
-    loginSubtitle:"Sign in with the account invited by your family.",
+    brandLine:"A Place to Belong",
+    welcome:"WELCOME BACK",loginTitle:"Sign in to Joyfulnest",
+    loginSubtitle:"Sign in with your Joyfulnest account.",
     emailLabel:"Email address",passwordLabel:"Password",remember:"Remember me",
     forgot:"Forgot password?",signIn:"Sign in",
-    invite:"Joyfulnest is a private space for invited family members only.",
-    footer:"A little closer, every day",theme:"Dark mode",
-    demoMessage:"Authentication is not connected yet. This is a visual preview."
+    invite:"",
+    footer:"A little closer, every day",navSpace:"Our space",navStory:"Our story",heroCta:"Explore Joyfulnest",strip:"Little moments. Lasting memories.",spacesKicker:"MADE FOR EVERYDAY TOGETHERNESS",spacesTitle:"Everything your family needs,<br><em>in one lovely place.</em>",spacesIntro:"Bring family life, plans and memories together in one place.",aboutKicker:"A LITTLE MORE CONNECTED",aboutTitle:"Closer in the little things.<br><em>Together in the big ones.</em>",aboutText1:"From everyday conversations to memories worth keeping, Joyfulnest is a digital home made for your family.",aboutText2:"Sign in with your own account to join an existing family or create a new one.",loginIntro:"Sign in with your own account, then join a family or create a new one.",theme:"Dark mode",backHome:"Back to home",theme:"Dark mode",hubBack:"Family Room",familySettings:"Family Settings",settingsBack:"Family Room",familySettingsTitle:"Family Profile Settings",familyPhotoTitle:"Family Profile Picture",familyPhotoLater:"Upload or change your family photo after R2 is connected.",uploadPhotoLater:"Upload Photo · Coming later",familyNameLabel:"Family Name",familyNameHelp:"This name will appear across your Family Room and Family Hub.",cardPhotosTitle:"Dashboard Card Photos",cardPhotosLater:"Change each card photo after Cloudflare R2 is connected.",changeLater:"Change · Later",saveChanges:"Save Changes",hubIntro:"Share the little moments of family life, all in one place.",hubYourSpace:"Your family space",hubPrivate:"Private to invited members",hubGentleTitle:"A little closer, every day.",hubGentleText:"A private place for the people who matter most.",hubComposerHint:"Have a little something to share with your family?",hubAddPost:"Add Post",hubPostPlaceholder:"Write a little something for your family...",hubPostPreviewNote:"Post publishing will be connected in a later step.",hubCancel:"Cancel",hubPost:"Post",hubLatest:"Latest moments",hubPreviewLabel:"Preview",hubToday:"Today · Family member",hubYesterday:"Yesterday · Family member",hubPostOne:"A lovely little family lunch together today ❤️",hubPostTwo:"Let’s keep our favourite family memories together, right here.",hubLike:"Like",hubComment:"Comment",hubDemo:"Sample post",hubEnd:"You’re all caught up for now.",
+    demoMessage:"Authentication is not connected yet. This is a visual preview.",
+    signingIn:"Signing in...",loginFailed:"The email or password is incorrect.",
+    loginError:"Unable to sign in right now. Please try again.",loginSuccess:"Signed in successfully."
   }
 };
 const root=document.documentElement;
+/* Apply typography saved from the Admin Preview on this browser. */
+const typographyDefaults={
+  bodyFont:"MyanmarSansPro/MyanmarSansPro.ttf",
+  headingFont:"MasterpieceUniRound/MasterpieceUniRound.ttf",
+  englishBody:"Inter",
+  englishHeading:"DM Serif Display"
+};
+const typographyFontCache=new Map();
+function loadMyanmarFont(path,role){
+  if(!path)return role==="body"?"MyanmarSansPro":"MasterpieceUniRound";
+  if(typographyFontCache.has(path))return typographyFontCache.get(path);
+  const family="Joyfulnest_"+path.split("/").pop().replace(/[^a-z0-9]/gi,"_")+"_"+role;
+  const style=document.createElement("style");
+  style.textContent='@font-face{font-family:"'+family+'";src:url("./assets/fonts/'+path.replace(/"/g,"%22")+'") format("truetype");font-style:normal;font-weight:100 900;font-display:swap}';
+  document.head.appendChild(style);typographyFontCache.set(path,family);return family;
+}
+const loadedEnglishFonts=new Set(["Inter","DM Serif Display"]);
+function loadEnglishFont(name){
+  if(!name||["Arial","system-ui","Georgia"].includes(name)||loadedEnglishFonts.has(name))return;
+  const link=document.createElement("link");link.rel="stylesheet";
+  link.href="https://fonts.googleapis.com/css2?family="+encodeURIComponent(name).replace(/%20/g,"+")+"&display=swap";
+  document.head.appendChild(link);loadedEnglishFonts.add(name);
+}
+function applyTypography(){
+  let saved={};
+  try{saved=JSON.parse(localStorage.getItem("joyfulnest-font-preview")||"{}")||{};}catch(error){}
+  const settings={...typographyDefaults,...saved};
+  const mmBody=loadMyanmarFont(settings.bodyFont,"body");
+  const mmHeading=loadMyanmarFont(settings.headingFont,"heading");
+  loadEnglishFont(settings.englishBody);loadEnglishFont(settings.englishHeading);loadEnglishFont("Caveat");
+  root.style.setProperty("--font-myanmar-body",'"'+mmBody+'"');
+  root.style.setProperty("--font-myanmar-heading",'"'+mmHeading+'"');
+  root.style.setProperty("--font-english-ui",'"'+settings.englishBody+'"');
+  root.style.setProperty("--font-english-heading",'"'+settings.englishHeading+'"');
+}
+
 const languageButtons=[...document.querySelectorAll("[data-language]")];
-const themeToggle=document.getElementById("themeToggle");
-const themeIcon=document.querySelector(".theme-icon");
+const themeToggles=[...document.querySelectorAll(".theme-button")];
 let language=localStorage.getItem("joyfulnest-language")||"my";
 let theme=localStorage.getItem("joyfulnest-theme")||"system";
 function applyLanguage(next){
   language=next;localStorage.setItem("joyfulnest-language",next);
   root.lang=next;
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{const key=el.dataset.i18nPlaceholder;if(Object.prototype.hasOwnProperty.call(translations[next],key))el.placeholder=translations[next][key];});
   document.querySelectorAll("[data-i18n]").forEach(el=>{
     const key=el.dataset.i18n;
-    if(translations[next][key])el.innerHTML=translations[next][key];
+    if(Object.prototype.hasOwnProperty.call(translations[next],key))el.innerHTML=translations[next][key];
   });
   languageButtons.forEach(btn=>btn.classList.toggle("active",btn.dataset.language===next));
-  document.getElementById("email").placeholder=next==="my"?"name@example.com":"name@example.com";
+  document.getElementById("email").placeholder="name@example.com";
+  applyTheme(theme);
+  if(!document.getElementById("dashboard").hidden && window.currentJoyfulnestUser)renderDashboard(window.currentJoyfulnestUser);
 }
 function applyTheme(next){
   theme=next;localStorage.setItem("joyfulnest-theme",next);
   const resolved=next==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):next;
   root.dataset.theme=resolved;
-  themeIcon.textContent=resolved==="dark"?"☀":"☾";
-  themeToggle.setAttribute("aria-label",resolved==="dark"?"Switch to light mode":"Switch to dark mode");
+  themeToggles.forEach(toggle=>{
+    const icon=toggle.querySelector(".theme-icon");
+    const label=toggle.querySelector(".theme-label");
+    if(icon)icon.textContent=resolved==="dark"?"☀":"☾";
+    if(label)label.textContent=language==="my"?(resolved==="dark"?"အလင်း":"အမှောင်"):(resolved==="dark"?"Light mode":"Dark mode");
+    toggle.setAttribute("aria-label",language==="my"?(resolved==="dark"?"အလင်းရောင်သို့ ပြောင်းရန်":"အမှောင်သို့ ပြောင်းရန်"):(resolved==="dark"?"Switch to light mode":"Switch to dark mode"));
+  });
 }
 languageButtons.forEach(btn=>btn.addEventListener("click",()=>applyLanguage(btn.dataset.language)));
-themeToggle.addEventListener("click",()=>applyTheme((root.dataset.theme||"light")==="dark"?"light":"dark"));
+themeToggles.forEach(toggle=>toggle.addEventListener("click",()=>applyTheme((root.dataset.theme||"light")==="dark"?"light":"dark")));
 document.getElementById("showPassword").addEventListener("click",()=>{
   const field=document.getElementById("password");
   field.type=field.type==="password"?"text":"password";
 });
-document.getElementById("loginForm").addEventListener("submit",event=>{
+document.getElementById("loginForm").addEventListener("submit",async event=>{
   event.preventDefault();
-  document.getElementById("formMessage").textContent=translations[language].demoMessage;
+  const form=event.currentTarget;
+  const button=form.querySelector(".submit-button");
+  const message=document.getElementById("formMessage");
+  const originalLabel=translations[language].signIn;
+  const email=form.elements.email.value.trim();
+  const password=form.elements.password.value;
+  message.textContent="";
+  button.disabled=true;
+  button.querySelector("[data-i18n]").textContent=translations[language].signingIn;
+  try{
+    const response=await fetch("/api/auth/login",{
+      method:"POST",credentials:"same-origin",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({email,password})
+    });
+    if(!response.ok){
+      message.textContent=response.status===401||response.status===400
+        ?translations[language].loginFailed:translations[language].loginError;
+      message.className="form-message show error";
+      return;
+    }
+    message.textContent=translations[language].loginSuccess;
+    message.className="form-message show success";
+    const result=await response.json();
+    setTimeout(()=>showDashboard(result.user),450);
+    form.reset();
+  }catch(error){
+    message.textContent=translations[language].loginError;
+    message.className="form-message show error";
+  }finally{
+    button.disabled=false;
+    button.querySelector("[data-i18n]").textContent=originalLabel;
+  }
+});
+function renderDashboard(user){
+  document.getElementById("dashboardTitle").textContent=(language==="my"?"မင်္ဂလာပါ၊ ":"Welcome, ")+(user.displayName||"");
+  document.getElementById("dashboardSubtitle").textContent=language==="my"?"Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။":"Welcome to your Joyfulnest family space.";
+  document.getElementById("familyName").textContent=user.familyName||"Family";
+  document.getElementById("familyNameInput").value=user.familyName||"";
+  document.getElementById("hubFamilyName").textContent=user.familyName||"Family";
+  document.getElementById("hubComposerName").textContent=user.displayName||"Share a moment";
+  document.getElementById("hubComposerAvatar").textContent=(user.displayName||"J").trim().charAt(0).toUpperCase();
+  document.getElementById("memberName").textContent=(user.role||"member").replace("_"," ");
+  document.getElementById("logoutButton").textContent=language==="my"?"ထွက်မည်":"Sign out";
+}
+function showDashboard(user){
+  window.currentJoyfulnestUser=user;
+  document.getElementById("publicContent").hidden=true;
+  document.getElementById("loginPage").hidden=true;
+  document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("memoriesPage").hidden=true;
+  document.getElementById("dashboard").hidden=false;
+  renderDashboard(user);
+}
+
+function showFamilyHub(){
+  if(!window.currentJoyfulnestUser)return;
+  document.getElementById("publicContent").hidden=true;
+  document.getElementById("loginPage").hidden=true;
+  document.getElementById("dashboard").hidden=true;
+  document.getElementById("familyHubPage").hidden=false;
+  document.getElementById("hubFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
+  document.getElementById("hubComposerName").textContent=window.currentJoyfulnestUser.displayName||"Share a moment";
+  document.getElementById("hubComposerAvatar").textContent=(window.currentJoyfulnestUser.displayName||"J").trim().charAt(0).toUpperCase();
+}
+function showMemories(){
+  if(!window.currentJoyfulnestUser)return;
+  loadApprovedMemories();
+  document.getElementById("publicContent").hidden=true;
+  document.getElementById("loginPage").hidden=true;
+  document.getElementById("dashboard").hidden=true;
+  document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("memoriesPage").hidden=false;
+  document.getElementById("memoriesFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
+  refreshDriveConnectionStatus();
+  document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
+    const active=tab.dataset.memoryTab==="all";
+    tab.classList.toggle("is-active",active);
+    tab.setAttribute("aria-selected",String(active));
+  });
+  document.querySelectorAll("[data-memory-panel]").forEach(panel=>{
+    const active=panel.dataset.memoryPanel==="all";
+    panel.hidden=!active;
+    panel.style.setProperty("display",active?"":"none","important");
+  });
+}
+document.querySelectorAll("[data-open-memories]").forEach(card=>{
+  card.addEventListener("click",showMemories);
+  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showMemories();}});
+});
+document.getElementById("backFromMemories").addEventListener("click",()=>{
+  document.getElementById("memoriesPage").hidden=true;
+  document.getElementById("dashboard").hidden=false;
+});
+document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
+  tab.addEventListener("click",()=>{
+    const selected=tab.dataset.memoryTab;
+    document.querySelectorAll("[data-memory-tab]").forEach(item=>{
+      const active=item===tab;
+      item.classList.toggle("is-active",active);
+      item.setAttribute("aria-selected",String(active));
+    });
+    document.querySelectorAll("[data-memory-panel]").forEach(panel=>{
+      const active=panel.dataset.memoryPanel===selected;
+      panel.hidden=!active;
+      panel.style.setProperty("display",active?"":"none","important");
+    });
+    if(selected==="albums"){
+      const overview=document.getElementById("memoryAlbumsOverview");
+      const heading=document.getElementById("memoryAlbumsHeading");
+      const detail=document.getElementById("memoryAlbumDetailInline");
+      const book=document.getElementById("memory-book-modal");
+      if(overview)overview.hidden=false;
+      if(heading)heading.hidden=false;
+      if(detail)detail.hidden=true;
+      if(book)book.hidden=true;
+      activeMemoryAlbumId=null;activeMemoryAlbum=null;activeMemoryAlbumItems=[];
+    }
+    requestAnimationFrame(()=>{
+      const target=selected==="all"?document.getElementById("approvedMemoryGallery")
+        :selected==="videos"?document.getElementById("memoryVideosGallery")
+        :!document.getElementById("memory-book-modal")?.hidden?document.getElementById("memoryBookFlipbook")
+        :!document.getElementById("memoryAlbumDetailInline")?.hidden?document.getElementById("memoryAlbumStory"):document.getElementById("memoryAlbumsGallery");
+      if(target)setupMobileMemoryScrollFocus(target);
+    });
+  });
+});
+async function loadMemoryAlbums(){
+  const select=document.getElementById("memoryAlbumSelect");
+  if(!select)return;
+  try{
+    const response=await fetch("/api/memory-albums",{credentials:"same-origin"});
+    if(!response.ok)throw new Error("Albums could not be loaded.");
+    const result=await response.json();
+    const current=select.value;
+    select.replaceChildren();
+    const createOption=document.createElement("option");
+    createOption.value="__new__";createOption.textContent="+ Create a new album";
+    select.append(createOption);
+    (result.albums||[]).forEach(album=>{
+      const option=document.createElement("option");option.value=album.name;option.textContent=album.name;select.append(option);
+    });
+    if(current&&[...select.options].some(option=>option.value===current))select.value=current;
+    else if((result.albums||[]).length)select.value=result.albums[0].name;
+    else select.value="__new__";
+    document.getElementById("newMemoryAlbumName").hidden=select.value!=="__new__";
+  }catch(error){
+    const status=document.getElementById("memoryUploadStatus");
+    status.textContent=error.message||"Albums could not be loaded.";
+  }
+}
+// All tab photo-grid density control. Album detail intentionally remains a single-column story feed.
+(function setupMemoryGridControl(){
+ const gallery=document.getElementById("approvedMemoryGallery");
+ const controls=[...document.querySelectorAll("[data-memory-grid]")];
+ if(!gallery||!controls.length)return;
+ let columns=Number(localStorage.getItem("joyfulnest-memory-grid-v2")||3);
+ if(![1,2,3].includes(columns))columns=2;
+ const apply=()=>{
+  gallery.dataset.gridColumns=String(columns);
+  /* Inline important declaration wins over the legacy one-column mobile rule. */
+  gallery.style.setProperty("grid-template-columns","repeat("+columns+",minmax(0,1fr))");
+  controls.forEach(button=>{const active=Number(button.dataset.memoryGrid)===columns;button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));});
+  requestAnimationFrame(()=>setupMobileMemoryScrollFocus(gallery));
+ };
+ controls.forEach(button=>button.addEventListener("click",()=>{columns=Number(button.dataset.memoryGrid);localStorage.setItem("joyfulnest-memory-grid-v2",String(columns));apply();}));
+ apply();
+})();
+document.getElementById("memoryAlbumSelect").addEventListener("change",event=>{
+  const isNew=event.target.value==="__new__";
+  document.getElementById("newMemoryAlbumName").hidden=!isNew;
+  if(isNew)document.getElementById("newMemoryAlbumName").focus();
+});
+const memoryComposer=document.getElementById("memoryUploadNote");
+const memoryComposerDialog=memoryComposer.querySelector(".memory-composer-dialog");
+let memoryComposerReturnFocus=null;
+function closeMemoryComposer(){
+  memoryComposer.hidden=true;
+  document.body.classList.remove("memory-composer-open");
+  if(memoryComposerReturnFocus?.isConnected)memoryComposerReturnFocus.focus();
+}
+document.getElementById("openMemoryUpload").addEventListener("click",()=>{
+  memoryComposerReturnFocus=document.activeElement;
+  memoryComposer.hidden=false;
+  document.body.classList.add("memory-composer-open");
+  document.getElementById("memoryUploadStatus").textContent="";
+  document.getElementById("memoryFileInput").value="";
+  document.getElementById("memorySelectedPreview").replaceChildren();
+  memoryComposerDialog.focus();
+  loadMemoryAlbums();
+  refreshDriveConnectionStatus();
+});
+document.getElementById("closeMemoryUpload").addEventListener("click",closeMemoryComposer);
+memoryComposer.addEventListener("click",event=>{
+  if(event.target===memoryComposer)closeMemoryComposer();
+});
+document.addEventListener("keydown",event=>{
+  if(memoryComposer.hidden)return;
+  if(event.key==="Escape"){event.preventDefault();closeMemoryComposer();}
+});
+
+async function updateMemoryRecord(id, patch){
+ const response=await fetch("/api/memories/"+encodeURIComponent(id),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(patch)});
+ const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not update memory.");return result;
+}
+async function deleteMemoryRecord(id,albumId){
+ if(!confirm("Permanently delete this photo or video from Joyfulnest and its connected Google Drive?"))return;
+ const response=await fetch("/api/memories/"+encodeURIComponent(id),{method:"DELETE",credentials:"same-origin"});
+ const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not queue deletion.");
+ await loadApprovedMemories();
+ if(albumId&&activeMemoryAlbumId===albumId)openUploadedMemoryAlbum(albumId);
+}
+function addMemoryActions(card,item,albums){
+ const actions=document.createElement("div");actions.className="memory-item-actions";
+ const captionBtn=document.createElement("button");captionBtn.type="button";captionBtn.textContent="Edit caption";
+ captionBtn.addEventListener("click",async e=>{e.stopPropagation();const value=prompt("Edit caption (leave blank to clear):",item.caption||"");if(value===null)return;try{await updateMemoryRecord(item.id,{caption:value});await loadApprovedMemories();if(item.albumId&&activeMemoryAlbumId===item.albumId)openUploadedMemoryAlbum(item.albumId);}catch(err){alert(err.message);}});
+ const moveBtn=document.createElement("button");moveBtn.type="button";moveBtn.textContent="Move album";
+ moveBtn.addEventListener("click",async e=>{e.stopPropagation();const choices=albums.map((a,i)=>(i+1)+". "+a.name).join("\n");if(!albums.length){alert("Create an album first.");return;}const answer=prompt("Move to which album? Enter its number:\n"+choices);if(answer===null)return;const index=Number(answer)-1;if(!Number.isInteger(index)||!albums[index]){alert("Invalid album selection.");return;}try{await updateMemoryRecord(item.id,{albumId:albums[index].id});await loadApprovedMemories();if(activeMemoryAlbumId===item.albumId||activeMemoryAlbumId===albums[index].id)openUploadedMemoryAlbum(activeMemoryAlbumId);}catch(err){alert(err.message);}});
+ const deleteBtn=document.createElement("button");deleteBtn.type="button";deleteBtn.className="memory-delete-action";deleteBtn.textContent="Delete";
+ deleteBtn.addEventListener("click",async e=>{e.stopPropagation();try{await deleteMemoryRecord(item.id,item.albumId);}catch(err){alert(err.message);}});
+ actions.append(captionBtn,moveBtn,deleteBtn);card.append(actions);
+}
+function memoryMediaPreview(item,alt){
+ const wrap=document.createElement("div");
+ wrap.className="memory-media-preview"+(item.mediaType==="video"?" is-video":"");
+ const url="/api/memories/"+encodeURIComponent(item.id);
+ const contentUrl=item.contentUrl||url+"/content";
+ const thumbnailUrl=item.thumbnailUrl||url+"/thumbnail";
+ const makeVideoPoster=()=>{
+  if(wrap.dataset.posterStarted||item.mediaType!=="video")return;
+  wrap.dataset.posterStarted="1";
+  const video=document.createElement("video");video.muted=true;video.playsInline=true;video.preload="auto";
+  video.setAttribute("aria-hidden","true");video.tabIndex=-1;
+  Object.assign(video.style,{position:"absolute",width:"1px",height:"1px",opacity:"0",pointerEvents:"none",left:"-9999px"});
+  let captured=false;
+  const captureFrame=()=>{
+   if(captured||video.readyState<2)return;
+   const width=video.videoWidth,height=video.videoHeight;if(!width||!height)return;
+   captured=true;
+   try{
+    const scale=Math.min(1,1280/Math.max(width,height)),canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+    const context=canvas.getContext("2d",{alpha:false});if(!context)throw new Error("Canvas unavailable");
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    encodeMemoryThumbnail(canvas).then(async blob=>{
+     if(!blob){wrap.classList.add("is-missing");return;}
+     const localUrl=URL.createObjectURL(blob);
+     const poster=document.createElement("img");poster.alt=alt||item.fileName||"Family video";poster.loading="lazy";poster.decoding="async";poster.src=localUrl;
+     const old=wrap.querySelector("img");if(old)old.replaceWith(poster);else{wrap.classList.remove("is-missing");wrap.replaceChildren(poster);}
+     video.removeAttribute("src");video.load();video.remove();
+     if(!item.thumbnailDriveFileId){
+      const form=new FormData();form.append("thumbnail",blob,"thumbnail.jpg");
+      try{
+       const response=await fetch(url+"/thumbnail",{method:"POST",credentials:"same-origin",body:form});
+       if(response.ok){const result=await response.json();if(result.thumbnailDriveFileId)item.thumbnailDriveFileId=result.thumbnailDriveFileId;}
+      }catch(error){}
+     }
+    }).catch(()=>wrap.classList.add("is-missing"));
+   }catch(error){wrap.classList.add("is-missing");}
+  };
+  video.addEventListener("loadedmetadata",()=>{
+   try{
+    const duration=Number.isFinite(video.duration)?video.duration:0;
+    const target=duration>.2?Math.min(1,Math.max(.1,duration*.15)):0;
+    if(target>0)video.currentTime=target;
+    else captureFrame();
+   }catch(error){captureFrame();}
+  },{once:true});
+  video.addEventListener("loadeddata",captureFrame,{once:true});
+  video.addEventListener("seeked",captureFrame,{once:true});
+  video.addEventListener("error",()=>{
+   if(item.legacyContentUrl&&video.src!==item.legacyContentUrl){video.src=item.legacyContentUrl;return;}
+   wrap.classList.add("is-missing");
+  });
+  video.src=contentUrl;wrap.append(video);
+ };
+ if(item.thumbnailUrl||item.thumbnailDriveFileId||item.mediaType!=="video"){
+  const img=document.createElement("img");img.src=thumbnailUrl;img.dataset.originalSrc=contentUrl;img.alt=alt||item.fileName||"Family memory";img.loading="lazy";img.decoding="async";img.fetchPriority="low";
+  img.onerror=()=>{
+   // Signed URLs are intentionally short-lived. Fall back to the session-protected
+   // legacy thumbnail endpoint instead of leaving previously uploaded memories blank.
+   if(item.thumbnailUrl&&item.legacyThumbnailUrl&&!img.dataset.legacyFallback){
+    img.dataset.legacyFallback="1";img.src=item.legacyThumbnailUrl;return;
+   }
+   if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}
+   wrap.classList.add("is-missing");img.remove();
+  };
+  wrap.append(img);
+ }else{
+  wrap.classList.add("is-missing");wrap.innerHTML='<span class="memory-preview-symbol">▶</span><small>Video</small>';
+  if("IntersectionObserver" in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();makeVideoPoster();}},{rootMargin:"180px"});observer.observe(wrap);}else makeVideoPoster();
+ }
+ return wrap;
+}
+function isMemoryVideo(item){
+ const type=String(item?.mediaType||item?.media_type||item?.mimeType||item?.mime_type||"").toLowerCase();
+ const name=String(item?.fileName||item?.file_name||"").toLowerCase();
+ return type==="video"||type.startsWith("video/")||/\.(mp4|mov|m4v|webm|ogv|3gp)$/i.test(name);
+}
+function createMemoryMediaCard(item,albums){
+ const isVideo=isMemoryVideo(item);
+ const card=document.createElement("article");card.className="memory-photo-card"+(isVideo?" memory-video-item":"");card.dataset.mediaId=item.id;
+ const legacySource="/api/memories/"+encodeURIComponent(item.id)+"/content";
+ const source=item.contentUrl||legacySource;
+ const preview=memoryMediaPreview({...item,mediaType:isVideo?"video":"image"},item.fileName||"Family memory");
+ preview.dataset.originalSrc=source;preview.dataset.fallbackSrc=item.legacyContentUrl||legacySource;card.append(preview);
+ if(isVideo){
+  const play=document.createElement("button");play.type="button";play.className="memory-video-play";play.setAttribute("aria-label","Play video");
+  play.addEventListener("click",e=>{e.stopPropagation();const v=document.createElement("video");v.src=source;v.onerror=()=>{if(item.legacyContentUrl){v.src=item.legacyContentUrl;v.play().catch(()=>{});}};v.controls=true;v.autoplay=true;v.playsInline=true;v.preload="metadata";preview.replaceWith(v);v.play().catch(()=>{});});
+  preview.append(play);
+ }
+ if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display memory-caption-overlay";caption.textContent=item.caption.trim();caption.setAttribute("aria-label",item.caption.trim());preview.append(caption);}
+ card._memoryItem=item;return card;
+}
+function formatAlbumDate(value){
+ if(!value)return "Date not set";
+ const raw=String(value);
+ const date=new Date(raw.length===10?raw+"T00:00:00":raw);
+ if(Number.isNaN(date.getTime()))return raw.slice(0,10);
+ try{return new Intl.DateTimeFormat(language==="my"?"my-MM":"en-US",{dateStyle:"long"}).format(date);}
+ catch(error){return raw.slice(0,10);}
+}
+function memoryPhotoDateValue(item){
+ return String(item?.photoDate||"").slice(0,10);
+}
+function memoryPhotoDateDisplay(item){
+ return item?.photoDate?formatAlbumDate(item.photoDate):(item?.createdAt?"Added "+formatAlbumDate(item.createdAt):"");
+}
+const memoryBookFontCatalog=[{"id":"CherryUnicode--Cherry_Unicode","path":"CherryUnicode/Cherry_Unicode.ttf","group":"CherryUnicode","label":"Cherry_Unicode"},{"id":"Gantgaw--Gantgaw-Regular","path":"Gantgaw/Gantgaw-Regular.ttf","group":"Gantgaw","label":"Gantgaw-Regular"},{"id":"JasmineUnicode--Jasmine_Unicode","path":"JasmineUnicode/Jasmine_Unicode.ttf","group":"JasmineUnicode","label":"Jasmine_Unicode"},{"id":"KT_Unicode--KT_02","path":"KT_Unicode/KT_02.ttf","group":"KT_Unicode","label":"KT_02"},{"id":"KT_Unicode--KT_03","path":"KT_Unicode/KT_03.ttf","group":"KT_Unicode","label":"KT_03"},{"id":"MON3_Anonta--MON3Anonta1","path":"MON3_Anonta/MON3Anonta1.ttf","group":"MON3_Anonta","label":"MON3Anonta1"},{"id":"MasterpieceUniRound--MasterpieceUniRound","path":"MasterpieceUniRound/MasterpieceUniRound.ttf","group":"MasterpieceUniRound","label":"MasterpieceUniRound"},{"id":"Myanmar3--mm3-multi-os","path":"Myanmar3/mm3-multi-os.ttf","group":"Myanmar3","label":"mm3-multi-os"},{"id":"Myanmar3--mm3_05-Jan-2011","path":"Myanmar3/mm3_05-Jan-2011.ttf","group":"Myanmar3","label":"mm3_05-Jan-2011"},{"id":"Myanmar3--mm3h","path":"Myanmar3/mm3h.ttf","group":"Myanmar3","label":"mm3h"},{"id":"Myanmar3--mm3sh","path":"Myanmar3/mm3sh.ttf","group":"Myanmar3","label":"mm3sh"},{"id":"Myanmar3_PaOh--MM3_Paoh","path":"Myanmar3_PaOh/MM3_Paoh.ttf","group":"Myanmar3_PaOh","label":"MM3_Paoh"},{"id":"MyanmarAngoun--MyanmarAngoun","path":"MyanmarAngoun/MyanmarAngoun.ttf","group":"MyanmarAngoun","label":"MyanmarAngoun"},{"id":"MyanmarBlack--MyanmarBlack","path":"MyanmarBlack/MyanmarBlack.ttf","group":"MyanmarBlack","label":"MyanmarBlack"},{"id":"MyanmarCensus--myanmarcensus","path":"MyanmarCensus/myanmarcensus.ttf","group":"MyanmarCensus","label":"myanmarcensus"},{"id":"MyanmarGantGaw--MyanmarGantGaw","path":"MyanmarGantGaw/MyanmarGantGaw.ttf","group":"MyanmarGantGaw","label":"MyanmarGantGaw"},{"id":"MyanmarKhway--MyanmarKhway","path":"MyanmarKhway/MyanmarKhway.ttf","group":"MyanmarKhway","label":"MyanmarKhway"},{"id":"MyanmarKuttar--MyanmarKuttar","path":"MyanmarKuttar/MyanmarKuttar.ttf","group":"MyanmarKuttar","label":"MyanmarKuttar"},{"id":"MyanmarNayone--MyanmarNayone","path":"MyanmarNayone/MyanmarNayone.ttf","group":"MyanmarNayone","label":"MyanmarNayone"},{"id":"MyanmarNjaun--MyanmarNjaun","path":"MyanmarNjaun/MyanmarNjaun.ttf","group":"MyanmarNjaun","label":"MyanmarNjaun"},{"id":"MyanmarPaOhOne--MyanmarPaOhOne","path":"MyanmarPaOhOne/MyanmarPaOhOne.ttf","group":"MyanmarPaOhOne","label":"MyanmarPaOhOne"},{"id":"MyanmarPaOhRosemary--MIUI-Unicode","path":"MyanmarPaOhRosemary/MIUI Unicode.ttf","group":"MyanmarPaOhRosemary","label":"MIUI Unicode"},{"id":"MyanmarPauklay--MyanmarPauklay","path":"MyanmarPauklay/MyanmarPauklay.ttf","group":"MyanmarPauklay","label":"MyanmarPauklay"},{"id":"MyanmarPhetsot--MyanmarPhetsot","path":"MyanmarPhetsot/MyanmarPhetsot.ttf","group":"MyanmarPhetsot","label":"MyanmarPhetsot"},{"id":"MyanmarPixel--MyanmarPixel","path":"MyanmarPixel/MyanmarPixel.ttf","group":"MyanmarPixel","label":"MyanmarPixel"},{"id":"MyanmarPixel--MyanmarPixelSmooth","path":"MyanmarPixel/MyanmarPixelSmooth.ttf","group":"MyanmarPixel","label":"MyanmarPixelSmooth"},{"id":"MyanmarPonenyet--MyanmarPonenyet","path":"MyanmarPonenyet/MyanmarPonenyet.ttf","group":"MyanmarPonenyet","label":"MyanmarPonenyet"},{"id":"MyanmarPunk--Myanmar_Punk","path":"MyanmarPunk/Myanmar_Punk.ttf","group":"MyanmarPunk","label":"Myanmar_Punk"},{"id":"MyanmarRosemarry--Myanmar_Rosemarry","path":"MyanmarRosemarry/Myanmar_Rosemarry.ttf","group":"MyanmarRosemarry","label":"Myanmar_Rosemarry"},{"id":"MyanmarSabae--MyanmarSabae","path":"MyanmarSabae/MyanmarSabae.ttf","group":"MyanmarSabae","label":"MyanmarSabae"},{"id":"MyanmarSagar--MyanmarSagar","path":"MyanmarSagar/MyanmarSagar.ttf","group":"MyanmarSagar","label":"MyanmarSagar"},{"id":"MyanmarSansPro--MyanmarSansPro","path":"MyanmarSansPro/MyanmarSansPro.ttf","group":"MyanmarSansPro","label":"MyanmarSansPro"},{"id":"MyanmarSquare--MyanmarSquare","path":"MyanmarSquare/MyanmarSquare.ttf","group":"MyanmarSquare","label":"MyanmarSquare"},{"id":"MyanmarSquare--MyanmarSquareLight","path":"MyanmarSquare/MyanmarSquareLight.ttf","group":"MyanmarSquare","label":"MyanmarSquareLight"},{"id":"MyanmarTagu--MyanmarTagu","path":"MyanmarTagu/MyanmarTagu.ttf","group":"MyanmarTagu","label":"MyanmarTagu"},{"id":"MyanmarTaungyi--MyanmarTaungyi","path":"MyanmarTaungyi/MyanmarTaungyi.ttf","group":"MyanmarTaungyi","label":"MyanmarTaungyi"},{"id":"MyanmarText--mmrtext","path":"MyanmarText/mmrtext.ttf","group":"MyanmarText","label":"mmrtext"},{"id":"MyanmarText--mmrtextb","path":"MyanmarText/mmrtextb.ttf","group":"MyanmarText","label":"mmrtextb"},{"id":"MyanmarTextMelano--MyanmarTextMelano","path":"MyanmarTextMelano/MyanmarTextMelano.ttf","group":"MyanmarTextMelano","label":"MyanmarTextMelano"},{"id":"MyanmarThuriya--MyanmarThuriya","path":"MyanmarThuriya/MyanmarThuriya.ttf","group":"MyanmarThuriya","label":"MyanmarThuriya"},{"id":"MyanmarThuriya--MyanmarThuriya_volt","path":"MyanmarThuriya/MyanmarThuriya_volt.ttf","group":"MyanmarThuriya","label":"MyanmarThuriya_volt"},{"id":"MyanmarYinmar--MyanmarYinmar","path":"MyanmarYinmar/MyanmarYinmar.ttf","group":"MyanmarYinmar","label":"MyanmarYinmar"},{"id":"Namkhon--NK-Grand","path":"Namkhon/NK Grand.ttf","group":"Namkhon","label":"NK Grand"},{"id":"Namkhon--NK_SSmart2","path":"Namkhon/NK_SSmart2.ttf","group":"Namkhon","label":"NK_SSmart2"},{"id":"Namkhon--NK_SSmart3","path":"Namkhon/NK_SSmart3.ttf","group":"Namkhon","label":"NK_SSmart3"},{"id":"Namkhon--NK_SSmart4","path":"Namkhon/NK_SSmart4.ttf","group":"Namkhon","label":"NK_SSmart4"},{"id":"Namkhon--NamKhoneUnicode","path":"Namkhon/NamKhoneUnicode.ttf","group":"Namkhon","label":"NamKhoneUnicode"},{"id":"Namkhon--Namkhon_Web_pro","path":"Namkhon/Namkhon_Web_pro.ttf","group":"Namkhon","label":"Namkhon_Web_pro"},{"id":"NotoSansMyanmar--NotoSansMyanmar-Bold","path":"NotoSansMyanmar/NotoSansMyanmar-Bold.ttf","group":"NotoSansMyanmar","label":"NotoSansMyanmar-Bold"},{"id":"NotoSansMyanmar--NotoSansMyanmar-Regular","path":"NotoSansMyanmar/NotoSansMyanmar-Regular.ttf","group":"NotoSansMyanmar","label":"NotoSansMyanmar-Regular"},{"id":"NotoSansMyanmar--NotoSansMyanmarUI-Bold","path":"NotoSansMyanmar/NotoSansMyanmarUI-Bold.ttf","group":"NotoSansMyanmar","label":"NotoSansMyanmarUI-Bold"},{"id":"NotoSansMyanmar--NotoSansMyanmarUI-Regular","path":"NotoSansMyanmar/NotoSansMyanmarUI-Regular.ttf","group":"NotoSansMyanmar","label":"NotoSansMyanmarUI-Regular"},{"id":"NotoSansMyanmar--Notosan-Myanmar-UI-Bold","path":"NotoSansMyanmar/Notosan Myanmar UI Bold.ttf","group":"NotoSansMyanmar","label":"Notosan Myanmar UI Bold"},{"id":"Padauk--Padauk-Zawgyi","path":"Padauk/Padauk-Zawgyi.ttf","group":"Padauk","label":"Padauk-Zawgyi"},{"id":"Padauk--Padauk-bold","path":"Padauk/Padauk-bold.ttf","group":"Padauk","label":"Padauk-bold"},{"id":"Padauk--Padauk","path":"Padauk/Padauk.ttf","group":"Padauk","label":"Padauk"},{"id":"Padauk--padauk-book","path":"Padauk/padauk-book.ttf","group":"Padauk","label":"padauk-book"},{"id":"Padauk--padauk-bookbold","path":"Padauk/padauk-bookbold.ttf","group":"Padauk","label":"padauk-bookbold"},{"id":"PadaukGhost--PadaukGhost---","path":"PadaukGhost/PadaukGhostтАЛ.ttf","group":"PadaukGhost","label":"PadaukGhostтАЛ"},{"id":"PadaukGrandPro--PadaukGrandPro-v2","path":"PadaukGrandPro/PadaukGrandPro v2.ttf","group":"PadaukGrandPro","label":"PadaukGrandPro v2"},{"id":"PadaukKyaungchikote--Padauk-Kyaungchikote","path":"PadaukKyaungchikote/Padauk Kyaungchikote.ttf","group":"PadaukKyaungchikote","label":"Padauk Kyaungchikote"},{"id":"PadaukSagar--PadaukSagar","path":"PadaukSagar/PadaukSagar.ttf","group":"PadaukSagar","label":"PadaukSagar"},{"id":"PadaukSgaw--PadaukSgaw-Bold","path":"PadaukSgaw/PadaukSgaw-Bold.ttf","group":"PadaukSgaw","label":"PadaukSgaw-Bold"},{"id":"PadaukSgaw--PadaukSgaw-book","path":"PadaukSgaw/PadaukSgaw-book.ttf","group":"PadaukSgaw","label":"PadaukSgaw-book"},{"id":"PadaukSgaw--PadaukSgaw-bookbold","path":"PadaukSgaw/PadaukSgaw-bookbold.ttf","group":"PadaukSgaw","label":"PadaukSgaw-bookbold"},{"id":"PadaukSgaw--PadaukSgaw","path":"PadaukSgaw/PadaukSgaw.ttf","group":"PadaukSgaw","label":"PadaukSgaw"},{"id":"PangLong--PangLong_2011feb7","path":"PangLong/PangLong_2011feb7.ttf","group":"PangLong","label":"PangLong_2011feb7"},{"id":"PaohDragonApp--PaohDragonApp","path":"PaohDragonApp/PaohDragonApp.ttf","group":"PaohDragonApp","label":"PaohDragonApp"},{"id":"Parabaik--Parabaik20080421","path":"Parabaik/Parabaik20080421.ttf","group":"Parabaik","label":"Parabaik20080421"},{"id":"Parabaik--Parabaik_UTN11-3","path":"Parabaik/Parabaik_UTN11-3.ttf","group":"Parabaik","label":"Parabaik_UTN11-3"},{"id":"Pyidaungsu--pyidaungsu-1-2","path":"Pyidaungsu/pyidaungsu-1.2.ttf","group":"Pyidaungsu","label":"pyidaungsu-1.2"},{"id":"Pyidaungsu--pyidaungsu-1-3","path":"Pyidaungsu/pyidaungsu-1.3.ttf","group":"Pyidaungsu","label":"pyidaungsu-1.3"},{"id":"Pyidaungsu--pyidaungsu","path":"Pyidaungsu/pyidaungsu.ttf","group":"Pyidaungsu","label":"pyidaungsu"},{"id":"SamsungMyanmar--Samsung-Myanmar","path":"SamsungMyanmar/Samsung Myanmar.ttf","group":"SamsungMyanmar","label":"Samsung Myanmar"},{"id":"ShanUnicode--Shan-Unicode","path":"ShanUnicode/Shan Unicode.ttf","group":"ShanUnicode","label":"Shan Unicode"},{"id":"Thanlwin--ThanLwin","path":"Thanlwin/ThanLwin.ttf","group":"Thanlwin","label":"ThanLwin"},{"id":"Tharlon--TharLon","path":"Tharlon/TharLon.ttf","group":"Tharlon","label":"TharLon"},{"id":"WinUniInnwa--WinUniInnwa","path":"WinUniInnwa/WinUniInnwa.ttf","group":"WinUniInnwa","label":"WinUniInnwa"},{"id":"YoeYarOne--YoeYar-One-Bold","path":"YoeYarOne/YoeYar-One Bold.ttf","group":"YoeYarOne","label":"YoeYar-One Bold"},{"id":"YoeYarOne--YoeYar-One-Light","path":"YoeYarOne/YoeYar-One Light.ttf","group":"YoeYarOne","label":"YoeYar-One Light"},{"id":"YoeYarOne--YoeYar-One-Regular","path":"YoeYarOne/YoeYar-One Regular.ttf","group":"YoeYarOne","label":"YoeYar-One Regular"},{"id":"Yunghkio--Yunghkio","path":"Yunghkio/Yunghkio.ttf","group":"Yunghkio","label":"Yunghkio"}];
+const memoryBookFontMap=new Map(memoryBookFontCatalog.map(font=>[font.id,font]));
+const memoryBookDefaultFont="MasterpieceUniRound--MasterpieceUniRound";
+let memoryBookFontFacesRegistered=false;
+function memoryBookFontFamily(fontId){
+ const font=memoryBookFontMap.get(fontId)||memoryBookFontMap.get(memoryBookDefaultFont);
+ return "JNBook_"+font.id.replace(/[^A-Za-z0-9_-]/g,"_");
+}
+function registerMemoryBookFonts(){
+ if(memoryBookFontFacesRegistered)return;
+ const style=document.createElement("style");style.id="joyfulnest-memory-book-font-faces";
+ style.textContent=memoryBookFontCatalog.map(font=>{
+  const family=memoryBookFontFamily(font.id);
+  const url="./assets/fonts/"+font.path.split("/").map(encodeURIComponent).join("/");
+  return '@font-face{font-family:"'+family+'";src:url("'+url+'") format("truetype");font-style:normal;font-weight:100 900;font-display:swap}';
+ }).join("\n");
+ document.head.append(style);memoryBookFontFacesRegistered=true;
+}
+function memoryBookFontStack(fontId){return '"'+memoryBookFontFamily(fontId)+'","Noto Sans Myanmar",sans-serif';}
+async function memoryBookApplyFont(fontId,root=document.getElementById("memory-book-modal")){
+ registerMemoryBookFonts();
+ const family=memoryBookFontFamily(fontId);
+ if(document.fonts?.load){
+  const loaded=await document.fonts.load('500 22px "'+family+'"',"မိသားစုအမှတ်တရများ · Together, Always");
+  if(!loaded.length)throw new Error("The selected book font could not be loaded. Choose another font and try again.");
+ }
+ if(root)root.style.setProperty("--jn-book-font-family",'"'+family+'"');
+ return family;
+}
+function memoryBookPopulateFontSelect(select,fontId){
+ if(!select)return;
+ registerMemoryBookFonts();
+ if(!select.dataset.catalogReady){
+  select.replaceChildren();
+  const groups=new Map();
+  memoryBookFontCatalog.forEach(font=>{
+   if(!groups.has(font.group)){
+    const group=document.createElement("optgroup");group.label=font.group;groups.set(font.group,group);select.append(group);
+   }
+   const option=document.createElement("option");option.value=font.id;option.textContent=font.label;
+   groups.get(font.group).append(option);
+  });
+  select.dataset.catalogReady="1";
+ }
+ select.value=memoryBookFontMap.has(fontId)?fontId:memoryBookDefaultFont;
+}
+function memoryBookStoryText(metadata,album){
+ const candidates=[album?.story,album?.description,album?.aboutNotes,metadata?.story,metadata?.description,metadata?.aboutNotes];
+ return candidates.map(value=>String(value||"").trim()).find(Boolean)||"";
+}
+
+function memoryBookConfigForAlbum(album){
+ const saved=album?.bookConfig&&typeof album.bookConfig==="object"?album.bookConfig:{};
+ const coverStyle=["heirloom","scrapbook","editorial","botanical"].includes(saved.coverTheme||saved.coverStyle)?(saved.coverTheme||saved.coverStyle):"heirloom";
+ const coverFormat=["classic-frame","photo-led","editorial-minimal"].includes(saved.coverFormat)?saved.coverFormat:"classic-frame";
+ const paperTexture=["paper-fiber","canson-charcoal","kraft-atelier","golden-parchment","snow-cotton"].includes(saved.paperTexture)?saved.paperTexture:"paper-fiber";
+ const stickyTexture=["paper-fiber","canson-charcoal","kraft-atelier","golden-parchment","snow-cotton"].includes(saved.stickyTexture)?saved.stickyTexture:"paper-fiber";
+ return {
+  font:memoryBookFontMap.has(saved.font)?saved.font:memoryBookDefaultFont,
+  coverStyle,coverTheme:coverStyle,coverFormat,
+  paperTexture,
+  photoOrder:Array.isArray(saved.photoOrder)?saved.photoOrder.slice():[],
+  pageLayouts:Array.isArray(saved.pageLayouts)?saved.pageLayouts.slice():[]
+ };
+}
+function memoryBookPhotoCount(layout){
+ return layout==="two-horizontal"||layout==="two-vertical"?2:
+  layout==="three-feature-left"||layout==="three-feature-top"?3:1;
+}
+function memoryBookDefaultLayout(style,index){
+ const layouts={
+  classic:["single","two-vertical","three-feature-left"],
+  scrapbook:["three-feature-top","two-horizontal","single"],
+  editorial:["single","two-horizontal","three-feature-left"],
+  botanical:["two-vertical","three-feature-top","single"],
+  automatic:["single","two-horizontal","three-feature-left"]
+ };
+ const sequence=layouts[style]||layouts.automatic;
+ return sequence[index%sequence.length];
+}
+function memoryBookBuildPageGroups(items,style,layouts){
+ const groups=[];let cursor=0,pageIndex=0;
+ while(cursor<items.length){
+  let layout=["single","two-horizontal","two-vertical","three-feature-left","three-feature-top"].includes(layouts?.[pageIndex])
+   ?layouts[pageIndex]:memoryBookDefaultLayout(style,pageIndex);
+  const desired=memoryBookPhotoCount(layout),count=Math.min(desired,items.length-cursor);
+  if(count===1)layout="single";
+  else if(count===2&&desired===3)layout="two-horizontal";
+  groups.push({items:items.slice(cursor,cursor+count),startIndex:cursor,layout,style});
+  cursor+=count;pageIndex++;
+ }
+ return groups;
+}
+function memoryBookAlbumPhotoItems(album){
+ const gallery=document.getElementById("approvedMemoryGallery");
+ const source=gallery?gallery._memoryGroups?.get(album?.id)||[]:[];
+ const items=sortMemoryBookItems(source);
+ const config=memoryBookConfigForAlbum(album),byId=new Map(items.map(item=>[item.id,item]));
+ const ordered=config.photoOrder.map(id=>byId.get(id)).filter(Boolean);
+ const used=new Set(ordered.map(item=>item.id));
+ items.forEach(item=>{if(!used.has(item.id))ordered.push(item);});
+ return ordered;
+}
+function renderMemoryBookArrangementEditor(overlay){
+ const host=overlay?.querySelector("#memoryBookArrangementPages");if(!host)return;
+ const items=overlay._memoryBookEditorItems||[];
+ const style=overlay.querySelector('input[name="memoryBookStyle"]:checked')?.value||"automatic";
+ const layouts=overlay._memoryBookPageLayouts||[];
+ host.replaceChildren();
+ if(!items.length){
+  const empty=document.createElement("p");empty.className="memory-book-arrangement-empty";
+  empty.textContent="Add photos to this album to arrange its book pages. Captions and dates will appear here as you select layouts.";
+  host.append(empty);overlay._memoryBookPageLayouts=[];return;
+ }
+ const groups=memoryBookBuildPageGroups(items,style,layouts);
+ overlay._memoryBookPageLayouts=groups.map(group=>group.layout);
+ groups.forEach((group,pageIndex)=>{
+  const section=document.createElement("section");section.className="memory-book-arrangement-page";
+  const header=document.createElement("div");header.className="memory-book-arrangement-header";
+  const heading=document.createElement("strong");heading.textContent="Page "+(pageIndex+1)+" · "+group.items.length+" photo"+(group.items.length===1?"":"s");
+  const layoutLabel=document.createElement("label");layoutLabel.textContent="Layout";
+  const select=document.createElement("select");select.dataset.bookLayoutIndex=String(pageIndex);
+  [["single","One photo · Feature"],["two-horizontal","Two photos · Side by side"],["two-vertical","Two photos · Stacked"],["three-feature-left","Three photos · Feature left"],["three-feature-top","Three photos · Feature above"]].forEach(([value,label])=>{
+   const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option);
+  });
+  select.value=group.layout;layoutLabel.append(select);header.append(heading,layoutLabel);section.append(header);
+  group.items.forEach((item,index)=>{
+   const globalIndex=group.startIndex+index;
+   const row=document.createElement("article");row.className="memory-book-arrangement-photo";
+   const img=document.createElement("img");img.src=item.thumbnailUrl||item.legacyThumbnailUrl||item.viewerUrl||"";img.alt=item.caption||"Album photo";img.loading="lazy";
+   const copy=document.createElement("div");copy.className="memory-book-arrangement-copy";
+   const caption=document.createElement("strong");caption.textContent=String(item.caption||"").trim()||"Untitled memory";
+   const date=document.createElement("small");date.textContent=memoryPhotoDateDisplay(item)||"Date not set";
+   copy.append(caption,date);
+   const actions=document.createElement("div");actions.className="memory-book-arrangement-actions";
+   const up=document.createElement("button");up.type="button";up.textContent="↑";up.title="Move photo earlier";up.disabled=globalIndex===0;up.dataset.bookMoveIndex=String(globalIndex);up.dataset.bookMoveDelta="-1";
+   const down=document.createElement("button");down.type="button";down.textContent="↓";down.title="Move photo later";down.disabled=globalIndex===items.length-1;down.dataset.bookMoveIndex=String(globalIndex);down.dataset.bookMoveDelta="1";
+   actions.append(up,down);row.append(img,copy,actions);section.append(row);
+  });
+  host.append(section);
+ });
+}
+function memoryAlbumStyle(value){
+ return ["automatic","classic","scrapbook","editorial","botanical"].includes(value)?value:"automatic";
+}
+function buildAlbumCollage(container,items,seed,limit){
+ container.replaceChildren();
+ const available=(items||[]).filter(item=>item.thumbnailUrl||item.legacyThumbnailUrl);
+ const score=item=>{
+  const source=String(seed)+"|"+String(item.id||item.fileName||"");
+  let hash=7;
+  for(let i=0;i<source.length;i++)hash=(hash*31+source.charCodeAt(i))>>>0;
+  return hash;
+ };
+ const chosen=available.slice().sort((a,b)=>score(a)-score(b)).slice(0,limit||4);
+ if(!chosen.length){
+  const empty=document.createElement("div");empty.className="memory-album-collage-empty";
+  empty.innerHTML='<span aria-hidden="true">✦</span><small>MEMORIES TO COME</small>';
+  container.append(empty);return;
+ }
+ chosen.forEach((item,index)=>{
+  const tile=document.createElement("div");
+  tile.className="memory-album-collage-tile collage-tile-"+(index+1);
+  const image=document.createElement("img");
+  image.src=item.thumbnailUrl||item.legacyThumbnailUrl;
+  image.alt=item.fileName||"Album memory";
+  image.loading="lazy";image.decoding="async";
+  image.onerror=()=>{
+   if(item.thumbnailUrl&&item.legacyThumbnailUrl&&!image.dataset.legacyFallback){
+    image.dataset.legacyFallback="1";image.src=item.legacyThumbnailUrl;return;
+   }
+   tile.classList.add("is-missing");
+  };
+  tile.append(image);
+  if(isMemoryVideo(item)){
+   const badge=document.createElement("span");badge.className="memory-album-collage-video";badge.textContent="▶";tile.append(badge);
+  }
+  container.append(tile);
+ });
+}
+function showAlbumEditor(album,options={}){
+ let overlay=document.getElementById("memoryAlbumEditor");
+ if(!overlay){
+  overlay=document.createElement("div");overlay.id="memoryAlbumEditor";overlay.className="memory-album-editor-overlay";overlay.hidden=true;
+  overlay.innerHTML=`<form class="memory-album-editor memory-album-editor-book" role="dialog" aria-modal="true" aria-labelledby="memoryAlbumEditorTitle">
+    <button type="button" class="memory-album-editor-close" aria-label="Close">×</button>
+    <small id="memoryAlbumEditorEyebrow">BUILD YOUR MEMORY BOOK</small><h3 id="memoryAlbumEditorTitle">New album</h3>
+    <label for="memoryAlbumEditorName">Album name</label><input id="memoryAlbumEditorName" maxlength="80" placeholder="e.g. Our December Together" required>
+    <div class="memory-album-editor-grid"><div><label for="memoryAlbumEditorDate">Moment date</label><input id="memoryAlbumEditorDate" type="date"></div></div>
+    <label for="memoryAlbumEditorNotes">About the moment</label><textarea id="memoryAlbumEditorNotes" rows="4" maxlength="5000" placeholder="Write the story behind this album..."></textarea>
+    <div class="memory-book-style-picker" role="radiogroup" aria-label="Choose album book style">
+      <label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="automatic" checked><span class="memory-book-style-swatch style-automatic"></span><strong>Automatic Balanced</strong><small>Varied feature, duo and collage pages</small></label>
+      <label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="classic"><span class="memory-book-style-swatch style-classic"></span><strong>Heirloom Corner Holders</strong><small>Embossed prints · Linen keepsake</small></label>
+      <label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="scrapbook"><span class="memory-book-style-swatch style-scrapbook"></span><strong>Polaroid Scrapbook</strong><small>Warm · Handmade · Playful</small></label>
+      <label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="editorial"><span class="memory-book-style-swatch style-editorial"></span><strong>Quiet Luxury Editorial</strong><small>Modern · Minimal · Clean</small></label>
+      <label class="memory-book-style-option"><input type="radio" name="memoryBookStyle" value="botanical"><span class="memory-book-style-swatch style-botanical"></span><strong>Botanical Keepsake</strong><small>Soft foliage · Natural paper</small></label>
+    </div>
+    <section class="memory-book-paper-picker" role="radiogroup" aria-label="Choose interior paper texture">
+      <div class="memory-book-cover-picker-heading"><strong>Interior paper texture</strong><small>The selected texture image supplies its own paper colour, grain and speckles. No separate paper colour is applied.</small></div>
+      <div class="memory-book-paper-options">
+        <label class="memory-book-paper-option"><input type="radio" name="memoryBookPaperTexture" value="paper-fiber" checked><span class="memory-book-paper-swatch paper-fiber-swatch"></span><strong>Natural Fiber</strong><small>Soft neutral · Fine handmade grain</small></label>
+        <label class="memory-book-paper-option"><input type="radio" name="memoryBookPaperTexture" value="canson-charcoal"><span class="memory-book-paper-swatch paper-charcoal-swatch"></span><strong>Charcoal Canvas</strong><small>Deep grey · Rich woven grain</small></label>
+        <label class="memory-book-paper-option"><input type="radio" name="memoryBookPaperTexture" value="kraft-atelier"><span class="memory-book-paper-swatch paper-kraft-swatch"></span><strong>Kraft Atelier</strong><small>Warm taupe · Natural fibre</small></label>
+        <label class="memory-book-paper-option"><input type="radio" name="memoryBookPaperTexture" value="golden-parchment"><span class="memory-book-paper-swatch paper-golden-swatch"></span><strong>Golden Parchment</strong><small>Soft antique gold · Tactile paper</small></label>
+        <label class="memory-book-paper-option"><input type="radio" name="memoryBookPaperTexture" value="snow-cotton"><span class="memory-book-paper-swatch paper-snow-swatch"></span><strong>Snow Cotton</strong><small>Clean white · Fine cotton grain</small></label>
+      </div>
+    </section>
+    <section class="memory-book-cover-picker" role="radiogroup" aria-label="Choose front cover format">
+      <div class="memory-book-cover-picker-heading"><strong>Cover Format</strong><small>Choose how the title, cover photo and date are arranged.</small></div>
+      <div class="memory-book-cover-options">
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverFormat" value="classic-frame" checked><span class="memory-book-cover-swatch cover-heirloom"><i></i></span><strong>Classic Framed</strong><small>Title above · Framed photo · Date below</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverFormat" value="photo-led"><span class="memory-book-cover-swatch cover-scrapbook"><i></i></span><strong>Keepsake Window</strong><small>Small framed photo · Title and notes remain prominent</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverFormat" value="editorial-minimal"><span class="memory-book-cover-swatch cover-editorial"><i></i></span><strong>Editorial Minimal</strong><small>Open spacing · Refined typography</small></label>
+      </div>
+    </section>
+    <section class="memory-book-cover-picker" role="radiogroup" aria-label="Choose front cover theme">
+      <div class="memory-book-cover-picker-heading"><strong>Cover Design Themes</strong><small>These are real cover designs with their own ornaments, framing and hardcover details — not just colour palettes.</small></div>
+      <div class="memory-book-cover-options">
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="heirloom" checked><span class="memory-book-cover-swatch cover-heirloom"><i></i></span><strong>Heirloom Hardcover</strong><small>Embossed double frame · Gold title plate · Corner ornaments</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="scrapbook"><span class="memory-book-cover-swatch cover-scrapbook"><i></i></span><strong>Vintage Keepsake</strong><small>Layered title plate · Tape details · Handmade accents</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="editorial"><span class="memory-book-cover-swatch cover-editorial"><i></i></span><strong>Modern Library</strong><small>Bound spine · Vertical band · Refined title panel</small></label>
+        <label class="memory-book-cover-option"><input type="radio" name="memoryBookCoverTheme" value="botanical"><span class="memory-book-cover-swatch cover-botanical"><i></i></span><strong>Botanical Garden</strong><small>Leaf branches · Fine double border · Nature ornament</small></label>
+      </div>
+    </section>
+    <div class="memory-book-font-field"><label for="memoryAlbumEditorFont">Book typography · Myanmar & English</label><select id="memoryAlbumEditorFont"></select><small>Choose from the custom fonts already included in Joyfulnest.</small><p id="memoryAlbumEditorFontSample" lang="my" style="margin:10px 0 0;padding:12px 14px;border:1px solid #e2d8c8;border-radius:10px;background:#fbf8f1;font-size:20px;line-height:1.6">မိသားစုအမှတ်တရများ · Together, Always</p></div>
+    <section class="memory-book-arrangement-editor" aria-label="Arrange book photos">
+      <div class="memory-book-arrangement-title"><strong>Arrange the pages</strong><small>Move photos up or down. Choose a one-, two- or three-photo layout for each page. Captions and dates are shown from this album.</small></div>
+      <div id="memoryBookArrangementPages"></div>
+    </section>
+    <div class="memory-album-editor-bind-note" id="memoryAlbumEditorBindNote" role="note"></div>
+    <div class="memory-album-editor-actions"><button type="button" class="memory-album-editor-delete">Delete album</button><span></span><button type="button" class="memory-album-editor-cancel">Cancel</button><button type="submit" class="memory-album-editor-save">Create album</button></div>
+    <p class="memory-album-editor-status" aria-live="polite"></p>
+  </form>`;
+
+  document.body.append(overlay);
+  const close=()=>{overlay.hidden=true;};
+  overlay.querySelector(".memory-album-editor-close").onclick=close;
+  overlay.querySelector(".memory-album-editor-cancel").onclick=close;
+  overlay.addEventListener("click",event=>{
+   if(event.target===overlay){close();return;}
+   const move=event.target.closest("[data-book-move-index]");
+   if(!move)return;
+   const index=Number(move.dataset.bookMoveIndex),delta=Number(move.dataset.bookMoveDelta);
+   const items=overlay._memoryBookEditorItems||[],target=index+delta;
+   if(index<0||target<0||target>=items.length)return;
+   [items[index],items[target]]=[items[target],items[index]];
+   overlay._memoryBookPageLayouts=(overlay._memoryBookPageLayouts||[]).slice();
+   renderMemoryBookArrangementEditor(overlay);
+  });
+  overlay.querySelector("#memoryBookArrangementPages")?.addEventListener("change",event=>{
+   const select=event.target.closest("[data-book-layout-index]");
+   if(!select)return;
+   const index=Number(select.dataset.bookLayoutIndex);
+   overlay._memoryBookPageLayouts=(overlay._memoryBookPageLayouts||[]).slice();
+   overlay._memoryBookPageLayouts[index]=select.value;
+   renderMemoryBookArrangementEditor(overlay);
+  });
+  overlay.querySelector(".memory-book-style-picker")?.addEventListener("change",()=>{
+   overlay._memoryBookPageLayouts=[];
+   renderMemoryBookArrangementEditor(overlay);
+  });
+  overlay.querySelector("form").addEventListener("submit",async event=>{
+   event.preventDefault();
+   const form=event.currentTarget;
+   const status=overlay.querySelector(".memory-album-editor-status");
+   const save=overlay.querySelector(".memory-album-editor-save");
+   const albumId=overlay.dataset.albumId||"";
+   const name=overlay.querySelector("#memoryAlbumEditorName").value.trim();
+   const momentDate=overlay.querySelector("#memoryAlbumEditorDate").value||null;
+   const aboutNotes=overlay.querySelector("#memoryAlbumEditorNotes").value.trim();
+   const bookStyle="automatic";
+   const bookConfig={
+    font:memoryBookDefaultFont,
+    coverStyle:"automatic",
+    coverTheme:"automatic",
+    coverFormat:"automatic",
+    paperTexture:"paper-fiber",
+    photoOrder:(overlay._memoryBookEditorItems||[]).map(item=>item.id),
+    pageLayouts:[]
+   };
+   const bindAfterSave=overlay.dataset.bindAfterSave==="1";
+   const previewAfterSave=overlay.dataset.previewAfterSave==="1";
+   if(name.length<2){status.textContent="Album name must be at least 2 characters.";return;}
+   const previewWindow=previewAfterSave?window.open("about:blank","_blank"):null;
+   if(previewAfterSave&&!previewWindow){
+    status.textContent="Please allow pop-ups for Joyfulnest, then save your choices again.";
+    return;
+   }
+   save.disabled=true;status.textContent=previewAfterSave?"Saving your choices and preparing the V2 preview…":bindAfterSave?"Saving your choices and preparing the album book…":"Saving your memory book...";
+   try{
+    const response=await fetch(albumId?"/api/memory-albums/"+encodeURIComponent(albumId):"/api/memory-albums",{
+     method:albumId?"PATCH":"POST",credentials:"same-origin",
+     headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({name,momentDate,aboutNotes,bookStyle,bookConfig})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||"Could not save this album.");
+    close();
+    await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
+    const savedAlbumId=result.album?.id||albumId;
+    if(savedAlbumId){
+     openUploadedMemoryAlbum(savedAlbumId);
+     if(bindAfterSave)await bindMemoryAlbumBook(savedAlbumId);
+     if(previewAfterSave&&!bindAfterSave){
+      if(typeof window.previewMemoryBookV2!=="function")throw new Error("The V2 preview engine is not ready. Refresh Joyfulnest and try again.");
+      await window.previewMemoryBookV2(savedAlbumId,previewWindow).catch(error=>console.error("Memory Book V2 preview failed",error));
+     }
+    }else if(previewWindow&&!previewWindow.closed){
+     previewWindow.close();
+    }
+   }catch(error){
+    if(previewWindow&&!previewWindow.closed)previewWindow.close();
+    status.textContent=error.message||"Could not save this album.";
+   }
+   finally{save.disabled=false;}
+  });
+  overlay.querySelector(".memory-album-editor-delete").onclick=async()=>{
+   const albumId=overlay.dataset.albumId;
+   if(!albumId)return;
+   if(!confirm("Delete this album and permanently delete its media from Google Drive?"))return;
+   const status=overlay.querySelector(".memory-album-editor-status");
+   try{
+    const response=await fetch("/api/memory-albums/"+encodeURIComponent(albumId),{method:"DELETE",credentials:"same-origin"});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||"Could not delete album.");
+    overlay.hidden=true;activeMemoryAlbumId=null;activeMemoryAlbumItems=[];
+    await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
+    document.getElementById("memoryAlbumDetailInline").hidden=true;
+    document.getElementById("memory-book-modal").hidden=true;
+    document.getElementById("memoryAlbumsOverview").hidden=false;
+    document.getElementById("memoryAlbumsHeading").hidden=false;
+   }catch(error){status.textContent=error.message||"Could not delete album.";}
+  };
+ }
+ overlay.querySelectorAll(".memory-book-style-picker,.memory-book-paper-picker,.memory-book-cover-picker,.memory-book-font-field,.memory-book-arrangement-editor").forEach(section=>{section.hidden=true;});
+ const isEdit=Boolean(album?.id);
+ const bindFlow=Boolean(options.bindFlow&&isEdit);
+ const previewAfterSave=Boolean(options.previewAfterSave&&isEdit&&!bindFlow);
+ overlay.dataset.albumId=isEdit?album.id:"";
+ overlay.dataset.bindAfterSave=bindFlow?"1":"0";
+ overlay.dataset.previewAfterSave=previewAfterSave?"1":"0";
+ overlay.querySelector("#memoryAlbumEditorEyebrow").textContent=bindFlow?"CUSTOMIZE YOUR MEMORY BOOK":isEdit?"EDIT YOUR MEMORY BOOK":"BUILD YOUR MEMORY BOOK";
+ overlay.querySelector("#memoryAlbumEditorTitle").textContent=bindFlow?(album?.preparation?.activeVersion?"Update your memory book":"Bind your memory book"):isEdit?"Edit memory book":"Create memory book";
+ overlay.querySelector("#memoryAlbumEditorName").value=album?.name||"";
+ overlay.querySelector("#memoryAlbumEditorDate").value=album?.momentDate||"";
+ overlay.querySelector("#memoryAlbumEditorNotes").value=album?.aboutNotes||"";
+ overlay.querySelectorAll('input[name="memoryBookStyle"]').forEach(input=>{input.checked=input.value===memoryAlbumStyle(album?.bookStyle);});
+ const editorConfig=memoryBookConfigForAlbum(album);
+ overlay.querySelectorAll('input[name="memoryBookCoverTheme"]').forEach(input=>{input.checked=input.value===editorConfig.coverTheme;});
+ overlay.querySelectorAll('input[name="memoryBookCoverFormat"]').forEach(input=>{input.checked=input.value===editorConfig.coverFormat;});
+ overlay.querySelectorAll('input[name="memoryBookPaperTexture"]').forEach(input=>{input.checked=input.value===editorConfig.paperTexture;});
+ const fontSelect=overlay.querySelector("#memoryAlbumEditorFont");
+ memoryBookPopulateFontSelect(fontSelect,editorConfig.font);
+ const fontSample=overlay.querySelector("#memoryAlbumEditorFontSample");
+ const applyFontSample=async()=>{
+  if(!fontSelect||!fontSample)return;
+  try{
+   const family=await memoryBookApplyFont(fontSelect.value,overlay);
+   fontSample.style.fontFamily='"'+family+'",sans-serif';
+   fontSample.textContent="မိသားစုအမှတ်တရများ · Together, Always";
+   fontSample.dataset.fontError="";
+  }catch(error){
+   fontSample.textContent="Font unavailable: "+(error.message||"Choose another font.");
+   fontSample.dataset.fontError="1";
+  }
+ };
+ if(fontSelect&&!fontSelect.dataset.sampleBound){
+  fontSelect.addEventListener("change",applyFontSample);
+  fontSelect.dataset.sampleBound="1";
+ }
+ applyFontSample();
+ overlay._memoryBookEditorItems=isEdit?memoryBookAlbumPhotoItems(album):[];
+ overlay._memoryBookPageLayouts=editorConfig.pageLayouts.slice();
+ renderMemoryBookArrangementEditor(overlay);
+ overlay.querySelector(".memory-album-editor-delete").hidden=!isEdit;
+ overlay.querySelector(".memory-album-editor-save").textContent=previewAfterSave?(document.documentElement.lang==="my"?"ရွေးချယ်မှုသိမ်းပြီး Preview ဖွင့်ရန်":"Save choices & Preview V2"):bindFlow?"Save choices & Bind the Album":isEdit?"Save changes":"Create album";
+ overlay.querySelector(".memory-album-editor-delete").hidden=!isEdit||previewAfterSave;
+ if(previewAfterSave){
+  overlay.querySelector("#memoryAlbumEditorEyebrow").textContent=document.documentElement.lang==="my"?"MEMORY BOOK V2 ဒီဇိုင်း":"DESIGN YOUR MEMORY BOOK V2";
+  overlay.querySelector("#memoryAlbumEditorTitle").textContent=document.documentElement.lang==="my"?"စာအုပ်ဒီဇိုင်းကို ရွေးချယ်ပါ":"Choose your book design";
+ }
+ const bindNote=overlay.querySelector("#memoryAlbumEditorBindNote");
+ if(bindNote){
+  const my=document.documentElement.lang==="my";
+  bindNote.textContent=previewAfterSave
+   ?(my?"Album ထဲက ခေါင်းစဉ်၊ ရက်စွဲနဲ့ Notes ကို အလိုအလျောက်ယူပြီး မြန်မာစာ၊ စာမျက်နှာ Layout နဲ့ Cover Design ၁၀ မျိုးထဲက တစ်မျိုးကို အလိုအလျောက်ရွေးကာ Preview ဖွင့်ပေးပါမယ်။":"The preview automatically uses this album's title, date and notes, Myanmar typography, photo layouts and one of ten original cover designs.")
+   :bindFlow
+    ?(my?"ဓာတ်ပုံများကို စာမျက်နှာတစ်မျက်နှာလျှင် ၁ ပုံမှ ၄ ပုံအထိ အလိုအလျောက်စီပြီး Cover Design ကိုလည်း အလိုအလျောက်ရွေးချယ်ပါမယ်။ လက်ရှိစာအုပ်ကို အသစ်အောင်မြင်မှသာ အစားထိုးပါမယ်။":"Photos are automatically arranged one to four per page and one of ten cover designs is selected. The current finished book stays available until the new version is ready.")
+    :isEdit
+     ?(my?"Album အမည်၊ ရက်စွဲနဲ့ Notes ကို ပြင်ဆင်ပြီး Save လုပ်နိုင်ပါတယ်။ Memory Book ကိုတော့ Album ထဲက အချက်အလက်များနဲ့ အလိုအလျောက်တည်ဆောက်ပါမယ်။":"Save album title, date and notes here. The Memory Book will use these details and compose its pages automatically.")
+     :(my?"Album ဖန်တီးပြီး ဓာတ်ပုံများ ထည့်ပြီးပါက စာအုပ် Preview ကိုနှိပ်ပါ။ ခေါင်းစဉ်၊ ရက်စွဲ၊ Notes၊ မြန်မာစာနဲ့ စာမျက်နှာ Layout များကို အလိုအလျောက်ထည့်သွင်းပေးပါမယ်။":"Create the album and add photos, then preview the book. Its title, date, notes, Myanmar typography and photo layouts are filled in automatically.");
+ }
+ overlay.querySelector(".memory-album-editor-status").textContent="";
+ overlay.hidden=false;overlay.querySelector("#memoryAlbumEditorName").focus();
+}
+function addAlbumActions(card,album){
+ const edit=document.createElement("button");edit.type="button";edit.className="memory-album-edit-trigger";edit.textContent="···";edit.setAttribute("aria-label","Edit album");
+ edit.addEventListener("click",event=>{event.stopPropagation();showAlbumEditor(album);});
+ card.append(edit);
+ const preview=document.createElement("button");
+ preview.type="button";
+ preview.className="memory-album-card-v2-preview";
+ preview.dataset.albumId=album.id;
+ preview.textContent=document.documentElement.lang==="my"?"စာအုပ် Preview ကြည့်ရန်":"Preview Memory Book";
+ preview.setAttribute("aria-label",(document.documentElement.lang==="my"?"အယ်လ်ဘမ်မှ Memory Book ကို အလိုအလျောက်ဖန်တီးရန်":"Automatically create Memory Book for ")+album.name);
+ preview.addEventListener("click",event=>{
+  event.stopPropagation();
+  if(typeof window.previewMemoryBookV2!=="function"){alert("Memory Book renderer is still loading. Please refresh and try again.");return;}
+  const originalText=preview.textContent;
+  preview.disabled=true;
+  preview.textContent=document.documentElement.lang==="my"?"Preview ပြင်ဆင်နေသည်…":"Preparing preview…";
+  window.previewMemoryBookV2(album.id).catch(error=>alert(error?.message||"The Memory Book preview could not be generated.")).finally(()=>{
+   preview.disabled=false;
+   preview.textContent=originalText;
+  });
+ });
+ card.append(preview);
+}
+document.getElementById("createMemoryAlbum")?.addEventListener("click",()=>showAlbumEditor(null));
+
+function setupMobileMemoryScrollFocus(gallery){
+ if(!gallery)return;
+ if(gallery._memoryRevealObserver)gallery._memoryRevealObserver.disconnect();
+ const cards=[...gallery.querySelectorAll(".memory-photo-card")];
+ cards.forEach((card,index)=>{
+  card.classList.remove("is-scroll-active","is-scroll-inactive","memory-reveal");
+  card.style.removeProperty("--memory-reveal-delay");
+  if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+   card.classList.add("memory-reveal");
+   card.style.setProperty("--memory-reveal-delay",Math.min(index%8,7)*45+"ms");
+  }
+ });
+ if(!("IntersectionObserver" in window)||window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+  cards.forEach(card=>card.classList.add("is-memory-visible"));
+  return;
+ }
+ const observer=new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{
+   if(entry.isIntersecting){
+    entry.target.classList.add("is-memory-visible");
+    observer.unobserve(entry.target);
+   }
+  });
+ },{root:null,rootMargin:"0px 0px -6% 0px",threshold:.08});
+ cards.forEach(card=>observer.observe(card));
+ gallery._memoryRevealObserver=observer;
+}
+function showMemoryLoadError(message){
+ const host=document.getElementById("memoriesContent");if(!host)return;
+ let notice=document.getElementById("memoryLoadError");
+ if(!notice){
+  notice=document.createElement("div");notice.id="memoryLoadError";notice.className="memory-load-error";
+  notice.setAttribute("role","alert");notice.setAttribute("aria-live","polite");
+  host.prepend(notice);
+ }
+ notice.textContent=message;
+}
+function clearMemoryLoadError(){
+ document.getElementById("memoryLoadError")?.remove();
+}
+async function loadApprovedMemories(){
+ const gallery=document.getElementById("approvedMemoryGallery");if(!gallery)return;
+ try{
+  // Keep the main Memories feed independent from the Albums endpoint.
+  // An Albums API failure must not hide successfully loaded photos/videos.
+  const [mr,ar]=await Promise.allSettled([
+   fetch("/api/memories",{credentials:"same-origin"}),
+   fetch("/api/memory-albums",{credentials:"same-origin"})
+  ]);
+  if(mr.status!=="fulfilled"||!mr.value.ok){
+   const status=mr.status==="fulfilled"?mr.value.status:"network error";
+   showMemoryLoadError("Family memories could not be loaded (Memories API: "+status+"). Refresh the page. Your uploaded files have not been deleted by this display error.");
+   console.error("Memories API response failed",{status});
+   return;
+  }
+  const memoriesResult=await mr.value.json();
+  const memories=memoriesResult.memories||[];
+  let albums=[];
+  let albumsError="";
+  if(ar.status==="fulfilled"&&ar.value.ok){
+   try{const albumsResult=await ar.value.json();albums=albumsResult.albums||[];}
+   catch(error){albumsError="Albums API: invalid response";}
+  }else{
+   const status=ar.status==="fulfilled"?ar.value.status:"network error";
+   albumsError="Albums API: "+status;
+  }
+  if(albumsError){
+   showMemoryLoadError("Photos and videos loaded, but albums are temporarily unavailable ("+albumsError+"). Your uploaded files have not been deleted.");
+   console.error("Albums API response failed",{status:ar.status==="fulfilled"?ar.value.status:"network error"});
+  }else clearMemoryLoadError();
+  const grouped=new Map();memories.forEach(item=>{const k=item.albumId||"__unfiled__";if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(item);});
+  gallery._memoryAlbums=albums;gallery._memoryGroups=grouped;gallery._memoryItemsById=new Map(memories.map(item=>[item.id,item]));gallery.replaceChildren();gallery.dataset.view="feed";
+  memories.forEach(item=>gallery.append(createMemoryMediaCard(item,albums)));
+  gallery.hidden=!gallery.children.length;
+  const count=document.getElementById("memoryAlbumCount");if(count)count.textContent=memories.length+" memories";
+  const ag=document.getElementById("memoryAlbumsGallery");
+  if(ag){
+   ag.replaceChildren();
+   albums.forEach(album=>{
+    const currentItems=grouped.get(album.id)||[];
+    const items=album.preparation?.activeManifest?resolveBoundMemoryAlbumItems(album,gallery):currentItems;
+    const boundStyle=album.preparation?.activeManifest?.style||album.bookStyle;
+    const card=document.createElement("article");
+    card.className="memory-album-card memory-album-book-card memory-uploaded-album-card book-style-"+memoryAlbumStyle(boundStyle);
+    card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");
+    card.setAttribute("aria-label","Open album "+album.name);
+    const cover=document.createElement("div");
+    cover.className="memory-album-book-cover";
+    cover.dataset.style=memoryAlbumStyle(boundStyle);
+    const collage=document.createElement("div");collage.className="memory-album-collage";
+    buildAlbumCollage(collage,items,album.id,4);cover.append(collage);
+    const coverLabel=document.createElement("span");coverLabel.className="memory-album-book-label";
+    coverLabel.textContent=memoryAlbumStyle(album.bookStyle)==="classic"?"FAMILY MEMORIES":memoryAlbumStyle(album.bookStyle)==="scrapbook"?"LITTLE MOMENTS":"MEMORY EDITION";
+    cover.append(coverLabel);
+    const countBadge=document.createElement("span");countBadge.className="memory-album-cover-count";
+    countBadge.textContent=items.length+" "+(items.length===1?"memory":"memories");cover.append(countBadge);
+    const prep=album.preparation||{};
+    if(["not_bound","needs_binding","preparing","awaiting_bind","failed"].includes(prep.status)){
+     const prepBadge=document.createElement("span");prepBadge.className="memory-album-preparation-badge";
+     if(prep.status==="preparing"||prep.status==="awaiting_bind")prepBadge.classList.add("is-working");
+     if(prep.status==="needs_binding"||prep.status==="not_bound")prepBadge.classList.add("is-dirty");
+     prepBadge.textContent=document.documentElement.lang==="my"
+      ?(prep.status==="failed"?"ပြင်ဆင်မှု မအောင်မြင်ပါ":prep.status==="preparing"?"စာအုပ်စာမျက်နှာများ ပြင်ဆင်နေပါသည်":prep.status==="awaiting_bind"?"စာအုပ်ချိတ်ဆက်ရန် အသင့်ဖြစ်ပါပြီ":prep.activeManifest?"စာအုပ်အပ်ဒိတ် လိုအပ်နေပါသည်":"အယ်လ်ဘမ်ကို စာအုပ်အဖြစ် ချိတ်ဆက်ရန် လိုအပ်ပါသည်")
+      :(prep.status==="failed"?"BIND FAILED":prep.status==="preparing"?"PREPARING BOOK PAGES":prep.status==="awaiting_bind"?"READY TO BIND":prep.activeManifest?"BOOK UPDATE AVAILABLE":"ALBUM NOT YET BOUND");
+     cover.append(prepBadge);
+    }
+    card.append(cover);
+    const info=document.createElement("div");info.className="memory-album-book-info";
+    const boundMetadata=memoryBookBoundMetadata(album)||album;
+    const title=document.createElement("strong");title.textContent=boundMetadata.name||album.name;
+    const meta=document.createElement("small");meta.textContent=formatAlbumDate(boundMetadata.momentDate||album.momentDate)+" · "+items.length+" memories";
+    info.append(title,meta);card.append(info);addAlbumActions(card,album);ag.append(card);
+   });
+   if(!albums.length){
+    const empty=document.createElement("div");empty.className="memory-albums-empty";
+    empty.innerHTML='<span aria-hidden="true">✦</span><strong>Your family story starts here</strong><p>Create your first memory book and keep the moments together.</p><button type="button" class="memory-album-empty-create">Create your first album</button>';
+    empty.querySelector("button").addEventListener("click",()=>showAlbumEditor(null));ag.append(empty);
+   }
+   const tc=document.getElementById("memoryAlbumTabCount");if(tc)tc.textContent=albums.length+" albums";
+  }
+  const vg=document.getElementById("memoryVideosGallery");
+  if(vg){vg.replaceChildren();const videos=memories.filter(isMemoryVideo);videos.forEach(item=>vg.append(createMemoryMediaCard(item,albums)));if(!videos.length){const p=document.createElement("p");p.className="memory-empty-state";p.textContent="No videos uploaded yet.";vg.append(p);}const vc=document.getElementById("memoryVideoCount");if(vc)vc.textContent=videos.length+" videos";}
+  if(activeMemoryAlbumId){
+   const currentAlbum=albums.find(album=>album.id===activeMemoryAlbumId);
+   if(currentAlbum){
+    activeMemoryAlbum=currentAlbum;
+    activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(currentAlbum,gallery);
+    updateMemoryAlbumBindPanel(currentAlbum);
+   }
+  }
+  setupMobileMemoryScrollFocus(gallery);setupMobileMemoryScrollFocus(vg);
+ }catch(error){
+  console.error("Could not load family memories",error);
+  showMemoryLoadError("Family memories could not be loaded because the request failed. Check your connection and refresh. Your uploaded files have not been deleted by this display error.");
+ }
+}
+let activeMemoryAlbumId=null;
+let activeMemoryAlbum=null;
+let activeMemoryAlbumItems=[];
+let activeBookSpreadIndex=0;
+let memoryAlbumBindInFlight=false;
+function memoryBookBoundMetadata(album){
+ const signature=album?.preparation?.activeManifest?.bookSignature;
+ if(!signature)return null;
+ try{
+  const value=JSON.parse(signature);
+  return value&&typeof value==="object"?value:null;
+ }catch(error){return null;}
+}
+function sortMemoryBookItems(items){
+ return (Array.isArray(items)?items:[]).slice().sort((a,b)=>{
+  const dateA=String(a.createdAt||"");const dateB=String(b.createdAt||"");
+  return dateA.localeCompare(dateB)||String(a.id||"").localeCompare(String(b.id||""));
+ });
+}
+function resolveBoundMemoryAlbumItems(album,gallery){
+ const preparation=album?.preparation||{};
+ const manifest=preparation.activeManifest;
+ const all=gallery?gallery._memoryItemsById||new Map():new Map();
+ if(manifest&&Array.isArray(manifest.pages)){
+  const items=[];
+  manifest.pages.forEach(page=>{
+   (page.mediaIds||[]).forEach(id=>{
+    const source=all.get(id)||{};
+    const snapshot=(page.mediaSnapshots||[]).find(entry=>entry.id===id)||{};
+    items.push({
+     ...source,id,
+     caption:Object.prototype.hasOwnProperty.call(snapshot,"caption")?snapshot.caption:(source.caption||""),
+     photoDate:Object.prototype.hasOwnProperty.call(snapshot,"photoDate")?snapshot.photoDate:(source.photoDate||null),
+     unavailable:!all.has(id)
+    });
+   });
+  });
+  return items;
+ }
+ return sortMemoryBookItems(gallery?gallery._memoryGroups?.get(album?.id)||[]:[]);
+}
+function updateMemoryAlbumBindPanel(album,mode){
+ const panel=document.getElementById("memoryAlbumBindPanel");
+ const button=document.getElementById("memoryAlbumBindButton");
+ const title=document.getElementById("memoryAlbumBindTitle");
+ const message=document.getElementById("memoryAlbumBindMessage");
+ const progress=document.getElementById("memoryAlbumBindProgress");
+ if(!panel||!button||!album)return;
+ const prep=album.preparation||{status:"not_bound",activeVersion:0};
+ const running=prep.status==="preparing"||prep.status==="awaiting_bind";
+ const needsBinding=!prep.activeManifest||prep.status==="needs_binding"||prep.status==="not_bound"||prep.status==="failed";
+ const hasCurrentBook=Boolean(prep.pdfExport&&Number(prep.pdfExport.version)===Number(prep.activeVersion));
+ const needsBookSave=Boolean(prep.activeManifest&&prep.status==="ready"&&!hasCurrentBook);
+ const done=mode==="done";
+ panel.hidden=!(needsBinding||needsBookSave||running||done||Boolean(prep.activeManifest));
+ if(panel.hidden)return;
+ const my=document.documentElement.lang==="my";
+ const isUpdate=Number(prep.activeVersion)>0;
+ button.hidden=running;
+ button.disabled=running||memoryAlbumBindInFlight;
+ button.textContent=my
+  ?(isUpdate?"Update the Album · စာအုပ်ကို ပြန်အပ်ဒိတ်ရန်":"Bind the Album · စာအုပ်ဖန်တီးရန်")
+  :(isUpdate?"Update the Album":"Bind the Album");
+ if(done){
+  title.textContent=my?"စာအုပ်ကို အောင်မြင်စွာ အပ်ဒိတ်လုပ်ပြီးပါပြီ":"Your book is now up to date";
+  const diff=prep.diff||{};
+  message.textContent=my?"ပြောင်းလဲထားသော စာမျက်နှာ "+(diff.changedPages||0)+" မျက်နှာကို ပြန်တည်ဆောက်ပြီး မပြောင်းလဲသော "+(diff.reusedPages||0)+" မျက်နှာကို ပြန်လည်အသုံးပြုထားပါသည်။":"Updated "+(diff.changedPages||0)+" changed pages and reused "+(diff.reusedPages||0)+" unchanged pages.";
+ }else if(running){
+  title.textContent=my?"စာအုပ်ကို တည်ဆောက်ပြီး ချိတ်ဆက်နေပါသည်":"Preparing and binding your book";
+  message.textContent=my?"မူလစာအုပ်ကို မပြောင်းသေးပါ။ ပြင်ဆင်မှု အောင်မြင်ပြီးမှသာ အပ်ဒိတ်လုပ်ပါမည်။":"Your current bound book stays in place until the new version is ready.";
+ }else if(prep.status==="ready"&&hasCurrentBook){
+  title.textContent=my?"သင့်စာအုပ် အသင့်ဖြစ်နေပါပြီ":"Your memory book is ready";
+  message.textContent=my?"Layout ပြောင်းခြင်း၊ ဓာတ်ပုံပြင်ဆင်ခြင်း သို့မဟုတ် စာအုပ်အသစ် ပြန်တည်ဆောက်လိုသည့်အခါ Update the Album ကိုနှိပ်နိုင်ပါသည်။":"You can press Update the Album whenever you want to rebuild the book or apply new layout and photo changes.";
+ }else{
+  title.textContent=my?(isUpdate?"အယ်လ်ဘမ်မှာ ပြင်ဆင်ချက်အသစ်များ ရှိနေပါသည်":"သင့်အယ်လ်ဘမ်ကို စာအုပ်အဖြစ် ချိတ်ဆက်ရန် အသင့်ဖြစ်ပါပြီ"):(isUpdate?"Your album has changes waiting":"Your album is ready to be bound as a book");
+  const failure=String(prep.error||"").trim();
+  message.textContent=failure
+   ?(my?"စာအုပ်တည်ဆောက်ရာတွင် အမှားဖြစ်ခဲ့သည် — "+failure+"။ Bind ခလုတ်ကို ထပ်နှိပ်ပြီး ပြန်ကြိုးစားနိုင်ပါသည်။":"The book could not be prepared: "+failure+". Press Bind to retry.")
+   :my
+    ?(isUpdate?"ပြင်ဆင်ချက်များ သိမ်းဆည်းပြီးပါပြီ။ Update the Album ကိုနှိပ်မှသာ အယ်လ်ဘမ်စာအုပ်ကို အပ်ဒိတ်လုပ်ပါမည်။ မပြောင်းလဲသော စာမျက်နှာများကို ပြန်မတည်ဆောက်ပါ။":"ဓာတ်ပုံများ၊ Caption များနှင့် Design ကို စာအုပ်အဖြစ် တည်ဆောက်ရန် Bind the Album ကိုနှိပ်ပါ။")
+    :(isUpdate?"Your edits are saved, but the published book remains unchanged. Press Update the Album to apply them. Only changed pages will be rebuilt.":"Press Bind the Album to prepare the selected design, photos and captions as a finished memory book.");
+ }
+ progress.hidden=!running;
+ const cover=[...document.querySelectorAll(".memory-album-book-card[data-album-id]")].find(node=>node.dataset.albumId===album.id)?.querySelector(".memory-album-book-cover");
+ if(cover){
+  let statusBadge=cover.querySelector(".memory-album-preparation-badge");
+  const showBadge=["not_bound","needs_binding","preparing","awaiting_bind","failed"].includes(prep.status);
+  if(showBadge&&!statusBadge){statusBadge=document.createElement("span");statusBadge.className="memory-album-preparation-badge";cover.append(statusBadge);}
+  if(statusBadge){
+   statusBadge.classList.toggle("is-working",running);
+   statusBadge.classList.toggle("is-dirty",needsBinding&&!running);
+   if(!showBadge)statusBadge.remove();
+   else statusBadge.textContent=my
+    ?(prep.status==="failed"?"ပြင်ဆင်မှု မအောင်မြင်ပါ":prep.status==="preparing"?"စာအုပ်စာမျက်နှာများ ပြင်ဆင်နေပါသည်":prep.status==="awaiting_bind"?"စာအုပ်ချိတ်ဆက်ရန် အသင့်ဖြစ်ပါပြီ":prep.activeManifest?"စာအုပ်အပ်ဒိတ် လိုအပ်နေပါသည်":"အယ်လ်ဘမ်ကို စာအုပ်အဖြစ် ချိတ်ဆက်ရန် လိုအပ်ပါသည်")
+    :(prep.status==="failed"?"BIND FAILED":prep.status==="preparing"?"PREPARING BOOK PAGES":prep.status==="awaiting_bind"?"READY TO BIND":prep.activeManifest?"BOOK UPDATE AVAILABLE":"ALBUM NOT YET BOUND");
+  }
+ }
+ const pct=done?100:Math.max(0,Math.min(100,Number(prep.progress)||0));
+ document.getElementById("memoryAlbumBindProgressBar").style.width=pct+"%";
+ const progressTrack=document.querySelector(".memory-album-bind-progress-track[role='progressbar']");
+ if(progressTrack)progressTrack.setAttribute("aria-valuenow",String(pct));
+ document.getElementById("memoryAlbumBindProgressValue").textContent=pct+"%";
+ document.getElementById("memoryAlbumBindProgressLabel").textContent=my
+  ?(done?"ပြီးဆုံးပါပြီ":(Number(prep.processedCount)||0)+" / "+(Number(prep.totalCount)||0)+" ပုံ စာမျက်နှာများ ပြင်ဆင်နေပါသည်")
+  :(done?"Completed":(Number(prep.processedCount)||0)+" / "+(Number(prep.totalCount)||0)+" memories prepared");
+ const diff=prep.diff||prep;
+ document.getElementById("memoryAlbumBindDiff").textContent=my
+  ?"ပြန်တည်ဆောက်မည့် စာမျက်နှာ "+(diff.changedPages||0)+" · ပြန်သုံးမည့် စာမျက်နှာ "+(diff.reusedPages||0)
+  :"Rebuilding "+(diff.changedPages||0)+" changed pages · Reusing "+(diff.reusedPages||0)+" unchanged pages";
+ }
+
+
+let memoryBookPageFlip=null;
+let memoryBookFlipEnginePromise=null;
+let memoryBookPageFlipAlbumId=null;
+let memoryBookPageFlipMode=null;
+let memoryBookReaderPageDescriptors=[];
+let memoryBookAudioContext=null;
+let memoryBookSoundMuted=false;
+let memoryBookTurning=false;
+let jnBookFullscreenFallback=false;
+
+function loadMemoryBookFlipEngine(){
+ if(window.St?.PageFlip)return Promise.resolve(window.St.PageFlip);
+ if(memoryBookFlipEnginePromise)return memoryBookFlipEnginePromise;
+ const sources=[
+  "https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.min.js",
+  "https://unpkg.com/page-flip/dist/js/page-flip.browser.min.js"
+ ];
+ memoryBookFlipEnginePromise=(async()=>{
+  let lastError=null;
+  for(const source of sources){
+   try{
+    await new Promise((resolve,reject)=>{
+     const script=document.createElement("script");
+     script.src=source;script.async=true;script.crossOrigin="anonymous";
+     script.onload=()=>window.St?.PageFlip?resolve():reject(new Error("StPageFlip did not expose its browser API."));
+     script.onerror=()=>reject(new Error("Could not load StPageFlip from "+source));
+     document.head.append(script);
+    });
+    return window.St.PageFlip;
+   }catch(error){lastError=error;}
+  }
+  throw lastError||new Error("The StPageFlip library is unavailable.");
+ })().catch(error=>{memoryBookFlipEnginePromise=null;throw error;});
+ return memoryBookFlipEnginePromise;
+}
+function memoryBookLayoutHash(value){
+ const source=String(value||"");
+ let hash=2166136261;
+ for(let i=0;i<source.length;i++){hash^=source.charCodeAt(i);hash=Math.imul(hash,16777619);}
+ return hash>>>0;
+}
+function memoryBookImageSource(item){
+ return item?.contentUrl||item?.legacyContentUrl||item?.viewerUrl||item?.thumbnailUrl||item?.legacyThumbnailUrl||"";
+}
+
+function isMemoryBookSinglePage(){
+ return window.matchMedia("(max-width:700px), (pointer:coarse) and (max-width:900px)").matches;
+}
+function renderMemoryBookThumbnails(){
+ const tray=document.getElementById("memoryBookThumbnailTray");if(!tray)return;
+ tray.replaceChildren();
+ memoryBookReaderPageDescriptors.forEach((descriptor,index)=>{
+  const button=document.createElement("button");button.type="button";
+  button.className="jn-book-thumbnail";button.dataset.pageIndex=String(index);
+  button.setAttribute("aria-label","Go to "+descriptor.label);
+  if(descriptor.thumbnail){
+   const image=document.createElement("img");image.src=descriptor.thumbnail;image.alt="";image.loading="lazy";button.append(image);
+  }else{
+   const mark=document.createElement("span");mark.className="jn-book-thumbnail-mark";
+   mark.textContent=index===0?"✧":index===memoryBookReaderPageDescriptors.length-1?"◈":"▤";button.append(mark);
+  }
+  const label=document.createElement("small");label.textContent=descriptor.label;button.append(label);tray.append(button);
+ });
+ updateMemoryBookThumbnailSelection();
+}
+function updateMemoryBookThumbnailSelection(){
+ const current=memoryBookPageFlip?.getCurrentPageIndex?.()||0;
+ document.querySelectorAll("#memoryBookThumbnailTray [data-page-index]").forEach(button=>{
+  const active=Number(button.dataset.pageIndex)===current;
+  button.classList.toggle("is-current",active);
+  if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
+ });
+}
+function memoryBookIsFinalSpread(pageIndex,pageCount){
+ if(pageCount<=0)return false;
+ const isLandscape=memoryBookPageFlip?.getOrientation?.()==="landscape";
+ const finalSpreadStart=isLandscape?(pageCount%2===0?pageCount-1:pageCount-2):pageCount-1;
+ return pageIndex>=Math.max(0,finalSpreadStart);
+}
+function updateMemoryBookClosedBackCover(pageIndex,pageCount){
+ const overlay=document.getElementById("memoryBookBackCoverClosed");
+ if(!overlay)return;
+ const isLandscape=memoryBookPageFlip?.getOrientation?.()==="landscape";
+ overlay.hidden=!(isLandscape&&memoryBookIsFinalSpread(pageIndex,pageCount)&&!memoryBookTurning);
+}
+function updateMemoryBookPageFlipNavigation(){
+ if(!memoryBookPageFlip)return;
+ const pageIndex=memoryBookPageFlip.getCurrentPageIndex()||0;
+ const pageCount=memoryBookPageFlip.getPageCount()||0;
+ const atBackCover=memoryBookIsFinalSpread(pageIndex,pageCount);
+ const previous=document.getElementById("memoryBookPrevious");
+ const next=document.getElementById("memoryBookNext");
+ const count=document.getElementById("memoryBookPageCount");
+ const fill=document.getElementById("memoryBookProgressFill");
+ const progress=atBackCover?100:pageCount>1?Math.round(pageIndex/(pageCount-1)*100):0;
+ if(fill)fill.style.width=progress+"%";
+ const track=document.querySelector("#memory-book-modal .jn-book-progress");
+ if(track)track.setAttribute("aria-valuenow",String(progress));
+ if(count)count.textContent=pageIndex===0?"Cover":atBackCover?"Back cover":"Page "+(pageIndex+1)+" / "+pageCount;
+ if(previous)previous.disabled=pageIndex<=0||memoryBookTurning;
+ if(next)next.disabled=atBackCover||memoryBookTurning;
+ const slider=document.getElementById("memoryBookPageSlider");
+ if(slider){slider.max=String(Math.max(1,pageCount-1));slider.value=String(pageIndex);}
+ updateMemoryBookClosedBackCover(pageIndex,pageCount);
+ updateMemoryBookThumbnailSelection();
+}
+
+function playMemoryBookFlipSound(){
+ if(memoryBookSoundMuted)return;
+ try{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return;
+  memoryBookAudioContext=memoryBookAudioContext||new AudioContextClass();
+  const context=memoryBookAudioContext;
+  if(context.state==="suspended")context.resume().catch(()=>{});
+  const length=Math.floor(context.sampleRate*.09);
+  const buffer=context.createBuffer(1,length,context.sampleRate);
+  const channel=buffer.getChannelData(0);
+  for(let i=0;i<length;i++){const fade=1-i/length;channel[i]=(Math.random()*2-1)*fade*fade*.09;}
+  const source=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();
+  source.buffer=buffer;filter.type="lowpass";filter.frequency.value=1350;gain.gain.value=.14;
+  source.connect(filter);filter.connect(gain);gain.connect(context.destination);source.start();
+ }catch(error){}
+}
+function destroyMemoryBookFlipbook(){
+ if(memoryBookPageFlip){try{memoryBookPageFlip.destroy();}catch(error){}}
+ memoryBookPageFlip=null;memoryBookPageFlipAlbumId=null;memoryBookPageFlipMode=null;
+ const host=document.getElementById("memoryBookFlipbook");if(host)host.replaceChildren();
+ const backCover=document.getElementById("memoryBookBackCoverClosed");if(backCover)backCover.hidden=true;
+}
+
+async function loadMemoryBookPdfViewerEngine(){
+ if(window.pdfjsLib?.getDocument)return window.pdfjsLib;
+ if(window.memoryBookPdfViewerPromise)return window.memoryBookPdfViewerPromise;
+ window.memoryBookPdfViewerPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
+  script.async=true;script.crossOrigin="anonymous";
+  script.onload=()=>window.pdfjsLib?.getDocument?resolve(window.pdfjsLib):reject(new Error("PDF.js did not initialize."));
+  script.onerror=()=>reject(new Error("Could not load PDF.js."));
+  document.head.append(script);
+ }).then(pdfjs=>{
+  pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  return pdfjs;
+ }).catch(error=>{window.memoryBookPdfViewerPromise=null;throw error;});
+ return window.memoryBookPdfViewerPromise;
+}
+let memoryBookPdfDocument=null;
+async function renderMemoryBookFlipbook(){
+ const host=document.getElementById("memoryBookFlipbook");
+ const stage=document.getElementById("memoryBookStage");
+ const loading=document.getElementById("memoryBookEngineLoading");
+ if(!host||!stage)throw new Error("The PDF reader stage is unavailable.");
+ const [pdfjs]=await Promise.all([loadMemoryBookPdfViewerEngine(),loadMemoryBookFlipEngine()]);
+ if(!memoryBookPdfDocument){
+  const albumId=activeMemoryAlbum?.id;
+  const response=await fetch("/api/memory-albums/"+encodeURIComponent(albumId)+"/book.pdf",{credentials:"same-origin"});
+  if(!response.ok){
+   const result=await response.json().catch(()=>({}));
+   throw new Error(result.error||"The saved album PDF could not be opened.");
+  }
+  const data=new Uint8Array(await response.arrayBuffer());
+  const task=pdfjs.getDocument({data});
+  memoryBookPdfDocument=await task.promise;
+ }
+ if(!memoryBookPdfDocument?.numPages)throw new Error("The saved PDF contains no readable pages.");
+ host.replaceChildren();
+ const root=document.createElement("div");root.className="jn-book-root";root.style.width="100%";root.style.height="100%";host.append(root);
+ const pageElements=[],descriptors=[];
+ const renderScale=Math.min(2,Math.max(1.35,window.devicePixelRatio||1.35));
+ for(let pageNumber=1;pageNumber<=memoryBookPdfDocument.numPages;pageNumber++){
+  const pdfPage=await memoryBookPdfDocument.getPage(pageNumber);
+  const viewport=pdfPage.getViewport({scale:renderScale});
+  const canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  canvas.setAttribute("aria-label","PDF page "+pageNumber);
+  const context=canvas.getContext("2d",{alpha:false});
+  context.fillStyle="#f7f3e9";context.fillRect(0,0,canvas.width,canvas.height);
+  await pdfPage.render({canvasContext:context,viewport}).promise;
+  const page=document.createElement("article");page.className="page";
+  page.dataset.density=(pageNumber===1||pageNumber===memoryBookPdfDocument.numPages)?"hard":"soft";
+  page.append(canvas);root.append(page);pageElements.push(page);
+  let thumbnail="";
+  try{
+   const thumb=document.createElement("canvas");thumb.width=54;thumb.height=72;
+   thumb.getContext("2d").drawImage(canvas,0,0,54,72);thumbnail=thumb.toDataURL("image/jpeg",.48);
+  }catch(error){}
+  descriptors.push({kind:pageNumber===1?"cover":pageNumber===memoryBookPdfDocument.numPages?"back":"pdf",label:pageNumber===1?"Cover":pageNumber===memoryBookPdfDocument.numPages?"Back cover":"Page "+pageNumber,labelMy:pageNumber===1?"စာအုပ်အဖုံး":pageNumber===memoryBookPdfDocument.numPages?"နောက်ဖုံး":"စာမျက်နှာ "+pageNumber,thumbnail});
+  if(loading){const small=loading.querySelector("small");if(small)small.textContent="Rendering PDF page "+pageNumber+" of "+memoryBookPdfDocument.numPages+"…";}
+ }
+ memoryBookReaderPageDescriptors=descriptors;
+ const closedBackCoverCanvas=document.getElementById("memoryBookBackCoverCanvas");
+ const sourceBackCoverCanvas=pageElements[pageElements.length-1]?.querySelector("canvas");
+ if(closedBackCoverCanvas&&sourceBackCoverCanvas){
+  closedBackCoverCanvas.width=sourceBackCoverCanvas.width;
+  closedBackCoverCanvas.height=sourceBackCoverCanvas.height;
+  const backContext=closedBackCoverCanvas.getContext("2d",{alpha:false});
+  backContext.fillStyle="#f7f3e9";
+  backContext.fillRect(0,0,closedBackCoverCanvas.width,closedBackCoverCanvas.height);
+  backContext.drawImage(sourceBackCoverCanvas,0,0);
+ }
+ const mobile=isMemoryBookSinglePage();
+ const availableWidth=Math.max(260,stage.clientWidth||window.innerWidth);
+ const availableHeight=Math.max(320,stage.clientHeight||window.innerHeight*.7);
+ const pageHeight=Math.max(340,Math.min(690,availableHeight-20));
+ const pageWidth=Math.max(235,Math.min(mobile?430:520,Math.floor(pageHeight*.75),mobile?availableWidth-24:Math.floor((availableWidth-40)/2)));
+ const pageFlip=new window.St.PageFlip(root,{
+  width:pageWidth,height:pageHeight,size:"stretch",
+  minWidth:mobile?220:280,maxWidth:mobile?430:520,minHeight:320,maxHeight:690,
+  startPage:0,drawShadow:true,maxShadowOpacity:.35,flippingTime:650,
+  showCover:true,usePortrait:mobile,useMouseEvents:true,mobileScrollSupport:true,
+  clickEventForward:true,swipeDistance:24,showPageCorners:true,disableFlipByClick:false,
+  autoSize:false,maxAngle:45,startZIndex:10
+ });
+ pageFlip.loadFromHTML(pageElements);
+ pageFlip.on("flip",event=>{
+  memoryBookTurning=false;updateMemoryBookPageFlipNavigation();
+  if(!memoryBookSoundMuted)playMemoryBookFlipSound();
+ });
+ pageFlip.on("changeState",event=>{
+  memoryBookTurning=event.data==="flipping";
+  updateMemoryBookPageFlipNavigation();
+ });
+ memoryBookPageFlip=pageFlip;memoryBookPageFlipAlbumId=activeMemoryAlbumId;memoryBookPageFlipMode=mobile?"portrait":"landscape";
+ host.hidden=false;if(loading)loading.hidden=true;
+ renderMemoryBookThumbnails();updateMemoryBookPageFlipNavigation();
+ return true;
+}
+async function renderMemoryBookSpread(){
+ if(!activeMemoryAlbum?.preparation?.activeManifest)return false;
+ try{return await renderMemoryBookFlipbook();}
+ catch(error){showMemoryBookEngineError(error);return false;}
+}
+function showMemoryBookEngineError(error){
+ const host=document.getElementById("memoryBookFlipbook");
+ const loading=document.getElementById("memoryBookEngineLoading");
+ if(host)host.hidden=true;
+ if(loading){
+  loading.hidden=false;loading.classList.add("is-error");
+  const title=loading.querySelector("strong"),message=loading.querySelector("small");
+  if(title)title.textContent="The photo book could not be opened";
+  if(message)message.textContent="PDF.js or StPageFlip could not load the saved PDF. Check the connection and reopen the book.";
+ }
+ console.error("Memory Book viewer error",error);
+}
+async function toggleMemoryBookFullscreen(){
+ const book=document.getElementById("memory-book-modal");
+ const button=document.getElementById("memoryBookFullscreenToggle");
+ if(!book)return;
+ if(jnBookFullscreenFallback){
+  jnBookFullscreenFallback=false;book.classList.remove("is-fullscreen-fallback");
+ }else if(document.fullscreenElement===book){
+  try{await document.exitFullscreen();}catch(error){}
+  return;
+ }else{
+  try{
+   if(typeof book.requestFullscreen!=="function")throw new Error("Fullscreen is not supported");
+   await book.requestFullscreen();
+  }catch(error){
+   jnBookFullscreenFallback=true;book.classList.add("is-fullscreen-fallback");
+  }
+ }
+ if(button){
+  const active=jnBookFullscreenFallback||document.fullscreenElement===book;
+  button.textContent=active?"× Exit fullscreen":"⛶ Fullscreen";
+  button.setAttribute("aria-pressed",String(active));
+ }
+ requestAnimationFrame(()=>{memoryBookPageFlip?.update();updateMemoryBookPageFlipNavigation();});
+}
+document.addEventListener("fullscreenchange",()=>{
+ const book=document.getElementById("memory-book-modal");
+ const button=document.getElementById("memoryBookFullscreenToggle");
+ const active=Boolean(book&&document.fullscreenElement===book);
+ if(button&&!jnBookFullscreenFallback){
+  button.textContent=active?"× Exit fullscreen":"⛶ Fullscreen";
+  button.setAttribute("aria-pressed",String(active));
+ }
+ requestAnimationFrame(()=>{memoryBookPageFlip?.update();updateMemoryBookPageFlipNavigation();});
+});
+function closeMemoryBookReader(){
+ const book=document.getElementById("memory-book-modal");if(!book)return;
+ if(document.fullscreenElement===book)document.exitFullscreen?.().catch(()=>{});
+ jnBookFullscreenFallback=false;book.classList.remove("is-fullscreen-fallback");book.hidden=true;
+ const fullscreenButton=document.getElementById("memoryBookFullscreenToggle");
+ if(fullscreenButton){fullscreenButton.textContent="⛶ Fullscreen";fullscreenButton.setAttribute("aria-pressed","false");}
+ document.body.classList.remove("jn-book-open");document.documentElement.classList.remove("jn-book-open");
+ destroyMemoryBookFlipbook();
+ if(memoryBookPdfDocument){try{memoryBookPdfDocument.destroy();}catch(error){}memoryBookPdfDocument=null;}
+ document.getElementById("memoryAlbumDetailInline")?.querySelector("#memoryAlbumStoryViewAlbum")?.focus({preventScroll:true});
+}
+function bindMemoryBookControls(){
+ const book=document.getElementById("memory-book-modal");
+ if(!book||book.dataset.bound==="1")return;
+ book.dataset.bound="1";
+ document.getElementById("memoryBookPrevious")?.addEventListener("click",()=>{
+  if(memoryBookPageFlip&&!memoryBookTurning)memoryBookPageFlip.flipPrev();
+ });
+ document.getElementById("memoryBookNext")?.addEventListener("click",()=>{
+  if(memoryBookPageFlip&&!memoryBookTurning)memoryBookPageFlip.flipNext();
+ });
+ document.getElementById("memoryBookPageSlider")?.addEventListener("input",event=>{
+  if(memoryBookPageFlip)memoryBookPageFlip.turnToPage(Number(event.currentTarget.value)||0);
+ });
+ document.getElementById("memoryBookThumbnailsToggle")?.addEventListener("click",event=>{
+  const tray=document.getElementById("memoryBookThumbnailTray"),button=event.currentTarget;
+  if(!tray)return;tray.hidden=!tray.hidden;button.setAttribute("aria-expanded",String(!tray.hidden));
+  requestAnimationFrame(()=>{memoryBookPageFlip?.update();updateMemoryBookPageFlipNavigation();});
+ });
+ document.getElementById("memoryBookThumbnailTray")?.addEventListener("click",event=>{
+  const button=event.target.closest("[data-page-index]");
+  if(button&&memoryBookPageFlip)memoryBookPageFlip.turnToPage(Number(button.dataset.pageIndex)||0);
+ });
+ const closedBackCover=document.getElementById("memoryBookBackCoverClosed");
+ if(closedBackCover&&closedBackCover.dataset.gestureBound!=="1"){
+  closedBackCover.dataset.gestureBound="1";
+  let startX=null,startY=null;
+  closedBackCover.addEventListener("pointerdown",event=>{
+   startX=event.clientX;startY=event.clientY;
+   try{closedBackCover.setPointerCapture(event.pointerId);}catch(error){}
+  });
+  closedBackCover.addEventListener("pointerup",event=>{
+   if(startX===null)return;
+   const deltaX=event.clientX-startX,deltaY=event.clientY-startY;
+   startX=null;startY=null;
+   if(deltaX>32&&Math.abs(deltaX)>Math.abs(deltaY)&&memoryBookPageFlip&&!memoryBookTurning){
+    memoryBookPageFlip.flipPrev();
+   }
+  });
+  closedBackCover.addEventListener("pointercancel",()=>{startX=null;startY=null;});
+ }
+ document.getElementById("memoryBookFontSelector")?.addEventListener("change",async event=>{
+  if(!activeMemoryAlbum)return;
+  const select=event.currentTarget,previousFont=memoryBookConfigForAlbum(activeMemoryAlbum).font;
+  const nextFont=memoryBookFontMap.has(select.value)?select.value:memoryBookDefaultFont;
+  const bookConfig=memoryBookConfigForAlbum(activeMemoryAlbum);bookConfig.font=nextFont;
+  select.disabled=true;
+  try{
+   await memoryBookApplyFont(nextFont,book);
+   const response=await fetch("/api/memory-albums/"+encodeURIComponent(activeMemoryAlbum.id),{
+    method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({bookConfig})
+   });
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||"Could not save the book font.");
+   activeMemoryAlbum.bookConfig=bookConfig;
+   activeMemoryAlbum.preparation=activeMemoryAlbum.preparation||{};
+   activeMemoryAlbum.preparation.status="needs_binding";
+   activeMemoryAlbum.preparation.dirtyReason="Memory Book font changed";
+   updateMemoryAlbumBindPanel(activeMemoryAlbum);
+  }catch(error){
+   select.value=previousFont;
+   await memoryBookApplyFont(previousFont,book);
+   alert(error.message||"Could not save the book font.");
+  }finally{select.disabled=false;}
+ });
+ document.getElementById("memoryBookSoundToggle")?.addEventListener("click",event=>{
+  memoryBookSoundMuted=!memoryBookSoundMuted;
+  const button=event.currentTarget;
+  button.textContent=memoryBookSoundMuted?"♫ Sound off":"♫ Sound on";
+  button.setAttribute("aria-pressed",String(!memoryBookSoundMuted));
+ });
+ document.getElementById("memoryBookFullscreenToggle")?.addEventListener("click",toggleMemoryBookFullscreen);
+ document.getElementById("memoryBookBackToStory")?.addEventListener("click",closeMemoryBookReader);
+ window.addEventListener("resize",()=>{
+  if(book.hidden)return;
+  const mode=isMemoryBookSinglePage()?"portrait":"landscape";
+  if(mode!==memoryBookPageFlipMode){destroyMemoryBookFlipbook();renderMemoryBookSpread();}
+  else{memoryBookPageFlip?.update();updateMemoryBookPageFlipNavigation();}
+ },{passive:true});
+ document.addEventListener("keydown",event=>{
+  if(book.hidden||event.target?.closest?.("input,textarea,select,video,[contenteditable=true]"))return;
+  if(event.key==="Escape"){
+   if(jnBookFullscreenFallback){
+    jnBookFullscreenFallback=false;book.classList.remove("is-fullscreen-fallback");
+    const button=document.getElementById("memoryBookFullscreenToggle");
+    if(button){button.textContent="⛶ Fullscreen";button.setAttribute("aria-pressed","false");}
+    return;
+   }
+   if(document.fullscreenElement===book)return;
+   event.preventDefault();closeMemoryBookReader();return;
+  }
+  if(memoryBookTurning)return;
+  if(event.key==="ArrowRight"){event.preventDefault();memoryBookPageFlip?.flipNext();}
+  if(event.key==="ArrowLeft"){event.preventDefault();memoryBookPageFlip?.flipPrev();}
+ });
+}
+async function openMemoryAlbumBook(){
+ if(!activeMemoryAlbum)return;
+ const book=document.getElementById("memory-book-modal");if(!book)return;
+ // Refresh preparation metadata before deciding whether a saved book can be read.
+ // A cached album list can lag behind a completed bind/PDF export.
+ let preparation=activeMemoryAlbum.preparation||{};
+ try{
+  const response=await fetch("/api/memory-albums/"+encodeURIComponent(activeMemoryAlbum.id)+"/preparation",{
+   credentials:"same-origin",cache:"no-store"
+  });
+  const result=await response.json().catch(()=>({}));
+  if(response.ok&&result.preparation&&typeof result.preparation==="object"){
+   preparation=result.preparation;
+   activeMemoryAlbum.preparation=preparation;
+   const gallery=document.getElementById("approvedMemoryGallery");
+   const cachedAlbum=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===activeMemoryAlbum.id);
+   if(cachedAlbum)cachedAlbum.preparation=preparation;
+  }
+ }catch(error){
+  console.warn("Could not refresh memory book status before opening",error);
+ }
+ // The last successfully saved PDF remains readable while a newer update is being prepared.
+ // Do not require status=ready or pdfExport.version=activeVersion here.
+ if(!preparation.pdfExport?.fileId){
+  alert("This album does not have a saved Memory Book PDF yet. Finish the book first.");
+  updateMemoryAlbumBindPanel(activeMemoryAlbum);return;
+ }
+ memoryBookTurning=false;activeBookSpreadIndex=0;
+ book.hidden=false;book.classList.remove("is-fullscreen-fallback");jnBookFullscreenFallback=false;
+ const fullscreenButton=document.getElementById("memoryBookFullscreenToggle");
+ if(fullscreenButton){fullscreenButton.textContent="⛶ Fullscreen";fullscreenButton.setAttribute("aria-pressed","false");}
+ document.body.classList.add("jn-book-open");document.documentElement.classList.add("jn-book-open");
+ const metadata=memoryBookBoundMetadata(activeMemoryAlbum)||{};
+ document.getElementById("memoryBookTitle").textContent=metadata.name||activeMemoryAlbum.name;
+ const download=document.getElementById("memoryBookDownloadPdf");
+ if(download){
+  download.href="/api/memory-albums/"+encodeURIComponent(activeMemoryAlbum.id)+"/book.pdf";
+  download.download=(String(activeMemoryAlbum.name||"Family Memories").replace(/[\\/:*?"<>|]+/g,"-")||"Family Memories")+" - Memory Book.pdf";
+ }
+ bindMemoryBookControls();
+ const host=document.getElementById("memoryBookFlipbook"),loading=document.getElementById("memoryBookEngineLoading");
+ if(host)host.hidden=true;
+ if(loading){
+  loading.hidden=false;loading.classList.remove("is-error");
+  const title=loading.querySelector("strong"),message=loading.querySelector("small");
+  if(title)title.textContent="Opening your family memory book";
+  if(message)message.textContent="Loading the saved PDF with PDF.js…";
+ }
+ try{
+  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+  destroyMemoryBookFlipbook();
+  memoryBookPdfDocument=null;
+  const rendered=await renderMemoryBookSpread();
+  if(!rendered)throw new Error("PDF.js could not render the saved album PDF.");
+  document.getElementById("memoryBookBackToStory")?.focus({preventScroll:true});
+ }catch(error){showMemoryBookEngineError(error);}
+}
+async function bindMemoryAlbumBook(albumId){
+ if(memoryAlbumBindInFlight)return false;
+ let boundSuccessfully=false;
+ const gallery=document.getElementById("approvedMemoryGallery");
+ let album=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===albumId);
+ if(!album)return false;
+ if(album.preparation?.activeManifest&&album.preparation?.status==="ready"&&!(album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion))){
+  activeMemoryAlbumId=albumId;activeMemoryAlbum=album;activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,gallery);
+  await exportMemoryAlbumPdf();
+  return Boolean(album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion));
+ }
+ memoryAlbumBindInFlight=true;
+ updateMemoryAlbumBindPanel(album);
+ const button=document.getElementById("memoryAlbumBindButton");
+ if(button)button.disabled=true;
+ const endpoint="/api/memory-albums/"+encodeURIComponent(albumId)+"/preparation";
+ let preparationVersion=null;
+ try{
+  const startResponse=await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"start"})});
+  const startResult=await startResponse.json().catch(()=>({}));
+  if(!startResponse.ok)throw new Error(startResult.error||"Could not start album binding.");
+  preparationVersion=Number(startResult.preparation.pendingVersion);
+  album.preparation=startResult.preparation;
+  if(activeMemoryAlbumId===albumId&&activeMemoryAlbum)activeMemoryAlbum.preparation=startResult.preparation;
+  updateMemoryAlbumBindPanel(album);
+  let preparation=startResult.preparation;
+  let firstChunk=true;
+  while(firstChunk||preparation.status==="preparing"){
+   firstChunk=false;
+   const chunkResponse=await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"chunk",version:preparationVersion})});
+   const chunkResult=await chunkResponse.json().catch(()=>({}));
+   if(!chunkResponse.ok)throw new Error(chunkResult.error||"Could not prepare album pages.");
+   preparation=chunkResult.preparation;
+   album.preparation=preparation;
+   if(activeMemoryAlbumId===albumId&&activeMemoryAlbum)activeMemoryAlbum.preparation=preparation;
+   updateMemoryAlbumBindPanel(album);
+   if(preparation.status==="awaiting_bind")break;
+   if(preparation.status!=="preparing")throw new Error("Album preparation stopped unexpectedly.");
+  }
+  const bindResponse=await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"bind",version:preparationVersion})});
+  const bindResult=await bindResponse.json().catch(()=>({}));
+  if(!bindResponse.ok)throw new Error(bindResult.error||"The prepared book could not be bound.");
+  await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
+  album=(gallery._memoryAlbums||[]).find(item=>item.id===albumId)||album;
+  if(activeMemoryAlbumId===albumId){
+   activeMemoryAlbum=album;
+   activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,gallery);
+   document.getElementById("memoryAlbumDetailInlineTitle").textContent=album.name;
+   document.getElementById("memoryAlbumStoryTitle").textContent=album.name;
+   let boundMeta={};try{boundMeta=JSON.parse(album.preparation?.activeManifest?.bookSignature||"{}");}catch(error){}
+   document.getElementById("memoryBookTitle").textContent=boundMeta.name||album.name;
+   document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(album.momentDate);
+   document.getElementById("memoryAlbumStoryNotes").textContent=String(album.aboutNotes||"").trim()||"This moment is waiting for its story. Add a few words about what made this day special.";
+   document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!String(album.aboutNotes||"").trim());
+   if(!document.getElementById("memory-book-modal").hidden){
+    activeBookSpreadIndex=0;renderMemoryBookSpread();
+    if(memoryBookPageFlip)memoryBookPageFlip.turnToPage(0);
+   }
+  }
+  boundSuccessfully=true;
+  updateMemoryAlbumBindPanel(album,"done");
+  if(activeMemoryAlbumId===albumId&&activeMemoryAlbum){
+   await exportMemoryAlbumPdf();
+   if(!(album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion))){boundSuccessfully=false;return false;}
+  }
+  return true;
+ }catch(error){
+  if(preparationVersion!==null){
+   await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"failed",version:preparationVersion,error:error.message||"Album binding failed."})}).catch(()=>null);
+  }
+  console.error("Could not bind memory album",error);
+  const latest=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===albumId);
+  album.preparation={
+   status:album.preparation?.activeManifest?"needs_binding":"not_bound",
+   activeVersion:album.preparation?.activeVersion||0,
+   activeManifest:album.preparation?.activeManifest||null,
+   error:error.message||"Album binding failed."
+  };
+  if(latest)latest.preparation=album.preparation;
+  if(activeMemoryAlbumId===albumId&&activeMemoryAlbum)activeMemoryAlbum.preparation=album.preparation;
+  updateMemoryAlbumBindPanel(album);
+  const title=document.getElementById("memoryAlbumBindTitle");
+  const message=document.getElementById("memoryAlbumBindMessage");
+  if(title)title.textContent=document.documentElement.lang==="my"?"စာအုပ်တည်ဆောက်မှု မအောင်မြင်ပါ":"Book binding could not be completed";
+  if(message)message.textContent=error.message||"Please try binding the book again.";
+  return false;
+ }finally{
+  memoryAlbumBindInFlight=false;
+  const latest=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===albumId)||album;
+  updateMemoryAlbumBindPanel(latest,boundSuccessfully?"done":undefined);
+ }
+}
+
+let memoryBookPdfInFlight=false;
+function loadMemoryBookPdfEngine(){
+ if(window.PDFLib?.PDFDocument)return Promise.resolve(window.PDFLib);
+ if(window.memoryBookPdfEnginePromise)return window.memoryBookPdfEnginePromise;
+ window.memoryBookPdfEnginePromise=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
+  script.async=true;
+  script.onload=()=>window.PDFLib?.PDFDocument?resolve(window.PDFLib):reject(new Error("The book renderer did not initialize."));
+  script.onerror=()=>reject(new Error("Could not load the book renderer."));
+  document.head.append(script);
+ }).catch(error=>{window.memoryBookPdfEnginePromise=null;throw error;});
+ return window.memoryBookPdfEnginePromise;
+}
+function memoryBookCanvasImage(source){
+ return new Promise((resolve,reject)=>{
+  const image=new Image();image.decoding="async";image.crossOrigin="anonymous";
+  image.onload=()=>resolve(image);image.onerror=()=>reject(new Error("A memory photo could not be loaded."));
+  image.src=source;
+  if(image.complete&&image.naturalWidth)resolve(image);
+ });
+}
+function memoryBookImageCandidates(item){
+ // Prefer the original approved media bytes; derivatives are fallbacks only.
+ return [...new Set([item?.contentUrl,item?.legacyContentUrl,item?.viewerUrl,item?.thumbnailUrl,item?.legacyThumbnailUrl].filter(Boolean))];
+}
+
+function memoryBookPdfTextLines(ctx,text,maxWidth,maxLines=8){
+ const value=String(text||"").trim().replace(/\r\n?/g,"\n");
+ if(!value||maxWidth<=0)return [];
+ const graphemes=typeof Intl!=="undefined"&&Intl.Segmenter
+  ?Array.from(new Intl.Segmenter("my",{granularity:"grapheme"}).segment(value),part=>part.segment)
+  :Array.from(value);
+ const lines=[];let line="";
+ for(const unit of graphemes){
+  if(unit==="\n"){lines.push(line.trimEnd());line="";continue;}
+  if(ctx.measureText(line+unit).width<=maxWidth||!line){line+=unit;continue;}
+  const breakAt=line.lastIndexOf(" ");
+  if(breakAt>0){
+   lines.push(line.slice(0,breakAt).trimEnd());
+   line=line.slice(breakAt+1).trimStart();
+  }else{lines.push(line.trimEnd());line="";}
+  line+=unit;
+ }
+ if(line.trim())lines.push(line.trimEnd());
+ if(lines.length>maxLines){
+  lines.length=maxLines;
+  const ellipsis="…";
+  const parts=typeof Intl!=="undefined"&&Intl.Segmenter
+   ?Array.from(new Intl.Segmenter("my",{granularity:"grapheme"}).segment(lines[maxLines-1]||""),part=>part.segment)
+   :Array.from(lines[maxLines-1]||"");
+  while(parts.length&&ctx.measureText(parts.join("")+ellipsis).width>maxWidth)parts.pop();
+  lines[maxLines-1]=parts.join("").trimEnd()+ellipsis;
+ }
+ return lines;
+}
+function drawMemoryBookPdfWrappedText(ctx,text,x,y,maxWidth,lineHeight,maxLines=8){
+ const lines=memoryBookPdfTextLines(ctx,text,maxWidth,maxLines);
+ lines.forEach((entry,index)=>ctx.fillText(entry,x,y+index*lineHeight,maxWidth));
+ return lines.length;
+}
+
+function drawMemoryBookPdfCard(ctx,item,image,box,rotation=0,style="automatic",fontFamily="Noto Sans Myanmar"){
+ const {x,y,w,h}=box;
+ const inset=style==="editorial"?20:style==="botanical"?22:24;
+ const caption=String(item?.caption||"").trim();
+ const dateLabel=memoryPhotoDateDisplay(item);
+ const captionFontSize=style==="editorial"?22:24;
+ const captionLineHeight=27;
+ ctx.save();
+ ctx.textAlign="center";ctx.textBaseline="alphabetic";
+ ctx.font='500 '+captionFontSize+'px "'+fontFamily+'","Noto Sans Myanmar",sans-serif';
+ const captionLines=caption?memoryBookPdfTextLines(ctx,caption,Math.max(70,w-inset*2-12),3):[];
+ // The paper mount reserves only the space needed by the caption and date.
+ const captionArea=captionLines.length
+  ?22+captionLines.length*captionLineHeight+(dateLabel?34:12)
+  :(dateLabel?48:22);
+ ctx.translate(x,y);ctx.rotate(rotation);
+ ctx.shadowColor="rgba(25,20,12,.16)";
+ ctx.shadowBlur=style==="scrapbook"?22:style==="botanical"?19:16;
+ ctx.shadowOffsetX=0;ctx.shadowOffsetY=style==="classic"||style==="botanical"?8:6;
+ ctx.fillStyle="#fffdf9";ctx.fillRect(-w/2,-h/2,w,h);
+ ctx.shadowColor="transparent";
+ ctx.strokeStyle="rgba(132,107,69,.16)";ctx.lineWidth=1;
+ ctx.strokeRect(-w/2+.5,-h/2+.5,w-1,h-1);
+
+ const frameW=Math.max(80,w-inset*2);
+ const frameH=Math.max(70,h-inset*2-captionArea);
+ const frameX=-frameW/2,frameY=-h/2+inset;
+ ctx.fillStyle=style==="botanical"?"#f4f5eb":"#f1eee5";
+ ctx.fillRect(frameX,frameY,frameW,frameH);
+ ctx.strokeStyle="rgba(125,109,82,.12)";ctx.lineWidth=1;
+ ctx.strokeRect(frameX+.5,frameY+.5,frameW-1,frameH-1);
+
+ if(image&&image.naturalWidth&&image.naturalHeight){
+  // Fit the complete source image inside the mount: no crop or edge clipping.
+  const scale=Math.min(frameW/image.naturalWidth,frameH/image.naturalHeight);
+  const drawW=image.naturalWidth*scale,drawH=image.naturalHeight*scale;
+  const drawX=frameX+(frameW-drawW)/2,drawY=frameY+(frameH-drawH)/2;
+  ctx.save();ctx.beginPath();ctx.rect(frameX,frameY,frameW,frameH);ctx.clip();
+  ctx.drawImage(image,drawX,drawY,drawW,drawH);
+  ctx.restore();
+
+  if(isMemoryVideo(item)){
+   ctx.fillStyle="rgba(37,52,43,.82)";ctx.fillRect(drawX+12,drawY+12,112,38);
+   ctx.fillStyle="#fff";ctx.font='600 17px "'+fontFamily+'","Noto Sans Myanmar",sans-serif';
+   ctx.textAlign="center";ctx.fillText("▶ VIDEO",drawX+68,drawY+38);
+  }
+
+  // Four holders follow the actual contain-fitted photo corners.
+  const tab=Math.max(15,Math.min(25,Math.min(drawW,drawH)*.105));
+  const corners=[
+   [[drawX,drawY],[drawX+tab,drawY],[drawX,drawY+tab]],
+   [[drawX+drawW,drawY],[drawX+drawW-tab,drawY],[drawX+drawW,drawY+tab]],
+   [[drawX,drawY+drawH],[drawX,drawY+drawH-tab],[drawX+tab,drawY+drawH]],
+   [[drawX+drawW,drawY+drawH],[drawX+drawW,drawY+drawH-tab],[drawX+drawW-tab,drawY+drawH]]
+  ];
+  corners.forEach(points=>{
+   ctx.save();
+   ctx.shadowColor="rgba(35,25,12,.28)";ctx.shadowBlur=4;ctx.shadowOffsetX=1;ctx.shadowOffsetY=2;
+   const gradient=ctx.createLinearGradient(points[0][0],points[0][1],points[1][0],points[2][1]);
+   gradient.addColorStop(0,"#dfc98f");gradient.addColorStop(.48,"#b89558");gradient.addColorStop(1,"#5c4632");
+   ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);ctx.lineTo(points[1][0],points[1][1]);
+   ctx.lineTo(points[2][0],points[2][1]);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();
+   ctx.shadowColor="transparent";ctx.strokeStyle="rgba(255,248,225,.64)";ctx.lineWidth=.8;ctx.stroke();
+   ctx.restore();
+  });
+ }
+
+ ctx.textAlign="center";ctx.fillStyle=style==="scrapbook"?"#624936":style==="botanical"?"#415543":"#455344";
+ ctx.font='500 '+captionFontSize+'px "'+fontFamily+'","Noto Sans Myanmar",sans-serif';
+ const captionTop=h/2-captionArea+22;
+ captionLines.forEach((line,index)=>ctx.fillText(line,0,captionTop+index*captionLineHeight,w-inset*2-12));
+ if(dateLabel){
+  ctx.fillStyle="#858574";ctx.font='18px "'+fontFamily+'","Noto Sans Myanmar",sans-serif';
+  ctx.fillText(dateLabel,0,h/2-16,w-inset*2-12);
+ }
+ ctx.restore();
+}
+
+function drawMemoryBookPdfPage(canvas,album,items,pageIndex,layout,isCover=false,isBack=false,images=[],style="automatic",isStory=false){
+ const ctx=canvas.getContext("2d");
+ const W=900,H=1200;
+ canvas.width=W;canvas.height=H;
+ const fontId=album?.bookConfig?.font||memoryBookDefaultFont;
+ const fontFamily=memoryBookFontFamily(fontId);
+ const fontStack='"'+fontFamily+'","Noto Sans Myanmar",sans-serif';
+ const palette=style==="scrapbook"
+  ?{paper:"#f6ead4",edge:"#d6b889",ink:"#624936",muted:"#9b7960",accent:"#bd805d"}
+  :style==="editorial"
+   ?{paper:"#f3f4ef",edge:"#c8cec8",ink:"#273d37",muted:"#77847d",accent:"#718b78"}
+   :style==="botanical"
+    ?{paper:"#f2f4e9",edge:"#c8d1bb",ink:"#354a3d",muted:"#7d8b76",accent:"#7c946c"}
+    :{paper:"#f7f3e9",edge:"#d9cdb7",ink:"#34483b",muted:"#858574",accent:"#b9785e"};
+ ctx.fillStyle=palette.paper;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle=palette.edge;ctx.fillRect(46,46,W-92,H-92);
+ ctx.fillStyle=palette.paper;ctx.fillRect(60,60,W-120,H-120);
+ ctx.strokeStyle=palette.edge;ctx.lineWidth=1;ctx.strokeRect(78,78,W-156,H-156);
+ if(isStory){
+  const story=memoryBookStoryText(album,activeMemoryAlbum)||"No story has been added to this album yet.";
+  ctx.textAlign="center";ctx.fillStyle=palette.accent;
+  ctx.font='600 22px '+fontStack;ctx.fillText("THE ALBUM STORY",W/2,180);
+  ctx.fillStyle=palette.ink;ctx.font='600 48px '+fontStack;
+  const titleLines=drawMemoryBookPdfWrappedText(ctx,String(album?.name||"Our family memories"),W/2,300,680,62,2);
+  const dateLabel=album?.momentDate?formatAlbumDate(album.momentDate):"";
+  let y=300+titleLines*62+28;
+  if(dateLabel){ctx.fillStyle=palette.muted;ctx.font='24px '+fontStack;ctx.fillText(dateLabel,W/2,y,680);y+=52;}
+  ctx.strokeStyle=palette.edge;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(250,y+20);ctx.lineTo(650,y+20);ctx.stroke();
+  ctx.fillStyle=palette.ink;ctx.font='28px '+fontStack;
+  drawMemoryBookPdfWrappedText(ctx,story,W/2,y+110,650,48,10);
+  ctx.fillStyle=palette.accent;ctx.font='22px '+fontStack;ctx.fillText("JOYFULNEST",W/2,1070);
+  return;
+ }
+ if(isCover||isBack){
+  const coverStyle=["heirloom","scrapbook","editorial","botanical"].includes(album?.bookConfig?.coverStyle)?album.bookConfig.coverStyle:"heirloom";
+  if(isCover){
+   const coverPalette={
+    heirloom:{paper:"#e9dfcc",edge:"#b89558",ink:"#51432f",accent:"#a27d42"},
+    scrapbook:{paper:"#f2e4ce",edge:"#c68b68",ink:"#624936",accent:"#b97858"},
+    editorial:{paper:"#f1f2ed",edge:"#87958c",ink:"#263c35",accent:"#536e61"},
+    botanical:{paper:"#edf0e4",edge:"#9cab8e",ink:"#354a3d",accent:"#718a66"}
+   }[coverStyle];
+   ctx.fillStyle=coverPalette.paper;ctx.fillRect(0,0,W,H);
+   ctx.save();
+   if(coverStyle==="heirloom"){
+    ctx.strokeStyle=coverPalette.edge;ctx.lineWidth=3;ctx.strokeRect(66,66,W-132,H-132);
+    ctx.strokeStyle="rgba(255,255,255,.76)";ctx.lineWidth=2;ctx.strokeRect(79,79,W-158,H-158);
+    ctx.fillStyle="rgba(120,91,48,.08)";ctx.fillRect(120,300,W-240,580);
+    ctx.strokeStyle="rgba(184,149,88,.5)";ctx.lineWidth=1.5;ctx.strokeRect(120,300,W-240,580);
+   }else if(coverStyle==="scrapbook"){
+    ctx.fillStyle="rgba(255,255,255,.52)";ctx.fillRect(74,90,W-148,H-180);
+    ctx.save();ctx.translate(140,160);ctx.rotate(-.13);ctx.fillStyle="#d9b98c";ctx.fillRect(-55,-16,220,34);ctx.restore();
+    ctx.save();ctx.translate(730,1010);ctx.rotate(.12);ctx.fillStyle="#d9b98c";ctx.fillRect(-85,-16,210,34);ctx.restore();
+    ctx.strokeStyle="rgba(170,126,83,.55)";ctx.lineWidth=2;ctx.setLineDash([7,8]);ctx.strokeRect(102,118,W-204,H-236);ctx.setLineDash([]);
+   }else if(coverStyle==="editorial"){
+    ctx.fillStyle="#31463b";ctx.fillRect(0,0,34,H);
+    ctx.strokeStyle="#9ba99d";ctx.lineWidth=2;ctx.strokeRect(86,86,W-172,H-172);
+    ctx.strokeStyle="rgba(49,70,59,.35)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(180,280);ctx.lineTo(720,280);ctx.stroke();
+   }else{
+    ctx.strokeStyle="#9cab8e";ctx.lineWidth=2;ctx.strokeRect(76,76,W-152,H-152);
+    ctx.strokeStyle="rgba(113,138,102,.62)";ctx.lineWidth=3;
+    [[115,150,1],[785,150,-1],[115,1050,1],[785,1050,-1]].forEach(([x,y,direction])=>{
+     ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+direction*45,y-50,x-direction*42,y-105,x+direction*12,y-150);ctx.stroke();
+     for(let leaf=0;leaf<3;leaf++){
+      const ly=y-28-leaf*34;
+      ctx.beginPath();ctx.ellipse(x+direction*(leaf%2?22:-18),ly,10,21,direction*.55,0,Math.PI*2);ctx.fillStyle="#9cab8e";ctx.fill();
+     }
+    });
+   }
+   ctx.restore();
+   palette.paper=coverPalette.paper;palette.edge=coverPalette.edge;palette.ink=coverPalette.ink;palette.accent=coverPalette.accent;
+  }
+  ctx.textAlign="center";ctx.fillStyle=palette.accent;
+  ctx.font='600 24px '+fontStack;ctx.fillText("✧  JOYFULNEST  ✧",W/2,235);
+  if(isBack){
+   ctx.fillStyle=palette.ink;ctx.font='600 32px '+fontStack;
+   drawMemoryBookPdfWrappedText(ctx,"YOUR FAMILY · YOUR MEMORIES",W/2,540,660,46,2);
+   return;
+  }
+  ctx.fillStyle=palette.ink;ctx.font='600 52px '+fontStack;
+  const titleLines=drawMemoryBookPdfWrappedText(ctx,String(album?.name||"Family Memories"),W/2,405,680,64,2);
+  const dateLabel=album?.momentDate?formatAlbumDate(album.momentDate):"";
+  let storyY=405+titleLines*64+34;
+  if(dateLabel){
+   ctx.fillStyle=palette.muted;ctx.font='25px '+fontStack;ctx.fillText(dateLabel,W/2,storyY,680);storyY+=52;
+  }
+  ctx.strokeStyle=palette.edge;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(310,storyY+22);ctx.lineTo(590,storyY+22);ctx.stroke();
+  const story=memoryBookStoryText(album,album);
+  ctx.fillStyle=palette.accent;ctx.font='600 20px '+fontStack;ctx.fillText("THE ALBUM STORY",W/2,storyY+78);
+  if(story){
+   ctx.fillStyle=palette.ink;ctx.font='500 23px '+fontStack;
+   drawMemoryBookPdfWrappedText(ctx,story,W/2,storyY+132,650,35,5);
+  }
+  return;
+ }
+ const photoItems=Array.isArray(items)?items.slice(0,4):[];
+ const photos=Array.isArray(images)?images:[];
+ ctx.textAlign="left";ctx.fillStyle=palette.accent;ctx.font='600 17px '+fontStack;
+ ctx.fillText("JOYFULNEST  ·  MEMORY BOOK",92,96);
+ const pageDate=album?.momentDate?formatAlbumDate(album.momentDate):"";
+ if(pageDate){ctx.fillStyle=palette.muted;ctx.font='16px '+fontStack;ctx.textAlign="right";ctx.fillText(pageDate,808,96);}
+ const tilt=[-.018,.014,-.024,.02,.012,-.016][(pageIndex-2)%6<0?0:(pageIndex-2)%6];
+ const draw=(index,box,rotation)=>drawMemoryBookPdfCard(ctx,photoItems[index],photos[index],box,rotation,style,fontFamily);
+ if(photoItems.length===1){
+  draw(0,{x:450,y:585,w:730,h:900},tilt);
+ }else if(photoItems.length===2){
+  if(layout==="two-horizontal"){
+   draw(0,{x:250,y:585,w:410,h:870},-.016);
+   draw(1,{x:660,y:585,w:300,h:770},.018);
+  }else{
+   draw(0,{x:450,y:345,w:730,h:530},-.014);
+   draw(1,{x:450,y:830,w:630,h:390},.018);
+  }
+ }else if(photoItems.length===3){
+  if(layout==="three-feature-top"){
+   draw(0,{x:450,y:365,w:735,h:470},-.012);
+   draw(1,{x:265,y:835,w:340,h:420},.014);
+   draw(2,{x:635,y:835,w:340,h:420},-.012);
+  }else{
+   draw(0,{x:270,y:585,w:420,h:900},-.016);
+   draw(1,{x:650,y:365,w:360,h:450},.012);
+   draw(2,{x:650,y:820,w:360,h:450},-.014);
+  }
+ }else if(photoItems.length===4){
+  const boxes=[
+   {x:265,y:370,w:340,h:480},{x:635,y:370,w:340,h:480},
+   {x:265,y:830,w:340,h:480},{x:635,y:830,w:340,h:480}
+  ];
+  boxes.forEach((box,index)=>draw(index,box,index%2?-.012:.012));
+ }else{
+  ctx.save();ctx.textAlign="center";ctx.fillStyle=palette.ink;
+  ctx.font='500 24px '+fontStack;ctx.fillText("A MOMENT TO REMEMBER",W/2,580);ctx.restore();
+ }
+ ctx.textAlign="center";ctx.fillStyle=palette.muted;ctx.font='18px '+fontStack;
+ ctx.fillText(String(pageIndex).padStart(2,"0"),W/2,1128);
+ ctx.strokeStyle=palette.edge;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(92,1100);ctx.lineTo(808,1100);ctx.stroke();
+}
+async function createMemoryBookPdfPage(pdfDoc,album,items,pageIndex,layout,cover=false,back=false,style="automatic",story=false){
+ const canvas=document.createElement("canvas");
+ const photoItems=Array.isArray(items)?items:[];
+ const images=[];
+ for(const item of photoItems){
+  const sources=isMemoryVideo(item)?[item.thumbnailUrl,item.legacyThumbnailUrl,item.viewerUrl].filter(Boolean):memoryBookImageCandidates(item);
+  if(!sources.length)throw new Error("A photo or video thumbnail is missing from this album. Refresh the album and try again.");
+  let loaded=null;
+  for(const source of sources){try{loaded=await memoryBookCanvasImage(source);if(loaded?.naturalWidth)break;}catch(error){loaded=null;}}
+  try{images.push(loaded||await memoryBookCanvasImage(sources[0]));}
+  catch(error){throw new Error("A photo could not be loaded for your book. Check your Google Drive connection and try again.");}
+  if(!images[images.length-1]?.naturalWidth)throw new Error("A photo could not be prepared for your book.");
+ }
+ drawMemoryBookPdfPage(canvas,album,photoItems,pageIndex,layout,cover,back,images,style,story);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.86));
+ if(!blob)throw new Error("Could not prepare a book page.");
+ const embeddedImage=await pdfDoc.embedJpg(await blob.arrayBuffer());
+ const page=pdfDoc.addPage([432,576]);
+ page.drawImage(embeddedImage,{x:0,y:0,width:432,height:576});
+}
+async function createMemoryBookEndpaperPdfPage(pdfDoc,style="automatic"){
+ const canvas=document.createElement("canvas");canvas.width=900;canvas.height=1200;
+ const ctx=canvas.getContext("2d");
+ const palettes={
+  scrapbook:{paper:"#f6ead4",edge:"#d6b889"},
+  editorial:{paper:"#f3f4ef",edge:"#c8cec8"},
+  botanical:{paper:"#f2f4e9",edge:"#c8d1bb"},
+  automatic:{paper:"#f7f3e9",edge:"#d9cdb7"},
+  classic:{paper:"#f7f3e9",edge:"#d9cdb7"}
+ };
+ const palette=palettes[style]||palettes.automatic;
+ ctx.fillStyle=palette.paper;ctx.fillRect(0,0,900,1200);
+ ctx.fillStyle=palette.edge;ctx.fillRect(46,46,808,1108);
+ ctx.fillStyle=palette.paper;ctx.fillRect(60,60,780,1080);
+ ctx.strokeStyle=palette.edge;ctx.lineWidth=1;ctx.strokeRect(78,78,744,1044);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.9));
+ if(!blob)throw new Error("Could not prepare the album endpaper.");
+ const image=await pdfDoc.embedJpg(await blob.arrayBuffer());
+ const page=pdfDoc.addPage([432,576]);
+ page.drawImage(image,{x:0,y:0,width:432,height:576});
+}
+async function exportMemoryAlbumPdf(){
+ if(memoryBookPdfInFlight||!activeMemoryAlbum)return;
+ const album=activeMemoryAlbum;
+ const manifest=album.preparation?.activeManifest;
+ const version=Number(album.preparation?.activeVersion||0);
+ if(!manifest||!version){alert("Bind the album before finishing the book.");return;}
+ if(!activeMemoryAlbumItems.length){alert("Add at least one approved photo before binding the album.");return;}
+ memoryBookPdfInFlight=true;
+ const button=null;
+ const title=document.getElementById("memoryAlbumBindTitle");
+ const message=document.getElementById("memoryAlbumBindMessage");
+ if(button){button.disabled=true;button.textContent="Finishing your book…";}
+ if(title)title.textContent=document.documentElement.lang==="my"?"စာအုပ်ကို အပြီးသတ်နေပါသည်":"Finishing your memory book";
+ if(message)message.textContent=document.documentElement.lang==="my"?"စာမျက်နှာများကို အပြီးသတ်ပြီး သင့်မိသားစု Google Drive ထဲသို့ သိမ်းဆည်းနေပါသည်။":"Preparing the pages and saving the finished book in your family's Google Drive.";
+ try{
+  const PDFLib=await loadMemoryBookPdfEngine();
+  let boundMetadata={};
+  try{boundMetadata=JSON.parse(manifest.bookSignature||"{}");}catch(error){}
+  const savedConfig=manifest.bookConfig||boundMetadata.bookConfig||album.bookConfig||{};
+  const bookConfig={...memoryBookConfigForAlbum(album),...savedConfig};
+  if(!memoryBookFontMap.has(bookConfig.font))bookConfig.font=memoryBookDefaultFont;
+  const storyText=[
+   album?.story,album?.description,album?.aboutNotes,
+   activeMemoryAlbum?.story,activeMemoryAlbum?.description,activeMemoryAlbum?.aboutNotes,
+   boundMetadata?.story,boundMetadata?.description,boundMetadata?.aboutNotes
+  ].map(value=>String(value||"").trim()).find(Boolean)||"";
+  const bookAlbum={...boundMetadata,...album,bookConfig,story:storyText,description:storyText,aboutNotes:storyText};
+  const style=memoryAlbumStyle(manifest.style||bookAlbum.bookStyle);
+  const fontFamily=await memoryBookApplyFont(bookConfig.font,document.getElementById("memory-book-modal"));
+  if(document.fonts?.ready)await document.fonts.ready;
+  try{if(document.fonts?.load)await document.fonts.load('500 24px "'+fontFamily+'"');}catch(error){}
+  const pdf=await PDFLib.PDFDocument.create();
+  pdf.setTitle(album.name||"Family Memories");pdf.setSubject("Joyfulnest Family Memory Book");pdf.setCreator("Joyfulnest");
+  const itemById=new Map(activeMemoryAlbumItems.map(item=>[item.id,item]));
+  const legacyLayouts=["single","two-horizontal","two-vertical","three-feature-left","three-feature-top","two-horizontal"];
+  const bookPages=(manifest.pages||[]).map(page=>{
+   const pageItems=(page.mediaIds||[]).map(id=>itemById.get(id)).filter(Boolean);
+   let layout=typeof page.layout==="string"?page.layout:legacyLayouts[(Number(page.layout)||1)-1]||"single";
+   if(pageItems.length===1)layout="single";
+   else if(pageItems.length===2&&memoryBookPhotoCount(layout)===3)layout="two-horizontal";
+   else if(pageItems.length===3&&!["three-feature-left","three-feature-top"].includes(layout))layout="three-feature-left";
+   return {items:pageItems,layout};
+  }).filter(page=>page.items.length);
+  if(!bookPages.length){
+   memoryBookBuildPageGroups(activeMemoryAlbumItems,style,bookConfig.pageLayouts).forEach(group=>{
+    bookPages.push({items:group.items,layout:group.layout});
+   });
+  }
+  const exportedIds=bookPages.flatMap(page=>page.items.map(item=>item.id));
+  if(exportedIds.length!==activeMemoryAlbumItems.length||new Set(exportedIds).size!==activeMemoryAlbumItems.length){
+   throw new Error("The bound book pages do not match the current album photos. Bind the album again to update the book.");
+  }
+  await createMemoryBookPdfPage(pdf,bookAlbum,[],0,"single",true,false,style);
+  await createMemoryBookPdfPage(pdf,bookAlbum,[],1,"single",false,false,style,true);
+  for(let i=0;i<bookPages.length;i++){
+   const page=bookPages[i];
+   await createMemoryBookPdfPage(pdf,bookAlbum,page.items,i+2,page.layout,false,false,style);
+   if(message)message.textContent="Rendering photo page "+(i+1)+" of "+bookPages.length+"…";
+  }
+  // Keep the PDF page count even so StPageFlip treats the final back cover as a single hard page.
+  if((bookPages.length+3)%2===1)await createMemoryBookEndpaperPdfPage(pdf,style);
+  await createMemoryBookPdfPage(pdf,bookAlbum,[],bookPages.length+2,"single",false,true,style);
+  const bytes=await pdf.save({useObjectStreams:true});
+  if(bytes.byteLength>40*1024*1024)throw new Error("This book is larger than the current storage limit. Please split this album into smaller books.");
+  const file=new File([bytes],(album.name||"Family Memories")+" - Memory Book.pdf",{type:"application/pdf"});
+  const form=new FormData();form.append("file",file);form.append("version",String(version));
+  const response=await fetch("/api/memory-albums/"+encodeURIComponent(album.id)+"/book.pdf",{method:"POST",credentials:"same-origin",body:form});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"Google Drive could not save your finished book.");
+  album.preparation.pdfExport=result.pdfExport;
+  const storyDownload=document.getElementById("memoryAlbumStoryDownloadPdf");
+  if(storyDownload){
+   storyDownload.hidden=false;
+   storyDownload.href="/api/memory-albums/"+encodeURIComponent(album.id)+"/book.pdf";
+   storyDownload.download=(String(album.name||"Family Memories").replace(/[\\/:*?"<>|]+/g,"-")||"Family Memories")+" - Memory Book.pdf";
+  }
+  const my=document.documentElement.lang==="my";
+  if(title)title.textContent=my?"စာအုပ်ကို အောင်မြင်စွာ အပြီးသတ်ပြီးပါပြီ":"Your memory book is ready";
+  if(message)message.textContent=my?"စာမျက်နှာ "+bookPages.length+" မျက်နှာပါ စာအုပ်ကို Google Drive ထဲမှာ သိမ်းထားပါပြီ။":"Your "+bookPages.length+" designed pages are safely stored in this album's private Google Drive folder.";
+  if(button){button.textContent=my?"Memory Book ကို ဖတ်ရန်":"Read finished book";button.disabled=false;button.onclick=()=>openMemoryAlbumBook();}
+ }catch(error){
+  if(title)title.textContent="Your memory book could not be finished";
+  if(message)message.textContent=error.message||"Please try again.";
+  updateMemoryAlbumBindPanel(album);
+  console.error("Memory book PDF export failed",error);
+ }finally{memoryBookPdfInFlight=false;}
+}
+
+document.getElementById("memoryAlbumBindButton")?.addEventListener("click",()=>{
+ if(activeMemoryAlbumId&&activeMemoryAlbum)showAlbumEditor(activeMemoryAlbum,{bindFlow:true});
+});
+
+function showMemoryAlbumStory(){
+ const story=document.getElementById("memoryAlbumStory");
+ const bindPanel=document.getElementById("memoryAlbumBindPanel");
+ const gallery=document.getElementById("memoryAlbumDetailGallery");
+ if(!story||!gallery)return;
+ story.hidden=false;
+ gallery.hidden=true;
+ if(bindPanel&&activeMemoryAlbum)updateMemoryAlbumBindPanel(activeMemoryAlbum);
+}
+function showMemoryAlbumPhotos(){
+ const sourceGallery=document.getElementById("approvedMemoryGallery");
+ const story=document.getElementById("memoryAlbumStory");
+ const bindPanel=document.getElementById("memoryAlbumBindPanel");
+ const gallery=document.getElementById("memoryAlbumDetailGallery");
+ const photoGrid=document.getElementById("memoryAlbumPhotoGrid");
+ if(!sourceGallery||!story||!gallery||!photoGrid||!activeMemoryAlbum)return;
+ const currentItems=sortMemoryBookItems(sourceGallery._memoryGroups?.get(activeMemoryAlbum.id)||[]);
+ story.hidden=true;
+ if(bindPanel)bindPanel.hidden=true;
+ gallery.hidden=false;
+ photoGrid.replaceChildren();
+ if(!currentItems.length){
+  const empty=document.createElement("p");empty.className="memory-empty-state";empty.textContent="No photos have been added to this album yet.";photoGrid.append(empty);
+ }else currentItems.forEach(item=>photoGrid.append(createMemoryMediaCard(item,sourceGallery._memoryAlbums||[])));
+ requestAnimationFrame(()=>setupMobileMemoryScrollFocus(photoGrid));
+}
+function openUploadedMemoryAlbum(albumId){
+ const sourceGallery=document.getElementById("approvedMemoryGallery");
+ const detail=document.getElementById("memoryAlbumDetailInline");
+ const book=document.getElementById("memory-book-modal");
+ if(!sourceGallery||!detail||!book)return;
+ const albums=sourceGallery._memoryAlbums||[];
+ const album=albums.find(entry=>entry.id===albumId);
+ if(!album)return;
+ activeMemoryAlbumId=albumId;activeMemoryAlbum=album;
+ activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,sourceGallery);
+ const storyDownload=document.getElementById("memoryAlbumStoryDownloadPdf");
+ const readyPdf=album.preparation?.status==="ready"&&album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion);
+ if(storyDownload){
+  storyDownload.hidden=!readyPdf;
+  if(readyPdf){
+   storyDownload.href="/api/memory-albums/"+encodeURIComponent(album.id)+"/book.pdf";
+   storyDownload.download=(String(album.name||"Family Memories").replace(/[\\/:*?"<>|]+/g,"-")||"Family Memories")+" - Memory Book.pdf";
+  }
+ }
+ document.getElementById("memoryAlbumDetailInlineTitle").textContent=album.name;
+ document.getElementById("memoryAlbumDetailInlineCount").textContent=(sourceGallery._memoryGroups?.get(albumId)||[]).length+" memories";
+ const boundMetadata=memoryBookBoundMetadata(album)||album;
+ document.getElementById("memoryAlbumStoryTitle").textContent=boundMetadata.name||album.name;
+ document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(boundMetadata.momentDate||album.momentDate);
+ document.getElementById("memoryAlbumStoryNotes").textContent=String(boundMetadata.aboutNotes||"").trim()||"This moment is waiting for its story. Add a few words about what made this day special.";
+ document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!String(boundMetadata.aboutNotes||"").trim());
+ const story=document.getElementById("memoryAlbumStory");
+ story.dataset.style=memoryAlbumStyle(activeMemoryAlbum?.preparation?.activeManifest?.style||album.bookStyle);
+ const collage=document.getElementById("memoryAlbumStoryCollage");
+ buildAlbumCollage(collage,activeMemoryAlbumItems,album.id,4);
+ const editButton=document.getElementById("memoryAlbumStoryEdit");
+ editButton.onclick=()=>showAlbumEditor(activeMemoryAlbum);
+ document.getElementById("memoryAlbumStoryViewAlbum").onclick=openMemoryAlbumBook;
+ const photosButton=document.getElementById("memoryAlbumStoryViewPhotos");
+ photosButton.onclick=showMemoryAlbumPhotos;
+ const storyActions=document.querySelector("#memoryAlbumStory .memory-album-story-actions");
+ let v2PreviewButton=document.getElementById("memoryAlbumStoryPreviewV2");
+ if(storyActions&&photosButton){
+  if(!v2PreviewButton){
+   v2PreviewButton=document.createElement("button");
+   v2PreviewButton.type="button";
+   v2PreviewButton.id="memoryAlbumStoryPreviewV2";
+   v2PreviewButton.className="memory-album-view-photos";
+  }
+  v2PreviewButton.textContent=document.documentElement.lang==="my"?"V2 ဒီဇိုင်းရွေးပြီး Preview ကြည့်ရန်":"Customize & Preview V2";
+  v2PreviewButton.dataset.albumId=album.id;
+  v2PreviewButton.onclick=event=>{
+   event.preventDefault();
+   event.stopPropagation();
+   showAlbumEditor(album,{previewAfterSave:true});
+  };
+  v2PreviewButton.hidden=false;
+  v2PreviewButton.removeAttribute("hidden");
+  v2PreviewButton.style.setProperty("display","inline-flex","important");
+  v2PreviewButton.style.setProperty("visibility","visible","important");
+  v2PreviewButton.style.setProperty("opacity","1","important");
+  photosButton.insertAdjacentElement("afterend",v2PreviewButton);
+ }
+ updateMemoryAlbumBindPanel(album);
+ document.getElementById("memoryAlbumsOverview").hidden=true;
+ document.getElementById("memoryAlbumsHeading").hidden=true;
+ detail.hidden=false;book.hidden=true;
+ showMemoryAlbumStory();
+ document.getElementById("memoryAlbumDetailGallery").dataset.albumId=album.id;
+}
+document.getElementById("memoryAlbumDetailInlineBack").addEventListener("click",()=>{
+ document.getElementById("memoryAlbumDetailInline").hidden=true;
+ document.getElementById("memory-book-modal").hidden=true;
+ document.getElementById("memoryAlbumsOverview").hidden=false;
+ document.getElementById("memoryAlbumsHeading").hidden=false;
+ activeMemoryAlbumId=null;activeMemoryAlbum=null;activeMemoryAlbumItems=[];
+});
+document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",showMemoryAlbumStory);
+
+// Accessible full-screen memory viewer. Clicking a gallery photo opens it.
+(function(){
+  const gallery=document.getElementById("approvedMemoryGallery");
+  if(!gallery)return;
+  let items=[],activeIndex=0,viewer=null,activeGallery=gallery;
+  const viewerImagePreloads=new Map();
+  function preloadViewerImage(src,priority="low"){
+    if(!src)return Promise.reject(new Error("Missing viewer image URL"));
+    const cached=viewerImagePreloads.get(src);
+    if(cached){
+      if(priority==="high"&&cached.image)cached.image.fetchPriority="high";
+      return cached.promise;
+    }
+    const image=new Image();
+    image.decoding="async";
+    image.fetchPriority=priority;
+    const promise=new Promise((resolve,reject)=>{
+      image.onload=async()=>{
+        try{if(typeof image.decode==="function")await image.decode();}catch(error){}
+        resolve(image);
+      };
+      image.onerror=()=>{viewerImagePreloads.delete(src);reject(new Error("Unable to load memory image"));};
+      image.src=src;
+    });
+    viewerImagePreloads.set(src,{image,promise});
+    while(viewerImagePreloads.size>8)viewerImagePreloads.delete(viewerImagePreloads.keys().next().value);
+    return promise;
+  }
+  function closeViewer(){
+    if(viewer){viewer.remove();viewer=null;document.removeEventListener("keydown",onKey);}
+  }
+  function closeUpdateForm(){const panel=viewer?.querySelector(".memory-update-panel");if(panel)panel.hidden=true;}
+  function openUpdateForm(record){
+    if(!record)return;
+    const panel=viewer.querySelector(".memory-update-panel");
+    const form=panel.querySelector(".memory-update-form");
+    const caption=panel.querySelector(".memory-update-caption");
+    const album=panel.querySelector(".memory-update-album");
+    caption.value=record.caption||"";
+    album.replaceChildren();
+    (activeGallery._memoryAlbums||gallery._memoryAlbums||[]).forEach(a=>{const option=document.createElement("option");option.value=a.id;option.textContent=a.name;option.selected=a.id===record.albumId;album.append(option);});
+    if(!album.options.length){const option=document.createElement("option");option.value="";option.textContent="No albums available";option.disabled=true;album.append(option);}
+    panel.hidden=false;
+    caption.focus();
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const save=form.querySelector(".memory-update-save");save.disabled=true;save.textContent="Saving...";
+      const patch={caption:caption.value.trim()};if(album.value)patch.albumId=album.value;
+      try{
+        await updateMemoryRecord(record.id,patch);
+        const priorGallery=activeGallery;
+        await loadApprovedMemories();
+        if(priorGallery.id==="memoryAlbumDetailGallery"&&priorGallery.dataset.albumId)openUploadedMemoryAlbum(priorGallery.dataset.albumId);
+        const refreshedGallery=priorGallery.id==="memoryVideosGallery"?document.getElementById("memoryVideosGallery"):priorGallery.id==="memoryAlbumDetailGallery"?document.getElementById("memoryAlbumDetailGallery"):gallery;
+        activeGallery=refreshedGallery;
+        const refreshed=[...refreshedGallery.querySelectorAll(".memory-photo-card")];
+        const next=refreshed.find(x=>x.dataset.mediaId===record.id);
+        closeUpdateForm();
+        if(next){items=refreshed;activeIndex=items.indexOf(next);showItem();}else closeViewer();
+      }catch(err){alert(err.message);}
+      finally{save.disabled=false;save.textContent="Save changes";}
+    };
+  }
+  function showItem(){
+    const item=items[activeIndex];if(!item)return;
+    closeUpdateForm();
+    const media=viewer.querySelector(".memory-lightbox-media");
+    const element=item.querySelector("img,video");
+    const source=element?.dataset.originalSrc||element?.src;
+    const record=item._memoryItem;
+    const viewerSource=element?.dataset.viewerSrc||record?.viewerUrl||source;
+    const isVideo=item.classList.contains("memory-video-item")&&Boolean(element?.dataset.originalSrc);
+    const requestId=String((Number(viewer.dataset.mediaRequest)||0)+1);
+    viewer.dataset.mediaRequest=requestId;
+    if(isVideo){
+      const video=document.createElement("video");video.src=source;
+      video.onerror=()=>{if(record?.legacyContentUrl&&video.src!==record.legacyContentUrl)video.src=record.legacyContentUrl;};
+      video.controls=true;video.autoplay=true;video.playsInline=true;
+      video.addEventListener("loadeddata",()=>{if(viewer.dataset.mediaRequest===requestId)media.replaceChildren(video);},{once:true});
+      if(!media.querySelector("video"))media.replaceChildren(video);
+    }else{
+      // Use exactly one visible image element. The fixed viewport frame keeps
+      // portrait and landscape dimensions from changing the viewer layout.
+      let current=media.querySelector("img.memory-viewer-frame");
+      if(current)current.className="memory-viewer-frame";
+      Array.from(media.children).forEach(child=>{
+        if(child!==current)child.remove();
+      });
+
+      const displayNextImage=async()=>{
+        let nextImage;
+        try{
+          nextImage=await preloadViewerImage(viewerSource,"high");
+        }catch(error){
+          if(record?.legacyContentUrl&&source!==record.legacyContentUrl){
+            try{nextImage=await preloadViewerImage(record.legacyContentUrl,"high");}
+            catch(fallbackError){return;}
+          }else{return;}
+        }
+        if(viewer.dataset.mediaRequest!==requestId)return;
+        if(!record?.viewerUrl)backfillMemoryViewerImage(record,nextImage,element);
+
+        // A cached image that is already on screen needs no transition.
+        if(nextImage===current&&current?.isConnected){
+          current.className="memory-viewer-frame";
+          viewer.dataset.hasShownMedia="1";
+          return;
+        }
+
+        // Fade the old photo away, then swap in the already-decoded image.
+        // There is never a second visible image layer or an intrinsic-size reflow.
+        if(current&&current.isConnected){
+          current.className="memory-viewer-frame memory-viewer-switching";
+          await new Promise(resolve=>window.setTimeout(resolve,135));
+          if(viewer.dataset.mediaRequest!==requestId)return;
+        }
+        nextImage.alt="Family memory "+(activeIndex+1);
+        nextImage.className="memory-viewer-frame memory-viewer-revealing";
+        media.replaceChildren(nextImage);
+        void nextImage.offsetWidth;
+        requestAnimationFrame(()=>{
+          if(viewer.dataset.mediaRequest===requestId&&nextImage.isConnected){
+            nextImage.classList.remove("memory-viewer-revealing");
+          }
+        });
+        viewer.dataset.hasShownMedia="1";
+      };
+      displayNextImage();
+
+      // Warm adjacent full-size images in the background at low priority.
+      for(const offset of [-1,1]){
+        const adjacent=items[(activeIndex+offset+items.length)%items.length];
+        if(!adjacent||adjacent.classList.contains("memory-video-item"))continue;
+        const adjacentMedia=adjacent.querySelector("img");
+        const adjacentRecord=adjacent._memoryItem;
+        const adjacentSource=adjacentMedia?.dataset.viewerSrc||adjacentRecord?.viewerUrl||adjacentMedia?.dataset.originalSrc||adjacentMedia?.src;
+        if(adjacentSource)preloadViewerImage(adjacentSource,"low").catch(()=>{});
+      }
+    }
+    viewer.querySelector(".memory-lightbox-count").textContent=(activeIndex+1)+" / "+items.length;
+    viewer.querySelector(".memory-lightbox-caption").textContent=record?.caption||"";
+    viewer.querySelector(".memory-lightbox-update").onclick=()=>openUpdateForm(record);
+    viewer.querySelector(".memory-lightbox-delete").onclick=async()=>{if(!record)return;try{await deleteMemoryRecord(record.id);closeViewer();}catch(err){alert(err.message);}};
+    viewer.querySelector(".memory-lightbox-prev").disabled=items.length<2;
+    viewer.querySelector(".memory-lightbox-next").disabled=items.length<2;
+  }
+  function onKey(event){
+    if(!viewer)return;
+    if(event.key==="Escape")closeViewer();
+    if(event.key==="ArrowRight"){viewer.dataset.navigationDirection="next";activeIndex=(activeIndex+1)%items.length;showItem();}
+    if(event.key==="ArrowLeft"){viewer.dataset.navigationDirection="prev";activeIndex=(activeIndex-1+items.length)%items.length;showItem();}
+  }
+  function activateAlbumCard(event){
+    const albumCard=event.target.closest(".memory-uploaded-album-card");if(!albumCard)return false;
+    if(event.type==="keydown"&&event.key!=="Enter"&&event.key!==" ")return false;
+    if(event.type==="keydown")event.preventDefault();
+    openUploadedMemoryAlbum(albumCard.dataset.albumId);return true;
+  }
+  gallery.addEventListener("keydown",event=>activateAlbumCard(event));
+  const albumDetailBack=document.getElementById("memoryAlbumDetailInlineBack");
+  if(albumDetailBack)albumDetailBack.addEventListener("click",()=>{
+    document.getElementById("memoryAlbumDetailInline").hidden=true;
+    document.getElementById("memoryAlbumsOverview").hidden=false;
+    document.getElementById("memoryAlbumsHeading").hidden=false;
+  });
+  const albumsGallery=document.getElementById("memoryAlbumsGallery");
+  if(albumsGallery){albumsGallery.addEventListener("click",event=>activateAlbumCard(event));albumsGallery.addEventListener("keydown",event=>activateAlbumCard(event));}
+  function handleMemoryGalleryClick(event){
+    const sourceGallery=event.currentTarget;
+    const albumCard=event.target.closest(".memory-uploaded-album-card");
+    if(albumCard){activateAlbumCard(event);return;}
+    if(event.target.closest("video,.memory-video-play,.memory-item-actions"))return;
+    const card=event.target.closest(".memory-photo-card");
+    if(!card)return;
+    const media=card.querySelector("img,video");if(!media)return;
+    activeGallery=sourceGallery;
+    items=[...sourceGallery.querySelectorAll(".memory-photo-card")].filter(x=>x.querySelector("img,video"));
+    activeIndex=items.indexOf(card);
+    if(!viewer){
+      viewer=document.createElement("div");viewer.className="memory-lightbox";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Family photo viewer");
+      viewer.innerHTML='<button class="memory-lightbox-close" type="button" aria-label="Close">×</button><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><div class="memory-lightbox-content"><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><span class="memory-lightbox-caption"></span><span class="memory-lightbox-count"></span></div><div class="memory-lightbox-actions"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button>';
+      viewer.addEventListener("click",e=>{if(e.target===viewer||e.target.closest(".memory-lightbox-close"))closeViewer();});
+      viewer.querySelector(".memory-lightbox-prev").addEventListener("click",()=>{viewer.dataset.navigationDirection="prev";activeIndex=(activeIndex-1+items.length)%items.length;showItem();});
+      viewer.querySelector(".memory-lightbox-next").addEventListener("click",()=>{viewer.dataset.navigationDirection="next";activeIndex=(activeIndex+1)%items.length;showItem();});
+      viewer.querySelector(".memory-update-dismiss").addEventListener("click",closeUpdateForm);
+      viewer.querySelector(".memory-update-cancel").addEventListener("click",closeUpdateForm);
+      viewer.querySelector(".memory-update-panel").addEventListener("click",e=>{if(e.target.classList.contains("memory-update-panel"))closeUpdateForm();});
+      document.body.append(viewer);document.addEventListener("keydown",onKey);
+    }
+    showItem();
+  }
+  gallery.addEventListener("click",handleMemoryGalleryClick);
+  document.getElementById("memoryAlbumDetailGallery")?.addEventListener("click",handleMemoryGalleryClick);
+  document.getElementById("memoryVideosGallery")?.addEventListener("click",handleMemoryGalleryClick);
+})();
+
+function waitForMediaEvent(element,successEvent,failureEvent,timeoutMs=8000){
+ return new Promise((resolve,reject)=>{
+  let settled=false;
+  const cleanup=()=>{
+   clearTimeout(timer);
+   element.removeEventListener(successEvent,onSuccess);
+   element.removeEventListener(failureEvent,onFailure);
+  };
+  const finish=(error)=>{
+   if(settled)return;
+   settled=true;cleanup();
+   error?reject(error):resolve();
+  };
+  const onSuccess=()=>finish(null);
+  const onFailure=()=>finish(new Error("Media could not be decoded for its preview."));
+  const timer=setTimeout(()=>finish(new Error("Media preview generation timed out.")),timeoutMs);
+  element.addEventListener(successEvent,onSuccess,{once:true});
+  element.addEventListener(failureEvent,onFailure,{once:true});
+ });
+}
+async function encodeMemoryThumbnail(canvas){
+ const qualities=[.9,.88,.86,.82,.78];
+ const maxEdges=[1280,1120,960,800,640];
+ for(let i=0;i<maxEdges.length;i++){
+  const edge=maxEdges[i],scale=Math.min(1,edge/Math.max(canvas.width,canvas.height));
+  const output=document.createElement("canvas");
+  output.width=Math.max(1,Math.round(canvas.width*scale));
+  output.height=Math.max(1,Math.round(canvas.height*scale));
+  const context=output.getContext("2d",{alpha:false});
+  if(!context)return null;
+  context.drawImage(canvas,0,0,output.width,output.height);
+  const blob=await new Promise(resolve=>{
+   let settled=false;
+   const timer=setTimeout(()=>{settled=true;resolve(null);},5000);
+   try{
+    output.toBlob(result=>{if(!settled){settled=true;clearTimeout(timer);resolve(result);}},"image/jpeg",qualities[i]);
+   }catch(error){clearTimeout(timer);resolve(null);}
+  });
+  if(blob&&blob.type==="image/jpeg"&&blob.size<=450*1024)return blob;
+ }
+ return null;
+}
+async function createMemoryThumbnail(file){
+ const fileMime=memoryFileMime(file),videoFile=fileMime.startsWith("video/");if(!videoFile&&!fileMime.startsWith("image/"))return null;
+ const url=URL.createObjectURL(file);
+ let el;
+ try{
+  if(videoFile){
+   el=document.createElement("video");el.muted=true;el.playsInline=true;el.preload="auto";
+   const metadataReady=waitForMediaEvent(el,"loadedmetadata","error",12000);el.src=url;
+   await metadataReady;
+   const duration=Number.isFinite(el.duration)?el.duration:0;
+   const target=duration>.2?Math.min(1,Math.max(.1,duration*.15)):0;
+   if(target>0){
+    const seekReady=waitForMediaEvent(el,"seeked","error",8000);
+    try{el.currentTime=target;await seekReady;}
+    catch(error){if(el.readyState<2)await waitForMediaEvent(el,"loadeddata","error",8000);}
+   }
+   if(el.readyState<2)await waitForMediaEvent(el,"loadeddata","error",10000);
+  }else{
+   el=new Image();const imageReady=waitForMediaEvent(el,"load","error",10000);el.src=url;await imageReady;
+  }
+  const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight;
+  if(!w||!h)return null;
+  const scale=Math.min(1,1280/Math.max(w,h)),canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+  const context=canvas.getContext("2d",{alpha:false});if(!context)return null;
+  context.drawImage(el,0,0,canvas.width,canvas.height);
+  const blob=await encodeMemoryThumbnail(canvas);
+  return blob?new File([blob],"thumbnail.jpg",{type:"image/jpeg"}):null;
+ }finally{
+  if(el&&el.tagName==="VIDEO"){el.removeAttribute("src");el.load();}
+  URL.revokeObjectURL(url);
+ }
+}
+async function createMemoryViewerImage(file){
+ const mime=memoryFileMime(file);
+ if(!mime.startsWith("image/"))return null;
+ const url=URL.createObjectURL(file);
+ try{
+  const image=new Image();
+  const ready=waitForMediaEvent(image,"load","error",12000);
+  image.src=url;
+  await ready;
+  const width=image.naturalWidth,height=image.naturalHeight;
+  if(!width||!height)return null;
+  const scale=Math.min(1,1920/Math.max(width,height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(width*scale));
+  canvas.height=Math.max(1,Math.round(height*scale));
+  const context=canvas.getContext("2d",{alpha:false});
+  if(!context)return null;
+  context.drawImage(image,0,0,canvas.width,canvas.height);
+  for(const quality of [.88,.84,.8,.76]){
+   const blob=await new Promise(resolve=>{
+    let settled=false;
+    const timer=setTimeout(()=>{settled=true;resolve(null);},6000);
+    try{canvas.toBlob(result=>{if(!settled){settled=true;clearTimeout(timer);resolve(result);}},"image/jpeg",quality);}
+    catch(error){clearTimeout(timer);resolve(null);}
+   });
+   if(blob&&blob.type==="image/jpeg"&&blob.size<=1024*1024)return new File([blob],"viewer.jpg",{type:"image/jpeg"});
+  }
+  return null;
+ }finally{URL.revokeObjectURL(url);}
+}
+
+
+async function backfillMemoryViewerImage(record,image,element){
+ if(!record?.id||record.viewerUrl||record.viewerImagePending||!image?.naturalWidth)return;
+ record.viewerImagePending=true;
+ try{
+  const width=image.naturalWidth,height=image.naturalHeight;
+  const scale=Math.min(1,1920/Math.max(width,height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(width*scale));
+  canvas.height=Math.max(1,Math.round(height*scale));
+  const context=canvas.getContext("2d",{alpha:false});
+  if(!context)return;
+  context.drawImage(image,0,0,canvas.width,canvas.height);
+  let file=null;
+  for(const quality of [.88,.84,.8,.76]){
+   const blob=await new Promise(resolve=>{
+    let settled=false;
+    const timer=setTimeout(()=>{settled=true;resolve(null);},6000);
+    try{canvas.toBlob(value=>{if(!settled){settled=true;clearTimeout(timer);resolve(value);}},"image/jpeg",quality);}
+    catch(error){clearTimeout(timer);resolve(null);}
+   });
+   if(blob&&blob.type==="image/jpeg"&&blob.size<=1024*1024){file=new File([blob],"viewer.jpg",{type:"image/jpeg"});break;}
+  }
+  if(!file)return;
+  const form=new FormData();form.append("viewerImage",file,"viewer.jpg");
+  const response=await fetch("/api/memories/"+encodeURIComponent(record.id)+"/viewer",{method:"POST",credentials:"same-origin",body:form});
+  const result=await response.json().catch(()=>({}));
+  if(response.ok&&result.viewerUrl){
+   record.viewerUrl=result.viewerUrl;
+   if(element)element.dataset.viewerSrc=result.viewerUrl;
+  }
+ }catch(error){
+  // Keep the original image as a safe fallback; retry on a later open.
+ }finally{record.viewerImagePending=false;}
+}
+
+function formatMemoryFileSize(bytes){
+ const size=Number(bytes)||0;
+ if(size<1024*1024)return Math.max(1,Math.round(size/1024))+" KB";
+ return (size/(1024*1024)).toFixed(size>=100*1024*1024?0:1)+" MB";
+}
+function memoryFileMime(file){
+ const supplied=String(file?.type||"").toLowerCase();
+ const name=String(file?.name||"").toLowerCase();
+ const ext=name.includes(".")?name.slice(name.lastIndexOf(".")+1):"";
+ const types={mov:"video/quicktime",mp4:"video/mp4",m4v:"video/x-m4v",webm:"video/webm",ogv:"video/ogg","3gp":"video/3gpp",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",avif:"image/avif",heic:"image/heic",heif:"image/heif"};
+ if(["mov","mp4","m4v","webm","ogv","3gp"].includes(ext))return types[ext];
+ if(supplied.startsWith("video/"))return supplied;
+ if(types[ext])return types[ext];
+ if(supplied.startsWith("image/"))return supplied;
+ return supplied;
+}
+async function createDriveUploadSession(file,albumName,caption){
+ const response=await fetch("/api/memories/upload-sessions",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({fileName:file.name,mimeType:memoryFileMime(file),size:file.size,albumName,caption})});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||"Could not start Drive upload.");
+ return result;
+}
+function putDriveUploadChunk(uploadUrl,file,start,chunkSize,onProgress){
+ const end=Math.min(start+chunkSize,file.size);
+ const chunk=file.slice(start,end);
+ return new Promise((resolve,reject)=>{
+  const xhr=new XMLHttpRequest();
+  xhr.open("PUT",uploadUrl,true);
+  xhr.setRequestHeader("Content-Range","bytes "+start+"-"+(end-1)+"/"+file.size);
+  xhr.upload.onprogress=event=>{if(event.lengthComputable)onProgress(start+event.loaded,file.size);};
+  xhr.onload=()=>{
+   if(xhr.status===200||xhr.status===201){
+    let result={};try{result=JSON.parse(xhr.responseText||"{}");}catch(error){}
+    if(result.id){resolve({complete:true,driveFileId:result.id});return;}
+    reject(new Error("Google Drive completed the upload but did not return a file ID."));
+    return;
+   }
+   if(xhr.status===308){resolve({complete:false});return;}
+   reject(new Error(xhr.status?("Google Drive upload failed ("+xhr.status+")."):"Network or CORS error while uploading to Google Drive."));
+  };
+  xhr.onerror=()=>reject(new Error("Network or CORS error while uploading to Google Drive."));
+  xhr.ontimeout=()=>reject(new Error("Google Drive upload timed out."));
+  xhr.timeout=300000;
+  xhr.send(chunk);
+ });
+}
+async function getDriveUploadStatus(sessionId){
+ const response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(sessionId)+"/status",{credentials:"same-origin"});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||"Could not check Drive upload status.");
+ return result;
+}
+async function uploadDirectToDrive(file,uploadSession,onProgress){
+ let offset=0,stalled=0;
+ const chunkSize=8*1024*1024;
+ while(offset<file.size){
+  try{
+   const sent=await putDriveUploadChunk(uploadSession.uploadUrl,file,offset,chunkSize,onProgress);
+   if(sent.complete)return sent.driveFileId;
+   const state=await getDriveUploadStatus(uploadSession.sessionId);
+   if(state.complete&&state.driveFileId)return state.driveFileId;
+   const next=Number(state.nextOffset||0);
+   if(next>offset){offset=next;stalled=0;continue;}
+   stalled++;
+   if(stalled>=3)throw new Error("Direct Drive upload did not advance. Switching to the secure upload relay.");
+  }catch(error){
+   let state;
+   try{state=await getDriveUploadStatus(uploadSession.sessionId);}
+   catch(statusError){throw new Error("Could not confirm the Drive upload position: "+(statusError.message||"status unavailable"));}
+   if(state.complete&&state.driveFileId)return state.driveFileId;
+   const next=Number(state.nextOffset||0);
+   if(next>offset){offset=next;stalled=0;continue;}
+   stalled++;
+   if(stalled>=3)throw error;
+  }
+ }
+ const finalState=await getDriveUploadStatus(uploadSession.sessionId);
+ if(finalState.complete&&finalState.driveFileId)return finalState.driveFileId;
+ throw new Error("Google Drive has not confirmed the completed upload.");
+}
+async function uploadThroughWorkerRelay(file,uploadSession,onProgress){
+ let state=await getDriveUploadStatus(uploadSession.sessionId);
+ if(state.complete&&state.driveFileId)return state.driveFileId;
+ let offset=Number(state.nextOffset||0),stalled=0;
+ const chunkSize=8*1024*1024;
+ while(offset<file.size){
+  const end=Math.min(offset+chunkSize,file.size);
+  try{
+   const chunk=file.slice(offset,end);
+   const response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(uploadSession.sessionId)+"/chunk",{
+    method:"POST",credentials:"same-origin",
+    headers:{"Content-Type":"application/octet-stream","Content-Range":"bytes "+offset+"-"+(end-1)+"/"+file.size},
+    body:chunk
+   });
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||"Upload relay failed.");
+   if(result.complete&&result.driveFileId)return result.driveFileId;
+   const next=Number(result.nextOffset||0);
+   if(next>offset){offset=next;stalled=0;onProgress(offset,file.size);continue;}
+  }catch(error){
+   state=await getDriveUploadStatus(uploadSession.sessionId);
+   if(state.complete&&state.driveFileId)return state.driveFileId;
+   const next=Number(state.nextOffset||0);
+   if(next>offset){offset=next;stalled=0;onProgress(offset,file.size);continue;}
+   stalled++;
+   if(stalled>=3)throw error;
+  }
+  state=await getDriveUploadStatus(uploadSession.sessionId);
+  if(state.complete&&state.driveFileId)return state.driveFileId;
+  const next=Number(state.nextOffset||0);
+  if(next>offset){offset=next;stalled=0;onProgress(offset,file.size);continue;}
+  stalled++;
+  if(stalled>=3)throw new Error("Upload relay could not advance. Check the connection and retry.");
+ }
+ state=await getDriveUploadStatus(uploadSession.sessionId);
+ if(state.complete&&state.driveFileId)return state.driveFileId;
+ throw new Error("Google Drive has not confirmed the completed upload.");
+}
+async function finalizeDriveUpload(sessionId,driveFileId,thumbnail,viewerImage){
+ const form=new FormData();form.append("driveFileId",driveFileId);
+ if(thumbnail)form.append("thumbnail",thumbnail,thumbnail.name||"thumbnail.jpg");
+ if(viewerImage)form.append("viewerImage",viewerImage,viewerImage.name||"viewer.jpg");
+ const response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(sessionId)+"/complete",{method:"POST",credentials:"same-origin",body:form});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||"Drive upload could not be finalized.");
+ return result;
+}
+async function uploadMemoryViaWorker(file,albumName,caption,thumbnail,viewerImage){
+ const form=new FormData();const mime=memoryFileMime(file);const normalizedFile=file.type===mime?file:new File([file],file.name,{type:mime,lastModified:file.lastModified});form.append("file",normalizedFile,file.name);form.append("albumName",albumName);form.append("caption",caption);
+ if(thumbnail)form.append("thumbnail",thumbnail,thumbnail.name);
+ if(viewerImage)form.append("viewerImage",viewerImage,viewerImage.name||"viewer.jpg");
+ const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||"Upload failed.");
+ return result;
+}
+
+const memoryFileInput=document.getElementById("memoryFileInput");
+memoryFileInput.addEventListener("change",()=>{
+  const preview=document.getElementById("memorySelectedPreview");
+  const count=document.getElementById("memorySelectedCount");
+  const status=document.getElementById("memoryUploadStatus");
+  preview.replaceChildren();
+  const files=[...(memoryFileInput.files||[])];
+  count.textContent=files.length?files.length+" selected":"";
+  status.textContent=files.length
+    ?files.length+" file(s) selected. Review them below, then tap Share memory."
+    :"";
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const previewLimit=isIOS?6:24;
+  const fragment=document.createDocumentFragment();
+  files.slice(0,previewLimit).forEach((file,index)=>{
+    const item=document.createElement("div");item.className="memory-selected-item";
+    if(memoryFileMime(file).startsWith("image/")){
+      const img=document.createElement("img");
+      img.alt="Selected photo "+(index+1);
+      img.loading="lazy";
+      img.decoding="async";
+      img.fetchPriority="low";
+      const objectUrl=URL.createObjectURL(file);
+      img.onload=()=>URL.revokeObjectURL(objectUrl);
+      img.onerror=()=>URL.revokeObjectURL(objectUrl);
+      img.src=objectUrl;
+      item.append(img);
+    }else{
+      const icon=document.createElement("span");icon.textContent="▶";item.append(icon);
+    }
+    const name=document.createElement("small");
+    name.textContent=(memoryFileMime(file).startsWith("video/")?"Video ":"Photo ")+(index+1);
+    const size=document.createElement("small");
+    size.className="memory-file-size";
+    size.textContent=formatMemoryFileSize(file.size);
+    item.append(name,size);
+    const caption=document.createElement("textarea");
+    caption.className="memory-item-caption";
+    caption.dataset.memoryCaptionIndex=String(index);
+    caption.maxLength=500;
+    caption.rows=2;
+    caption.placeholder="Add a caption (optional)";
+    caption.setAttribute("aria-label","Optional caption for item "+(index+1));
+    item.append(caption);
+    fragment.append(item);
+  });
+  preview.append(fragment);
+  if(files.length>previewLimit){
+    const note=document.createElement("p");
+    note.textContent="Previewing the first "+previewLimit+" items to keep the page responsive. All "+files.length+" selected files will be uploaded.";
+    preview.append(note);
+  }
+});
+document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
+  const files=[...(memoryFileInput.files||[])];
+  const status=document.getElementById("memoryUploadStatus");
+  const button=document.getElementById("uploadMemoryNow");
+  const albumSelect=document.getElementById("memoryAlbumSelect");
+  const albumName=albumSelect.value==="__new__"?document.getElementById("newMemoryAlbumName").value.trim():albumSelect.value;
+  if(!files.length){status.textContent="Please choose one or more photos or videos first.";return;}
+  if(!albumName){status.textContent="Please enter a name for your new album.";return;}
+  if(files.length>100){status.textContent="Please upload up to 100 files at a time.";return;}
+  const invalid=files.find(file=>{
+    const mime=memoryFileMime(file),video=mime.startsWith("video/"),image=mime.startsWith("image/");
+    return (!video&&!image)||(video&&file.size>1024*1024*1024)||(image&&file.size>25*1024*1024)||!file.size;
+  });
+  if(invalid){status.textContent=invalid.name+" is not supported or exceeds the limit (photos 25 MB, videos 1 GB).";return;}
+  button.disabled=true;
+  let uploaded=0,failed=0,completed=0;
+  const errors=[],progress=files.map(()=>0),totalBytes=files.reduce((sum,file)=>sum+file.size,0);
+  const captions=files.map((file,index)=>document.querySelector('[data-memory-caption-index="'+index+'"]')?.value.trim()||"");
+  const updateProgress=(index,loaded)=>{
+    progress[index]=Math.min(files[index].size,Math.max(progress[index],loaded));
+    const sent=progress.reduce((sum,value)=>sum+value,0);
+    status.textContent="Uploading… "+completed+" of "+files.length+" files processed · "+Math.round(sent/totalBytes*100)+"% transferred · "+uploaded+" saved"+(failed?" · "+failed+" failed":"");
+  };
+  const uploadOne=async(file,index)=>{
+    try{
+      // Generate a lightweight poster for large videos too; the original video remains unchanged.
+      const thumbnailPromise=createMemoryThumbnail(file).catch(()=>null);
+      const viewerPromise=createMemoryViewerImage(file).catch(()=>null);
+      let uploadSession;
+      try{
+        uploadSession=await createDriveUploadSession(file,albumName,captions[index]);
+      }catch(startError){
+        if(file.size>16*1024*1024)throw new Error(startError.message||"Could not start a large-file Drive upload.");
+        const thumbnail=await thumbnailPromise;
+        const viewerImage=await viewerPromise;
+        await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail,viewerImage);
+        progress[index]=file.size;
+        uploaded++;
+        return;
+      }
+      let driveFileId;
+      try{
+        driveFileId=await uploadDirectToDrive(file,uploadSession,(loaded)=>updateProgress(index,loaded));
+      }catch(directError){
+        // Safari/iOS may block cross-origin requests to Drive; relay 8 MB chunks through the same-origin Worker.
+        status.textContent="Using secure upload relay for "+file.name+"…";
+        driveFileId=await uploadThroughWorkerRelay(file,uploadSession,(loaded)=>updateProgress(index,loaded));
+      }
+      const thumbnail=await thumbnailPromise;
+      const viewerImage=await viewerPromise;
+      await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail,viewerImage);
+      uploaded++;
+    }catch(error){
+      failed++;
+      errors.push(file.name+": "+(error.message||"Upload failed"));
+    }finally{
+      completed++;
+      updateProgress(index,progress[index]);
+      status.textContent="Uploading… "+completed+" of "+files.length+" files processed · "+Math.round(progress.reduce((sum,value)=>sum+value,0)/totalBytes*100)+"% transferred · "+uploaded+" saved"+(failed?" · "+failed+" failed":"");
+    }
+  };
+  try{
+    // Three simultaneous family uploads keep mobile memory and Drive traffic balanced.
+    for(let start=0;start<files.length;start+=3){
+      await Promise.all(files.slice(start,start+3).map((file,offset)=>uploadOne(file,start+offset)));
+    }
+    status.textContent="Finished: "+uploaded+" uploaded"+(failed?", "+failed+" failed":"")+". Memories are now visible in your family gallery.";
+    if(errors.length)status.textContent+=" First issue: "+errors[0];
+    if(uploaded){
+      await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
+      const uploadedAlbum=(document.getElementById("approvedMemoryGallery")._memoryAlbums||[]).find(album=>album.name===albumName);
+      if(uploadedAlbum&&activeMemoryAlbumId===uploadedAlbum.id)openUploadedMemoryAlbum(uploadedAlbum.id);
+      if(albumSelect.value==="__new__")albumSelect.value=albumName;
+      document.getElementById("newMemoryAlbumName").hidden=true;
+    }
+    if(uploaded>0&&failed===0){
+      memoryFileInput.value="";
+      document.getElementById("memorySelectedPreview").replaceChildren();
+      document.getElementById("memorySelectedCount").textContent="";
+      closeMemoryComposer();
+    }
+  }finally{button.disabled=false;}
+});
+
+/* Google Drive connection UI preview — OAuth is intentionally not enabled yet. */
+const driveOverlay=document.getElementById("driveConnectOverlay");
+document.getElementById("openDriveSettings").addEventListener("click",()=>{
+  driveOverlay.hidden=false;
+  refreshDriveConnectionStatus();
+  document.getElementById("closeDriveSettings").focus({preventScroll:true});
+});
+document.getElementById("closeDriveSettings").addEventListener("click",()=>{driveOverlay.hidden=true;});
+driveOverlay.addEventListener("click",event=>{if(event.target===driveOverlay)driveOverlay.hidden=true;});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!driveOverlay.hidden)driveOverlay.hidden=true;});
+document.getElementById("connectGoogleDrivePreview").addEventListener("click",async()=>{
+  const button=document.getElementById("connectGoogleDrivePreview");
+  const message=document.getElementById("drivePreviewMessage");
+  button.disabled=true;
+  message.textContent=language==="my"?"Google Drive ချိတ်ဆက်ရန် ပြင်ဆင်နေပါသည်...":"Preparing Google Drive connection...";
+  try{
+    const response=await fetch("/api/drive/connect",{method:"GET",credentials:"same-origin"});
+    const result=await response.json();
+    if(!response.ok||!result.authorizationUrl)throw new Error(result.error||"Drive connection is not configured.");
+    window.location.href=result.authorizationUrl;
+  }catch(error){
+    message.textContent=error.message||"Unable to start Google Drive connection.";
+    button.disabled=false;
+  }
+});
+async function refreshDriveConnectionStatus(){
+  try{
+    const response=await fetch("/api/drive/status",{credentials:"same-origin"});
+    if(!response.ok)return;
+    const result=await response.json();
+    const button=document.getElementById("openDriveSettings");
+    if(button){
+      const label=result.connected?(language==="my"?"Storage · ချိတ်ဆက်ပြီး":"Storage · Connected"):(language==="my"?"Storage · မချိတ်ရသေး":"Storage · Connect");
+      button.classList.toggle("is-connected",Boolean(result.connected));
+      button.classList.toggle("is-disconnected",!result.connected);
+      button.setAttribute("aria-label",result.connected?"Google Drive connected. Manage storage":"Google Drive not connected. Connect storage");
+      button.querySelector(".drive-status-label")?.replaceChildren(document.createTextNode(label));
+    }
+    if(result.connected){
+      const message=document.getElementById("drivePreviewMessage");
+      if(message)message.textContent=(language==="my"?"ချိတ်ဆက်ထားသော Google Account: ":"Connected Google Account: ")+(result.accountEmail||"Google Drive");
+    }
+  }catch(error){}
+}
+const driveQuery=new URLSearchParams(location.search).get("drive");
+window.joyfulnestDriveCallback=driveQuery;
+if(driveQuery){
+  history.replaceState({},document.title,location.pathname+location.hash);
+  if(driveQuery==="connected")setTimeout(()=>refreshDriveConnectionStatus(),500);
+}
+
+
+document.querySelectorAll("[data-open-family-hub]").forEach(card=>{
+  card.addEventListener("click",showFamilyHub);
+  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showFamilyHub();}});
+});
+let savedFamilyName="";
+function updateFamilySaveState(){
+  const input=document.getElementById("familyNameInput");
+  const button=document.getElementById("saveFamilySettings");
+  const changed=input.value.trim()!==savedFamilyName;
+  button.disabled=!changed;
+  button.classList.toggle("is-dirty",changed);
+}
+document.getElementById("openFamilySettings").addEventListener("click",()=>{
+  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note").forEach(el=>el.hidden=true);
+  const page=document.getElementById("familySettingsPage");
+  page.hidden=false;
+  const input=document.getElementById("familyNameInput");
+  input.value=window.currentJoyfulnestUser?.familyName||"";
+  savedFamilyName=input.value.trim();
+  const message=document.getElementById("familySettingsMessage");
+  message.textContent="";
+  message.className="family-settings-message";
+  updateFamilySaveState();
+  page.scrollTop=0;
+});
+document.getElementById("backFromFamilySettings").addEventListener("click",()=>{
+  document.getElementById("familySettingsPage").hidden=true;
+  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note").forEach(el=>el.hidden=false);
+});
+document.getElementById("familyNameInput").addEventListener("input",()=>{
+  document.getElementById("familySettingsMessage").textContent="";
+  document.getElementById("familySettingsMessage").className="family-settings-message";
+  updateFamilySaveState();
+});
+document.getElementById("saveFamilySettings").addEventListener("click",async()=>{
+  const input=document.getElementById("familyNameInput"),message=document.getElementById("familySettingsMessage"),button=document.getElementById("saveFamilySettings"),familyName=input.value.trim();
+  if(familyName.length<2||familyName.length>80){message.textContent=language==="my"?"Family Name ကို ၂ လုံးမှ ၈၀ လုံးအတွင်း ထည့်ပါ။":"Enter a family name between 2 and 80 characters.";message.className="family-settings-message is-error";return;}
+  if(familyName===savedFamilyName){updateFamilySaveState();return;}
+  button.disabled=true;message.textContent=language==="my"?"သိမ်းဆည်းနေပါသည်...":"Saving...";
+  message.className="family-settings-message is-saving";
+  try{
+    const response=await fetch("/api/family/profile",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({familyName})});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||"Save failed");
+    savedFamilyName=result.familyName;
+    window.currentJoyfulnestUser.familyName=result.familyName;
+    document.getElementById("familyName").textContent=result.familyName;
+    document.getElementById("hubFamilyName").textContent=result.familyName;
+    message.textContent=language==="my"?"✓ Family Name ပြောင်းလဲမှုကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ။":"✓ Family name changes saved successfully.";
+    message.className="family-settings-message is-success";
+    updateFamilySaveState();
+  }catch(error){
+    message.textContent=language==="my"?"သိမ်းဆည်း၍မရပါ။ အင်တာနက်နှင့် ခွင့်ပြုချက်ကို စစ်ဆေးပြီး ပြန်ကြိုးစားပါ။":"Could not save your changes. Check your connection and permissions, then try again.";
+    message.className="family-settings-message is-error";
+    updateFamilySaveState();
+  }
+});
+document.getElementById("openPostComposer").addEventListener("click",()=>{
+  const editor=document.getElementById("hubComposeEditor");
+  editor.hidden=!editor.hidden;
+  if(!editor.hidden)document.getElementById("hubPostDraft").focus({preventScroll:true});
+});
+document.getElementById("cancelPostComposer").addEventListener("click",()=>{
+  document.getElementById("hubComposeEditor").hidden=true;
+  document.getElementById("hubPostDraft").value="";
+});
+document.getElementById("backToDashboard").addEventListener("click",()=>{
+  document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("dashboard").hidden=false;
+});
+
+function showLoginPage(){
+  document.getElementById("publicContent").hidden=true;
+  document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("memoriesPage").hidden=true;
+  document.getElementById("dashboard").hidden=true;
+  document.getElementById("loginPage").hidden=false;
+  window.scrollTo({top:0,behavior:"instant"});
+  // Avoid opening the on-screen keyboard automatically on phones.
+  if(!window.matchMedia("(max-width:650px)").matches){
+    document.getElementById("email").focus({preventScroll:true});
+  }
+}
+function showLandingPage(){
+  document.getElementById("loginPage").hidden=true;
+  document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("memoriesPage").hidden=true;
+  document.getElementById("dashboard").hidden=true;
+  document.getElementById("publicContent").hidden=false;
+  window.scrollTo({top:0,behavior:"instant"});
+}
+document.querySelectorAll("[data-open-login]").forEach(link=>link.addEventListener("click",event=>{
+  event.preventDefault();
+  showLoginPage();
+}));
+document.getElementById("backToSite").addEventListener("click",event=>{
+  event.preventDefault();
+  showLandingPage();
+});
+async function checkExistingSession(){
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),4500);
+  try{
+    const response=await fetch("/api/auth/me",{credentials:"same-origin",signal:controller.signal});
+    if(response.ok){
+      const data=await response.json();
+      if(data.authenticated){
+        showDashboard(data.user);
+        if(window.joyfulnestDriveCallback==="connected"){showMemories();refreshDriveConnectionStatus();}
+        else if(window.joyfulnestDriveCallback){
+          showMemories();
+          document.getElementById("drivePreviewMessage").textContent="Google Drive connection could not be completed. Please check the setup and try again.";
+          driveOverlay.hidden=false;
+        }
+      }
+    }
+  }catch(error){
+    // A failed session lookup falls back to the public landing page.
+  }finally{
+    clearTimeout(timeout);
+    document.body.classList.remove("app-auth-pending");
+  }
+}
+document.getElementById("logoutButton").addEventListener("click",async()=>{
+  const button=document.getElementById("logoutButton");button.disabled=true;
+  try{await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});}finally{window.location.reload();}
 });
 document.getElementById("forgotLink").addEventListener("click",event=>event.preventDefault());
 document.getElementById("year").textContent=new Date().getFullYear();
-applyLanguage(language);applyTheme(theme);
+applyLanguage(language);applyTheme(theme);applyTypography();checkExistingSession();
 if(theme==="system")matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyTheme("system"));
+
+
+/* Mobile landing navigation: each section is a separate screen, not a scroll target. */
+(function setupMobileLandingScreens(){
+  const publicContent=document.getElementById("publicContent");
+  const mobileQuery=window.matchMedia("(max-width:650px)");
+  const navSpace=document.querySelector('.public-nav a[href="#our-space"]');
+  const navStory=document.querySelector('.public-nav a[href="#about"]');
+  function setView(view){
+    publicContent.classList.remove("mobile-home-view","mobile-space-view","mobile-story-view");
+    if(mobileQuery.matches){
+      publicContent.classList.add(view==="space"?"mobile-space-view":view==="story"?"mobile-story-view":"mobile-home-view");
+    }
+    if(navSpace)navSpace.classList.toggle("is-current",mobileQuery.matches&&view==="space");
+    if(navStory)navStory.classList.toggle("is-current",mobileQuery.matches&&view==="story");
+  }
+  document.querySelectorAll('#publicContent a[href="#our-space"],#publicContent a[href="#about"]').forEach(link=>{
+    link.addEventListener("click",event=>{
+      if(!mobileQuery.matches)return;
+      event.preventDefault();
+      setView(link.getAttribute("href")==="#our-space"?"space":"story");
+    });
+  });
+  document.querySelector("#publicContent .brand").addEventListener("click",event=>{
+    if(!mobileQuery.matches)return;
+    event.preventDefault();
+    setView("home");
+  });
+  document.getElementById("backToSite").addEventListener("click",()=>{
+    if(mobileQuery.matches)setView("home");
+  });
+  const handleViewportChange=()=>setView("home");
+  if(mobileQuery.addEventListener)mobileQuery.addEventListener("change",handleViewportChange);
+  else mobileQuery.addListener(handleViewportChange);
+
+  setView("home");
+})();
+
+/* Desktop Home peek: slides in after the visitor scrolls down. */
+(function setupDesktopHomePeek(){
+  const homePeek=document.getElementById("homePeek");
+  const publicContent=document.getElementById("publicContent");
+  const loginPage=document.getElementById("loginPage");
+  const dashboard=document.getElementById("dashboard");
+  const desktopQuery=window.matchMedia("(min-width:651px)");
+  function update(){
+    const visible=desktopQuery.matches&&!publicContent.hidden&&loginPage.hidden&&dashboard.hidden&&window.scrollY>320;
+    homePeek.classList.toggle("is-visible",visible);
+    homePeek.setAttribute("aria-hidden",String(!visible));
+    homePeek.tabIndex=visible?0:-1;
+  }
+  homePeek.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
+  window.addEventListener("scroll",update,{passive:true});
+  window.addEventListener("resize",update);
+  update();
+})();
