@@ -2557,7 +2557,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     if(!album.options.length){const option=document.createElement("option");option.value="";option.textContent="No albums available";option.disabled=true;album.append(option);}
     panel.hidden=false;
     viewer.classList.add("is-editing-memory");
-    caption.focus({preventScroll:true});
+    if(!matchMedia("(max-width:620px)").matches)caption.focus({preventScroll:true});
     form.onsubmit=async event=>{
       event.preventDefault();
       const save=form.querySelector(".memory-update-save");save.disabled=true;save.textContent="Saving...";
