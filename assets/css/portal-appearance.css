@@ -47,3 +47,29 @@ html:root[data-light-palette]:not([data-theme="dark"]) body #memoriesPage #memor
  background:linear-gradient(100deg,color-mix(in srgb,var(--jn-paper) 98%,transparent),color-mix(in srgb,var(--jn-paper) 90%,transparent) 38%,color-mix(in srgb,var(--jn-paper) 40%,transparent) 65%,transparent),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1600&q=86") center/cover
 }
 @media(max-width:650px){html:root[data-light-palette]:not([data-theme="dark"]) body #memoriesPage #memoryAlbumsHeading .mnf-hero::before{background:linear-gradient(180deg,color-mix(in srgb,var(--jn-paper) 30%,transparent),color-mix(in srgb,var(--jn-paper) 90%,transparent) 49%,var(--jn-paper) 90%),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1000&q=86") center/cover}}
+
+/* Family customization: private media, tidy image controls and wide album hero. */
+#familySpaceAvatar,#personalProfilePreview,#familyProfilePreview,.family-home-avatar,.manus-family-avatar,.hub-avatar,.family-profile-identity{overflow:hidden}
+#familySpaceAvatar img,#personalProfilePreview img,#familyProfilePreview img,.family-home-avatar img,.manus-family-avatar img,.hub-avatar img,.family-profile-identity img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.family-profile-identity:not([hidden]){display:inline-flex;width:25px;height:25px;border-radius:50%;margin-top:5px;vertical-align:middle}
+.space-photo-actions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 20px}
+html .space-photo-actions button,html .space-theme-controls button,#spacePhotoDialog button{border:1px solid var(--jn-line);color:var(--jn-ink);background:var(--jn-cream);border-radius:10px;padding:9px 12px;font-family:var(--portal-ui);font-size:calc(13px * var(--jn-type-body-scale,1));cursor:pointer;min-height:38px}
+.space-theme-controls{border-top:1px solid var(--jn-line);padding-top:14px;display:grid;gap:10px}
+.space-theme-controls label{display:grid;gap:5px;font-size:calc(12px * var(--jn-type-body-scale,1));color:var(--jn-muted-ink)}
+.space-theme-controls select,#spacePhotoSearch{width:100%;border:1px solid var(--jn-line);background:var(--jn-cream);color:var(--jn-ink);border-radius:9px;padding:10px;font:inherit}
+.space-cover-preview{display:grid;place-items:center;overflow:hidden;height:140px;border-radius:13px;border:1px solid var(--jn-line);background:var(--jn-paper-deep);color:var(--jn-muted-ink);margin:8px 0}
+.space-cover-preview img{width:100%;height:100%;object-fit:cover}
+.space-custom-note{grid-column:1/-1}
+#spacePhotoDialog{width:min(720px,calc(100% - 30px));max-height:85dvh;overflow:auto;border:1px solid var(--jn-line);border-radius:18px;background:var(--jn-paper);color:var(--jn-ink);padding:20px}
+#spacePhotoDialog::backdrop{background:rgba(15,22,18,.66)}
+.space-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.space-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:12px 0}
+#spacePhotoDialog .space-photo-option{padding:5px;min-width:0;display:grid;gap:5px;text-align:left}
+.space-photo-option img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}
+.space-photo-option span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero.family-custom-cover::before{
+ background-image:linear-gradient(100deg,color-mix(in srgb,var(--jn-paper) 97%,transparent) 0%,color-mix(in srgb,var(--jn-paper) 87%,transparent) 38%,color-mix(in srgb,var(--jn-paper) 28%,transparent) 68%,transparent 100%),var(--family-cover-image)!important;background-position:center!important;background-size:cover!important
+}
+@media(max-width:650px){html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero.family-custom-cover::before{background-image:linear-gradient(180deg,transparent 0%,color-mix(in srgb,var(--jn-paper) 82%,transparent) 45%,var(--jn-paper) 95%),var(--family-cover-image)!important}}
+
+.space-theme-swatch{display:flex;gap:2px;height:18px;border-radius:6px;overflow:hidden}.space-theme-swatch:empty{display:none}.space-theme-swatch span{flex:1}

@@ -133,6 +133,7 @@ function applyLanguage(next){
   document.getElementById("email").placeholder="name@example.com";
   applyTheme(theme);
   window.JoyfulnestRooms.refresh();
+  window.JoyfulnestSpace?.applyCopy();
   if(!document.getElementById("dashboard").hidden && window.currentJoyfulnestUser){renderDashboard(window.currentJoyfulnestUser);loadFamilyHome(window.currentJoyfulnestUser);}
 }
 function applyTheme(next){
@@ -198,7 +199,7 @@ async function loadFamilyHome(user){
  document.querySelectorAll("[data-private-home]").forEach(el=>el.hidden=!privateAccess);
  if(privateAccess)window.JoyfulnestRooms.loadHub();
  else for(const id of ["homeTodayEvents","homeUpcomingEvents","homeTonightMeal"])homeElement(id).replaceChildren();
- homeElement("openFamilySettings").hidden=user.role!=="owner";
+ homeElement("openFamilySettings").hidden=user.role==="guest";
  homeElement("familyHomeFeatureArt").replaceChildren("✿");
  homeElement("familyHomeFeatureOpen").onclick=()=>showMemories();
  homeElement("familyHomeFeatureLabel").textContent=homeText("MEMORIES","အမှတ်တရများ");
@@ -214,7 +215,7 @@ async function loadFamilyHome(user){
  if(members.status==="fulfilled"){
   memberHost.replaceChildren();members.value.forEach(member=>{
    const row=document.createElement("div");row.className="family-home-member";
-   const avatar=document.createElement("span");avatar.className="family-home-avatar";avatar.textContent=(member.displayName||"?").trim().charAt(0);
+   const avatar=document.createElement("span");avatar.className="family-home-avatar";window.JoyfulnestSpace?.media(avatar,member.profilePhoto,(member.displayName||"?").trim().charAt(0));
    const name=document.createElement("span");name.textContent=member.displayName||"";
    const role=document.createElement("small");role.textContent=String(member.role||"").replaceAll("_"," ");row.append(avatar,name,role);memberHost.append(row);
   });
@@ -253,6 +254,7 @@ function renderDashboard(user){
   document.getElementById("hubComposerAvatar").textContent=(user.displayName||"J").trim().charAt(0).toUpperCase();
   document.getElementById("memberName").textContent=(user.role||"member").replace("_"," ");
   document.getElementById("logoutButton").textContent=language==="my"?"ထွက်မည်":"Sign out";
+  window.JoyfulnestSpace?.applyCopy();window.JoyfulnestSpace?.apply();
 }
 function showDashboard(user,restoreRoute=false){
   window.JoyfulnestRooms.hide();
@@ -267,6 +269,7 @@ function showDashboard(user,restoreRoute=false){
   document.getElementById("familySettingsPage").hidden=true;
   document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.family-home-content").forEach(el=>el.hidden=false);
   renderDashboard(user);
+  window.JoyfulnestSpace?.load();
   loadFamilyHome(user);
 }
 
@@ -396,7 +399,7 @@ function showFamilyHub(){
   document.getElementById("familyHubPage").hidden=false;
   document.getElementById("hubFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
   document.getElementById("hubComposerName").textContent=window.currentJoyfulnestUser.displayName||"Share a moment";
-  document.getElementById("hubComposerAvatar").textContent=(window.currentJoyfulnestUser.displayName||"J").trim().charAt(0).toUpperCase();
+  document.getElementById("hubComposerAvatar").textContent=(window.currentJoyfulnestUser.displayName||"J").trim().charAt(0).toUpperCase();window.JoyfulnestSpace?.apply();
   loadFamilyHubPosts();
 }
 let memoryIntelligenceAccess=false;
@@ -428,6 +431,7 @@ async function showMemories(target={}){
   document.getElementById("memoryAlbumDetailInline").hidden=true;
   document.getElementById("memoryAlbumsOverview").hidden=false;
   document.getElementById("memoryAlbumsHeading").hidden=false;
+  window.JoyfulnestSpace?.apply();window.JoyfulnestSpace?.applyCopy();
   memoryIntelligenceAccess=false;
   const [access]=await Promise.all([window.JoyfulnestAPI.request("/memories/metadata-access").catch(()=>({enabled:false})),loadApprovedMemories()]);
   if(window.currentJoyfulnestUser?.id===user.id)memoryIntelligenceAccess=access?.enabled===true;
@@ -1167,7 +1171,7 @@ async function loadManusFamilyMembers(){
    person.className="manus-family-person";
    const avatar=document.createElement("span");
    avatar.className="manus-family-avatar";
-   avatar.textContent=member.initials||"✿";
+   window.JoyfulnestSpace?.media(avatar,member.profilePhoto,member.initials||"✿");
    const details=document.createElement("span");
    details.className="manus-family-person-details";
    const name=document.createElement("strong");
@@ -3322,6 +3326,7 @@ document.getElementById("openFamilySettings").addEventListener("click",()=>{
   document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=true);
   const page=document.getElementById("familySettingsPage");
   page.hidden=false;
+  window.JoyfulnestSpace?.load();
   const adminCard=document.getElementById("globalAdminAppearanceCard");
   if(adminCard){
     adminCard.hidden=true;
@@ -3473,15 +3478,17 @@ document.getElementById("homeAddMemory").addEventListener("click",async()=>{awai
 document.getElementById("homeAddNote").addEventListener("click",()=>{showFamilyHub();document.getElementById("openPostComposer").click();});
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   const button=document.getElementById("logoutButton");button.disabled=true;
-  try{await window.JoyfulnestAPI.logout();}finally{sendFamilyFinanceLogout();window.currentJoyfulnestUser=null;window.location.reload();}
+  try{await window.JoyfulnestAPI.logout();}finally{sendFamilyFinanceLogout();window.currentJoyfulnestUser=null;window.JoyfulnestSpace?.reset();window.location.reload();}
 });
 document.getElementById("forgotLink").addEventListener("click",event=>event.preventDefault());
 document.getElementById("year").textContent=new Date().getFullYear();
 applyLanguage(language);applyTheme(theme);applyTypography();checkExistingSession();
 window.JoyfulnestAppearance?.refresh();
-window.addEventListener("focus",()=>window.JoyfulnestAppearance?.refresh());
+window.JoyfulnestUploadSpacePhoto=async file=>{const [thumbnail,viewer]=await Promise.all([createMemoryThumbnail(file),createMemoryViewerImage(file)]);return uploadMemoryViaWorker(file,"Family Space Photos","",thumbnail,viewer)};
+window.JoyfulnestSpace?.init();
+window.addEventListener("focus",()=>{window.JoyfulnestAppearance?.refresh();window.JoyfulnestSpace?.refreshCopy();if(window.currentJoyfulnestUser&&!document.getElementById("familySettingsPage").hidden)return;window.JoyfulnestSpace?.load()});
 window.addEventListener("joyfulnest:typography",()=>requestAnimationFrame(()=>document.querySelectorAll(".memory-fit-title").forEach(node=>node._memoryRefit?.())));
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.JoyfulnestAppearance?.refresh();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){window.JoyfulnestAppearance?.refresh();window.JoyfulnestSpace?.refreshCopy();if(window.currentJoyfulnestUser&&document.getElementById("familySettingsPage").hidden)window.JoyfulnestSpace?.load()}});
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(theme==="system")applyTheme("system")});
 
 

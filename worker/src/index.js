@@ -1,5 +1,6 @@
 import { handleFamilyRooms } from "./family-rooms.js";
 import { handlePlatformAppearance } from "./platform-appearance.js";
+import {handlePortalCopy,handleSpaceCustomization,memberProfilePhotos} from "./space-customization.js";
 import { cleanLocation,validTime,readMemoryMetadata,writeMemoryMetadata,readMemoryMetadataMap,importDriveMetadata,memoryIntelligenceEnabled,getAdminMemoryAccess,publicMemoryLocation,setManualPhotoLocation,resolvePhotoPlace } from "./memory-metadata.js";
 const SESSION_COOKIE = "jn_session";
 const SESSION_DAYS = 7;
@@ -200,7 +201,7 @@ async function handleListFamilyMembers(env, session) {
       ELSE 4
     END, u.display_name COLLATE NOCASE
   `).bind(session.family_id).all();
-  return json({ members: rows.results || [] });
+  return json({ members: await memberProfilePhotos(env,session,rows.results || []) });
 }
 
 // Read-only daily overview; all values are drawn from the authenticated family.
@@ -2081,6 +2082,8 @@ export default {
         if (access.role === "guest") return json({ error: "Family directory access only." }, 403);
         if (url.pathname.startsWith("/media/family/") && url.pathname.split("/")[3] !== access.family_id) return json({ error: "Memory not found." }, 404);
       }
+      if (["/api/platform/content","/api/admin/content"].includes(url.pathname)) return await handlePortalCopy(request,env,url.pathname==="/api/admin/content"?await getSession(request,env):null);
+      if (url.pathname==="/api/family/appearance") return await handleSpaceCustomization(request,env,await getSession(request,env));
       if (url.pathname.startsWith("/api/family/rooms/")) {
         const session = await getSession(request, env);
         return await handleFamilyRooms(request, env, session);

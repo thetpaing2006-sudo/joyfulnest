@@ -104,14 +104,15 @@
  function apply(id,target=document.documentElement){const p=get(id);target.dataset.darkPalette=p.id;return applyPalette(p,target,"dark")}
  function applyLight(id,target=document.documentElement){const p=getLight(id);target.dataset.lightPalette=p.id;return applyPalette(p,target,"light")}
  function previewPalette(id,mode,target){return applyPalette(mode==="light"?getLight(id):get(id),target,"dark")}
- let pending=null;
+ let pending=null,platformLight="warm-premium",platformDark="forest",familyLight=null,familyDark=null;
+ function setFamilyPalettes(light,dark){familyLight=lightPresets.some(p=>p.id===light)?light:null;familyDark=presets.some(p=>p.id===dark)?dark:null;applyLight(familyLight||platformLight);apply(familyDark||platformDark)}
  function refresh(){
   if(pending)return pending;
   pending=fetch("/api/platform/appearance",{cache:"no-store",credentials:"same-origin"})
    .then(r=>{if(!r.ok)throw Error("Appearance unavailable");return r.json()})
-   .then(data=>{apply(data.darkPalette);applyLight(data.lightPalette);if(data.typography)applyTypography(data.typography);return data})
+   .then(data=>{platformDark=get(data.darkPalette).id;platformLight=getLight(data.lightPalette).id;setFamilyPalettes(familyLight,familyDark);if(data.typography)applyTypography(data.typography);return data})
    .catch(()=>null).finally(()=>{pending=null});
   return pending;
  }
- global.JoyfulnestAppearance=Object.freeze({presets,lightPresets,get,getLight,apply,applyLight,previewPalette,refresh,typeDefaults,myanmarFonts,headingChoices,bodyChoices,normalizeTypography,applyTypography});
+ global.JoyfulnestAppearance=Object.freeze({presets,lightPresets,get,getLight,apply,applyLight,previewPalette,setFamilyPalettes,refresh,typeDefaults,myanmarFonts,headingChoices,bodyChoices,normalizeTypography,applyTypography});
 })(window);

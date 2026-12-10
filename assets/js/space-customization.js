@@ -1,0 +1,73 @@
+(function(global){
+ const $=id=>document.getElementById(id),catalog=global.JoyfulnestCopyCatalog;
+ let copy={},current=null,identity="",loadVersion=0,pickerField="",uploadField="",photos=[],shown=60,busy=false;
+ const api=(path,options)=>global.JoyfulnestAPI.request(path,options);
+ const userKey=()=>{const u=global.currentJoyfulnestUser;return u?u.familyId+"."+u.id:""};
+ const translate=(en,my)=>document.documentElement.lang==="my"?my:en;
+ const status=msg=>{const el=$("spaceCustomizationStatus");if(el)el.textContent=msg};
+ function applyCopy(){
+  const lang=document.documentElement.lang==="my"?"my":"en";
+  document.querySelectorAll("[data-portal-copy]").forEach(el=>{const field=catalog.find(f=>f.key===el.dataset.portalCopy);if(!field)return;const value=copy[field.key]?.[lang];if(value){el.textContent=value;el.dataset.copyOverridden="true"}else if(!el.hasAttribute("data-i18n")||el.dataset.copyOverridden){el.textContent=field[lang];delete el.dataset.copyOverridden}});
+  document.querySelectorAll("[data-custom-en]").forEach(el=>el.textContent=lang==="my"?el.dataset.customMy:el.dataset.customEn);
+ }
+ async function refreshCopy(){try{const r=await api("/platform/content");copy=r.copy||{};applyCopy()}catch{}}
+ function media(el,url,fallback){
+  if(!el)return;
+  el.replaceChildren();if(!url){el.textContent=fallback||"✿";return;}
+  const img=document.createElement("img");img.src=url;img.alt="";img.decoding="async";img.loading="lazy";img.onerror=()=>{if(img.parentNode===el)el.replaceChildren(fallback||"✿")};el.append(img);
+ }
+ function apply(){
+  const c=current;if(!c||identity!==userKey())return;
+  const u=global.currentJoyfulnestUser;
+  global.JoyfulnestAppearance?.setFamilyPalettes(c.member.lightPalette||c.family.lightPalette,c.member.darkPalette||c.family.darkPalette);
+  media($("familySpaceAvatar"),c.family.familyPhoto?.url,"✿");media($("familyProfilePreview"),c.family.familyPhoto?.url,"✿");
+  const initial=(u?.displayName||"J").trim().charAt(0);
+  media($("personalProfilePreview"),c.member.profilePhoto?.url,initial);
+  media($("hubComposerAvatar"),c.member.profilePhoto?.url,initial);
+  const av=$("dashboardMemberAvatar");if(av){av.hidden=!c.member.profilePhoto;media(av,c.member.profilePhoto?.url,initial);}
+  const hero=document.querySelector("#memoryAlbumsHeading .mnf-hero"),cover=c.family.coverPhoto?.coverUrl;
+  if(hero){hero.classList.toggle("family-custom-cover",Boolean(cover));if(cover)hero.style.setProperty("--family-cover-image",'url("'+cover+'")');else hero.style.removeProperty("--family-cover-image")}
+  media($("spaceCoverPreview"),cover,translate("Default cover","မူလမျက်နှာဖုံး"));
+  $("spaceSharedSettings").hidden=!c.canManage;$("familyNameSettings").hidden=u?.role!=="owner";const cards=document.querySelector(".family-card-photos");if(cards)cards.hidden=!c.canManage;
+  for(const scope of ["family","member"])for(const mode of ["light","dark"]){const select=$(scope+mode[0].toUpperCase()+mode.slice(1)+"Palette");if(select){select.value=c[scope][mode+"Palette"]||"";select.dispatchEvent(new Event("change"));}}
+  applyCopy();
+ }
+ function reset(){current=null;identity="";loadVersion++;media($("familySpaceAvatar"),null,"✿");media($("familyProfilePreview"),null,"✿");media($("personalProfilePreview"),null,"✿");media($("hubComposerAvatar"),null,"✿");const av=$("dashboardMemberAvatar");if(av){av.hidden=true;av.replaceChildren()}$("spaceSharedSettings").hidden=true;global.JoyfulnestAppearance?.setFamilyPalettes(null,null);const hero=document.querySelector("#memoryAlbumsHeading .mnf-hero");hero?.classList.remove("family-custom-cover");hero?.style.removeProperty("--family-cover-image");}
+ async function load(){
+  const key=userKey();if(!key||global.currentJoyfulnestUser?.role==="guest"){reset();return}
+  if(key!==identity){reset();identity=key;}
+  $("familyNameSettings").hidden=global.currentJoyfulnestUser.role!=="owner";
+  const seq=++loadVersion;try{const data=await api("/family/appearance");if(seq!==loadVersion||key!==userKey())return;current=data;apply()}catch(e){if(key===userKey()&&!$("familySettingsPage").hidden)status(e.message)}
+ }
+ async function save(scope,patch){
+  if(busy)return;const key=userKey();busy=true;status(translate("Saving…","သိမ်းဆည်းနေသည်…"));
+  try{const data=await api("/family/appearance",{method:"PATCH",body:{scope,patch}});if(key!==userKey())return;loadVersion++;current=data;apply();status(translate("Saved successfully.","အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ။"))}catch(e){status(e.message)}finally{busy=false}
+ }
+ function photoScope(field){return field==="profilePhoto"?"member":"family"}
+ function renderPicker(){
+  const q=$("spacePhotoSearch").value.trim().toLowerCase(),filtered=photos.filter(p=>[(p.caption||""),(p.fileName||"")].join(" ").toLowerCase().includes(q));const host=$("spacePhotoGrid");host.replaceChildren();
+  if(!filtered.length){host.textContent=translate("No matching photos. Upload a photo first.","ပုံမတွေ့ပါ။ ပုံအသစ်တင်နိုင်ပါသည်။");}
+  filtered.slice(0,shown).forEach(p=>{const button=document.createElement("button");button.type="button";button.className="space-photo-option";const image=document.createElement("img");image.src=p.thumbnailUrl||p.contentUrl;image.loading="lazy";image.alt=p.caption||p.fileName||"Family photo";image.onerror=()=>{if(image.src!==new URL(p.contentUrl,location.origin).href)image.src=p.contentUrl;else button.disabled=true};const label=document.createElement("span");label.textContent=p.caption||p.fileName||"Photo";button.append(image,label);button.onclick=()=>{$("spacePhotoDialog").close();save(photoScope(pickerField),{[pickerField]:p.id})};host.append(button)});$("spacePhotoMore").hidden=filtered.length<=shown;
+ }
+ function supported(p){return /^image\/(jpeg|png|webp|gif|avif)$/i.test(p.mimeType||"")&&!p.isVideo}
+ async function pick(field){
+  pickerField=field;const dialog=$("spacePhotoDialog");$("spacePhotoSearch").value="";$("spacePhotoGrid").textContent=translate("Loading photos…","ဓာတ်ပုံများ ဖတ်နေသည်…");$("spacePhotoMore").hidden=true;dialog.showModal();const key=userKey();try{photos=(await global.JoyfulnestAPI.listMemories()).filter(supported);if(key!==userKey()||!dialog.open)return;shown=60;renderPicker()}catch(e){$("spacePhotoGrid").textContent=e.message}
+ }
+ function init(){
+  const app=global.JoyfulnestAppearance;
+  for(const scope of ["family","member"])for(const mode of ["light","dark"]){const select=$(scope+mode[0].toUpperCase()+mode.slice(1)+"Palette");if(!select)continue;const options=mode==="light"?app.lightPresets:app.presets;select.add(new Option(scope==="family"?"Use platform default":"Use family default",""));for(const p of options)select.add(new Option(p.name,p.id));const preview=document.createElement("div");preview.className="space-theme-swatch";select.after(preview);const update=()=>{const choice=options.find(p=>p.id===select.value);preview.replaceChildren();if(choice)for(const color of [choice.paper,choice.surface,choice.accent,choice.gold]){const swatch=document.createElement("span");swatch.style.background=color;preview.append(swatch)}};select.addEventListener("change",update);update()}
+  document.querySelectorAll("[data-save-theme]").forEach(btn=>btn.onclick=()=>{const scope=btn.dataset.saveTheme;save(scope,{lightPalette:$(scope+"LightPalette").value||null,darkPalette:$(scope+"DarkPalette").value||null})});
+  document.querySelectorAll("[data-photo-pick]").forEach(btn=>btn.onclick=()=>pick(btn.dataset.photoPick));
+  document.querySelectorAll("[data-photo-clear]").forEach(btn=>btn.onclick=()=>save(photoScope(btn.dataset.photoClear),{[btn.dataset.photoClear]:null}));
+  document.querySelectorAll("[data-photo-upload]").forEach(btn=>btn.onclick=()=>{if(!busy){uploadField=btn.dataset.photoUpload;$("spacePhotoInput").click()}});
+  $("spacePhotoClose").onclick=()=>$("spacePhotoDialog").close();$("spacePhotoSearch").oninput=()=>{shown=60;renderPicker()};$("spacePhotoMore").onclick=()=>{shown+=60;renderPicker()};
+  $("spacePhotoInput").onchange=async e=>{
+   const file=e.target.files?.[0];e.target.value="";if(!file||busy)return;const field=uploadField,key=userKey();
+   if(!/^image\/(jpeg|png|webp|gif|avif)$/i.test(file.type)||file.size>16*1024*1024){status(translate("Choose a supported image under 16 MB.","16 MB အောက် ပုံဖိုင်တစ်ခု ရွေးပါ။"));return}
+   busy=true;status(translate("Uploading to Family Space Photos…","Family Space Photos ထဲ ပုံတင်နေသည်…"));
+   try{const result=await global.JoyfulnestUploadSpacePhoto(file);if(key!==userKey())return;busy=false;await save(photoScope(field),{[field]:result.mediaId});}catch(err){status(err.message)}finally{busy=false}
+  };
+  refreshCopy();applyCopy();
+ }
+ global.JoyfulnestSpace=Object.freeze({init,load,apply,reset,applyCopy,refreshCopy,media});
+})(window);

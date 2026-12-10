@@ -1,0 +1,78 @@
+import {isAppearanceAdmin} from "./platform-appearance.js";
+export const COPY_CATALOG=[{"key":"headline","label":"Landing · headline","en":"A little world for your family.","my":"သင့်မိသားစုအတွက် ကိုယ်ပိုင်ကမ္ဘာလေးတစ်ခု။","max":160},{"key":"intro","label":"Landing · introduction","en":"Bring everyday family life closer together and create more memories, side by side.","my":"မိသားစုရဲ့ နေ့စဉ်ဘဝကို ပိုမိုစည်းလုံးပြီး အမှတ်တရတွေကို အတူတူဖန်တီးလိုက်ပါ။","max":400},{"key":"spacesKicker","label":"Landing · spaces label","en":"MADE FOR EVERYDAY TOGETHERNESS","my":"နေ့စဉ်အတူတကွရှိဖို့ ဖန်တီးထားသည်","max":100},{"key":"spacesTitle","label":"Landing · spaces heading","en":"Everything your family needs, in one lovely place.","my":"မိသားစုအတွက် လိုအပ်သမျှ တစ်နေရာတည်းမှာ။","max":160},{"key":"spacesIntro","label":"Landing · spaces introduction","en":"Bring family life, plans and memories together in one place.","my":"မိသားစုဘဝ၊ အစီအစဉ်နဲ့ အမှတ်တရတွေကို တစ်နေရာတည်းမှာ စုစည်းပါ။","max":400},{"key":"aboutKicker","label":"Landing · about label","en":"A LITTLE MORE CONNECTED","my":"ပိုမိုနီးကပ်စွာ အတူရှိဖို့","max":100},{"key":"aboutTitle","label":"Landing · about heading","en":"Closer in the little things. Together in the big ones.","my":"နေ့စဉ်အခိုက်အတန့်တိုင်းမှာ နီးကပ်စွာ။ အရေးကြီးတဲ့အချိန်တိုင်းမှာ အတူတကွ။","max":160},{"key":"aboutText1","label":"Landing · about paragraph 1","en":"From everyday conversations to memories worth keeping, Joyfulnest is a digital home made for your family.","my":"နေ့တိုင်းပြောဖြစ်တဲ့ စကားလေးတွေကနေ အချိန်ကြာကြာ သိမ်းထားချင်တဲ့ အမှတ်တရတွေအထိ — Joyfulnest က မိသားစုအတွက် ကိုယ်ပိုင်ဒစ်ဂျစ်တယ်အိမ်လေးတစ်ခုပါ။","max":500},{"key":"aboutText2","label":"Landing · about paragraph 2","en":"Sign in with your own account to join an existing family or create a new one.","my":"ကိုယ်ပိုင် Account ဖြင့် ဝင်ရောက်ပြီး မိမိမိသားစုအဖွဲ့သို့ Join လုပ်နိုင်သလို Family အသစ်တစ်ခုကိုလည်း ဖန်တီးနိုင်ပါတယ်။","max":500},{"key":"loginTitle","label":"Login · heading","en":"Sign in to Joyfulnest","my":"Joyfulnest သို့ ဝင်ပါ","max":120},{"key":"loginIntro","label":"Login · introduction","en":"Sign in with your own account, then join a family or create a new one.","my":"ကိုယ်ပိုင် Account ဖြင့် ဝင်ရောက်ပြီး မိမိ Family အဖွဲ့ကို Join လုပ်ပါ၊ သို့မဟုတ် Family အသစ်တစ်ခု ဖန်တီးပါ။","max":400},{"key":"loginSubtitle","label":"Login · subtitle","en":"Sign in with your Joyfulnest account.","my":"သင့် Joyfulnest Account ဖြင့် ဝင်ရောက်ပါ။","max":240},{"key":"dashboardSubtitle","label":"Family Space · welcome message","en":"Welcome to your Joyfulnest family space.","my":"Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။","max":240},{"key":"homeTitle","label":"Family Space · heading","en":"Your family space","my":"သင့်မိသားစုအိမ်","max":120},{"key":"homeIntro","label":"Family Space · introduction","en":"Everything your family needs, gathered in one place.","my":"မိသားစုအတွက် လိုအပ်သမျှ တစ်နေရာတည်းမှာ။","max":300},{"key":"roomsTitle","label":"Family Space · room section heading","en":"Everything in its place.","my":"မိသားစုအိမ်ကဏ္ဍများ","max":120},{"key":"memoriesHeroKicker","label":"Memories · hero label","en":"OUR SHARED ARCHIVE","my":"မိသားစုအမှတ်တရမှတ်တမ်း","max":100},{"key":"memoriesHeroTitle","label":"Memories · hero heading","en":"The moments we keep coming back to.","my":"ပြန်လည်သတိရနေမည့် မိသားစုအမှတ်တရများ။","max":160},{"key":"memoriesHeroIntro","label":"Memories · hero introduction","en":"A quiet corner for the photographs, stories, and small details that belong to all of you.","my":"မိသားစုအားလုံးရဲ့ ဓာတ်ပုံတွေ၊ ပုံပြင်တွေနဲ့ အမှတ်တရလေးတွေကို စုစည်းထားတဲ့နေရာ။","max":400},{"key":"memoriesCollectionTitle","label":"Memories · collection heading","en":"Open a memory","my":"အမှတ်တရတစ်ခုကို ဖွင့်ကြည့်ပါ","max":120}];
+const DARK=new Set(["forest","midnight","cocoa","plum","charcoal","teal","navy","burgundy","olive","obsidian"]),LIGHT=new Set(["warm-premium","sage-linen","coastal","rose","lavender","sand","minimal","buttercream"]);
+const sharedFields=["familyPhoto","coverPhoto","lightPalette","darkPalette"],memberFields=["profilePhoto","lightPalette","darkPalette"];
+const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
+const owns=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+function canManage(s){return ["owner","family_admin","admin"].includes(s.role)}
+async function readSetting(env,key,familyId=null){
+ const row=await env.DB.prepare(familyId===null?"SELECT value_json FROM app_settings WHERE key=? AND scope='platform' AND family_id IS NULL":"SELECT value_json FROM app_settings WHERE key=? AND scope='family' AND family_id=?").bind(...(familyId===null?[key]:[key,familyId])).first();
+ try{return JSON.parse(row?.value_json||"{}")||{}}catch{return {}}
+}
+async function saveSetting(env,key,value,s,familyId=null){
+ const scope=familyId===null?"platform":"family";
+ await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,scope=excluded.scope,family_id=excluded.family_id,updated_by=excluded.updated_by,updated_at=excluded.updated_at").bind(key,JSON.stringify(value),scope,familyId,s.user_id,new Date().toISOString()).run();
+}
+const familyKey=f=>"family.appearance."+f;
+const memberKey=(f,u)=>"family.member.appearance."+f+"."+u;
+const COPY_KEY="platform.appearance.copy";
+function normalizeCopy(value){
+ const out={};if(!value||typeof value!=="object"||Array.isArray(value))return out;
+ for(const field of COPY_CATALOG){const entry=value[field.key];if(!entry||typeof entry!=="object")continue;const item={};for(const lang of ["en","my"]){if(typeof entry[lang]==="string"&&entry[lang].trim()&&entry[lang].length<=field.max)item[lang]=entry[lang].trim()}if(Object.keys(item).length)out[field.key]=item;}
+ return out;
+}
+async function parse(request,limit){
+ if(request.headers.get("Origin")!==new URL(request.url).origin)return {error:response({error:"Invalid request origin."},403)};
+ const raw=await request.text();if(raw.length>limit)return {error:response({error:"Request too large."},413)};
+ try{const value=JSON.parse(raw);if(!value||typeof value!=="object"||Array.isArray(value))throw Error();return {value}}catch{return {error:response({error:"Invalid JSON."},400)}}
+}
+export async function handlePortalCopy(request,env,s=null){
+ const admin=new URL(request.url).pathname==="/api/admin/content";
+ if(admin&&(!s||!await isAppearanceAdmin(env,s)))return response({error:"Global Admin access required."},s?403:401);
+ if(request.method==="GET")return response({copy:normalizeCopy(await readSetting(env,COPY_KEY)),...(admin?{canPublish:true}:{})});
+ if(!admin||request.method!=="POST")return response({error:"Method not allowed."},405);
+ const {value,error}=await parse(request,18000);if(error)return error;
+ if(!owns(value,"copy")||!value.copy||typeof value.copy!=="object"||Array.isArray(value.copy))return response({error:"Provide content."},400);
+ for(const [key,item] of Object.entries(value.copy)){
+  const field=COPY_CATALOG.find(f=>f.key===key);if(!field||!item||typeof item!=="object"||Array.isArray(item)||Object.entries(item).some(([lang,v])=>!["en","my"].includes(lang)||typeof v!=="string"||v.length>field.max))return response({error:"Invalid content field or length."},400);
+ }
+ const copy=normalizeCopy(value.copy);await saveSetting(env,COPY_KEY,copy,s);
+ return response({copy,canPublish:true});
+}
+async function approvedPhoto(env,familyId,id){
+ if(typeof id!=="string"||!id||id.length>100)return null;
+ const row=await env.DB.prepare("SELECT id, thumbnail_drive_file_id AS thumbnail, viewer_drive_file_id AS viewer FROM family_media WHERE id=? AND family_id=? AND moderation_status='approved' AND media_type='image' AND mime_type IN ('image/jpeg','image/png','image/webp','image/gif','image/avif')").bind(id,familyId).first();
+ return row?{id:row.id,url:"/api/memories/"+encodeURIComponent(row.id)+"/"+(row.thumbnail?"thumbnail":"content"),coverUrl:"/api/memories/"+encodeURIComponent(row.id)+"/"+(row.viewer?"viewer":"content")}:null;
+}
+function palettes(value){return {lightPalette:LIGHT.has(value.lightPalette)?value.lightPalette:null,darkPalette:DARK.has(value.darkPalette)?value.darkPalette:null}}
+async function getSpace(env,s){
+ const [family,member]=await Promise.all([readSetting(env,familyKey(s.family_id),s.family_id),readSetting(env,memberKey(s.family_id,s.user_id),s.family_id)]);
+ const [familyPhoto,coverPhoto,profilePhoto]=await Promise.all([approvedPhoto(env,s.family_id,family.familyPhoto),approvedPhoto(env,s.family_id,family.coverPhoto),approvedPhoto(env,s.family_id,member.profilePhoto)]);
+ return {canManage:canManage(s),family:{...palettes(family),familyPhoto,coverPhoto},member:{...palettes(member),profilePhoto}};
+}
+export async function handleSpaceCustomization(request,env,s){
+ if(!s)return response({error:"Unauthorized."},401);
+ if(s.role==="guest")return response({error:"Guest accounts cannot access private appearance settings."},403);
+ if(request.method==="GET")return response(await getSpace(env,s));
+ if(request.method!=="PATCH")return response({error:"Method not allowed."},405);
+ const {value,error}=await parse(request,5000);if(error)return error;
+ const scope=value.scope;if(!["family","member"].includes(scope))return response({error:"Choose a settings scope."},400);
+ if(scope==="family"&&!canManage(s))return response({error:"Only the family owner or admin can change shared appearance."},403);
+ const fields=scope==="family"?sharedFields:memberFields,patch=value.patch;
+ if(!patch||typeof patch!=="object"||Array.isArray(patch)||!Object.keys(patch).length||Object.keys(patch).some(k=>!fields.includes(k)))return response({error:"Invalid appearance field."},400);
+ for(const [key,val] of Object.entries(patch)){
+  if(val===null)continue;
+  if(key.endsWith("Palette")){if(!(key==="lightPalette"?LIGHT:DARK).has(val))return response({error:"Unsupported palette."},400)}
+  else if(!await approvedPhoto(env,s.family_id,val))return response({error:"Choose an approved photo from your own family."},404);
+ }
+ const key=scope==="family"?familyKey(s.family_id):memberKey(s.family_id,s.user_id);
+ const current=await readSetting(env,key,s.family_id);await saveSetting(env,key,{...current,...patch},s,s.family_id);
+ return response(await getSpace(env,s));
+}
+export async function memberProfilePhotos(env,s,members){
+ if(s.role==="guest")return members;
+ const prefix="family.member.appearance."+s.family_id+".";
+ const rows=await env.DB.prepare("SELECT key,value_json FROM app_settings WHERE scope='family' AND family_id=? AND substr(key,1,?)=?").bind(s.family_id,prefix.length,prefix).all();
+ const settings=new Map((rows.results||[]).map(row=>[row.key.slice(prefix.length),row.value_json]));
+ return Promise.all(members.map(async member=>{let id;try{id=JSON.parse(settings.get(member.id)||"{}").profilePhoto}catch{};const photo=await approvedPhoto(env,s.family_id,id);return {...member,profilePhoto:photo?.url||null}}));
+}
