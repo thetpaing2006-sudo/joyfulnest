@@ -2,9 +2,12 @@ name = "joyfulnest"
 main = "src/index.js"
 compatibility_date = "2026-12-07"
 
+[previews]
 # Branch previews are deliberately isolated from production resources.
 # Add only staging/test bindings here after those resources are provisioned.
-previews = {}
+
+[previews.ai]
+binding = "AI"
 
 [cache]
 enabled = true
@@ -34,7 +37,4 @@ binding = "ASSETS"
 run_worker_first = ["/api/*"]
 
 [ai]
-binding = "AI"
-
-[previews.ai]
 binding = "AI"
