@@ -247,3 +247,8 @@ html:root body .memory-lightbox.is-photo-expanded .memory-lightbox-close{backgro
 html:root body .memory-lightbox:not(.is-editing-memory) .memory-lightbox-media{pointer-events:auto!important;touch-action:manipulation}
 html:root body .memory-lightbox:not(.is-editing-memory) .memory-lightbox-media img.memory-viewer-frame{pointer-events:auto!important;cursor:zoom-in}
 html:root body .memory-lightbox.is-photo-expanded .memory-lightbox-media img.memory-viewer-frame{width:100%!important;height:100%!important;max-height:100%!important;max-width:100%!important;object-fit:contain!important;cursor:zoom-out}
+
+/* Expanded photo is centered in the viewport, independent of normal navigation. */
+html:root body .memory-lightbox.is-photo-expanded{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;box-sizing:border-box!important;display:grid!important;place-items:center!important;padding:12px!important}
+html:root body .memory-lightbox.is-photo-expanded .memory-lightbox-content{position:relative!important;margin:0!important;width:100%!important;height:100%!important;max-height:100%!important;display:flex!important;align-items:center!important;justify-content:center!important;transform:none!important}
+html:root body .memory-lightbox.is-photo-expanded .memory-editorial-nav{display:none!important}
