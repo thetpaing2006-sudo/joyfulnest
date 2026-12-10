@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="./assets/css/manus-album-portal.css?v=20261210-manus-albums-v1">
   <link rel="stylesheet" href="./assets/css/joyfulnest-portal-editorial.css?v=20261210-portal-editorial-v2-pauklay">
   <link rel="stylesheet" href="./assets/css/family-space-home.css?v=20261210">
+  <link rel="stylesheet" href="./assets/css/family-rooms.css?v=20261210">
 </head>
 <body class="app-auth-pending">
   <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
@@ -100,16 +101,17 @@
       <section class="family-settings-page" id="familySettingsPage" hidden aria-label="Family Profile Settings" tabindex="0">
         <div class="family-settings-top"><button class="hub-back-button" id="backFromFamilySettings" type="button">← <span data-i18n="settingsBack">Family Room</span></button><div><p class="card-kicker">YOUR FAMILY · YOUR IDENTITY</p><h2 data-i18n="familySettingsTitle">Family Profile Settings</h2></div></div>
         <div class="family-settings-grid">
-          <section class="family-setting-card"><div class="family-profile-preview"><div class="family-profile-placeholder" id="familyProfilePreview" aria-hidden="true">✿</div><div><strong data-i18n="familyPhotoTitle">Family Profile Picture</strong><p data-i18n="familyPhotoLater">Upload or change your family photo after R2 is connected.</p></div></div><div class="family-setting-actions"><button type="button" disabled data-i18n="uploadPhotoLater">Upload Photo · Coming later</button></div></section>
+          <section class="family-setting-card"><div class="family-profile-preview"><div class="family-profile-placeholder" id="familyProfilePreview" aria-hidden="true">✿</div><div><strong data-i18n="familyPhotoTitle">Family Profile Picture</strong><p data-i18n="familyPhotoLater">Family profile photo selection from Memories is planned.</p></div></div><div class="family-setting-actions"><button type="button" disabled data-i18n="uploadPhotoLater">Upload Photo · Coming later</button></div></section>
           <section class="family-setting-card"><label for="familyNameInput" data-i18n="familyNameLabel">Family Name</label><input id="familyNameInput" type="text" maxlength="80" autocomplete="off" placeholder="Enter family name"><p class="family-setting-help" data-i18n="familyNameHelp">This name will appear across your Family Room and Family Hub.</p><div class="family-setting-actions"><span class="family-settings-message" id="familySettingsMessage" role="status" aria-live="polite"></span><button type="button" class="family-save-button" id="saveFamilySettings" data-i18n="saveChanges">Save Changes</button></div></section>
-          <section class="family-setting-card family-card-photos"><div><strong data-i18n="cardPhotosTitle">Dashboard Card Photos</strong><p data-i18n="cardPhotosLater">Change each card photo after Cloudflare R2 is connected.</p></div><div class="family-card-photo-list"><div><span>Family Hub</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Memories</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Family Finance</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Family Calendar</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Dining &amp; Kitchen</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Personal Spaces</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div></div></section>
+          <section class="family-setting-card family-card-photos"><div><strong data-i18n="cardPhotosTitle">Dashboard Card Photos</strong><p data-i18n="cardPhotosLater">Choose photos from your family Memories in a future update.</p></div><div class="family-card-photo-list"><div><span>Family Hub</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Memories</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Family Finance</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Family Calendar</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Dining &amp; Kitchen</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Personal Spaces</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div></div></section>
         </div>
       </section>
       <div class="family-home-content" id="familyHomeContent">
         <div class="family-home-main">
           <header class="family-home-intro"><p class="card-kicker" id="familyHomeDate"></p><h2 data-home-en="The little things that make us family." data-home-my="မိသားစုဘဝရဲ့ အမှတ်တရလေးများ">The little things that make us family.</h2></header>
           <section class="family-home-private" id="familyHomePrivate">
-            <article class="family-home-feature">
+            <section class="family-home-panel"><div class="family-home-panel-heading"><div><p class="card-kicker">TODAY</p><h3 data-home-en="What’s happening today" data-home-my="ယနေ့ အစီအစဉ်များ">What’s happening today</h3></div><button type="button" class="family-home-link" data-room-open="calendar">Calendar ↗</button></div><div id="homeTodayEvents" aria-live="polite"></div></section>
+            <div class="family-home-quick" aria-label="Quick actions"><button type="button" id="homeAddMemory"><span>✳</span>Add a memory</button><button type="button" data-room-open="calendar" data-room-create="true"><span>◷</span>Plan something</button><button type="button" data-room-open="kitchen" data-room-create="true" data-room-kind="grocery"><span>♧</span>Add to grocery</button><button type="button" id="homeAddNote"><span>✎</span>Write a family note</button></div><article class="family-home-feature">
               <div id="familyHomeFeatureArt" class="family-home-art" aria-hidden="true">✿</div>
               <div class="family-home-feature-copy"><p class="card-kicker" id="familyHomeFeatureLabel">MEMORIES</p><h3 id="familyHomeFeatureTitle" data-home-en="Our family memories" data-home-my="မိသားစုအမှတ်တရများ">Our family memories</h3><p id="familyHomeFeatureStory" role="status"></p><button type="button" class="family-home-action" id="familyHomeFeatureOpen">Explore memories ↗</button></div>
             </article>
@@ -117,13 +119,16 @@
           </section>
         </div>
         <aside class="family-home-side">
+          <section class="family-home-panel" data-private-home><p class="card-kicker">KEEP IN VIEW</p><h3 data-home-en="Next seven days" data-home-my="လာမည့် ၇ ရက်">Next seven days</h3><div id="homeUpcomingEvents" aria-live="polite"></div><button type="button" class="family-home-link" data-room-open="calendar">View calendar ↗</button></section>
+          <section class="family-home-panel" data-private-home><p class="card-kicker">TONIGHT'S TABLE</p><h3 data-home-en="Tonight’s meal" data-home-my="ယနေ့ညစာ">Tonight’s meal</h3><div id="homeTonightMeal" aria-live="polite"></div><button type="button" class="family-home-link" data-room-open="kitchen">Open kitchen ↗</button></section>
+          <section class="family-home-panel" id="familyHomeFinanceSummary"><p class="card-kicker">A LITTLE PROGRESS</p><h3>Family goals</h3><p class="room-muted">Finance summary is not connected to this portal yet. Your ledger remains in Family Finance.</p><button type="button" class="family-home-link" data-open-family-finance>Open Family Finance ↗</button></section>
           <section class="family-home-panel"><p class="card-kicker">TOGETHER</p><h3 data-home-en="Our family" data-home-my="ကျွန်ုပ်တို့မိသားစု">Our family</h3><div id="familyHomeMembers" aria-live="polite"></div></section>
           <section class="family-home-panel" id="familyHomeRooms"><p class="card-kicker">EVERYDAY LIFE</p><h3 data-home-en="Around our home" data-home-my="မိသားစုအိမ်ကဏ္ဍများ">Around our home</h3><div class="family-home-room-list">
             <button type="button" data-open-memories><span>✳</span><span data-home-en="Memories" data-home-my="အမှတ်တရများ">Memories</span><span>↗</span></button>
             <button type="button" data-open-family-finance id="familyHomeFinance"><span>◈</span><span data-home-en="Family Finance" data-home-my="မိသားစုငွေကြေး">Family Finance</span><span>↗</span></button>
-            <div><span>◷</span><span data-home-en="Calendar & tasks" data-home-my="ပြက္ခဒိန်နှင့် လုပ်စရာများ">Calendar &amp; tasks</span><small data-home-en="Planned" data-home-my="အစီအစဉ်ရှိ">Planned</small></div>
-            <div><span>♧</span><span data-home-en="Dining & kitchen" data-home-my="စားသောက်ရေး">Dining &amp; kitchen</span><small data-home-en="Planned" data-home-my="အစီအစဉ်ရှိ">Planned</small></div>
-            <div><span>⌂</span><span data-home-en="Personal spaces" data-home-my="ကိုယ်ပိုင်အခန်းများ">Personal spaces</span><small data-home-en="Planned" data-home-my="အစီအစဉ်ရှိ">Planned</small></div>
+            <button type="button" data-room-open="calendar"><span>◷</span><span data-home-en="Family Calendar" data-home-my="မိသားစုပြက္ခဒိန်">Family Calendar</span><span>↗</span></button>
+            <button type="button" data-room-open="kitchen"><span>♧</span><span data-home-en="Dining & kitchen" data-home-my="စားသောက်ရေး">Dining &amp; kitchen</span><span>↗</span></button>
+            <button type="button" data-room-open="personal"><span>⌂</span><span data-home-en="Personal spaces" data-home-my="ကိုယ်ပိုင်အခန်းများ">Personal spaces</span><span>↗</span></button>
           </div></section>
         </aside>
       </div>
@@ -169,7 +174,7 @@
         <div class="family-finance-heading"><p class="card-kicker">YOUR FAMILY'S MONEY</p><h1>Family Finance</h1></div>
         <a class="family-finance-open-link" href="https://family-expense-portal-ui.pages.dev/" target="_blank" rel="noopener noreferrer">Open in new tab ↗</a>
       </div>
-      <div class="family-finance-embed-shell">
+      <div class="finance-editorial-summary"><section class="room-panel"><p class="card-kicker">THIS MONTH</p><h3>Available balance</h3><p class="room-muted">Open your ledger</p></section><section class="room-panel"><p class="card-kicker">SHARED SPENDING</p><h3>Household expenses</h3><p class="room-muted">Open your ledger</p></section><section class="room-panel"><p class="card-kicker">COMING UP</p><h3>Next payment</h3><p class="room-muted">Not synced to Hub</p></section><section class="room-panel"><p class="card-kicker">FAMILY GOALS</p><h3>Shared savings</h3><p class="room-muted">Not synced to Hub</p></section></div><div class="family-finance-embed-shell">
         <iframe
           id="familyFinanceFrame"
           title="Family Finance"
@@ -180,6 +185,7 @@
       </div>
     </section>
 
+    <section id="familyRoomPage" hidden aria-label="Family room"><div class="room-top"><button id="backFromFamilyRoom" class="hub-back-button" type="button">← Family Hub</button><div class="portal-wordmark"><span class="portal-wordmark-mark">✿</span><span class="portal-wordmark-text"><strong>Joyfulnest</strong><small id="familyRoomIdentity"></small></span></div><button class="theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon">☾</span><span class="theme-label">Dark mode</span></button><div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div></div><header class="room-title"><p class="card-kicker">YOUR FAMILY SPACE</p><h1 id="familyRoomTitle"></h1></header><div id="familyRoomBody"></div></section><dialog id="roomDialog" aria-label="Room details"></dialog>
     <section class="memories-page" id="memoriesPage" hidden aria-label="Family Memories">
       <div class="memories-topbar">
         <button class="hub-back-button" id="backFromMemories" type="button">← <span>Family Room</span></button>
@@ -393,7 +399,8 @@
             </div>
           </section>
 <script src="./assets/js/portal-api.js?v=20261210-family-space-home"></script>
-  <script src="./app.js?v=20261210-family-space-home"></script>
+  <script src="./assets/js/rooms/room-client.js?v=20261210"></script>
+  <script src="./app.js?v=20261210-family-rooms"></script>
 <script type="module" src="./memory-book-v2/preview.js?v=20261210-preview-refresh-v2"></script>
 </body>
 </html>

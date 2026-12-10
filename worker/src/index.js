@@ -1,3 +1,4 @@
+import { handleFamilyRooms } from "./family-rooms.js";
 const SESSION_COOKIE = "jn_session";
 const SESSION_DAYS = 7;
 const PBKDF2_ITERATIONS = 100000;
@@ -2035,6 +2036,10 @@ export default {
         if (!access) return json({ error: "Unauthorized." }, 401);
         if (access.role === "guest") return json({ error: "Family directory access only." }, 403);
         if (url.pathname.startsWith("/media/family/") && url.pathname.split("/")[3] !== access.family_id) return json({ error: "Memory not found." }, 404);
+      }
+      if (url.pathname.startsWith("/api/family/rooms/")) {
+        const session = await getSession(request, env);
+        return await handleFamilyRooms(request, env, session);
       }
       if (url.pathname === "/api/family/home" && request.method === "GET") {
         const session = await getSession(request, env);

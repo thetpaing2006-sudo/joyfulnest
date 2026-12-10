@@ -122,3 +122,20 @@ test("archive reads are paginated and never auto-approve pending memories", () =
   assert.ok(fn.includes("nextOffset"));
   assert.ok(!fn.includes("UPDATE family_media"));
 });
+
+test("additional rooms use the same application shell and real private/shared API", () => {
+  const client = readFileSync(new URL("assets/js/rooms/room-client.js", root), "utf8");
+  const rooms = readFileSync(new URL("worker/src/family-rooms.js", root), "utf8");
+  const migration = readFileSync(new URL("worker/migrations/0012_family_rooms.sql", root), "utf8");
+  assert.ok(html.includes('id="familyRoomPage"'));
+  assert.ok(html.indexOf("room-client.js") < html.indexOf("app.js"));
+  assert.ok(html.includes("family-rooms.css"));
+  assert.ok(app.includes("JoyfulnestRooms"));
+  for (const route of ["calendar", "personal", "kitchen"]) assert.ok(client.includes(route));
+  assert.ok(rooms.includes("session.role"));
+  assert.ok(rooms.includes("session.family_id"));
+  assert.ok(rooms.includes("session.user_id"));
+  assert.ok(rooms.includes("ROOM_MIGRATION_REQUIRED"));
+  assert.ok(migration.includes("family_calendar_events"));
+  assert.ok(migration.includes("family_room_items"));
+});
