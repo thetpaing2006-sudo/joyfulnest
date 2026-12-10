@@ -169,7 +169,7 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
     const result=await window.JoyfulnestAPI.login({email,password});
     message.textContent=translations[language].loginSuccess;
     message.className="form-message show success";
-    setTimeout(()=>{showDashboard(result.user,true);window.JoyfulnestRooms.restore();},450);
+    setTimeout(()=>{if(result.waiting){window.JoyfulnestRegistration.waiting();return}showDashboard(result.user,true);window.JoyfulnestRooms.restore();},450);
     form.reset();
   }catch(error){
     message.textContent=error.status===401||error.status===400
@@ -3492,6 +3492,7 @@ async function checkExistingSession(){
   const timeout=setTimeout(()=>controller.abort(),4500);
   try{
     const data=await window.JoyfulnestAPI.getCurrentUser({signal:controller.signal});
+    if(data.waiting){window.JoyfulnestRegistration?.waiting();return;}
     if(data.authenticated){
       showDashboard(data.user,true);
       if(window.joyfulnestDriveCallback==="connected"){showMemories();refreshDriveConnectionStatus();}

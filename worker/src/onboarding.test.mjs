@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {registrationHandlers} from './registration.js';
+import {readFileSync} from 'node:fs';
+const hex=a=>Buffer.from(a).toString('hex');
+test('standalone registration, email-bound invite, owner approval and session promotion',async()=>{
+ const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8').split('CREATE TABLE IF NOT EXISTS memory_upload_sessions')[0]);
+ const env={DB:{prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args),run:async()=>db.prepare(sql).run(...args),all:async()=>({results:db.prepare(sql).all(...args)})}}}},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)await s.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}}};
+ const json=(o,status=200)=>new Response(JSON.stringify(o),{status});
+ const route=registrationHandlers({json,readJson:r=>r.json(),validOrigin:r=>r.headers.get('Origin')===new URL(r.url).origin,validEmail:s=>s.includes('@'),randomBytes:n=>crypto.getRandomValues(new Uint8Array(n)),toHex:hex,sha256:async s=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))),passwordHash:async p=>p,createSession:async()=> 'active-token',sessionCookie:t=>'session='+t,cookieValue:(r,n)=>r.headers.get('Cookie')?.split('; ').find(x=>x.startsWith(n+'='))?.split('=')[1],safeEqual:(a,b)=>a===b,getSession:async r=>r.headers.get('X-owner')==='yes'?{role:'owner',family_id:'family',user_id:'owner'}:null});
+ const req=(path,method='GET',body,cookie='',owner=false)=>route(new Request('https://fixture.test/api/auth/'+path,{method,headers:{Origin:'https://fixture.test','Content-Type':'application/json',Cookie:cookie,'X-owner':owner?'yes':'no'},...(body?{body:JSON.stringify(body)}:{})}),env);
+ db.exec("INSERT INTO families VALUES('family','Joyfulnest','2026-01-01'); INSERT INTO users(id,email,display_name,password_hash,password_salt,status,created_at) VALUES('owner','owner@example.com','Owner','pw','salt','active','2026-01-01');");
+ const r=await req('register','POST',{mode:'wait',displayName:'Member',email:'member@example.com',password:'secure-password',acceptTerms:true});assert.equal(r.status,201);assert.equal((await r.json()).waiting,true);let cookie=r.headers.getSetCookie()[0].split(';')[0];assert.equal(db.prepare('SELECT COUNT(*) AS n FROM family_members').get().n,0);
+ assert.equal((await req('invitations')).status,403);
+ const inv=await req('invitations','POST',{email:'member@example.com',role:'parent'},'',true);assert.equal(inv.status,201);const {code}=await inv.json();
+ assert.equal((await req('waiting/join','POST',{code:'x'},cookie)).status,400);
+ const join=await req('waiting/join','POST',{code},cookie);assert.equal((await join.json()).pendingFamily,'Joyfulnest');
+ assert.equal(db.prepare('SELECT status FROM family_members').get().status,'invited');
+ const {requests}=await (await req('invitations','GET',null,'',true)).json();assert.equal(requests.length,1);
+ assert.equal((await req('invitations','PATCH',{id:requests[0].id,status:'active'},'',true)).status,200);
+ const approved=await req('waiting','GET',null,cookie);assert.equal((await approved.json()).authenticated,true);assert.equal((await req('waiting','GET',null,cookie)).status,401);
+ db.close();
+});
