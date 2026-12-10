@@ -934,35 +934,58 @@ async function loadApprovedMemories(){
     const items=album.preparation?.activeManifest?resolveBoundMemoryAlbumItems(album,gallery):currentItems;
     const boundStyle=album.preparation?.activeManifest?.style||album.bookStyle;
     const card=document.createElement("article");
-    card.className="memory-album-card memory-album-book-card memory-uploaded-album-card book-style-"+memoryAlbumStyle(boundStyle);
-    card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");
-    card.setAttribute("aria-label","Open album "+album.name);
-    const cover=document.createElement("div");
-    cover.className="memory-album-book-cover";
-    cover.dataset.style=memoryAlbumStyle(boundStyle);
-    const collage=document.createElement("div");collage.className="memory-album-collage";
-    buildAlbumCollage(collage,items,album.id,4);cover.append(collage);
-    const coverLabel=document.createElement("span");coverLabel.className="memory-album-book-label";
-    coverLabel.textContent=memoryAlbumStyle(album.bookStyle)==="classic"?"FAMILY MEMORIES":memoryAlbumStyle(album.bookStyle)==="scrapbook"?"LITTLE MOMENTS":"MEMORY EDITION";
-    cover.append(coverLabel);
-    const countBadge=document.createElement("span");countBadge.className="memory-album-cover-count";
-    countBadge.textContent=items.length+" "+(items.length===1?"memory":"memories");cover.append(countBadge);
-    const prep=album.preparation||{};
-    if(["not_bound","needs_binding","preparing","awaiting_bind","failed"].includes(prep.status)){
-     const prepBadge=document.createElement("span");prepBadge.className="memory-album-preparation-badge";
-     if(prep.status==="preparing"||prep.status==="awaiting_bind")prepBadge.classList.add("is-working");
-     if(prep.status==="needs_binding"||prep.status==="not_bound")prepBadge.classList.add("is-dirty");
-     prepBadge.textContent=document.documentElement.lang==="my"
-      ?(prep.status==="failed"?"ပြင်ဆင်မှု မအောင်မြင်ပါ":prep.status==="preparing"?"စာအုပ်စာမျက်နှာများ ပြင်ဆင်နေပါသည်":prep.status==="awaiting_bind"?"စာအုပ်ချိတ်ဆက်ရန် အသင့်ဖြစ်ပါပြီ":prep.activeManifest?"စာအုပ်အပ်ဒိတ် လိုအပ်နေပါသည်":"အယ်လ်ဘမ်ကို စာအုပ်အဖြစ် ချိတ်ဆက်ရန် လိုအပ်ပါသည်")
-      :(prep.status==="failed"?"BIND FAILED":prep.status==="preparing"?"PREPARING BOOK PAGES":prep.status==="awaiting_bind"?"READY TO BIND":prep.activeManifest?"BOOK UPDATE AVAILABLE":"ALBUM NOT YET BOUND");
-     cover.append(prepBadge);
-    }
-    card.append(cover);
-    const info=document.createElement("div");info.className="memory-album-book-info";
-    const boundMetadata=memoryBookBoundMetadata(album)||album;
-    const title=document.createElement("strong");title.textContent=boundMetadata.name||album.name;
-    const meta=document.createElement("small");meta.textContent=formatAlbumDate(boundMetadata.momentDate||album.momentDate)+" · "+items.length+" memories";
-    info.append(title,meta);card.append(info);addAlbumActions(card,album);ag.append(card);
+   card.className="memory-album-card manus-album-card memory-uploaded-album-card";
+   card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");
+   card.setAttribute("aria-label","Open album "+album.name);
+   const cover=document.createElement("div");
+   cover.className="manus-album-cover";
+   const coverPhoto=items.find(item=>item.mediaType==="image")||items[0];
+   if(coverPhoto){
+    const image=document.createElement("img");
+    image.src=coverPhoto.thumbnailUrl||coverPhoto.contentUrl||"";
+    image.alt=coverPhoto.caption||album.name;
+    image.loading="lazy";
+    cover.append(image);
+   }else{
+    const emptyCover=document.createElement("span");
+    emptyCover.className="manus-album-cover-empty";
+    emptyCover.textContent="✳";
+    cover.append(emptyCover);
+   }
+   const coverCount=document.createElement("span");
+   coverCount.className="manus-album-cover-count";
+   coverCount.textContent=items.length+" "+(items.length===1?"memory":"memories");
+   cover.append(coverCount);
+   const info=document.createElement("div");
+   info.className="manus-album-info";
+   const meta=document.createElement("div");
+   meta.className="manus-album-meta";
+   const date=document.createElement("span");
+   date.textContent=formatAlbumDate(album.momentDate);
+   const dot=document.createElement("span");
+   dot.className="manus-album-dot";
+   const count=document.createElement("span");
+   count.textContent=items.length+" "+(items.length===1?"photograph":"photographs");
+   meta.append(date,dot,count);
+   const title=document.createElement("h3");
+   title.textContent=album.name;
+   const story=document.createElement("p");
+   story.className="manus-album-story-copy";
+   story.textContent=album.aboutNotes||album.story||"A collection of moments, kept together.";
+   info.append(meta,title,story);
+   const open=document.createElement("span");
+   open.className="manus-album-open";
+   open.setAttribute("aria-hidden","true");
+   open.textContent="↗";
+   card.append(cover,info,open);
+   const prep=album.preparation||{};
+   if(["needs_binding","awaiting_bind","preparing","failed"].includes(prep.status)){
+    const status=document.createElement("span");
+    status.className="manus-album-status";
+    status.textContent=prep.status==="failed"?"Book update needed":prep.status==="preparing"?"Preparing book":prep.status==="awaiting_bind"?"Ready to bind":"Book update available";
+    card.append(status);
+   }
+   addAlbumActions(card,album);ag.append(card);
    });
    if(!albums.length){
     const empty=document.createElement("div");empty.className="memory-albums-empty";
