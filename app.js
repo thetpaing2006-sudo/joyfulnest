@@ -1204,9 +1204,35 @@ function renderManusAlbumFilters(albums){
  applyManusAlbumFilters();
 }
 
+let albumCollectionLoadVersion=0;
+function beginAlbumCollectionLoading(){
+ const grid=document.getElementById("memoryAlbumsGallery");
+ const version=++albumCollectionLoadVersion;
+ if(!grid)return version;
+ grid.previousElementSibling?.classList.contains("album-collection-loading")&&grid.previousElementSibling.remove();
+ const loader=document.createElement("div");loader.className="album-gallery-loading album-collection-loading";loader.setAttribute("role","status");
+ const spinner=document.createElement("span");spinner.className="album-gallery-spinner";spinner.setAttribute("aria-hidden","true");
+ const label=document.createElement("span");label.textContent=homeText("Preparing your albums…","အယ်လ်ဘမ်များ စီစဉ်နေပါသည်…");
+ loader.append(spinner,label);grid.before(loader);grid.classList.add("is-collection-loading");grid.setAttribute("aria-busy","true");
+ return version;
+}
+async function finishAlbumCollectionLoading(version){
+ if(version!==albumCollectionLoadVersion)return;
+ const grid=document.getElementById("memoryAlbumsGallery");if(!grid)return;
+ const images=[...grid.querySelectorAll("img")].slice(0,8);
+ let timer;
+ await Promise.race([Promise.allSettled(images.map(img=>{img.loading="eager";return img.decode?img.decode():Promise.resolve();})),new Promise(resolve=>{timer=setTimeout(resolve,2500);})]);
+ clearTimeout(timer);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(version!==albumCollectionLoadVersion)return;
+  if(grid.previousElementSibling?.classList.contains("album-collection-loading"))grid.previousElementSibling.remove();
+  grid.classList.remove("is-collection-loading");grid.removeAttribute("aria-busy");
+ }));
+}
 async function loadApprovedMemories(){
  const gallery=document.getElementById("approvedMemoryGallery");if(!gallery)return;
  const user=window.currentJoyfulnestUser;if(!user||user.role==="guest")return;
+ const collectionVersion=beginAlbumCollectionLoading();
  try{
   // Keep the main Memories feed independent from the Albums endpoint.
   // An Albums API failure must not hide successfully loaded photos/videos.
@@ -1320,7 +1346,7 @@ async function loadApprovedMemories(){
  }catch(error){
   console.error("Could not load family memories",error);
   showMemoryLoadError("Family memories could not be loaded because the request failed. Check your connection and refresh. Your uploaded files have not been deleted by this display error.");
- }
+ }finally{finishAlbumCollectionLoading(collectionVersion);}
 }
 let activeMemoryAlbumId=null;
 let activeMemoryAlbum=null;
