@@ -13,3 +13,24 @@ GET /api/family/home?date=YYYY-MM-DD returns {featured,activity}, uses family-sc
 Google Drive owner OAuth uses drive.file, encrypted refresh token in D1 and authenticated media proxy. No Drive files copied or modified by home. Existing required binding DB, APP_ORIGIN, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TOKEN_ENCRYPTION_KEY (64 hex), BOOTSTRAP_TOKEN for initial setup, AI for legacy moderation/AI features; do not expose secrets. OAuth redirect: APP_ORIGIN + /api/drive/callback; configure exact origin in Google console. Callback validates state and active owner membership. No schema changes for this slice; migration 0011_family_hub_posts must already exist. Existing preview binding shares production D1: use only read-only inspection against real data; isolated fixture tests for writes. Preview build via existing branch deployment; do not merge into main until approved. Runtime JS, no TypeScript project.
 ## Changed files
 index.html (home, chapter hosts); app.js (home/live navigation/viewer), assets/js/portal-api.js (home request), assets/css/family-space-home.css (responsive shared theme), worker/src/index.js (family home endpoint and guest/signed media access), worker/wrangler.toml (route dispatch), assets/js/portal-ui-contract.test.js and this document. Existing migrations, OAuth config and family data untouched.
+
+## Stable domain contracts (logical types; proposed tables are not migrations)
+All identifiers are opaque strings, timestamps are ISO 8601 UTC, calendar-only dates are YYYY-MM-DD. Shared tables carry family_id; all reads resolve it through the server session. Nullable fields remain null, not invented defaults.
+| Type | Data contract | Ownership / access |
+| --- | --- | --- |
+| Family | id, name, created_at, settings | Tenant; owner manages identity |
+| FamilyMember | family_id, user_id, role, status, joined_at | Active membership; directory-only guest |
+| DriveConnection | family_id, encrypted_refresh_token, root_folder_id, account_email, updated_at | Owner-only connection management; server-only token |
+| Album | id, family_id, name, moment_date?, about_notes?, drive_folder_id?, created_at, updated_at | Shared archive; year from explicit moment_date |
+| Photo | id, family_id, album_id?, uploaded_by, drive_file_id, thumbnail_drive_file_id?, viewer_drive_file_id?, caption?, photo_date?, media_type, moderation_status, created_at | Active non-guest members see approved assets through proxy |
+| Story | album_id, family_id, title, body?, moment_date?, display_order | Album fields currently canonical; dedicated ordering is proposed |
+| Activity | id, family_id, contributor_id, source_type, source_id, occurred_at, summary | Derived from authorized sources; current home returns media and posts |
+| CalendarEvent (planned) | id, family_id, owner_id, start_at, end_at?, all_day, title, recurrence_rule?, reminder_at?, visibility, participant_ids, related_entity_type?, related_entity_id? | Private owner-only or shared; participant access explicit |
+| FinanceEntry (existing independent ledger; integration proposed) | id, family_id, created_by, paid_by, scope, owner_id?, amount_minor, currency, category_id, occurred_on, recurrence_rule?, goal_id?, due_on? | Separate finance session and ACL; no child/guest by default; private entry owner only |
+| MealPlan (planned) | id, family_id, date, meal_slot, recipe_id?, title, assigned_member_id?, created_by | Household shared; future linked task/calendar |
+| Recipe (planned) | id, family_id, name, ingredients[{item,quantity,unit}], steps[], prepare_minutes?, contributor_id, notes?, favorite | Family-readable; author/editor updates |
+| GroceryItem (planned) | id, family_id, name, quantity?, unit?, category, meal_plan_id?, recipe_id?, assigned_member_id?, completed_at?, added_by | Household shared; assigned shopper |
+| PersonalSpaceItem (planned) | id, family_id, member_id, kind, title, payload, visibility, shared_at?, created_at | Private by default; owner explicitly shares a separate family-visible resource |
+| Notification (planned) | id, family_id, recipient_id, kind, source_type, source_id, created_at, read_at?, due_at? | Recipient-only; verify source permission when opening |
+ 
+Proposed relationships: CalendarEvent → Album or MealPlan or FinanceEntry by authorized related entity; MealPlan → Recipe → GroceryItem; Photo → Album → Family and contributor member; Activity and Notification reference source IDs and recheck access. Never copy private item text into a shared feed. Use explicit membership and per-room grants before adding more room APIs.
