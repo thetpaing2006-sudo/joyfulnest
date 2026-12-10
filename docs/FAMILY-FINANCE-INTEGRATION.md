@@ -26,6 +26,8 @@ The Joyfulnest-visible module name is **Family Finance**. The existing Sayin cod
 
 For the first integration slice, Sayin's existing authentication remains intact. If the browser already has a Sayin session on the Sayin Pages origin, it can be reused. Otherwise the member signs in with their existing Sayin account inside the embedded module.
 
+The current embed handshake sends only the Joyfulnest user ID and family ID (not a session token). Sayin waits for this parent context before restoring its local session and binds its stored Sayin token to that user/family context. A context change clears the previous Sayin token and workspace selection; Joyfulnest logout sends a logout message to the iframe. This prevents one family member on a shared device from inheriting another member's embedded finance session.
+
 A seamless Joyfulnest-to-Sayin SSO flow is a separate future step. It must use a short-lived signed identity ticket, explicit account linking, replay protection, and the existing Sayin workspace authorization. Do not auto-link accounts based only on matching email addresses, and do not expose either app's session token to the other app's JavaScript context.
 
 ## Mobile and privacy
