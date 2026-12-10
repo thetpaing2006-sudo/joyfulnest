@@ -92,7 +92,7 @@ function applyLanguage(next){
   languageButtons.forEach(btn=>btn.classList.toggle("active",btn.dataset.language===next));
   document.getElementById("email").placeholder="name@example.com";
   applyTheme(theme);
-  if(!document.getElementById("dashboard").hidden && window.currentJoyfulnestUser)renderDashboard(window.currentJoyfulnestUser);
+  if(!document.getElementById("dashboard").hidden && window.currentJoyfulnestUser){renderDashboard(window.currentJoyfulnestUser);loadFamilyHome(window.currentJoyfulnestUser);}
 }
 function applyTheme(next){
   theme=next;localStorage.setItem("joyfulnest-theme",next);
@@ -138,7 +138,67 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
     button.querySelector("[data-i18n]").textContent=originalLabel;
   }
 });
+function homeText(en,my){return language==="my"?my:en;}
+function homeElement(id){return document.getElementById(id);}
+function homeCanFinance(user){return ["owner","family_admin","parent","adult","admin"].includes(user?.role);}
+let familyHomeLoad=0;
+function renderFamilyHomeLanguage(){
+ document.querySelectorAll("[data-home-en]").forEach(el=>el.textContent=homeText(el.dataset.homeEn,el.dataset.homeMy));
+ homeElement("familyHomeDate").textContent=new Intl.DateTimeFormat(language==="my"?"my-MM":"en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
+}
+function homeMessage(host,message){host.replaceChildren();const p=document.createElement("p");p.className="family-home-muted";p.textContent=message;host.append(p);}
+async function loadFamilyHome(user){
+ const seq=++familyHomeLoad;
+ const privateAccess=user.role!=="guest";
+ homeElement("familyHomePrivate").hidden=!privateAccess;
+ homeElement("familyHomeRooms").hidden=!privateAccess;
+ homeElement("familyHomeFinance").hidden=!homeCanFinance(user);
+ homeElement("openFamilySettings").hidden=user.role!=="owner";
+ homeElement("familyHomeFeatureArt").replaceChildren("✿");
+ homeElement("familyHomeFeatureOpen").onclick=()=>showMemories();
+ homeElement("familyHomeFeatureLabel").textContent=homeText("MEMORIES","အမှတ်တရများ");
+ homeElement("familyHomeFeatureTitle").textContent=homeText("Our family memories","မိသားစုအမှတ်တရများ");
+ homeElement("familyHomeFeatureStory").textContent=homeText("Loading your collection…","အမှတ်တရများ ဖတ်နေသည်…");
+ homeElement("familyHomeFeatureOpen").textContent=homeText("Explore memories ↗","အမှတ်တရများကြည့်ရန် ↗");
+ const memberHost=homeElement("familyHomeMembers"),activity=homeElement("familyHomeActivity");
+ homeMessage(memberHost,homeText("Loading family…","မိသားစုဝင်များ ဖတ်နေသည်…"));
+ homeMessage(activity,homeText("Loading moments…","အမှတ်တရများ ဖတ်နေသည်…"));
+ const today=new Date();const date=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
+ const [members,data]=await Promise.allSettled([window.JoyfulnestAPI.listFamilyMembers(),privateAccess?window.JoyfulnestAPI.getFamilyHome(date):Promise.resolve(null)]);
+ if(seq!==familyHomeLoad||window.currentJoyfulnestUser?.id!==user.id)return;
+ if(members.status==="fulfilled"){
+  memberHost.replaceChildren();members.value.forEach(member=>{
+   const row=document.createElement("div");row.className="family-home-member";
+   const avatar=document.createElement("span");avatar.className="family-home-avatar";avatar.textContent=(member.displayName||"?").trim().charAt(0);
+   const name=document.createElement("span");name.textContent=member.displayName||"";
+   const role=document.createElement("small");role.textContent=String(member.role||"").replaceAll("_"," ");row.append(avatar,name,role);memberHost.append(row);
+  });
+  if(!members.value.length)homeMessage(memberHost,homeText("No active members.","မိသားစုဝင်မရှိသေးပါ။"));
+ }else homeMessage(memberHost,homeText("Family directory is unavailable. Try again later.","မိသားစုစာရင်း ဖတ်၍မရပါ။"));
+ if(!privateAccess)return;
+ if(data.status!=="fulfilled"){homeElement("familyHomeFeatureStory").textContent=homeText("Memories could not be loaded. Open the archive to retry.","အမှတ်တရများ ဖတ်၍မရပါ။");homeMessage(activity,homeText("Recent activity is unavailable.","လတ်တလောအချက်အလက် မရရှိပါ။"));return;}
+ const featured=data.value.featured;
+ if(featured){
+  homeElement("familyHomeFeatureLabel").textContent=featured.onThisDay?homeText("ON THIS DAY","ယနေ့၏ အမှတ်တရ"):homeText("FEATURED CHAPTER","အမှတ်တရအခန်း");
+  homeElement("familyHomeFeatureTitle").textContent=featured.name;
+  homeElement("familyHomeFeatureStory").textContent=[featured.momentDate?formatAlbumDate(featured.momentDate):"",featured.aboutNotes||"",featured.count+" memories"].filter(Boolean).join(" · ");
+  if(featured.coverId){const img=document.createElement("img");img.alt="";img.src="/api/memories/"+encodeURIComponent(featured.coverId)+"/thumbnail";img.onerror=()=>{if(seq!==familyHomeLoad)return;if(!img.dataset.retried){img.dataset.retried="true";img.src="/api/memories/"+encodeURIComponent(featured.coverId)+"/content";}else homeElement("familyHomeFeatureArt").replaceChildren("✿");};homeElement("familyHomeFeatureArt").replaceChildren(img);}
+  homeElement("familyHomeFeatureOpen").textContent=homeText("Open album ↗","အယ်လ်ဘမ်ဖွင့်ရန် ↗");
+  homeElement("familyHomeFeatureOpen").onclick=()=>showMemories({albumId:featured.id,year:familyAlbumYear(featured)});
+ }else homeElement("familyHomeFeatureStory").textContent=homeText("Start your collection by creating an album.","အယ်လ်ဘမ်တစ်ခု ဖန်တီးပြီး စတင်ပါ။");
+ activity.replaceChildren();
+ for(const entry of data.value.activity||[]){
+  const row=document.createElement("button");row.type="button";row.className="family-home-activity";
+  const info=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");
+  title.textContent=entry.contributorName||homeText("Family member","မိသားစုဝင်");
+  sub.textContent=[entry.kind==="post"?entry.text:(entry.text||homeText("Shared a memory","အမှတ်တရတစ်ခု မျှဝေခဲ့သည်")),formatFamilyHubPostDate(entry.createdAt)].filter(Boolean).join(" · ");
+  info.append(title,sub);row.append(info,document.createTextNode("↗"));
+  row.onclick=()=>entry.kind==="post"?showFamilyHub():showMemories({albumId:entry.albumId||undefined,tab:entry.albumId?"albums":"all"});activity.append(row);
+ }
+ if(!activity.children.length)homeMessage(activity,homeText("No recent posts or memories yet.","မျှဝေမှု မရှိသေးပါ။"));
+}
 function renderDashboard(user){
+  renderFamilyHomeLanguage();
   document.getElementById("dashboardTitle").textContent=(language==="my"?"မင်္ဂလာပါ၊ ":"Welcome, ")+(user.displayName||"");
   document.getElementById("dashboardSubtitle").textContent=language==="my"?"Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။":"Welcome to your Joyfulnest family space.";
   document.getElementById("familyName").textContent=user.familyName||"Family";
@@ -156,7 +216,11 @@ function showDashboard(user){
   document.getElementById("familyHubPage").hidden=true;
   document.getElementById("memoriesPage").hidden=true;
   document.getElementById("dashboard").hidden=false;
+  document.getElementById("familyFinancePage").hidden=true;
+  document.getElementById("familySettingsPage").hidden=true;
+  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.family-home-content").forEach(el=>el.hidden=false);
   renderDashboard(user);
+  loadFamilyHome(user);
 }
 
 function formatFamilyHubPostDate(value){
@@ -257,7 +321,7 @@ window.addEventListener("message",event=>{
   if(event.data?.type==="SAYIN_EMBED_READY")sendFamilyFinanceContext();
 });
 function showFamilyFinance(){
-  if(!window.currentJoyfulnestUser)return;
+  if(!homeCanFinance(window.currentJoyfulnestUser))return;
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=true;
   document.getElementById("dashboard").hidden=true;
@@ -274,7 +338,7 @@ function showFamilyFinance(){
   }
 }
 function showFamilyHub(){
-  if(!window.currentJoyfulnestUser)return;
+  if(!window.currentJoyfulnestUser||window.currentJoyfulnestUser.role==="guest")return;
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=true;
   document.getElementById("dashboard").hidden=true;
@@ -286,9 +350,12 @@ function showFamilyHub(){
   document.getElementById("hubComposerAvatar").textContent=(window.currentJoyfulnestUser.displayName||"J").trim().charAt(0).toUpperCase();
   loadFamilyHubPosts();
 }
-function showMemories(){
-  if(!window.currentJoyfulnestUser)return;
-  loadApprovedMemories();
+async function showMemories(target={}){
+  const user=window.currentJoyfulnestUser;
+  if(!user||user.role==="guest")return;
+  const selected=target.tab==="all"?"all":"albums";
+  manusAlbumSelectedYear=target.year||"all";manusAlbumSearchValue="";
+  const search=document.getElementById("manusAlbumSearch");if(search)search.value="";
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=true;
   document.getElementById("dashboard").hidden=true;
@@ -298,23 +365,27 @@ function showMemories(){
   document.getElementById("memoriesFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
   refreshDriveConnectionStatus();
   document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
-    const active=tab.dataset.memoryTab==="all";
+    const active=tab.dataset.memoryTab===selected;
     tab.classList.toggle("is-active",active);
     tab.setAttribute("aria-selected",String(active));
   });
   document.querySelectorAll("[data-memory-panel]").forEach(panel=>{
-    const active=panel.dataset.memoryPanel==="all";
+    const active=panel.dataset.memoryPanel===selected;
     panel.hidden=!active;
     panel.style.setProperty("display",active?"":"none","important");
   });
+  document.getElementById("memoryAlbumDetailInline").hidden=true;
+  document.getElementById("memoryAlbumsOverview").hidden=false;
+  document.getElementById("memoryAlbumsHeading").hidden=false;
+  await loadApprovedMemories();
+  if(window.currentJoyfulnestUser?.id===user.id&&!document.getElementById("memoriesPage").hidden&&target.albumId)openUploadedMemoryAlbum(target.albumId);
 }
 document.querySelectorAll("[data-open-memories]").forEach(card=>{
   card.addEventListener("click",showMemories);
-  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showMemories();}});
+  card.addEventListener("keydown",event=>{if(card.tagName!=="BUTTON"&&(event.key==="Enter"||event.key===" ")){event.preventDefault();showMemories();}});
 });
 document.getElementById("backFromMemories").addEventListener("click",()=>{
-  document.getElementById("memoriesPage").hidden=true;
-  document.getElementById("dashboard").hidden=false;
+  if(window.currentJoyfulnestUser)showDashboard(window.currentJoyfulnestUser);
 });
 document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
   tab.addEventListener("click",()=>{
@@ -523,7 +594,7 @@ function isMemoryVideo(item){
 }
 function createMemoryMediaCard(item,albums){
  const isVideo=isMemoryVideo(item);
- const card=document.createElement("article");card.className="memory-photo-card"+(isVideo?" memory-video-item":"");card.dataset.mediaId=item.id;
+ const card=document.createElement("article");card.className="memory-photo-card"+(isVideo?" memory-video-item":"");card.dataset.mediaId=item.id;if(!isVideo){card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label",item.caption||"Open photo");}
  const legacySource="/api/memories/"+encodeURIComponent(item.id)+"/content";
  const source=item.contentUrl||legacySource;
  const preview=memoryMediaPreview({...item,mediaType:isVideo?"video":"image"},item.fileName||"Family memory");
@@ -974,8 +1045,8 @@ document.getElementById("manusBrowseAlbums")?.addEventListener("click",()=>{
  target?.scrollIntoView({behavior:"smooth",block:"center"});
 });
 document.getElementById("manusLatestCollection")?.addEventListener("click",()=>{
- const first=document.querySelector("#memoryAlbumsGallery .manus-album-card:not([hidden])");
- if(first)first.scrollIntoView({behavior:"smooth",block:"center"});
+ const latest=document.querySelector("#familyChapters .family-chapter");
+ if(latest){latest.click();latest.scrollIntoView({behavior:"smooth",block:"center"});}
  else document.getElementById("manusAlbumControls")?.scrollIntoView({behavior:"smooth",block:"center"});
 });
 
@@ -1060,15 +1131,18 @@ async function loadManusFamilyMembers(){
  }
 }
 
+function familyAlbumYear(album){const year=String(album.momentDate||"").slice(0,4);return /^\d{4}$/.test(year)?year:"undated";}
 let manusAlbumSelectedYear="all";
 let manusAlbumSearchValue="";
 function applyManusAlbumFilters(){
  const query=manusAlbumSearchValue.trim().toLowerCase();
+ let visible=0;
  document.querySelectorAll("#memoryAlbumsGallery .manus-album-card").forEach(card=>{
   const year=card.dataset.year||"";
   const search=card.dataset.search||"";
-  card.hidden=(manusAlbumSelectedYear!=="all"&&year!==manusAlbumSelectedYear)||(query&&!search.includes(query));
+  card.hidden=(manusAlbumSelectedYear!=="all"&&year!==manusAlbumSelectedYear)||(query&&!search.includes(query));if(!card.hidden)visible++;
  });
+ const summary=document.getElementById("familyChapterSummary");if(summary)summary.textContent=(manusAlbumSelectedYear==="all"?homeText("All family chapters","မိသားစုအခန်းအားလုံး"):manusAlbumSelectedYear==="undated"?homeText("Undated memories","ရက်စွဲမရှိသော အမှတ်တရများ"):manusAlbumSelectedYear+" · "+homeText("Our family chapter","မိသားစုအမှတ်တရအခန်း"))+" — "+visible+" "+homeText("albums","အယ်လ်ဘမ်");
 }
 function renderManusAlbumFilters(albums){
  const host=document.getElementById("manusAlbumYearFilters");
@@ -1082,10 +1156,12 @@ function renderManusAlbumFilters(albums){
   });
   search.dataset.bound="true";
  }
- const years=[...new Set((albums||[]).map(album=>String(album.year||album.momentDate||"").slice(0,4)).filter(year=>/^\d{4}$/.test(year)))].sort((a,b)=>b.localeCompare(a));
+ const years=[...new Set((albums||[]).map(familyAlbumYear))].sort((a,b)=>a==="undated"?1:b==="undated"?-1:b.localeCompare(a));
  if(manusAlbumSelectedYear!=="all"&&!years.includes(manusAlbumSelectedYear))manusAlbumSelectedYear="all";
  host.replaceChildren();
- const options=[{value:"all",label:"All years"},...years.map(year=>({value:year,label:year}))];
+ const options=[{value:"all",label:homeText("All years","နှစ်အားလုံး")},...years.map(year=>({value:year,label:year==="undated"?homeText("Undated","ရက်စွဲမရှိ"):year}))];
+ const chapters=document.getElementById("familyChapters");chapters.replaceChildren();
+ for(const year of years){const button=document.createElement("button");button.type="button";button.className="family-chapter"+(year===manusAlbumSelectedYear?" is-active":"");button.setAttribute("aria-pressed",String(year===manusAlbumSelectedYear));const title=document.createElement("strong");title.textContent=year==="undated"?homeText("Undated","ရက်စွဲမရှိ"):year;const note=document.createElement("small");note.textContent=(albums||[]).filter(album=>familyAlbumYear(album)===year).length+" albums";button.append(title,note);button.onclick=()=>{manusAlbumSelectedYear=year;renderManusAlbumFilters(albums);document.getElementById("familyChapterSummary").scrollIntoView({block:"nearest"});};chapters.append(button);}
  options.forEach(option=>{
   const button=document.createElement("button");
   button.type="button";
@@ -1105,6 +1181,7 @@ function renderManusAlbumFilters(albums){
 
 async function loadApprovedMemories(){
  const gallery=document.getElementById("approvedMemoryGallery");if(!gallery)return;
+ const user=window.currentJoyfulnestUser;if(!user||user.role==="guest")return;
  try{
   // Keep the main Memories feed independent from the Albums endpoint.
   // An Albums API failure must not hide successfully loaded photos/videos.
@@ -1112,6 +1189,7 @@ async function loadApprovedMemories(){
    window.JoyfulnestAPI.listMemories(),
    window.JoyfulnestAPI.request("/memory-albums")
   ]);
+  if(window.currentJoyfulnestUser?.id!==user.id)return;
   if(mr.status!=="fulfilled"){
    const status=mr.reason?.status||"network error";
    showMemoryLoadError("Family memories could not be loaded (Memories API: "+status+"). Refresh the page. Your uploaded files have not been deleted by this display error.");
@@ -1141,15 +1219,15 @@ async function loadApprovedMemories(){
   const ag=document.getElementById("memoryAlbumsGallery");
   if(ag){
    ag.replaceChildren();
-   albums.forEach(album=>{
+   albums.sort((x,y)=>String(y.momentDate||y.createdAt||"").localeCompare(String(x.momentDate||x.createdAt||""))).forEach(album=>{
     const currentItems=grouped.get(album.id)||[];
-    const items=album.preparation?.activeManifest?resolveBoundMemoryAlbumItems(album,gallery):currentItems;
+    const items=currentItems;
     const boundStyle=album.preparation?.activeManifest?.style||album.bookStyle;
     const card=document.createElement("article");
    card.className="manus-album-card memory-uploaded-album-card";
    card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");
-   card.dataset.year=String(album.year||album.momentDate||"").slice(0,4);
-   card.dataset.search=(album.name+" "+(album.aboutNotes||album.story||"")+" "+(album.location||"")+" "+card.dataset.year).toLowerCase();
+   card.dataset.year=familyAlbumYear(album);
+   card.dataset.search=(album.name+" "+(album.aboutNotes||album.story||"")+" "+(album.location||"")+" "+card.dataset.year+" "+currentItems.map(item=>[item.caption,item.contributorName].filter(Boolean).join(" ")).join(" ")).toLowerCase();
    card.setAttribute("aria-label","Open album "+album.name);
    const cover=document.createElement("div");
    cover.className="manus-album-cover";
@@ -2344,13 +2422,15 @@ function openUploadedMemoryAlbum(albumId){
  const albumStory=String(album.aboutNotes||album.story||album.description||"").trim();
  document.getElementById("memoryAlbumStoryTitle").textContent=album.name;
  document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(album.momentDate);
- document.getElementById("memoryAlbumStoryFormat").textContent=activeMemoryAlbumItems.length+" photographs · shared with family";
+ const liveItems=sourceGallery._memoryGroups?.get(albumId)||[];
+ document.getElementById("memoryAlbumDetailInlineBack").textContent="← "+(manusAlbumSelectedYear==="all"?"All albums":manusAlbumSelectedYear==="undated"?"Undated":manusAlbumSelectedYear);
+ document.getElementById("memoryAlbumStoryFormat").textContent=liveItems.length+" memories · shared with family";
  document.getElementById("memoryAlbumStoryNotes").textContent=albumStory||"This moment is waiting for its story. Add a few words about what made this day special.";
  document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!albumStory);
  const story=document.getElementById("memoryAlbumStory");
  story.dataset.style=memoryAlbumStyle(activeMemoryAlbum?.preparation?.activeManifest?.style||album.bookStyle);
  const collage=document.getElementById("memoryAlbumStoryCollage");
- buildAlbumCollage(collage,activeMemoryAlbumItems,album.id,4);
+ buildAlbumCollage(collage,liveItems,album.id,4);
  const editButton=document.getElementById("memoryAlbumStoryEdit");
  editButton.onclick=()=>showAlbumEditor(activeMemoryAlbum);
  document.getElementById("memoryAlbumStoryViewAlbum").onclick=openMemoryAlbumBook;
@@ -2452,7 +2532,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
       const video=document.createElement("video");video.src=source;
       video.onerror=()=>{if(record?.legacyContentUrl&&video.src!==record.legacyContentUrl)video.src=record.legacyContentUrl;};
       video.controls=true;video.autoplay=true;video.playsInline=true;
-      video.addEventListener("loadeddata",()=>{if(viewer.dataset.mediaRequest===requestId)media.replaceChildren(video);},{once:true});
+      video.addEventListener("loadeddata",()=>{if(viewer?.dataset.mediaRequest===requestId)media.replaceChildren(video);},{once:true});
       if(!media.querySelector("video"))media.replaceChildren(video);
     }else{
       // Use exactly one visible image element. The fixed viewport frame keeps
@@ -2495,7 +2575,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
         media.replaceChildren(nextImage);
         void nextImage.offsetWidth;
         requestAnimationFrame(()=>{
-          if(viewer.dataset.mediaRequest===requestId&&nextImage.isConnected){
+          if(viewer?.dataset.mediaRequest===requestId&&nextImage.isConnected){
             nextImage.classList.remove("memory-viewer-revealing");
           }
         });
@@ -2514,7 +2594,8 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
       }
     }
     viewer.querySelector(".memory-lightbox-count").textContent=(activeIndex+1)+" / "+items.length;
-    viewer.querySelector(".memory-lightbox-caption").textContent=record?.caption||"";
+    viewer.querySelector(".memory-lightbox-caption").textContent=record?.caption||homeText("No caption","စာတန်းမရှိ");
+    viewer.querySelector(".memory-lightbox-context").textContent=[record?.contributorName,record?.photoDate?formatAlbumDate(record.photoDate):""].filter(Boolean).join(" · ");
     viewer.querySelector(".memory-lightbox-update").onclick=()=>openUpdateForm(record);
     viewer.querySelector(".memory-lightbox-delete").onclick=async()=>{if(!record)return;try{await deleteMemoryRecord(record.id);closeViewer();}catch(err){alert(err.message);}};
     viewer.querySelector(".memory-lightbox-prev").disabled=items.length<2;
@@ -2554,7 +2635,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     activeIndex=items.indexOf(card);
     if(!viewer){
       viewer=document.createElement("div");viewer.className="memory-lightbox";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Family photo viewer");
-      viewer.innerHTML='<button class="memory-lightbox-close" type="button" aria-label="Close">×</button><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><div class="memory-lightbox-content"><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><span class="memory-lightbox-caption"></span><span class="memory-lightbox-count"></span></div><div class="memory-lightbox-actions"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button>';
+      viewer.innerHTML='<button class="memory-lightbox-close" type="button" aria-label="Close">×</button><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><div class="memory-lightbox-content"><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><span class="memory-lightbox-caption"></span><span class="memory-lightbox-context"></span><span class="memory-lightbox-count"></span></div><div class="memory-lightbox-actions"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button>';
       viewer.addEventListener("click",e=>{if(e.target===viewer||e.target.closest(".memory-lightbox-close"))closeViewer();});
       viewer.querySelector(".memory-lightbox-prev").addEventListener("click",()=>{viewer.dataset.navigationDirection="prev";activeIndex=(activeIndex-1+items.length)%items.length;showItem();});
       viewer.querySelector(".memory-lightbox-next").addEventListener("click",()=>{viewer.dataset.navigationDirection="next";activeIndex=(activeIndex+1)%items.length;showItem();});
@@ -2565,6 +2646,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     }
     showItem();
   }
+  for(const host of [gallery,document.getElementById("memoryAlbumDetailGallery"),document.getElementById("memoryVideosGallery")])host?.addEventListener("keydown",event=>{if(event.target.matches(".memory-photo-card")&&["Enter"," "].includes(event.key)){event.preventDefault();handleMemoryGalleryClick(event);}});
   gallery.addEventListener("click",handleMemoryGalleryClick);
   document.getElementById("memoryAlbumDetailGallery")?.addEventListener("click",handleMemoryGalleryClick);
   document.getElementById("memoryVideosGallery")?.addEventListener("click",handleMemoryGalleryClick);
@@ -3037,16 +3119,15 @@ if(driveQuery){
 
 document.querySelectorAll("[data-open-family-finance]").forEach(card=>{
   card.addEventListener("click",showFamilyFinance);
-  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showFamilyFinance();}});
+  card.addEventListener("keydown",event=>{if(card.tagName!=="BUTTON"&&(event.key==="Enter"||event.key===" ")){event.preventDefault();showFamilyFinance();}});
 });
 document.getElementById("backFromFamilyFinance").addEventListener("click",()=>{
-  document.getElementById("familyFinancePage").hidden=true;
-  document.getElementById("dashboard").hidden=false;
+  if(window.currentJoyfulnestUser)showDashboard(window.currentJoyfulnestUser);
 });
 
 document.querySelectorAll("[data-open-family-hub]").forEach(card=>{
   card.addEventListener("click",showFamilyHub);
-  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showFamilyHub();}});
+  card.addEventListener("keydown",event=>{if(card.tagName!=="BUTTON"&&(event.key==="Enter"||event.key===" ")){event.preventDefault();showFamilyHub();}});
 });
 let savedFamilyName="";
 function updateFamilySaveState(){
@@ -3057,7 +3138,7 @@ function updateFamilySaveState(){
   button.classList.toggle("is-dirty",changed);
 }
 document.getElementById("openFamilySettings").addEventListener("click",()=>{
-  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note").forEach(el=>el.hidden=true);
+  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=true);
   const page=document.getElementById("familySettingsPage");
   page.hidden=false;
   const input=document.getElementById("familyNameInput");
@@ -3071,7 +3152,7 @@ document.getElementById("openFamilySettings").addEventListener("click",()=>{
 });
 document.getElementById("backFromFamilySettings").addEventListener("click",()=>{
   document.getElementById("familySettingsPage").hidden=true;
-  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note").forEach(el=>el.hidden=false);
+  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=false);
 });
 document.getElementById("familyNameInput").addEventListener("input",()=>{
   document.getElementById("familySettingsMessage").textContent="";
@@ -3141,8 +3222,7 @@ hubPostButton?.addEventListener("click",async()=>{
 });
 updateHubPostButton();
 document.getElementById("backToDashboard").addEventListener("click",()=>{
-  document.getElementById("familyHubPage").hidden=true;
-  document.getElementById("dashboard").hidden=false;
+  if(window.currentJoyfulnestUser)showDashboard(window.currentJoyfulnestUser);
 });
 
 function showLoginPage(){
@@ -3198,7 +3278,7 @@ async function checkExistingSession(){
 }
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   const button=document.getElementById("logoutButton");button.disabled=true;
-  try{await window.JoyfulnestAPI.logout();}finally{window.location.reload();}
+  try{await window.JoyfulnestAPI.logout();}finally{sendFamilyFinanceLogout();window.currentJoyfulnestUser=null;window.location.reload();}
 });
 document.getElementById("forgotLink").addEventListener("click",event=>event.preventDefault());
 document.getElementById("year").textContent=new Date().getFullYear();

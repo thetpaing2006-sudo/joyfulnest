@@ -121,6 +121,7 @@
     normalizeFamilyHubPost,
     normalizeAlbum,
     getCurrentUser: options => request("/auth/me", options),
+    getFamilyHome: date => request("/family/home?date="+encodeURIComponent(date)),
     listFamilyMembers: async () => {
       const result = await request("/family/members");
       return (result.members || []).map(normalizeFamilyMember);
@@ -136,8 +137,13 @@
     login: credentials => request("/auth/login", { method: "POST", body: credentials }),
     logout: () => request("/auth/logout", { method: "POST" }),
     listMemories: async () => {
-      const result = await request("/memories");
-      return (result.memories || []).map(normalizePhoto);
+      const photos=[];let offset=0;
+      do {
+        const result=await request(offset?"/memories?offset="+offset:"/memories");
+        photos.push(...(result.memories||[]).map(normalizePhoto));
+        offset=Number.isSafeInteger(result.nextOffset)&&result.nextOffset>offset?result.nextOffset:null;
+      } while(offset!==null);
+      return [...new Map(photos.map(photo=>[photo.id,photo])).values()];
     },
     listAlbums: async (photos) => {
       const result = await request("/memory-albums");

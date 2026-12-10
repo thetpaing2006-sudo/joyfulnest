@@ -3,8 +3,8 @@ main = "src/index.js"
 compatibility_date = "2026-12-07"
 
 [previews]
-# Branch previews are deliberately isolated from production resources.
-# Add only staging/test bindings here after those resources are provisioned.
+# This prototype preview currently shares the existing D1 database.
+# Do not use destructive tests here; provision an isolated database before release.
 
 [previews.ai]
 binding = "AI"
@@ -40,7 +40,7 @@ crons = ["*/5 * * * *"]
 [assets]
 directory = "../"
 binding = "ASSETS"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/media/family/*"]
 
 [ai]
 binding = "AI"

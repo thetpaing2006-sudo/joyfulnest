@@ -99,3 +99,26 @@ test("shared editorial typography and theme apply across the first-party portal"
   assert.ok(editorial.includes('html[data-theme="dark"]'));
   assert.ok(editorial.includes("@media(max-width:650px)"));
 });
+
+
+test("Family Space has a real overview and year-to-story navigation", () => {
+  for (const id of ["familyHomeContent","familyHomeFeatureOpen","familyHomeActivity","familyHomeMembers","familyChapters","familyChapterSummary"]) assert.ok(html.includes('id="'+id+'"'));
+  assert.ok(app.includes("window.JoyfulnestAPI.getFamilyHome(date)"));
+  assert.ok(app.includes("const items=currentItems;"));
+  assert.ok(app.includes("familyAlbumYear(album)"));
+  assert.ok(app.includes("memory-lightbox-context"));
+  assert.ok(worker.includes('url.pathname === "/api/family/home"'));
+  assert.ok(worker.includes("FROM family_memory_albums a WHERE a.family_id=?"));
+  assert.ok(worker.includes('access.role === "guest"'));
+  assert.ok(worker.includes('url.pathname.split("/")[3] !== access.family_id'));
+  assert.ok(wrangler.includes('"/media/family/*"'));
+  assert.ok(html.includes("family-space-home.css"));
+});
+
+
+test("archive reads are paginated and never auto-approve pending memories", () => {
+  const fn=worker.split("async function handleListApprovedMemories")[1].split("async function handleModerationQueue")[0];
+  assert.ok(fn.includes("LIMIT 200 OFFSET ?"));
+  assert.ok(fn.includes("nextOffset"));
+  assert.ok(!fn.includes("UPDATE family_media"));
+});

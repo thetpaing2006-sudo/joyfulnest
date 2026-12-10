@@ -200,6 +200,39 @@ async function handleListFamilyMembers(env, session) {
   return json({ members: rows.results || [] });
 }
 
+// Read-only daily overview; all values are drawn from the authenticated family.
+async function handleFamilyHome(request, env, session) {
+  if (session.role === "guest") return json({ error: "Family directory access only." }, 403);
+  const requested = new URL(request.url).searchParams.get("date") || "";
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : new Date().toISOString().slice(0,10);
+  const [album, media, posts] = await Promise.all([
+    env.DB.prepare(`
+      SELECT a.id, a.name, a.moment_date AS momentDate, a.about_notes AS aboutNotes,
+        (SELECT COUNT(*) FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved') AS count,
+        (SELECT m.id FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved' AND m.media_type='image' ORDER BY m.created_at DESC LIMIT 1) AS coverId,
+        CASE WHEN substr(a.moment_date,6,5)=substr(?,6,5) AND substr(a.moment_date,1,4)<substr(?,1,4) THEN 1 ELSE 0 END AS onThisDay
+      FROM family_memory_albums a WHERE a.family_id=?
+      ORDER BY onThisDay DESC, COALESCE(NULLIF(a.moment_date,''),a.created_at) DESC LIMIT 1
+    `).bind(today,today,session.family_id).first(),
+    env.DB.prepare(`
+      SELECT m.id, m.album_id AS albumId, m.caption AS text, m.created_at AS createdAt,
+        u.display_name AS contributorName, 'memory' AS kind
+      FROM family_media m LEFT JOIN users u ON u.id=m.uploaded_by
+      WHERE m.family_id=? AND m.moderation_status='approved'
+      ORDER BY m.created_at DESC LIMIT 6
+    `).bind(session.family_id).all(),
+    env.DB.prepare(`
+      SELECT p.id, substr(p.body,1,180) AS text, p.created_at AS createdAt, u.display_name AS contributorName, 'post' AS kind
+      FROM family_hub_posts p JOIN users u ON u.id=p.author_user_id
+      JOIN family_members fm ON fm.user_id=u.id AND fm.family_id=p.family_id AND fm.status='active'
+      WHERE p.family_id=? AND p.deleted_at IS NULL AND p.visibility='family' AND u.status='active'
+      ORDER BY p.created_at DESC LIMIT 6
+    `).bind(session.family_id).all()
+  ]);
+  const activity = [...(media.results||[]), ...(posts.results||[])].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,6);
+  return json({ featured:album||null, activity });
+}
+
 async function handleListFamilyHubPosts(env, session) {
   const rows = await env.DB.prepare(`
     SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
@@ -381,8 +414,6 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     });
   }
   if (!response.ok && response.status !== 206) return json({ error: "The private media file could not be loaded." }, 502);
-  const remaining = expiry - now - 30;
-  const ttl = range || kind === "video" ? 0 : Math.max(0, Math.min(240, remaining));
   const headers = new Headers({
     "Content-Type": kind === "thumbnail" ? thumbnailMimeType : kind === "viewer" ? "image/jpeg" : media.mime_type,
     "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(kind === "thumbnail" ? "thumbnail" : kind === "viewer" ? "viewer.jpg" : media.file_name),
@@ -394,12 +425,7 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     const value = response.headers.get(name);
     if (value) headers.set(name, value);
   }
-  if (ttl > 0) {
-    headers.set("Cache-Tag", familyMediaCacheTag(familyId, mediaId));
-    headers.set("Cache-Control", "public, max-age=" + Math.min(60, ttl) + ", s-maxage=" + ttl);
-  } else {
-    headers.set("Cache-Control", "private, no-store");
-  }
+  headers.set("Cache-Control", "private, no-store");
   return new Response(response.body, { status: response.status, headers });
 }
 
@@ -1788,22 +1814,20 @@ async function processMemoryDeleteJobs(env) {
 }
 
 async function handleListApprovedMemories(request, env, session) {
-  // Legacy pending items are promoted once so the old approval queue disappears.
-  await env.DB.prepare(`
-    UPDATE family_media
-    SET moderation_status = 'approved', moderation_reason = NULL, updated_at = ?
-    WHERE family_id = ? AND moderation_status IN ('pending_review', 'manual_review')
-  `).bind(new Date().toISOString(), session.family_id).run();
+  // Listing must not change moderation decisions or expose pending items.
+  const rawOffset=Number(new URL(request.url).searchParams.get("offset")||0);
+  if(!Number.isSafeInteger(rawOffset)||rawOffset<0)return json({error:"Invalid archive offset."},400);
   const rows = await env.DB.prepare(`
     SELECT id, drive_file_id AS driveFileId, thumbnail_drive_file_id AS thumbnailDriveFileId,
            viewer_drive_file_id AS viewerDriveFileId, album_id AS albumId, file_name AS fileName, caption,
            photo_date AS photoDate, mime_type AS mimeType,
-           media_type AS mediaType, created_at AS createdAt
+           media_type AS mediaType, created_at AS createdAt, uploaded_by AS contributorId,
+           (SELECT display_name FROM users WHERE id=family_media.uploaded_by) AS contributorName
     FROM family_media
     WHERE family_id = ? AND moderation_status = 'approved'
-    ORDER BY created_at DESC
-    LIMIT 200
-  `).bind(session.family_id).all();
+    ORDER BY created_at DESC, id DESC
+    LIMIT 200 OFFSET ?
+  `).bind(session.family_id,rawOffset).all();
   const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
   const signingKey = await getFamilyMediaSigningKey(env);
   const memories = await Promise.all((rows.results || []).map(async item => {
@@ -1819,7 +1843,7 @@ async function handleListApprovedMemories(request, env, session) {
       legacyThumbnailUrl: "/api/memories/" + encodeURIComponent(item.id) + "/thumbnail"
     };
   }));
-  return json({ memories });
+  return json({ memories, nextOffset:memories.length===200?rawOffset+200:null });
 }
 async function handleModerationQueue(request, env, session) {
   if (session.role !== "owner") return json({ error: "Only the family owner can review pending memories." }, 403);
@@ -1923,6 +1947,8 @@ async function handleDriveCallback(request, env) {
   const pending = await env.DB.prepare("SELECT family_id, user_id FROM google_oauth_states WHERE state_hash = ? AND expires_at > ?")
     .bind(stateHash, new Date().toISOString()).first();
   if (!pending) return fail("invalid_state");
+  const owner = await env.DB.prepare("SELECT user_id FROM family_members WHERE family_id=? AND user_id=? AND role='owner' AND status='active'").bind(pending.family_id,pending.user_id).first();
+  if (!owner) return fail("invalid_state");
   await env.DB.prepare("DELETE FROM google_oauth_states WHERE state_hash = ?").bind(stateHash).run();
   const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -2003,6 +2029,18 @@ export default {
     const mutating = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
     if (mutating && !validOrigin(request, env)) return json({ error: "Invalid request origin." }, 403);
     try {
+      // Private routes require an active non-guest membership, including signed media links.
+      if (url.pathname !== "/api/drive/callback" && /^\/(?:api\/(?:memories|memory-albums|drive|family\/hub)(?:\/|$)|media\/family\/)/.test(url.pathname)) {
+        const access = await getSession(request, env);
+        if (!access) return json({ error: "Unauthorized." }, 401);
+        if (access.role === "guest") return json({ error: "Family directory access only." }, 403);
+        if (url.pathname.startsWith("/media/family/") && url.pathname.split("/")[3] !== access.family_id) return json({ error: "Memory not found." }, 404);
+      }
+      if (url.pathname === "/api/family/home" && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleFamilyHome(request, env, session);
+      }
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);

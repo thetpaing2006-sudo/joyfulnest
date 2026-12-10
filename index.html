@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="./assets/css/manus-design-tokens.css?v=20261210-preview-refresh-v2">
   <link rel="stylesheet" href="./assets/css/manus-album-portal.css?v=20261210-manus-albums-v1">
   <link rel="stylesheet" href="./assets/css/joyfulnest-portal-editorial.css?v=20261210-portal-editorial-v2-pauklay">
+  <link rel="stylesheet" href="./assets/css/family-space-home.css?v=20261210">
 </head>
 <body class="app-auth-pending">
   <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
@@ -104,16 +105,28 @@
           <section class="family-setting-card family-card-photos"><div><strong data-i18n="cardPhotosTitle">Dashboard Card Photos</strong><p data-i18n="cardPhotosLater">Change each card photo after Cloudflare R2 is connected.</p></div><div class="family-card-photo-list"><div><span>Family Hub</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Memories</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Family Finance</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Family Calendar</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Dining &amp; Kitchen</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div><div><span>Personal Spaces</span><button type="button" disabled data-i18n="changeLater">Change · Later</button></div></div></section>
         </div>
       </section>
-      <div class="dashboard-section-heading"><div><p class="card-kicker">MADE FOR YOUR FAMILY</p><h2>Your Family Space</h2><p>Everything your family needs, gathered in one place.</p></div></div>
-      <div class="dashboard-grid">
-        <article class="module-card" data-open-family-hub tabindex="0" role="button" aria-label="Open Family Hub"><img class="module-card-image" src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Family spending time together"><div class="module-card-content"><h2>Family Hub</h2><p>မိသားစုဝင်များနှင့် Post၊ ဓာတ်ပုံ၊ ဗီဒီယိုများ မျှဝေရန်</p><small>Open Family Hub ↗</small></div></article>
-        <article class="module-card" data-open-memories tabindex="0" role="button" aria-label="Open Family Memories"><img class="module-card-image" src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Friends sharing a happy memory"><div class="module-card-content"><h2>Memories</h2><p>မိသားစုရဲ့ ဓာတ်ပုံ၊ ဗီဒီယိုနှင့် အမှတ်တရ Album များ</p><small>Open Memories ↗</small></div></article>
-        <article class="module-card" data-open-family-finance tabindex="0" role="button" aria-label="Open Family Finance"><img class="module-card-image" src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Financial planning and calculator"><div class="module-card-content"><h2>Family Finance</h2><p>မိသားစုဝင်ငွေ၊ ထွက်ငွေနှင့် စုဆောင်းငွေများ</p><small>Open Family Finance</small></div></article>
-        <article class="module-card"><img class="module-card-image" src="https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Calendar and daily planning"><div class="module-card-content"><h2>Family Calendar</h2><p>မိသားစု၏ နေ့စဉ်အစီအစဉ်များနှင့် သတိပေးချက်များ</p><small>Coming soon</small></div></article>
-        <article class="module-card"><img class="module-card-image" src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="Fresh food prepared for a family meal"><div class="module-card-content"><h2>Dining & Kitchen</h2><p>Menu၊ Recipe နှင့် Grocery List</p><small>Coming soon</small></div></article>
-        <article class="module-card"><img class="module-card-image" src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&amp;fit=crop&amp;w=900&amp;q=82" alt="A calm personal workspace"><div class="module-card-content"><h2>Personal Spaces</h2><p>မိသားစုဝင်တစ်ဦးချင်းစီ၏ ကိုယ်ပိုင်နေရာ</p><small>Coming soon</small></div></article>
+      <div class="family-home-content" id="familyHomeContent">
+        <div class="family-home-main">
+          <header class="family-home-intro"><p class="card-kicker" id="familyHomeDate"></p><h2 data-home-en="The little things that make us family." data-home-my="မိသားစုဘဝရဲ့ အမှတ်တရလေးများ">The little things that make us family.</h2></header>
+          <section class="family-home-private" id="familyHomePrivate">
+            <article class="family-home-feature">
+              <div id="familyHomeFeatureArt" class="family-home-art" aria-hidden="true">✿</div>
+              <div class="family-home-feature-copy"><p class="card-kicker" id="familyHomeFeatureLabel">MEMORIES</p><h3 id="familyHomeFeatureTitle" data-home-en="Our family memories" data-home-my="မိသားစုအမှတ်တရများ">Our family memories</h3><p id="familyHomeFeatureStory" role="status"></p><button type="button" class="family-home-action" id="familyHomeFeatureOpen">Explore memories ↗</button></div>
+            </article>
+            <section class="family-home-panel"><div class="family-home-panel-heading"><div><p class="card-kicker">THE FAMILY TIMELINE</p><h3 data-home-en="Recent moments" data-home-my="လတ်တလောအမှတ်တရများ">Recent moments</h3></div><button type="button" class="family-home-link" data-open-family-hub data-home-en="Family notes ↗" data-home-my="မိသားစုသတင်း ↗">Family notes ↗</button></div><div id="familyHomeActivity" aria-live="polite"></div></section>
+          </section>
+        </div>
+        <aside class="family-home-side">
+          <section class="family-home-panel"><p class="card-kicker">TOGETHER</p><h3 data-home-en="Our family" data-home-my="ကျွန်ုပ်တို့မိသားစု">Our family</h3><div id="familyHomeMembers" aria-live="polite"></div></section>
+          <section class="family-home-panel" id="familyHomeRooms"><p class="card-kicker">EVERYDAY LIFE</p><h3 data-home-en="Around our home" data-home-my="မိသားစုအိမ်ကဏ္ဍများ">Around our home</h3><div class="family-home-room-list">
+            <button type="button" data-open-memories><span>✳</span><span data-home-en="Memories" data-home-my="အမှတ်တရများ">Memories</span><span>↗</span></button>
+            <button type="button" data-open-family-finance id="familyHomeFinance"><span>◈</span><span data-home-en="Family Finance" data-home-my="မိသားစုငွေကြေး">Family Finance</span><span>↗</span></button>
+            <div><span>◷</span><span data-home-en="Calendar & tasks" data-home-my="ပြက္ခဒိန်နှင့် လုပ်စရာများ">Calendar &amp; tasks</span><small data-home-en="Planned" data-home-my="အစီအစဉ်ရှိ">Planned</small></div>
+            <div><span>♧</span><span data-home-en="Dining & kitchen" data-home-my="စားသောက်ရေး">Dining &amp; kitchen</span><small data-home-en="Planned" data-home-my="အစီအစဉ်ရှိ">Planned</small></div>
+            <div><span>⌂</span><span data-home-en="Personal spaces" data-home-my="ကိုယ်ပိုင်အခန်းများ">Personal spaces</span><small data-home-en="Planned" data-home-my="အစီအစဉ်ရှိ">Planned</small></div>
+          </div></section>
+        </aside>
       </div>
-      <p class="dashboard-note">Joyfulnest · YOUR FAMILY · YOUR SPACE · YOUR MEMORIES</p>
     </section>
 
     <section class="family-hub-page" id="familyHubPage" hidden aria-label="Family Hub">
@@ -244,7 +257,7 @@
               <div><div class="mnf-kicker">THE COLLECTION</div><h2>Open a memory</h2></div>
               <p class="mnf-section-note">Sorted by the moments you will want to revisit.</p>
             </div>
-            <div class="manus-album-controls" id="manusAlbumControls">
+            <div class="family-chapters" id="familyChapters" aria-label="Family chapters"></div><p id="familyChapterSummary" aria-live="polite"></p><div class="manus-album-controls" id="manusAlbumControls">
               <div class="manus-album-year-filters" id="manusAlbumYearFilters" role="group" aria-label="Filter albums by year"><button type="button" class="manus-year-filter is-active" data-year="all">All years</button></div>
               <label class="manus-album-search"><span aria-hidden="true">⌕</span><input id="manusAlbumSearch" type="search" placeholder="Search memories" autocomplete="off"></label>
             </div>
@@ -252,7 +265,7 @@
               <div class="memory-album-library" id="memoryAlbumsGallery"></div>
               <aside class="manus-family-aside" aria-label="Family members">
                 <h3>Shared with family</h3>
-                <p>Everyone in your family space can see these albums and add to the story.</p>
+                <p>Active family members with memory access can revisit these albums.</p>
                 <div class="manus-family-member-list" id="manusFamilyMembers"><p class="manus-family-loading">Loading family members…</p></div>
                 <div class="manus-family-note"><strong>Private by default</strong><span>Your albums stay inside this family space. Photos and videos remain in the connected family Google Drive.</span></div>
               </aside>
@@ -379,8 +392,8 @@
               </footer>
             </div>
           </section>
-<script src="./assets/js/portal-api.js?v=20261210-preview-refresh-v2"></script>
-  <script src="./app.js?v=20261210-portal-editorial-v2-pauklay"></script>
+<script src="./assets/js/portal-api.js?v=20261210-family-space-home"></script>
+  <script src="./app.js?v=20261210-family-space-home"></script>
 <script type="module" src="./memory-book-v2/preview.js?v=20261210-preview-refresh-v2"></script>
 </body>
 </html>
