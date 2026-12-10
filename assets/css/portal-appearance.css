@@ -211,3 +211,40 @@ html:root[data-surface-style="crystal"] body :is(.topbar,.hub-topbar,.memories-t
 .auth-google{background:#fff;color:#24313b}
 .registration-dialog{width:min(480px,calc(100% - 24px));max-height:90dvh;overflow:auto;box-sizing:border-box;border:1px solid var(--jn-line);border-radius:20px;padding:22px;background:var(--jn-paper);color:var(--jn-ink)}
 .registration-dialog::backdrop{background:#10201bb0}.registration-heading{display:flex;align-items:center;gap:10px;justify-content:space-between}.registration-heading h2{font-size:22px;margin:0}.registration-heading .auth-secondary{width:auto;flex:none}.registration-dialog p{line-height:1.7;font-size:13px}.registration-form{display:grid;gap:10px}.registration-form label{display:grid;gap:5px;line-height:1.7;font-size:13px}.registration-form input:not([type="checkbox"]){box-sizing:border-box;width:100%;border:1px solid var(--jn-line);border-radius:9px;padding:10px;background:var(--jn-cream);color:var(--jn-ink);font:inherit}.registration-form .registration-consent{display:flex;align-items:flex-start;gap:8px}.registration-form .registration-consent input{width:auto;margin-top:6px}.registration-form .submit-button{width:100%}
+
+/* Settings is a document-length page, not the fixed-height home dashboard.
+   Scope the override to this view so other rooms retain their own scrolling. */
+html:root:has(#familySettingsPage:not([hidden])){
+  height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
+}
+html:root body:has(#familySettingsPage:not([hidden])){
+  height:auto!important;min-height:100dvh!important;max-height:none!important;overflow:visible!important;
+}
+html:root body:has(#familySettingsPage:not([hidden])) .page-shell,
+html:root body:has(#familySettingsPage:not([hidden])) #dashboard{
+  box-sizing:border-box!important;min-width:0!important;max-width:100%!important;
+  height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;flex:0 0 auto!important;
+}
+html:root body #familySettingsPage:not([hidden]){
+  box-sizing:border-box!important;min-width:0!important;max-width:100%!important;overflow:visible!important;
+  padding-bottom:max(32px,env(safe-area-inset-bottom))!important;
+}
+html:root body #familySettingsPage .family-settings-grid,
+html:root body #familySettingsPage .family-setting-card,
+html:root body #familySettingsPage .registration-form{
+  box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+html:root body #familySettingsPage .registration-form{grid-template-columns:minmax(0,1fr)}
+html:root body #familySettingsPage :is(input:not([type=file]),select,textarea,button){box-sizing:border-box;min-width:0;max-width:100%}
+html:root body #familySettingsPage :is(.space-photo-actions,.family-setting-actions,.portal-breadcrumb){flex-wrap:wrap;min-width:0;max-width:100%}
+html:root body #familySettingsPage .family-profile-preview>div:last-child{min-width:0;overflow-wrap:anywhere}
+html:root body #familySettingsPage #jnInvitationPanel{grid-column:1/-1;width:100%;min-width:0;max-width:100%;gap:12px}
+html:root body #familySettingsPage #jnInvitationPanel :is(input,select,button){width:100%;min-width:0;max-width:100%;min-height:44px;white-space:normal}
+html:root body #familySettingsPage #jnInvitationPanel select{border:1px solid var(--jn-line);border-radius:9px;padding:10px;background:var(--jn-cream);color:var(--jn-ink);font:inherit}
+html:root body #familySettingsPage #jnInvitationPanel .form-message{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:760px){
+ html:root body:has(#familySettingsPage:not([hidden])) .page-shell{width:100%!important;margin:0!important;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))!important}
+ html:root body #familySettingsPage .family-settings-grid{grid-template-columns:minmax(0,1fr)!important}
+ html:root body #familySettingsPage .family-setting-card{width:100%!important}
+ html:root body #familySettingsPage .space-theme-controls label{min-width:0;max-width:100%;overflow-wrap:anywhere}
+}
