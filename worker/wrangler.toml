@@ -2,13 +2,7 @@ name = "joyfulnest"
 main = "src/index.js"
 compatibility_date = "2026-12-07"
 
-[previews]
-
-[[previews.d1_databases]]
-binding = "DB"
-database_name = "joyfulnest-db"
-database_id = "8573369a-b980-4b08-b68f-b1b5d726324e"
-
+# Preview builds intentionally have no D1 binding until a separate staging database exists.
 [cache]
 enabled = true
 
