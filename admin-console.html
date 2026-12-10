@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Joyfulnest · Admin Console</title>
+<title>Joyfulnest · Global Admin Console</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -12,12 +12,28 @@
 @media(max-width:720px){.shell{grid-template-columns:1fr}.sidebar{padding:12px;gap:12px;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:0 4px}.workspace,.sidefoot,.navgroup{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px}.topbar{height:58px;padding:0 17px}.content{padding:23px 16px}.heading{align-items:flex-start;flex-direction:column}.heading h1{font-size:30px}.stats{gap:9px}.stat{padding:13px}.settings{grid-template-columns:1fr}}
 body.dark{--bg:#171e1a;--surface:#202923;--surface2:#29362e;--text:#e8eee8;--muted:#a2afa5;--line:#35433a;--primary:#91aa91;--primary-dark:#b2c9b0;--accent:#d18a70;--gold:#d6b66e;--shadow:0 12px 34px #0002}
 body.dark .notice{background:#332d20;border-color:#625337;color:#e0cb98}
+.dark-palette-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.dark-palette-option{background:var(--surface);color:var(--text);border:1px solid var(--line);padding:12px;border-radius:14px;text-align:left}
+.dark-palette-option[aria-pressed="true"]{outline:2px solid var(--primary);outline-offset:1px}
+.dark-palette-option b{display:block;margin:7px 0 4px}.dark-palette-option small{font-size:11px;color:var(--muted);line-height:1.4}
+.dark-palette-option .swatches{height:56px;margin:0;display:flex}
+.dark-preview{background:var(--dark-paper,#202a26);color:var(--dark-ink,#f0eee7);border:1px solid var(--dark-line,#465149);border-radius:20px;padding:20px;max-width:750px}
+.dark-preview-header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--dark-line);font-weight:600;font-size:12px}
+.dark-preview-header span:last-child{color:var(--dark-muted)}
+.dark-preview-card{background:linear-gradient(120deg,var(--dark-raised),var(--dark-surface));padding:22px;border:1px solid var(--dark-line);border-radius:14px;margin:14px 0}
+.dark-preview-card small{font-weight:700;color:var(--dark-gold);font-size:10px;letter-spacing:.11em}.dark-preview-card h2{font:32px 'DM Serif Display',serif;margin:6px 0}.dark-preview-card p{color:var(--dark-muted);font-size:13px;line-height:1.6;margin:0 0 16px}
+.dark-preview-button{display:inline-block;background:var(--dark-accent);color:var(--dark-on-accent);font-size:12px;font-weight:600;padding:9px 12px;border-radius:999px}
+.dark-preview-bottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dark-preview-bottom>div{background:var(--dark-surface);padding:13px;border:1px solid var(--dark-line);border-radius:12px}.dark-preview-bottom small{display:block;color:var(--dark-muted);margin-top:4px;font-size:11px}
+.publish-palette-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}
+.publish-palette-row button:disabled{opacity:.55;cursor:not-allowed}.publish-palette-row .sub{margin:5px 0}
+@media(max-width:520px){.dark-palette-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dark-preview{padding:12px}.dark-preview-card{padding:16px}.dark-preview-card h2{font-size:27px}}
+
 </style>
 </head>
 <body>
 <div class="shell">
 <aside class="sidebar">
-<div class="brand"><img src="./assets/brand/joyfulnest-logo.png" alt="Joyfulnest logo"><div><strong>Joyfulnest</strong><small>ADMIN CONSOLE</small></div></div>
+<div class="brand"><img src="./assets/brand/joyfulnest-logo.png" alt="Joyfulnest logo"><div><strong>Joyfulnest</strong><small>GLOBAL ADMIN CONSOLE</small></div></div>
 <div class="workspace">CURRENT WORKSPACE<b>Family Portal · Main</b></div>
 <div><div class="navgroup">Overview</div><nav class="nav">
 <button class="active" data-page="dashboard"><span class="ico">⌂</span>Dashboard</button>
@@ -38,15 +54,15 @@ body.dark .notice{background:#332d20;border-color:#625337;color:#e0cb98}
 <button data-page="backup"><span class="ico">⤓</span>Backup & Recovery</button>
 <button data-page="operations"><span class="ico">⌁</span>System Operations</button>
 </nav></div>
-<div class="sidefoot">Joyfulnest Admin<br>Private family workspace<br>Preview interface · Not connected to live data</div>
+<div class="sidefoot">Joyfulnest Global Admin<br>Appearance controls connected<br>Other modules remain in preview</div>
 </aside>
 <main class="main">
-<header class="topbar"><div class="crumb">Joyfulnest <span> / </span> <b id="crumb">Dashboard</b></div><div class="topright"><span class="pill">PREVIEW MODE</span><button class="btn" id="modeBtn">Dark mode</button><div class="avatar">A</div></div></header>
+<header class="topbar"><div class="crumb">Joyfulnest <span> / </span> <b id="crumb">Dashboard</b></div><div class="topright"><span class="pill" id="consoleAccess">Checking access…</span><button class="btn" id="modeBtn">Dark mode</button><div class="avatar">A</div></div></header>
 <div class="content">
 <section id="dashboardPage">
 <div class="eyebrow">ADMINISTRATION OVERVIEW</div>
 <div class="heading"><div><h1>Welcome to Admin Console</h1><p>Manage your family portal, appearance, access, and platform settings in one place.</p></div><span class="tag">Setup in progress</span></div>
-<div class="notice"><b>Preview environment:</b> This console is a visual foundation. No family data, authentication, database settings, or administrative actions are connected yet. Do not enter real personal information here.</div>
+<div class="notice"><b>Global appearance is connected.</b> Branding &amp; Appearance can publish the platform dark palette after an authorized owner signs in. Other administration areas are still previews.</div>
 <div class="stats">
 <div class="stat"><small>Family members</small><strong>—</strong><span>Awaiting member system</span></div>
 <div class="stat"><small>Pending invitations</small><strong>—</strong><span>Awaiting invitation service</span></div>
@@ -71,16 +87,78 @@ body.dark .notice{background:#332d20;border-color:#625337;color:#e0cb98}
 <div class="notice">This section is part of the Admin Console plan. Its controls will be enabled when the related authentication, API, and database services are implemented.</div>
 <div class="panel page-placeholder"><div><strong id="placeholderTitle">Coming in a later implementation step</strong><span>We will build and connect these controls in the planned delivery phases.</span></div></div>
 </section>
-<div class="footer">Joyfulnest · Admin Console foundation · Preview only</div>
+<section id="brandingPage" class="hidden">
+  <div class="eyebrow">PLATFORM EXPERIENCE</div>
+  <div class="heading"><div><h1>Branding &amp; Appearance</h1><p>Choose the palette that applies whenever a member switches the Joyfulnest portal to Dark mode.</p></div><span class="tag">Platform-wide</span></div>
+  <div class="notice" id="paletteAccess" role="status">Checking Global Admin access…</div>
+  <div class="sectiontitle"><h2>Dark mode palettes</h2><span id="publishedPalette">Loading published palette…</span></div>
+  <div class="dark-palette-grid" id="darkPaletteGrid" role="group" aria-label="Dark mode palette"></div>
+  <div class="sectiontitle"><h2>Live preview</h2><span>Preview only until saved</span></div>
+  <div class="dark-preview" id="darkPalettePreview"><div class="dark-preview-header"><span>✿ Joyfulnest</span><span>☾ Dark mode</span></div><div class="dark-preview-card"><small>YOUR FAMILY SPACE</small><h2>Our Memories.</h2><p>Beautiful moments, thoughtfully kept together.</p><span class="dark-preview-button">Browse memories →</span></div><div class="dark-preview-bottom"><div><b>Family Hub</b><small>Together, every day</small></div><div><b>Family Memories</b><small>Your family archive</small></div></div></div>
+  <div class="publish-palette-row"><div><strong id="paletteSelection">Forest &amp; Gold</strong><p class="sub">Light mode and the member's Light/Dark preference will not be changed.</p></div><button class="btn primary" id="publishDarkPalette" type="button" disabled>Save platform dark palette</button></div>
+  <p class="sub" id="paletteResult" role="status" aria-live="polite"></p>
+</section>
+<div class="footer">Joyfulnest · Global Admin Console · Appearance</div>
 </div>
 </main>
 </div>
+<script src="./assets/js/portal-appearance.js?v=1"></script>
 <script>
 const pages={dashboard:["Dashboard","Your family portal administration overview."],family:["Family & Members","Manage family details, member profiles, invitations, and access status."],permissions:["Roles & Permissions","Define access by member, role, space, and action."],modules:["Modules & Features","Control which family spaces and capabilities are available."],content:["Content & Media","Review shared content, uploads, media policies, and storage."],notifications:["Notifications","Manage notification categories, templates, and preferences."],branding:["Branding & Appearance","Customize theme presets, colors, typography, logo assets, and appearance modes."],language:["Language & Locale","Set portal language defaults, translations, date, time, and currency preferences."],security:["Security & Audit","Review access policies, sessions, administrative activity, and privacy controls."],backup:["Backup & Recovery","Manage backup policies, exports, retention, and tested recovery workflows."],operations:["System Operations","Review application health, diagnostics, deployments, and maintenance notices."]};
-function go(page){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('crumb').textContent=pages[page][0];document.getElementById('dashboardPage').classList.toggle('hidden',page!=='dashboard');document.getElementById('otherPage').classList.toggle('hidden',page==='dashboard');document.getElementById('pageTitle').textContent=pages[page][0];document.getElementById('pageDesc').textContent=pages[page][1];document.getElementById('placeholderTitle').textContent=pages[page][0]+' controls';}
+function go(page){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('crumb').textContent=pages[page][0];document.getElementById('dashboardPage').classList.toggle('hidden',page!=='dashboard');document.getElementById('otherPage').classList.toggle('hidden',page==='dashboard'||page==='branding');document.getElementById('brandingPage').classList.toggle('hidden',page!=='branding');document.getElementById('pageTitle').textContent=pages[page][0];document.getElementById('pageDesc').textContent=pages[page][1];document.getElementById('placeholderTitle').textContent=pages[page][0]+' controls';}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.jump)));
 const palettes={nature:['#f5f6f1','#fff','#edf1e9','#27352e','#78847b','#e4e9e1','#718b73','#506d55','#c87961','#c9a65e'],ocean:['#f1f5f4','#fff','#e5efef','#263940','#71858a','#dce8e7','#477c91','#315d70','#6ca6a0','#d3b978'],lavender:['#f6f2f7','#fff','#eee7f1','#352e3d','#83798a','#e8dfea','#8878a8','#685681','#c28eaa','#d5bd8a'],warm:['#f4f0e9','#fff','#eee7dc','#39332d','#83786d','#e8dfd3','#8a7562','#665342','#b18b70','#c4a66b']};
 document.querySelectorAll('[data-theme]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-theme]').forEach(x=>x.classList.toggle('selected',x===b));const p=palettes[b.dataset.theme],r=document.documentElement.style;r.setProperty('--bg',p[0]);r.setProperty('--surface',p[1]);r.setProperty('--surface2',p[2]);r.setProperty('--text',p[3]);r.setProperty('--muted',p[4]);r.setProperty('--line',p[5]);r.setProperty('--primary',p[6]);r.setProperty('--primary-dark',p[7]);r.setProperty('--accent',p[8]);r.setProperty('--gold',p[9]);}));
 document.getElementById('modeBtn').addEventListener('click',()=>{document.body.classList.toggle('dark');document.getElementById('modeBtn').textContent=document.body.classList.contains('dark')?'Light mode':'Dark mode';});
+const appearance=window.JoyfulnestAppearance;
+const grid=document.getElementById('darkPaletteGrid'),preview=document.getElementById('darkPalettePreview'),save=document.getElementById('publishDarkPalette');
+const access=document.getElementById('paletteAccess'),result=document.getElementById('paletteResult'),publishedText=document.getElementById('publishedPalette');
+let selected='forest',published='forest',canPublish=false,saving=false;
+function renderPalette(){
+ const p=appearance.apply(selected,preview);
+ grid.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.palette===selected)));
+ document.getElementById('paletteSelection').textContent=p.name;
+ publishedText.textContent='Published: '+appearance.get(published).name;
+ save.disabled=!canPublish||saving||selected===published;
+}
+for(const p of appearance.presets){
+ const b=document.createElement('button');b.type='button';b.className='dark-palette-option';b.dataset.palette=p.id;
+ const swatches=document.createElement('div');swatches.className='swatches';
+ for(const c of [p.paper,p.surface,p.accent,p.gold]){const swatch=document.createElement('i');swatch.style.background=c;swatches.append(swatch)}
+ const name=document.createElement('b');name.textContent=p.name;
+ const info=document.createElement('small');info.textContent=p.description;
+ b.append(swatches,name,info);b.addEventListener('click',()=>{selected=p.id;result.textContent='';renderPalette()});grid.append(b);
+}
+async function loadAppearance(){
+ try{
+  const r=await fetch('/api/platform/appearance',{cache:'no-store'});if(!r.ok)throw Error('Could not load palette.');
+  const data=await r.json();published=appearance.get(data.darkPalette).id;selected=published;renderPalette();
+  const admin=await fetch('/api/admin/appearance',{credentials:'same-origin',cache:'no-store'});
+  if(admin.ok){
+   const data=await admin.json();canPublish=data.canPublish===true;published=appearance.get(data.darkPalette).id;selected=published;
+   access.textContent='Global Admin verified. Publishing changes the dark palette for all Joyfulnest families.';
+   document.getElementById('consoleAccess').textContent='GLOBAL ADMIN';
+  }else if(admin.status===401){
+   access.replaceChildren(document.createTextNode('Sign in with the Global Admin account before publishing. '));
+   const link=document.createElement('a');link.href='/#loginPage';link.textContent='Go to Joyfulnest login';access.append(link);
+   document.getElementById('consoleAccess').textContent='SIGN IN REQUIRED';
+  }else if(admin.status===403){
+   access.textContent='This account does not have platform appearance permission. You can preview colors, but cannot publish them.';
+   document.getElementById('consoleAccess').textContent='PREVIEW ONLY';
+  }else throw Error('Could not verify admin access.');
+ }catch(e){access.textContent='Appearance service is unavailable. Publishing is disabled. '+e.message;document.getElementById('consoleAccess').textContent='OFFLINE'}
+ renderPalette();
+}
+save.addEventListener('click',async()=>{
+ if(!canPublish||saving||selected===published)return;
+ const requested=selected;saving=true;result.textContent='Saving…';renderPalette();
+ try{
+  const r=await fetch('/api/admin/appearance',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({darkPalette:requested})});
+  const data=await r.json();if(!r.ok){if(r.status===401||r.status===403)canPublish=false;throw Error(data.error||'Could not publish palette.')}
+  published=appearance.get(data.darkPalette).id;result.textContent='Saved. The new dark palette appears when members reload or return to Joyfulnest.';
+ }catch(e){result.textContent=e.message}finally{saving=false;renderPalette()}
+});
+renderPalette();loadAppearance();
+if(location.hash==='#branding')go('branding');
 </script>
 </body></html>

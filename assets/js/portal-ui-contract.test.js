@@ -164,3 +164,21 @@ test("archive overview has one year filter and live collection shortcut", () => 
   assert.ok(archive.includes(".mnf-hero-actions{display:flex!important"));
   assert.ok(archive.includes(".archive-visually-hidden"));
 });
+
+
+test("album detail and every first-party room share platform appearance controls", () => {
+  for(const id of ["memoriesPage","familyFinancePage"]){
+    const start=html.indexOf('id="'+id+'"');
+    assert.ok(start>=0 && html.slice(start,start+2500).includes('class="theme-button portal-room-theme"'),id);
+  }
+  assert.ok(html.indexOf("portal-appearance.js")<html.indexOf("app.js"));
+  assert.ok(html.includes('id="globalAdminAppearanceCard" hidden'));
+  assert.ok(app.includes('window.JoyfulnestAppearance?.refresh()'));
+  assert.ok(app.includes('memoryAlbumStoryTitle").focus({preventScroll:true})'));
+  const appearance=readFileSync(new URL("assets/css/portal-appearance.css",root),"utf8");
+  assert.ok(appearance.includes('html[data-theme="dark"]'));
+  assert.ok(appearance.includes('--portal-accent:var(--dark-accent'));
+  const admin=readFileSync(new URL("admin-console.html",root),"utf8");
+  assert.ok(admin.includes('id="publishDarkPalette" type="button" disabled'));
+  assert.ok(admin.includes("fetch('/api/admin/appearance'"));
+});

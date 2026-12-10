@@ -1,4 +1,5 @@
 import { handleFamilyRooms } from "./family-rooms.js";
+import { handlePlatformAppearance } from "./platform-appearance.js";
 const SESSION_COOKIE = "jn_session";
 const SESSION_DAYS = 7;
 const PBKDF2_ITERATIONS = 100000;
@@ -2051,6 +2052,8 @@ export default {
     const mutating = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
     if (mutating && !validOrigin(request, env)) return json({ error: "Invalid request origin." }, 403);
     try {
+      if (url.pathname === "/api/platform/appearance") return await handlePlatformAppearance(request,env);
+      if (url.pathname === "/api/admin/appearance") return await handlePlatformAppearance(request,env,await getSession(request,env));
       // Private routes require an active non-guest membership, including signed media links.
       if (url.pathname !== "/api/drive/callback" && /^\/(?:api\/(?:memories|memory-albums|drive|family\/hub)(?:\/|$)|media\/family\/)/.test(url.pathname)) {
         const access = await getSession(request, env);

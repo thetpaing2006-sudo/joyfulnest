@@ -15,6 +15,8 @@ INSERT INTO family_members VALUES('owner','f1','owner','active','2025-01-01'),('
 INSERT INTO family_memory_albums VALUES('a1','f1','Past anniversary','2025-12-10','Real archived story','2025-12-10'),('a2','f1','Recent album','2026-12-09','', '2026-12-09'),('x1','f2','Other private album','2026-12-10','','2026-12-10');
 INSERT INTO family_media VALUES('m1','f1','a1','Shared moment','2025-12-10','2026-12-09','owner','image','approved','file1','thumb1',null,'moment.png','image/png'),('pending','f1','a1','Private pending',null,'2026-12-10','owner','image','pending_review','p',null,null,'pending.png','image/png'),('other1','f2','x1','Different family',null,'2026-12-10','other','image','approved','x',null,null,'x.png','image/png');
 INSERT INTO family_hub_posts VALUES('post1','f1','owner','A family note','2026-12-08','family',null),('post2','f2','other','Other family note','2026-12-10','family',null);`);
+// Match the current archive listing's nullable story column.
+db.exec('ALTER TABLE family_media ADD COLUMN story TEXT');
 const owner='a'.repeat(64), guest='b'.repeat(64);
 for(const [token,uid] of [[owner,'owner'],[guest,'guest']]){
  const hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('hex');

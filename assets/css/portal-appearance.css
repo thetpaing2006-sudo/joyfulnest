@@ -1,0 +1,32 @@
+/* Canonical dark palette aliases. Light mode remains unchanged. */
+html[data-theme="dark"]{
+ color-scheme:dark;
+ --bg:var(--dark-paper,#202a26);--surface:var(--dark-surface,#29352f);--surface-soft:var(--dark-raised,#35463b);
+ --ink:var(--dark-ink,#f0eee7);--muted:var(--dark-muted,#b6c0b7);--line:var(--dark-line,#465149);
+ --sage:var(--dark-moss,#a7b59f);--sage-deep:var(--dark-ink,#f0eee7);--terracotta:var(--dark-gold,#e5b16e);--gold:var(--dark-gold,#e5b16e);
+ --jn-paper:var(--bg);--jn-paper-deep:var(--surface-soft);--jn-cream:var(--surface);--jn-ink:var(--ink);--jn-muted-ink:var(--muted);--jn-line:var(--line);
+ --jn-moss:var(--sage);--jn-saffron:var(--gold);--jn-saffron-dark:var(--gold);
+ --portal-hero:var(--surface-soft);--portal-border:var(--line);--portal-gold:var(--gold);
+ --portal-accent:var(--dark-accent,#d8e0d4);--portal-on-accent:var(--dark-on-accent,#26332f);
+ --portal-accent-hover:color-mix(in srgb,var(--portal-accent) 85%,white);
+}
+html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero::before{
+ background:linear-gradient(100deg,color-mix(in srgb,var(--jn-paper) 98%,transparent),color-mix(in srgb,var(--jn-paper) 90%,transparent) 38%,color-mix(in srgb,var(--jn-paper) 55%,transparent) 65%,color-mix(in srgb,var(--jn-paper) 15%,transparent)),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1600&q=86") center/cover
+}
+html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero :is(h2,p,.mnf-kicker){color:var(--jn-ink)}
+html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-quiet-button{background:var(--jn-cream);color:var(--jn-ink);border-color:var(--jn-line)}
+html:root[data-theme="dark"] body :is(.hub-post,.hub-composer,.family-setting-card,.login-card,.memory-album-editor,.memory-composer-dialog,.memory-lightbox-content){background-color:var(--jn-cream);color:var(--jn-ink)}
+html:root body .page-shell .portal-room-theme{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;gap:6px!important;padding:7px 11px!important;min-height:36px!important;white-space:nowrap}
+#memoriesPage .memories-top-actions{flex-wrap:wrap;justify-content:flex-end;min-width:0}
+#familyFinancePage .family-finance-topbar{flex-wrap:wrap}
+@media(max-width:650px){
+ html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero::before{background:linear-gradient(180deg,color-mix(in srgb,var(--jn-paper) 30%,transparent),color-mix(in srgb,var(--jn-paper) 90%,transparent) 49%,var(--jn-paper) 90%),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1000&q=86") center/cover}
+ html:root body .page-shell .portal-room-theme{min-width:38px;min-height:38px!important;padding:7px!important}
+ html:root body .page-shell .portal-room-theme .theme-label{display:none}
+ #memoriesPage .memories-top-actions{gap:5px!important}
+ #memoriesPage .memories-top-actions .memories-family-chip{display:none!important}
+}
+
+#globalAdminAppearanceCard[hidden]{display:none!important}
+#globalAdminAppearanceCard .global-appearance-link{display:inline-flex;align-items:center;align-self:flex-start;border:1px solid var(--jn-line);border-radius:999px;padding:9px 14px;font:600 13px/1.5 var(--portal-ui);color:var(--jn-ink);text-decoration:none}
+#globalAdminAppearanceCard .global-appearance-link:hover{border-color:var(--portal-gold)}

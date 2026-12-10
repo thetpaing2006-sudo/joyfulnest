@@ -2521,7 +2521,7 @@ function openUploadedMemoryAlbum(albumId){
  document.getElementById("memoryAlbumsHeading").hidden=true;
  detail.hidden=false;book.hidden=true;
  renderMemoryAlbumDetailPhotos();
- document.getElementById("memoryAlbumStoryTitle").focus();
+ document.getElementById("memoryAlbumStoryTitle").focus({preventScroll:true});
  detail.scrollIntoView({block:"start"});
  document.getElementById("memoryAlbumDetailGallery").dataset.albumId=album.id;
 }
@@ -3272,6 +3272,14 @@ document.getElementById("openFamilySettings").addEventListener("click",()=>{
   document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=true);
   const page=document.getElementById("familySettingsPage");
   page.hidden=false;
+  const adminCard=document.getElementById("globalAdminAppearanceCard");
+  if(adminCard){
+    adminCard.hidden=true;
+    const userId=window.currentJoyfulnestUser?.id;
+    fetch("/api/admin/appearance",{cache:"no-store",credentials:"same-origin"}).then(async r=>{
+      if(r.ok&&window.currentJoyfulnestUser?.id===userId){const data=await r.json();adminCard.hidden=data.canPublish!==true;}
+    }).catch(()=>{});
+  }
   const input=document.getElementById("familyNameInput");
   input.value=window.currentJoyfulnestUser?.familyName||"";
   savedFamilyName=input.value.trim();
@@ -3420,7 +3428,10 @@ document.getElementById("logoutButton").addEventListener("click",async()=>{
 document.getElementById("forgotLink").addEventListener("click",event=>event.preventDefault());
 document.getElementById("year").textContent=new Date().getFullYear();
 applyLanguage(language);applyTheme(theme);applyTypography();checkExistingSession();
-if(theme==="system")matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyTheme("system"));
+window.JoyfulnestAppearance?.refresh();
+window.addEventListener("focus",()=>window.JoyfulnestAppearance?.refresh());
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.JoyfulnestAppearance?.refresh();});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(theme==="system")applyTheme("system")});
 
 
 /* Mobile landing navigation: each section is a separate screen, not a scroll target. */
