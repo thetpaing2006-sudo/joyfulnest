@@ -124,20 +124,9 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
   button.disabled=true;
   button.querySelector("[data-i18n]").textContent=translations[language].signingIn;
   try{
-    const response=await fetch("/api/auth/login",{
-      method:"POST",credentials:"same-origin",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({email,password})
-    });
-    if(!response.ok){
-      message.textContent=response.status===401||response.status===400
-        ?translations[language].loginFailed:translations[language].loginError;
-      message.className="form-message show error";
-      return;
-    }
+    const result=await window.JoyfulnestAPI.login({email,password});
     message.textContent=translations[language].loginSuccess;
     message.className="form-message show success";
-    const result=await response.json();
     setTimeout(()=>showDashboard(result.user),450);
     form.reset();
   }catch(error){
@@ -2782,9 +2771,8 @@ document.getElementById("connectGoogleDrivePreview").addEventListener("click",as
   button.disabled=true;
   message.textContent=language==="my"?"Google Drive ချိတ်ဆက်ရန် ပြင်ဆင်နေပါသည်...":"Preparing Google Drive connection...";
   try{
-    const response=await fetch("/api/drive/connect",{method:"GET",credentials:"same-origin"});
-    const result=await response.json();
-    if(!response.ok||!result.authorizationUrl)throw new Error(result.error||"Drive connection is not configured.");
+    const result=await window.JoyfulnestAPI.getDriveAuthorization();
+    if(!result.authorizationUrl)throw new Error(result.error||"Drive connection is not configured.");
     window.location.href=result.authorizationUrl;
   }catch(error){
     message.textContent=error.message||"Unable to start Google Drive connection.";
@@ -2793,9 +2781,7 @@ document.getElementById("connectGoogleDrivePreview").addEventListener("click",as
 });
 async function refreshDriveConnectionStatus(){
   try{
-    const response=await fetch("/api/drive/status",{credentials:"same-origin"});
-    if(!response.ok)return;
-    const result=await response.json();
+    const result=await window.JoyfulnestAPI.getDriveStatus();
     const button=document.getElementById("openDriveSettings");
     if(button){
       const label=result.connected?(language==="my"?"Storage · ချိတ်ဆက်ပြီး":"Storage · Connected"):(language==="my"?"Storage · မချိတ်ရသေး":"Storage · Connect");
@@ -2921,17 +2907,14 @@ async function checkExistingSession(){
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),4500);
   try{
-    const response=await fetch("/api/auth/me",{credentials:"same-origin",signal:controller.signal});
-    if(response.ok){
-      const data=await response.json();
-      if(data.authenticated){
-        showDashboard(data.user);
-        if(window.joyfulnestDriveCallback==="connected"){showMemories();refreshDriveConnectionStatus();}
-        else if(window.joyfulnestDriveCallback){
-          showMemories();
-          document.getElementById("drivePreviewMessage").textContent="Google Drive connection could not be completed. Please check the setup and try again.";
-          driveOverlay.hidden=false;
-        }
+    const data=await window.JoyfulnestAPI.getCurrentUser({signal:controller.signal});
+    if(data.authenticated){
+      showDashboard(data.user);
+      if(window.joyfulnestDriveCallback==="connected"){showMemories();refreshDriveConnectionStatus();}
+      else if(window.joyfulnestDriveCallback){
+        showMemories();
+        document.getElementById("drivePreviewMessage").textContent="Google Drive connection could not be completed. Please check the setup and try again.";
+        driveOverlay.hidden=false;
       }
     }
   }catch(error){
@@ -2943,7 +2926,7 @@ async function checkExistingSession(){
 }
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   const button=document.getElementById("logoutButton");button.disabled=true;
-  try{await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});}finally{window.location.reload();}
+  try{await window.JoyfulnestAPI.logout();}finally{window.location.reload();}
 });
 document.getElementById("forgotLink").addEventListener("click",event=>event.preventDefault());
 document.getElementById("year").textContent=new Date().getFullYear();
