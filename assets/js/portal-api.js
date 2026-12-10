@@ -104,8 +104,13 @@
   const api = {
     request,
     normalizePhoto,
+    normalizeFamilyMember,
     normalizeAlbum,
-    getCurrentUser: options => request("/auth/me", options),\n    listFamilyMembers: async () => {\n      const result = await request("/family/members");\n      return (result.members || []).map(normalizeFamilyMember);\n    },
+    getCurrentUser: options => request("/auth/me", options),
+    listFamilyMembers: async () => {
+      const result = await request("/family/members");
+      return (result.members || []).map(normalizeFamilyMember);
+    },
     login: credentials => request("/auth/login", { method: "POST", body: credentials }),
     logout: () => request("/auth/logout", { method: "POST" }),
     listMemories: async () => {
