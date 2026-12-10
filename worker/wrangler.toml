@@ -1,6 +1,9 @@
 name = "joyfulnest"
 main = "src/index.js"
 compatibility_date = "2026-12-07"
+# Preserve dashboard-managed runtime variables across GitHub deployments.
+# Sensitive credentials are stored as Cloudflare Secrets, never here.
+keep_vars = true
 
 [previews]
 # This prototype preview currently shares the existing D1 database.
