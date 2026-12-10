@@ -50,6 +50,21 @@ test("normalizes authenticated family member records without mock identities", (
   assert.equal(member.id, "member-1");
 });
 
+test("loads family members only through the authenticated family endpoint", async () => {
+  let requestedUrl = "";
+  const api = loadApi(async url => {
+    requestedUrl = url;
+    return new Response(JSON.stringify({
+      members: [{ id: "member-2", displayName: "Nora Lin", role: "child", status: "active" }]
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  const members = await api.listFamilyMembers();
+  assert.equal(requestedUrl, "/api/family/members");
+  assert.equal(members.length, 1);
+  assert.equal(members[0].initials, "NL");
+  assert.equal(members[0].role, "child");
+});
+
 test("maps Worker album fields to the editorial album contract", () => {
   const api = loadApi();
   const album = api.normalizeAlbum({
