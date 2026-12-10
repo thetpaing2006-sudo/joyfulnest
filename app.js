@@ -256,6 +256,8 @@ function showFamilyHub(){
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=true;
   document.getElementById("dashboard").hidden=true;
+  document.getElementById("memoriesPage").hidden=true;
+  document.getElementById("familyFinancePage").hidden=true;
   document.getElementById("familyHubPage").hidden=false;
   document.getElementById("hubFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
   document.getElementById("hubComposerName").textContent=window.currentJoyfulnestUser.displayName||"Share a moment";
@@ -269,6 +271,7 @@ function showMemories(){
   document.getElementById("loginPage").hidden=true;
   document.getElementById("dashboard").hidden=true;
   document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("familyFinancePage").hidden=true;
   document.getElementById("memoriesPage").hidden=false;
   document.getElementById("memoriesFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
   refreshDriveConnectionStatus();
