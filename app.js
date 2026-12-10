@@ -200,6 +200,7 @@ async function loadFamilyHome(user){
  if(privateAccess)window.JoyfulnestRooms.loadHub();
  else for(const id of ["homeTodayEvents","homeUpcomingEvents","homeTonightMeal"])homeElement(id).replaceChildren();
  homeElement("openFamilySettings").hidden=user.role==="guest";
+ homeElement("familyIdentityActions").hidden=user.role==="guest";homeElement("familyIdentityActions").open=false;homeElement("openMyProfile").disabled=user.role==="guest";homeElement("familyIdentityCount").textContent="";
  window.JoyfulnestEditorial.featureFallback();
  homeElement("familyHomeFeatureOpen").onclick=()=>showMemories();
  window.JoyfulnestEditorial.agenda();
@@ -216,6 +217,7 @@ async function loadFamilyHome(user){
  if(seq!==familyHomeLoad||window.currentJoyfulnestUser?.id!==user.id)return;
  if(members.status==="fulfilled"){
   window.JoyfulnestEditorial.members(members.value);
+  homeElement("familyIdentityCount").textContent=homeText(members.value.length+" family member"+(members.value.length===1?"":"s"),"မိသားစုဝင် "+members.value.length+" ဦး");
   memberHost.replaceChildren();members.value.forEach(member=>{
    const row=document.createElement("div");row.className="family-home-member";
    const avatar=document.createElement("span");avatar.className="family-home-avatar";window.JoyfulnestSpace?.media(avatar,member.profilePhoto,(member.displayName||"?").trim().charAt(0));
@@ -255,7 +257,9 @@ function renderDashboard(user){
   document.getElementById("hubFamilyName").textContent=user.familyName||"Family";
   document.getElementById("hubComposerName").textContent=user.displayName||"Share a moment";
   document.getElementById("hubComposerAvatar").textContent=(user.displayName||"J").trim().charAt(0).toUpperCase();
-  document.getElementById("memberName").textContent=(user.role||"member").replace("_"," ");
+  document.getElementById("dashboardMemberName").textContent=user.displayName||"Member";
+  document.getElementById("memberName").textContent=(user.role||"member").replaceAll("_"," ");
+  const profileAvatar=document.getElementById("dashboardMemberAvatar");if(!profileAvatar.children.length)profileAvatar.textContent=(user.displayName||"J").trim().charAt(0).toUpperCase();
   document.getElementById("logoutButton").textContent=language==="my"?"ထွက်မည်":"Sign out";
   window.JoyfulnestSpace?.applyCopy();window.JoyfulnestSpace?.apply();
 }
@@ -3351,7 +3355,9 @@ function updateFamilySaveState(){
   button.disabled=!changed;
   button.classList.toggle("is-dirty",changed);
 }
+document.getElementById("openMyProfile").addEventListener("click",()=>{if(window.currentJoyfulnestUser?.role==="guest")return;document.getElementById("openFamilySettings").click();document.getElementById("spaceMemberSettings")?.scrollIntoView({block:"start",behavior:"smooth"});});
 document.getElementById("openFamilySettings").addEventListener("click",()=>{
+  document.getElementById("familyIdentityActions").open=false;
   document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=true);
   const page=document.getElementById("familySettingsPage");
   page.hidden=false;
