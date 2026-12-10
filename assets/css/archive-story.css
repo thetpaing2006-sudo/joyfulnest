@@ -235,3 +235,11 @@ html:root body .memory-lightbox.is-editing-memory .memory-update-form{width:100%
 html:root body .memory-lightbox.is-editing-memory .memory-update-heading{display:flex!important;flex-wrap:wrap!important;gap:8px!important;min-width:0!important}
 html:root body .memory-lightbox.is-editing-memory .memory-update-form :is(textarea,input,select){font-size:16px!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
 }
+
+html:root body .memory-lightbox:not(.is-editing-memory) .memory-lightbox-media img{cursor:zoom-in}
+html:root body .memory-lightbox.is-photo-expanded{padding:12px!important;align-items:center!important;justify-content:center!important}
+html:root body .memory-lightbox.is-photo-expanded .memory-lightbox-content{display:flex!important;align-items:center!important;justify-content:center!important;width:calc(100vw - 24px)!important;max-width:none!important;min-width:0!important;height:calc(100dvh - 110px)!important;max-height:none!important;min-height:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden!important}
+html:root body .memory-lightbox.is-photo-expanded .memory-lightbox-meta{display:none!important}
+html:root body .memory-lightbox.is-photo-expanded .memory-lightbox-media{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;background:transparent!important}
+html:root body .memory-lightbox.is-photo-expanded .memory-lightbox-media :is(img,video){width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;cursor:zoom-out}
+html:root body .memory-lightbox.is-photo-expanded .memory-lightbox-close{background:rgba(25,30,27,.65)!important;color:white!important}
