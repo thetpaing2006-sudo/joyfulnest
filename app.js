@@ -2540,10 +2540,37 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     while(viewerImagePreloads.size>8)viewerImagePreloads.delete(viewerImagePreloads.keys().next().value);
     return promise;
   }
+  function visiblePhotoRect(img){
+    const r=img.getBoundingClientRect(),ratio=img.naturalWidth/img.naturalHeight||1;
+    const w=Math.min(r.width,r.height*ratio),h=w/ratio;
+    return {left:r.left+(r.width-w)/2,top:r.top+(r.height-h)/2,width:w,height:h};
+  }
+  function positionExpandedPhoto(){
+    if(!viewer?.classList.contains("is-photo-expanded"))return;
+    const img=viewer.querySelector(".memory-viewer-frame");if(!img)return;
+    const ratio=img.naturalWidth/img.naturalHeight||1;
+    const w=Math.min(window.innerWidth-32,(window.innerHeight-32)*ratio),h=w/ratio;
+    viewer.style.setProperty("--expanded-w",w+"px");viewer.style.setProperty("--expanded-h",h+"px");
+  }
+  function animatePhotoBetween(img,from,to){
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches||!from.width||!to.width)return;
+    const ghost=img.cloneNode();ghost.className="memory-transition-ghost";
+    Object.assign(ghost.style,{position:"fixed",left:to.left+"px",top:to.top+"px",width:to.width+"px",height:to.height+"px",objectFit:"contain",zIndex:"2147483647",pointerEvents:"none",transformOrigin:"top left"});
+    document.body.append(ghost);img.style.visibility="hidden";
+    const anim=ghost.animate([{transform:"translate("+(from.left-to.left)+"px,"+(from.top-to.top)+"px) scale("+from.width/to.width+","+from.height/to.height+")"},{transform:"none"}],{duration:380,easing:"cubic-bezier(.22,.8,.2,1)"});
+    const finish=()=>{ghost.remove();img.style.visibility="";};anim.onfinish=finish;anim.oncancel=finish;
+  }
+  function expandPhoto(){
+    const img=viewer?.querySelector(".memory-viewer-frame");if(!img)return;
+    const from=visiblePhotoRect(img);viewer.classList.add("is-photo-expanded");positionExpandedPhoto();
+    animatePhotoBetween(img,from,visiblePhotoRect(img));
+    window.addEventListener("resize",positionExpandedPhoto);
+  }
   function collapseExpandedPhoto(){
-    const target=viewer;if(!target||target.classList.contains("is-photo-collapsing"))return;
-    target.classList.add("is-photo-collapsing");
-    setTimeout(()=>{target.classList.remove("is-photo-expanded","is-photo-collapsing");},matchMedia("(prefers-reduced-motion: reduce)").matches?0:220);
+    const img=viewer?.querySelector(".memory-viewer-frame");if(!img)return;
+    const from=visiblePhotoRect(img);viewer.classList.remove("is-photo-expanded","is-photo-collapsing");
+    window.removeEventListener("resize",positionExpandedPhoto);
+    animatePhotoBetween(img,from,visiblePhotoRect(img));
   }
   function closeViewer(){
     if(viewer?.classList.contains("is-photo-expanded")){collapseExpandedPhoto();return;}
@@ -2712,7 +2739,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
       viewer.innerHTML='<div class="memory-lightbox-content"><button class="memory-lightbox-close" type="button" aria-label="Close">×</button><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><details class="memory-editorial-menu"><summary aria-label="Photo options">⋯</summary><div class="memory-editorial-menu-list"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></details><span class="memory-lightbox-caption"></span><span class="memory-lightbox-context"></span><p class="memory-lightbox-story" hidden></p><span class="memory-lightbox-count"></span><div class="memory-lightbox-privacy"></div></div></div><div class="memory-editorial-nav"><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption / Title (optional)</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateStory">Story (optional)</label><textarea id="memoryUpdateStory" class="memory-update-story" rows="5" maxlength="5000" placeholder="Tell the story behind this memory..."></textarea><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div>';
       viewer.addEventListener("click",e=>{
         if(e.target===viewer||e.target.closest(".memory-lightbox-close")){closeViewer();return;}
-        if(!viewer.classList.contains("is-editing-memory")&&e.target.closest(".memory-lightbox-media")?.querySelector("img.memory-viewer-frame")){if(viewer.classList.contains("is-photo-expanded"))collapseExpandedPhoto();else viewer.classList.add("is-photo-expanded");}
+        if(!viewer.classList.contains("is-editing-memory")&&e.target.closest(".memory-lightbox-media")?.querySelector("img.memory-viewer-frame")){if(viewer.classList.contains("is-photo-expanded"))collapseExpandedPhoto();else expandPhoto();}
       });
       viewer.querySelector(".memory-lightbox-prev").addEventListener("click",()=>{viewer.dataset.navigationDirection="prev";activeIndex=(activeIndex-1+items.length)%items.length;showItem();});
       viewer.querySelector(".memory-lightbox-next").addEventListener("click",()=>{viewer.dataset.navigationDirection="next";activeIndex=(activeIndex+1)%items.length;showItem();});
