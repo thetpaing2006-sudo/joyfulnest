@@ -200,6 +200,45 @@ async function handleListFamilyMembers(env, session) {
   return json({ members: rows.results || [] });
 }
 
+async function handleListFamilyHubPosts(env, session) {
+  const rows = await env.DB.prepare(`
+    SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
+           u.id AS authorId, u.display_name AS authorName
+    FROM family_hub_posts p
+    JOIN users u ON u.id = p.author_user_id
+    JOIN family_members fm ON fm.user_id = u.id AND fm.family_id = p.family_id AND fm.status = 'active'
+    WHERE p.family_id = ? AND p.deleted_at IS NULL AND p.visibility = 'family' AND u.status = 'active'
+    ORDER BY p.created_at DESC
+    LIMIT 100
+  `).bind(session.family_id).all();
+  return json({ posts: rows.results || [] });
+}
+
+async function handleCreateFamilyHubPost(request, env, session) {
+  const body = await readJson(request);
+  const text = String(body.body || "").trim();
+  if (!text || text.length > 5000) {
+    return json({ error: "A post must contain 1–5000 characters." }, 400);
+  }
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  await env.DB.prepare(`
+    INSERT INTO family_hub_posts (id, family_id, author_user_id, body, visibility, created_at, updated_at)
+    VALUES (?, ?, ?, ?, 'family', ?, ?)
+  `).bind(id, session.family_id, session.user_id, text, now, now).run();
+  return json({
+    ok: true,
+    post: {
+      id,
+      body: text,
+      authorId: session.user_id,
+      authorName: session.display_name,
+      createdAt: now,
+      updatedAt: now
+    }
+  }, 201);
+}
+
 async function handleUpdateFamilyProfile(request, env, session) {
   if (session.role !== "owner") return json({ error: "Only the family owner can change family settings." }, 403);
   const body = await readJson(request);
@@ -1967,6 +2006,16 @@ export default {
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);
+      if (url.pathname === "/api/family/hub/posts" && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleListFamilyHubPosts(env, session);
+      }
+      if (url.pathname === "/api/family/hub/posts" && request.method === "POST") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleCreateFamilyHubPost(request, env, session);
+      }
       if (url.pathname === "/api/family/members" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
