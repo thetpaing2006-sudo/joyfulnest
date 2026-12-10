@@ -2216,29 +2216,8 @@ function openUploadedMemoryAlbum(albumId){
  document.getElementById("memoryAlbumStoryViewAlbum").onclick=openMemoryAlbumBook;
  const photosButton=document.getElementById("memoryAlbumStoryViewPhotos");
  photosButton.onclick=showMemoryAlbumPhotos;
- const storyActions=document.querySelector("#memoryAlbumStory .memory-album-story-actions");
- let v2PreviewButton=document.getElementById("memoryAlbumStoryPreviewV2");
- if(storyActions&&photosButton){
-  if(!v2PreviewButton){
-   v2PreviewButton=document.createElement("button");
-   v2PreviewButton.type="button";
-   v2PreviewButton.id="memoryAlbumStoryPreviewV2";
-   v2PreviewButton.className="memory-album-view-photos";
-  }
-  v2PreviewButton.textContent=document.documentElement.lang==="my"?"V2 ဒီဇိုင်းရွေးပြီး Preview ကြည့်ရန်":"Customize & Preview V2";
-  v2PreviewButton.dataset.albumId=album.id;
-  v2PreviewButton.onclick=event=>{
-   event.preventDefault();
-   event.stopPropagation();
-   showAlbumEditor(album,{previewAfterSave:true});
-  };
-  v2PreviewButton.hidden=false;
-  v2PreviewButton.removeAttribute("hidden");
-  v2PreviewButton.style.setProperty("display","inline-flex","important");
-  v2PreviewButton.style.setProperty("visibility","visible","important");
-  v2PreviewButton.style.setProperty("opacity","1","important");
-  photosButton.insertAdjacentElement("afterend",v2PreviewButton);
- }
+ const v2PreviewButton=document.getElementById("memoryAlbumStoryPreviewV2");
+ if(v2PreviewButton)v2PreviewButton.hidden=true;
  updateMemoryAlbumBindPanel(album);
  document.getElementById("memoryAlbumsOverview").hidden=true;
  document.getElementById("memoryAlbumsHeading").hidden=true;
