@@ -2823,8 +2823,9 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
       });
       viewer.querySelector(".memory-lightbox-prev").addEventListener("click",()=>{if(viewer.classList.contains("is-editing-memory"))return;viewer.dataset.navigationDirection="prev";activeIndex=(activeIndex-1+items.length)%items.length;showItem();});
       viewer.querySelector(".memory-lightbox-next").addEventListener("click",()=>{if(viewer.classList.contains("is-editing-memory"))return;viewer.dataset.navigationDirection="next";activeIndex=(activeIndex+1)%items.length;showItem();});
-      viewer.querySelector(".memory-update-dismiss").addEventListener("click",closeUpdateForm);
-      viewer.querySelector(".memory-update-cancel").addEventListener("click",closeUpdateForm);
+      for(const selector of [".memory-update-dismiss",".memory-update-cancel"]){
+        viewer.querySelector(selector).addEventListener("click",event=>{event.preventDefault();event.stopPropagation();closeUpdateForm();});
+      }
 
       viewer.querySelector(".memory-lightbox-content").append(viewer.querySelector(".memory-update-panel"));
       document.body.append(viewer);document.addEventListener("keydown",onKey);
