@@ -65,6 +65,36 @@ test("loads family members only through the authenticated family endpoint", asyn
   assert.equal(members[0].role, "child");
 });
 
+test("normalizes family-only Hub posts", () => {
+  const api = loadApi();
+  const post = api.normalizeFamilyHubPost({
+    id: "post-1",
+    body: "A lovely family day.",
+    authorId: "member-1",
+    authorName: "Aung Min",
+    createdAt: "2026-12-10T00:00:00.000Z"
+  });
+  assert.equal(post.id, "post-1");
+  assert.equal(post.body, "A lovely family day.");
+  assert.equal(post.authorName, "Aung Min");
+});
+
+test("creates Hub posts through the authenticated same-origin endpoint", async () => {
+  let captured;
+  const api = loadApi(async (url, options) => {
+    captured = { url, options };
+    return new Response(JSON.stringify({ ok: true, post: { id: "post-2" } }), {
+      status: 201,
+      headers: { "content-type": "application/json" }
+    });
+  });
+  const result = await api.createFamilyHubPost("  Hello family  ");
+  assert.equal(result.ok, true);
+  assert.equal(captured.url, "/api/family/hub/posts");
+  assert.equal(captured.options.method, "POST");
+  assert.equal(JSON.parse(captured.options.body).body, "Hello family");
+});
+
 test("maps Worker album fields to the editorial album contract", () => {
   const api = loadApi();
   const album = api.normalizeAlbum({
