@@ -38,7 +38,7 @@
   const initial=(u?.displayName||"J").trim().charAt(0);
   media($("personalProfilePreview"),c.member.profilePhoto?.url,initial);
   media($("hubComposerAvatar"),c.member.profilePhoto?.url,initial);
-  const av=$("dashboardMemberAvatar");if(av){av.hidden=!c.member.profilePhoto;media(av,c.member.profilePhoto?.url,initial);}
+  const av=$("dashboardMemberAvatar");if(av){av.hidden=false;media(av,c.member.profilePhoto?.url,initial);}
   const hero=document.querySelector("#memoryAlbumsHeading .mnf-hero"),cover=c.family.coverPhoto?.coverUrl;
   const heroControls=$("memoryHeroCoverControls");if(heroControls)heroControls.hidden=!c.canManage;
   const heroReady=renderHero(c.family.coverPhoto);
@@ -48,7 +48,7 @@
   global.JoyfulnestEditorial?.roomPhotos(c.family.roomPhotos);
   applyCopy();return heroReady;
  }
- function reset(){heroVersion++;document.querySelector("#memoryAlbumsHeading .memory-hero-photo")?.remove();document.querySelector("#memoryAlbumsHeading .mnf-hero")?.classList.remove("family-cover-rendered");const heroControls=$("memoryHeroCoverControls");if(heroControls){heroControls.hidden=true;heroControls.querySelector("details").open=false;}if($("memoryHeroCoverStatus"))$("memoryHeroCoverStatus").textContent="";global.JoyfulnestEditorial?.roomPhotos([]);current=null;identity="";loadVersion++;media($("familySpaceAvatar"),null,"✿");media($("familyProfilePreview"),null,"✿");media($("personalProfilePreview"),null,"✿");media($("hubComposerAvatar"),null,"✿");const av=$("dashboardMemberAvatar");if(av){av.hidden=true;av.replaceChildren()}$("spaceSharedSettings").hidden=true;global.JoyfulnestAppearance?.setFamilyPalettes(null,null);const hero=document.querySelector("#memoryAlbumsHeading .mnf-hero");hero?.classList.remove("family-custom-cover");hero?.style.removeProperty("--family-cover-image");}
+ function reset(){heroVersion++;document.querySelector("#memoryAlbumsHeading .memory-hero-photo")?.remove();document.querySelector("#memoryAlbumsHeading .mnf-hero")?.classList.remove("family-cover-rendered");const heroControls=$("memoryHeroCoverControls");if(heroControls){heroControls.hidden=true;heroControls.querySelector("details").open=false;}if($("memoryHeroCoverStatus"))$("memoryHeroCoverStatus").textContent="";global.JoyfulnestEditorial?.roomPhotos([]);current=null;identity="";loadVersion++;media($("familySpaceAvatar"),null,"✿");media($("familyProfilePreview"),null,"✿");media($("personalProfilePreview"),null,"✿");media($("hubComposerAvatar"),null,"✿");const av=$("dashboardMemberAvatar");if(av){av.hidden=false;media(av,null,(global.currentJoyfulnestUser?.displayName||"J").trim().charAt(0).toUpperCase())}$("spaceSharedSettings").hidden=true;global.JoyfulnestAppearance?.setFamilyPalettes(null,null);const hero=document.querySelector("#memoryAlbumsHeading .mnf-hero");hero?.classList.remove("family-custom-cover");hero?.style.removeProperty("--family-cover-image");}
  async function load(){
   const key=userKey();if(!key||global.currentJoyfulnestUser?.role==="guest"){reset();return}
   if(key!==identity){reset();identity=key;}
