@@ -129,3 +129,15 @@ html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero.family-cover-rendere
 html:root body #memoryHeroCoverControls summary{display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:50%;border:1px solid #ffffff66;background:#171a1acc;color:white;font-size:26px;line-height:1}
 html:root body #memoryHeroCoverControls summary::before{content:none}
 @media(max-width:650px){html:root body #memoryHeroCoverControls summary{width:36px;height:36px;font-size:23px}}
+
+/* Crystal Glass: optional original surface style over existing palettes. */
+html[data-surface-style="crystal"]{--crystal-tint:color-mix(in srgb,var(--jn-cream) 50%,transparent);--crystal-edge:color-mix(in srgb,var(--jn-line) 50%,#fff 50%);--crystal-highlight:#ffffff62;--crystal-shadow:0 8px 28px #10242a18}
+html[data-surface-style="crystal"][data-theme="dark"]{--crystal-tint:color-mix(in srgb,var(--jn-cream) 46%,transparent);--crystal-edge:color-mix(in srgb,var(--jn-line) 75%,#fff 25%);--crystal-highlight:#ffffff24;--crystal-shadow:0 8px 28px #0003}
+html:root[data-surface-style="crystal"] body{background:radial-gradient(ellipse at 12% 4%,color-mix(in srgb,var(--portal-gold) 13%,transparent),transparent 44%),radial-gradient(ellipse at 88% 68%,color-mix(in srgb,var(--portal-accent) 14%,transparent),transparent 55%),var(--jn-paper)!important}
+html:root[data-surface-style="crystal"] body :is(.dashboard-family,.family-home-panel,.family-space-room,.family-home-feature,.family-setting-card,.my-family-profile,.room-panel,.family-identity-menu,.memory-hero-cover-menu,.album-hero-menu,.jn-crop-dialog,#spacePhotoDialog,.my-family-dialog){background:linear-gradient(145deg,color-mix(in srgb,var(--crystal-highlight) 40%,transparent),transparent 45%),var(--crystal-tint)!important;border:1px solid var(--crystal-edge)!important;box-shadow:inset 0 1px 0 var(--crystal-highlight),var(--crystal-shadow)!important;backdrop-filter:blur(6px) saturate(125%);-webkit-backdrop-filter:blur(6px) saturate(125%);color:var(--jn-ink)}
+html:root[data-surface-style="crystal"] body :is(.family-home-link,.family-identity-actions summary,.family-settings-open,.mnf-quiet-button){background:var(--crystal-tint)!important;border-color:var(--crystal-edge)!important;box-shadow:inset 0 1px 0 var(--crystal-highlight);color:var(--jn-ink)!important}
+html:root[data-surface-style="crystal"] body :is(dialog,.family-identity-menu,.memory-hero-cover-menu,.album-hero-menu){background:color-mix(in srgb,var(--jn-paper) 86%,transparent)!important;backdrop-filter:blur(10px) saturate(130%)}
+@media(prefers-reduced-transparency:reduce){html[data-surface-style="crystal"]{--crystal-tint:var(--jn-cream)}}
+
+html:root[data-surface-style="crystal"] body :is(.topbar,.hub-topbar,.memories-topbar,.family-finance-topbar){background:var(--crystal-tint)!important;border-bottom:1px solid var(--crystal-edge)!important;backdrop-filter:blur(6px) saturate(125%);-webkit-backdrop-filter:blur(6px) saturate(125%)}
+html:root[data-surface-style="crystal"] body #memoriesPage #memoryAlbumStory .album-hero-menu button:not([hidden]){color:var(--jn-ink)!important}
