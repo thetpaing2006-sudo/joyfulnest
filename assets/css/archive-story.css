@@ -27,7 +27,6 @@ html:root body #memoriesPage .memories-tab{flex:0 0 auto!important;width:auto!im
 html:root body #memoriesPage .memories-tab.is-active{border-bottom-color:currentColor!important;font-weight:700!important}
 html:root body #memoriesPage .memories-tab:after{display:none!important}
 html:root body #memoriesPage :is(.memories-add-button,.memory-album-create-button,.portal-home-link){display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-height:44px!important;padding:0 10px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--jn-ink)!important}
-html:root body #memoriesPage .mnf-hero-actions{display:none!important}
 html:root body #memoriesPage:has(#memoryAlbumDetailInline:not([hidden])) .memory-navigation{display:none!important}
 @media(max-width:480px){html:root body #memoriesPage .memories-tabs{gap:4px!important}html:root body #memoriesPage .memory-navigation{gap:4px!important}html:root body #memoriesPage .memories-add-button{padding-inline:4px!important}}
 
@@ -287,3 +286,62 @@ html:root body #memoriesPage #memoryAlbumDetailGallery{margin-top:0!important;pa
 html:root body #memoriesPage #memoryAlbumDetailGallery #memoryAlbumPhotoGrid{margin-top:16px!important;padding-top:0!important}
 html:root body #memoriesPage #memoryAlbumDetailInline{gap:0!important}
 @media(max-width:650px){html:root body #memoriesPage #memoryAlbumStory{grid-template-columns:minmax(0,1fr)!important;gap:16px!important;padding-bottom:18px!important}html:root body #memoriesPage #memoryAlbumStory .archive-facts{padding:0!important;border:0!important}html:root body #memoriesPage .archive-detail-actions{margin-bottom:8px}}
+
+/* Collection cover — one continuous editorial hierarchy, no duplicate year cards. */
+html:root body #memoriesPage #memoryAlbumsHeading:not([hidden]){margin:0 0 clamp(32px,4.4vw,58px)!important;padding:0!important}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero-wrap{width:100%;max-width:none;margin:0!important}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero{display:flex;align-items:center;min-height:clamp(390px,35vw,520px);padding:clamp(30px,4vw,55px);border-radius:26px;box-shadow:none;isolation:isolate;border:1px solid var(--jn-line)}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero::before{background:linear-gradient(100deg,rgba(236,242,229,.98) 0%,rgba(236,242,229,.87) 38%,rgba(236,242,229,.40) 65%,rgba(236,242,229,.04) 100%),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1600&q=86") center/cover}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero::after{width:clamp(260px,28vw,460px);height:clamp(260px,28vw,460px);top:-30%;right:-9%;box-shadow:none;border-color:rgba(52,61,43,.18)}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero-copy{max-width:min(650px,66%);width:100%;min-width:0;animation:none}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-kicker{font:700 11px/1.5 var(--portal-ui);letter-spacing:.15em;color:#5c705e}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero h2{font-family:var(--portal-display)!important;font-size:clamp(40px,5.1vw,68px)!important;line-height:1.03!important;letter-spacing:-.045em!important;max-width:650px;margin:18px 0 14px!important;color:#26332f}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero p{font:400 clamp(14px,1.2vw,17px)/1.65 var(--portal-ui);max-width:490px;color:#46594c;margin:0}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero-actions{display:flex!important;align-items:center;flex-wrap:wrap;gap:12px;margin-top:25px}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero-actions button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:10px 17px;border-radius:999px;box-shadow:none;font:600 13px/1.4 var(--portal-ui);cursor:pointer;transition:background .2s,border-color .2s}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero-actions button[hidden]{display:none!important}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-primary-button{background:#26332f;color:#fffdf8;border:1px solid #26332f}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-quiet-button{background:rgba(255,253,248,.65);color:#26332f;border:1px solid rgba(38,51,47,.20)}
+html:root body #memoriesPage #memoryAlbumsOverview{width:100%;max-width:none;min-width:0;margin:0;padding:0}
+html:root body #memoriesPage #memoryAlbumsOverview[hidden]{display:none!important}
+html:root body #memoriesPage #memoryAlbumsOverview .mnf-section-heading{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px;margin:0 0 20px!important;scroll-margin-top:22px}
+html:root body #memoriesPage #memoryAlbumsOverview .mnf-section-heading h2{font-family:var(--portal-display)!important;font-size:clamp(30px,3.4vw,43px)!important;line-height:1.15!important;margin:7px 0 0!important;color:var(--jn-ink)}
+html:root body #memoriesPage #memoryAlbumsOverview .mnf-kicker{color:var(--portal-gold);font:700 11px/1.5 var(--portal-ui);letter-spacing:.15em}
+html:root body #memoriesPage .archive-collection-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:14px}
+html:root body #memoriesPage .archive-collection-count{font:500 12px/1.5 var(--portal-ui);color:var(--jn-muted-ink)}
+html:root body #memoriesPage #memoryAlbumsOverview #createMemoryAlbum{gap:6px!important;padding:8px 13px!important;border:1px solid var(--jn-line)!important;border-radius:999px!important;background:var(--jn-cream)!important;min-height:44px!important;font:600 13px/1.4 var(--portal-ui)!important}
+html:root body #memoriesPage #memoryAlbumsOverview #createMemoryAlbum:hover{border-color:var(--portal-gold)!important}
+html:root body #memoriesPage #memoryAlbumsOverview .archive-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+html:root body #memoriesPage #memoryAlbumsOverview .manus-album-controls{align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 0 20px!important}
+html:root body #memoriesPage #memoryAlbumsOverview .manus-album-year-filters{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+html:root body #memoriesPage #memoryAlbumsOverview .manus-year-filter{min-height:40px;padding:8px 15px;background:transparent!important;color:var(--jn-muted-ink)!important;border:1px solid var(--jn-line)!important;border-radius:999px;font:500 13px/1.5 var(--portal-ui)!important}
+html:root body #memoriesPage #memoryAlbumsOverview .manus-year-filter.is-active{border-color:var(--portal-accent)!important;background:var(--portal-accent)!important;color:var(--portal-on-accent)!important}
+html:root body #memoriesPage #memoryAlbumsOverview .manus-year-filter:hover:not(.is-active){border-color:var(--portal-gold)!important;color:var(--jn-ink)!important}
+html:root body #memoriesPage #memoryAlbumsOverview .manus-album-search{min-height:42px;flex:0 1 260px;max-width:100%;background:var(--jn-cream)!important;border-color:var(--jn-line)!important;color:var(--jn-muted-ink)}
+html:root body #memoriesPage #memoryAlbumsOverview .manus-album-search input{font:400 13px/1.5 var(--portal-ui)!important;color:var(--jn-ink)!important}
+html:root body #memoriesPage #memoryAlbumsOverview .manus-album-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,23%);gap:clamp(20px,2.5vw,32px);align-items:start}
+html:root body #memoriesPage #memoryAlbumsOverview .manus-family-aside{border-top:2px solid var(--jn-ink);padding:16px 0 0;min-width:0;color:var(--jn-ink)}
+html:root body #memoriesPage #memoryAlbumsOverview .manus-family-aside h3{font-size:clamp(20px,2vw,24px);color:var(--jn-ink)}
+html:root body #memoriesPage #memoryAlbumsOverview .manus-family-aside>p{font-size:13px;color:var(--jn-muted-ink);line-height:1.65}
+html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero::before{background:linear-gradient(100deg,rgba(30,43,36,.98) 0%,rgba(30,43,36,.91) 37%,rgba(30,43,36,.55) 65%,rgba(30,43,36,.15) 100%),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1600&q=86") center/cover}
+html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero :is(h2,p,.mnf-kicker){color:#ecf0e7}
+html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero::after{border-color:#e8eddf40}
+html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-primary-button{background:var(--portal-accent);border-color:var(--portal-accent);color:var(--portal-on-accent)}
+html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-quiet-button{background:#24372bdd;color:#ecf0e7;border-color:#ecf0e760}
+@media(max-width:900px){html:root body #memoriesPage #memoryAlbumsOverview .manus-album-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){
+ html:root body #memoriesPage #memoryAlbumsHeading:not([hidden]){margin-bottom:28px!important}
+ html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero{min-height:360px;align-items:flex-end;padding:24px 20px;border-radius:20px}
+ html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero-copy{max-width:100%}
+ html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero::before{background:linear-gradient(180deg,rgba(236,242,229,.14),rgba(236,242,229,.86) 46%,rgba(236,242,229,.98) 87%),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1000&q=86") center/cover}
+ html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero::before{background:linear-gradient(180deg,rgba(30,43,36,.30),rgba(30,43,36,.90) 49%,rgba(30,43,36,.98) 86%),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1000&q=86") center/cover}
+ html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero h2{font-size:clamp(32px,9.1vw,44px)!important;line-height:1.06!important}
+ html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero p{font-size:13px}
+ html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero-actions{gap:8px;margin-top:18px}
+ html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero-actions button{font-size:12px;padding:8px 12px}
+ html:root body #memoriesPage #memoryAlbumsOverview .mnf-section-heading{align-items:center;gap:10px;margin-bottom:15px!important}
+ html:root body #memoriesPage .archive-collection-actions{gap:8px}
+ html:root body #memoriesPage #memoryAlbumsOverview .manus-album-controls{flex-direction:column;align-items:stretch}
+ html:root body #memoriesPage #memoryAlbumsOverview .manus-album-search{flex:auto;min-width:0;width:100%;max-width:none}
+ html:root body #memoriesPage #memoryAlbumsOverview .manus-year-filter{min-height:44px;font-size:12px!important;padding:8px 12px}
+}

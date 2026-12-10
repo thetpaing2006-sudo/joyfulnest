@@ -1085,13 +1085,13 @@ function showAlbumEditor(album,options={}){
 function addAlbumActions(card,album){ /* Album editing remains available in the detail view. */ }
 document.getElementById("createMemoryAlbum")?.addEventListener("click",()=>showAlbumEditor(null));
 document.getElementById("manusBrowseAlbums")?.addEventListener("click",()=>{
- const target=document.getElementById("manusAlbumControls");
- target?.scrollIntoView({behavior:"smooth",block:"center"});
+ document.querySelector("#memoryAlbumsOverview .mnf-section-heading")?.scrollIntoView({behavior:"smooth",block:"start"});
 });
-document.getElementById("manusLatestCollection")?.addEventListener("click",()=>{
- const latest=document.querySelector("#familyChapters .family-chapter");
- if(latest){latest.click();latest.scrollIntoView({behavior:"smooth",block:"center"});}
- else document.getElementById("manusAlbumControls")?.scrollIntoView({behavior:"smooth",block:"center"});
+document.getElementById("manusLatestCollection")?.addEventListener("click",event=>{
+ const year=event.currentTarget.dataset.year;
+ const filter=[...document.querySelectorAll("#manusAlbumYearFilters button")].find(button=>button.dataset.year===year);
+ filter?.click();
+ document.querySelector("#memoryAlbumsOverview .mnf-section-heading")?.scrollIntoView({behavior:"smooth",block:"start"});
 });
 
 function setupMobileMemoryScrollFocus(gallery){
@@ -1204,8 +1204,11 @@ function renderManusAlbumFilters(albums){
  if(manusAlbumSelectedYear!=="all"&&!years.includes(manusAlbumSelectedYear))manusAlbumSelectedYear="all";
  host.replaceChildren();
  const options=[{value:"all",label:homeText("All years","နှစ်အားလုံး")},...years.map(year=>({value:year,label:year==="undated"?homeText("Undated","ရက်စွဲမရှိ"):year}))];
- const chapters=document.getElementById("familyChapters");chapters.replaceChildren();
- for(const year of years){const button=document.createElement("button");button.type="button";button.className="family-chapter"+(year===manusAlbumSelectedYear?" is-active":"");button.setAttribute("aria-pressed",String(year===manusAlbumSelectedYear));const title=document.createElement("strong");title.textContent=year==="undated"?homeText("Undated","ရက်စွဲမရှိ"):year;const note=document.createElement("small");note.textContent=(albums||[]).filter(album=>familyAlbumYear(album)===year).length+" albums";button.append(title,note);button.onclick=()=>{manusAlbumSelectedYear=year;renderManusAlbumFilters(albums);document.getElementById("familyChapterSummary").scrollIntoView({block:"nearest"});};chapters.append(button);}
+ const latestYear=years.find(year=>year!=="undated");
+ const latestButton=document.getElementById("manusLatestCollection");
+ const latestLabel=document.getElementById("manusLatestCollectionLabel");
+ if(latestButton){latestButton.hidden=!latestYear;latestButton.dataset.year=latestYear||"";}
+ if(latestLabel&&latestYear)latestLabel.textContent=homeText(latestYear+" collection",latestYear+" စုစည်းမှု");
  options.forEach(option=>{
   const button=document.createElement("button");
   button.type="button";
@@ -1216,7 +1219,7 @@ function renderManusAlbumFilters(albums){
   button.addEventListener("click",()=>{
    manusAlbumSelectedYear=option.value;
    renderManusAlbumFilters(albums);
-   applyManusAlbumFilters();
+   host.querySelector(".manus-year-filter.is-active")?.focus({preventScroll:true});
   });
   host.append(button);
  });

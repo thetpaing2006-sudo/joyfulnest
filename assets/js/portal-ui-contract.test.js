@@ -102,7 +102,7 @@ test("shared editorial typography and theme apply across the first-party portal"
 
 
 test("Family Space has a real overview and year-to-story navigation", () => {
-  for (const id of ["familyHomeContent","familyHomeFeatureOpen","familyHomeActivity","familyHomeMembers","familyChapters","familyChapterSummary"]) assert.ok(html.includes('id="'+id+'"'));
+  for (const id of ["familyHomeContent","familyHomeFeatureOpen","familyHomeActivity","familyHomeMembers","manusAlbumYearFilters","familyChapterSummary"]) assert.ok(html.includes('id="'+id+'"'));
   assert.ok(app.includes("window.JoyfulnestAPI.getFamilyHome(date)"));
   assert.ok(app.includes("const items=currentItems;"));
   assert.ok(app.includes("familyAlbumYear(album)"));
@@ -151,4 +151,16 @@ test("five signed-in room headers share compact Home breadcrumbs and memory tabs
   assert.ok(nav.includes("flex-direction:row!important"));
   assert.ok(nav.includes("border-bottom-color:var(--jn-ink)"));
   assert.ok(nav.includes("width:auto!important"));
+});
+
+
+test("archive overview has one year filter and live collection shortcut", () => {
+  assert.ok(!html.includes('id="familyChapters"'), "do not render a second year chooser");
+  assert.ok(html.includes('id="manusLatestCollectionLabel"'));
+  assert.ok(html.includes('id="memoryAlbumTabCount"'));
+  assert.ok(app.includes('const latestYear=years.find(year=>year!=="undated")'));
+  assert.ok(app.includes('button.dataset.year===year'));
+  const archive=readFileSync(new URL("assets/css/archive-story.css", root), "utf8");
+  assert.ok(archive.includes(".mnf-hero-actions{display:flex!important"));
+  assert.ok(archive.includes(".archive-visually-hidden"));
 });
