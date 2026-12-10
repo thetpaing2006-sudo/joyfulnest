@@ -14,7 +14,7 @@ test('typography is allowlisted, admin-only, persisted independently from palett
  assert.equal((await call('/api/admin/appearance',other,{typography:TYPOGRAPHY_DEFAULT})).status,403);
  assert.equal(validateTypography({...TYPOGRAPHY_DEFAULT,bodyScale:500}),null);
  assert.equal(validateTypography({...TYPOGRAPHY_DEFAULT,myanmarHeading:'untrusted'}),null);
- const config={...TYPOGRAPHY_DEFAULT,myanmarBody:'padauk',englishHeading:'georgia',headingScale:110,bodyScale:95,detailScale:115};
+ const config={...TYPOGRAPHY_DEFAULT,myanmarBody:'my-myanmarsabae--myanmarsabae',englishHeading:'cormorant-garamond',englishBody:'manrope',headingScale:110,bodyScale:95,detailScale:115};
  assert.equal((await call('/api/admin/appearance',admin,{typography:config},'https://bad.test')).status,403);
  let response=await call('/api/admin/appearance',admin,{typography:config});
  assert.equal(response.status,200);assert.deepEqual((await response.json()).typography,config);
