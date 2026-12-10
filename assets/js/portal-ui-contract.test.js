@@ -55,6 +55,11 @@ test("Family Finance opens the existing Sayin product without copying finance da
   assert.ok(html.includes('id="familyFinancePage"'));
   assert.ok(html.includes('id="familyFinanceFrame"'));
   assert.ok(html.includes('data-src="https://family-expense-portal-ui.pages.dev/?embed=joyfulnest"'));
+  assert.ok(html.includes('referrerpolicy="strict-origin"'));
   assert.ok(app.includes("function showFamilyFinance()"));
+  assert.ok(app.includes("sendFamilyFinanceContext()"));
+  assert.ok(app.includes("sendFamilyFinanceLogout()"));
+  assert.ok(app.includes("JOYNEST_SESSION_CONTEXT"));
+  assert.ok(app.includes("familyId:String(user.familyId||user.family_id||\"\")"));
   assert.ok(app.includes('frame.src=frame.dataset.src'));
 });
