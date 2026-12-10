@@ -217,8 +217,8 @@ async function handleFamilyHome(request, env, session) {
         (SELECT m.id FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved' AND m.media_type='image' ORDER BY m.created_at DESC LIMIT 1) AS coverId,
         CASE WHEN substr(a.moment_date,6,5)=substr(?,6,5) AND substr(a.moment_date,1,4)<substr(?,1,4) THEN 1 ELSE 0 END AS onThisDay
       FROM family_memory_albums a WHERE a.family_id=?
-      ORDER BY onThisDay DESC, COALESCE(NULLIF(a.moment_date,''),a.created_at) DESC LIMIT 1
-    `).bind(today,today,session.family_id).first(),
+      ORDER BY onThisDay DESC, (SELECT COUNT(*) FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved' AND m.media_type='image')>0 DESC, ((length(a.id)+unicode(substr(a.id,1,1))+unicode(substr(a.id,-1,1)))*CAST(substr(?,9,2) AS INTEGER)) % 97 DESC, a.id LIMIT 1
+    `).bind(today,today,session.family_id,today).first(),
     env.DB.prepare(`
       SELECT m.id, m.album_id AS albumId, m.caption AS text, m.created_at AS createdAt,
         u.display_name AS contributorName, 'memory' AS kind
@@ -235,6 +235,7 @@ async function handleFamilyHome(request, env, session) {
     `).bind(session.family_id).all()
   ]);
   const activity = [...(media.results||[]), ...(posts.results||[])].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,6);
+  if(album){const raw=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND family_id=? AND scope='family'").bind("album_cover:"+session.family_id+":"+album.id,session.family_id).first();try{const chosen=JSON.parse(raw?.value_json||"null"),id=chosen?.id||chosen;if(id){const photo=await env.DB.prepare("SELECT id FROM family_media WHERE id=? AND family_id=? AND album_id=? AND moderation_status='approved' AND media_type='image'").bind(id,session.family_id,album.id).first();if(photo){album.coverId=id;album.coverCrop=validCrop(chosen?.crop)?chosen.crop:null}}}catch{}}
   return json({ featured:album||null, activity });
 }
 
