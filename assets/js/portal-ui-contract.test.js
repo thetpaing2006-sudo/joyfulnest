@@ -34,8 +34,9 @@ test("Album UI uses authenticated data and Manus editorial components", () => {
   assert.ok(styles.includes("#memoriesPage .memory-album-photo-grid"));
 });
 
-test("branch preview configuration cannot bind the production D1 database", () => {
+test("Worker previews are isolated and cannot bind the production D1 database", () => {
   assert.ok(wrangler.includes("[[d1_databases]]"));
+  assert.ok(wrangler.includes("previews = {}"));
   assert.ok(!wrangler.includes("[[previews.d1_databases]]"));
 });
 
@@ -60,6 +61,6 @@ test("Family Finance opens the existing Sayin product without copying finance da
   assert.ok(app.includes("sendFamilyFinanceContext()"));
   assert.ok(app.includes("sendFamilyFinanceLogout()"));
   assert.ok(app.includes("JOYNEST_SESSION_CONTEXT"));
-  assert.ok(app.includes("familyId:String(user.familyId||user.family_id||\"\")"));
+  assert.ok(app.includes('familyId:String(user.familyId||user.family_id||"")'));
   assert.ok(app.includes('frame.src=frame.dataset.src'));
 });
