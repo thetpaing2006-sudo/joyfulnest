@@ -281,3 +281,17 @@ html[data-theme="dark"] .submit-button:hover {
   .manus-album-open { display: none !important; }
   .manus-album-status { right: 10px !important; bottom: 8px !important; }
 }
+
+/* Higher-specificity layout resets for the existing album-library selectors. */
+.memory-album-library .manus-album-card .manus-album-cover {
+  display: block !important;
+  width: 100%;
+  height: 150px;
+  padding: 0 !important;
+}
+.memory-album-library .manus-album-card .manus-album-info {
+  display: flex !important;
+  flex-direction: column;
+  gap: 0 !important;
+  padding: 0 !important;
+}
