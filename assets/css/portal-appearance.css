@@ -73,3 +73,19 @@ html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero.family-custom-cover:
 @media(max-width:650px){html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero.family-custom-cover::before{background-image:linear-gradient(180deg,transparent 0%,color-mix(in srgb,var(--jn-paper) 82%,transparent) 45%,var(--jn-paper) 95%),var(--family-cover-image)!important}}
 
 .space-theme-swatch{display:flex;gap:2px;height:18px;border-radius:6px;overflow:hidden}.space-theme-swatch:empty{display:none}.space-theme-swatch span{flex:1}
+
+/* Settings owns its layout; never reserve grid cells for hidden cards. */
+html:root body #familySettingsPage:not([hidden]){display:block!important;width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;padding:20px 0 32px!important}
+html:root body #familySettingsPage .family-settings-top{position:static!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:14px!important;margin:0 0 24px!important;padding:0 0 20px!important;background:transparent!important;backdrop-filter:none!important;box-shadow:none!important}
+html:root body #familySettingsPage .family-settings-top .portal-breadcrumb{position:static!important;width:auto!important}
+html:root body #familySettingsPage .family-settings-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important;width:100%!important;max-width:none!important;gap:18px!important}
+html:root body #familySettingsPage .family-setting-card[hidden]{display:none!important}
+html:root body #familySettingsPage .family-setting-card:not([hidden]){min-width:0!important;min-height:0!important;height:auto!important;align-self:start!important;padding:24px!important;box-sizing:border-box!important}
+html:root body #familySettingsPage #familyNameSettings{order:-3}
+html:root body #familySettingsPage #globalAdminAppearanceCard{order:-2}
+html:root body #familySettingsPage #spaceMemberSettings{order:0}
+html:root body #familySettingsPage #spaceSharedSettings{order:1}
+html:root body #familySettingsPage .family-card-photos{display:none!important}
+html:root body #familySettingsPage .space-custom-note{order:3;grid-column:1/-1}
+html:root body #familySettingsPage .space-theme-controls label{display:grid!important}
+@media(max-width:760px){html:root body #familySettingsPage .family-settings-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}html:root body #familySettingsPage .family-setting-card:not([hidden]){padding:16px!important}html:root body #familySettingsPage .family-settings-top #backFromFamilySettings{width:auto!important}}
