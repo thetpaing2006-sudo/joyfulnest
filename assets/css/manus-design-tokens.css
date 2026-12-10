@@ -618,3 +618,106 @@ html[data-theme="dark"] .manus-album-search {
   }
   .manus-album-search { width: 100%; }
 }
+
+
+/* Real family directory alongside the editorial album collection. */
+.manus-album-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 30px;
+  align-items: start;
+}
+.manus-family-aside {
+  border-top: 2px solid var(--jn-ink);
+  padding-top: 13px;
+}
+.manus-family-aside h3 {
+  margin: 0 0 7px;
+  color: var(--jn-ink);
+  font: 600 20px/1.2 "Playfair Display", Georgia, serif;
+}
+.manus-family-aside > p {
+  margin: 0 0 21px;
+  color: var(--jn-muted-ink);
+  font: 400 12px/1.55 "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+.manus-family-member-list {
+  display: grid;
+  gap: 14px;
+}
+.manus-family-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.manus-family-avatar {
+  display: grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--jn-moss);
+  color: #fffdf8;
+  font: 700 10px/1 "DM Sans", sans-serif;
+}
+.manus-family-person-details {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.manus-family-person-details strong {
+  overflow: hidden;
+  color: var(--jn-ink);
+  font: 600 12px/1.3 "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.manus-family-person-details small {
+  color: var(--jn-muted-ink);
+  font: 400 10px/1.3 "DM Sans", sans-serif;
+  text-transform: capitalize;
+}
+.manus-family-loading {
+  margin: 0;
+  color: var(--jn-muted-ink);
+  font: 400 11px/1.6 "DM Sans", sans-serif;
+}
+.manus-family-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 23px;
+  padding: 15px;
+  border-radius: 14px;
+  background: var(--jn-paper-deep);
+  color: var(--jn-muted-ink);
+  font: 400 11px/1.6 "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+.manus-family-note strong {
+  color: var(--jn-ink);
+  font-size: 12px;
+}
+html[data-theme="dark"] .manus-family-note {
+  background: var(--jn-paper-deep);
+}
+@media (max-width: 860px) {
+  .manus-album-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .manus-family-aside {
+    border-top: 1px solid var(--jn-line);
+    padding-top: 17px;
+  }
+  .manus-family-member-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 22px;
+  }
+  .manus-family-person { min-width: 130px; }
+}
+@media (max-width: 620px) {
+  .manus-family-aside { margin-top: 5px; }
+  .manus-family-member-list { gap: 12px 14px; }
+  .manus-family-person { min-width: calc(50% - 8px); }
+}
