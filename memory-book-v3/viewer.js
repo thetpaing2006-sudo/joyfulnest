@@ -445,7 +445,7 @@ function renderCoverTransition(mode) {
   const cover = enteringBack ? renderBackCover() : renderCover();
   const sheet = document.createElement("div");
   sheet.className = "cover-turn-sheet " + (mobile ? "mobile-cover-turn " : "desktop-cover-turn ") +
-    (mode.endsWith("open") ? "cover-reverse" : "cover-forward");
+    ((mode === "front-close" || mode === "back-close") ? "cover-reverse" : "cover-forward");
   sheet.setAttribute("aria-hidden", "true");
   cover.classList.add("turn-face", "front-face");
   sheet.append(cover);
