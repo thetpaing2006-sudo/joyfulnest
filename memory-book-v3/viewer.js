@@ -411,8 +411,8 @@ function renderMobilePage(direction) {
     // reverse face. Commit the target only after the physical leaf finishes.
     const departingPageIndex = state.mobilePageIndex;
     book.append(makeTurningSheet(
-      mobileSheetPageIndex(pageIndex),
       mobileSheetPageIndex(departingPageIndex),
+      mobileSheetPageIndex(pageIndex),
       "prev",
       true,
       () => {
