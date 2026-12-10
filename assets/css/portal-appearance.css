@@ -142,25 +142,25 @@ html:root[data-surface-style="crystal"] body :is(dialog,.family-identity-menu,.m
 html:root[data-surface-style="crystal"] body :is(.topbar,.hub-topbar,.memories-topbar,.family-finance-topbar){background:var(--crystal-tint)!important;border-bottom:1px solid var(--crystal-edge)!important;backdrop-filter:blur(6px) saturate(125%);-webkit-backdrop-filter:blur(6px) saturate(125%)}
 html:root[data-surface-style="crystal"] body #memoriesPage #memoryAlbumStory .album-hero-menu button:not([hidden]){color:var(--jn-ink)!important}
 
-/* Crystal Glass v2: visible reflected light, chromatic ambient backdrop and optical depth. */
+/* Crystal Glass v3: thin optical edges, clear transmission and restrained reflections. */
 html[data-surface-style="crystal"]{
- --crystal-tint:color-mix(in srgb,var(--jn-cream) 25%,transparent);
- --crystal-light:rgba(255,255,255,.64);
- --crystal-glint:rgba(255,255,255,.92);
- --crystal-edge:rgba(255,255,255,.60);
+ --crystal-tint:color-mix(in srgb,var(--jn-cream) 12%,transparent);
+ --crystal-light:rgba(255,255,255,.34);
+ --crystal-glint:rgba(255,255,255,.65);
+ --crystal-edge:rgba(255,255,255,.36);
  --crystal-bottom:rgba(35,49,66,.17);
- --crystal-shadow:0 18px 40px -16px rgba(32,53,76,.32),0 4px 12px rgba(35,60,80,.12);
+ --crystal-shadow:0 12px 30px -18px rgba(32,53,76,.28),0 2px 8px rgba(35,60,80,.06);
  --crystal-ambient-a:color-mix(in srgb,var(--portal-accent) 35%,#a9ddf3);
  --crystal-ambient-b:color-mix(in srgb,var(--portal-gold) 38%,#f5d6a6);
  --crystal-ambient-c:color-mix(in srgb,var(--portal-accent) 28%,#d7c9f2);
 }
 html[data-surface-style="crystal"][data-theme="dark"]{
- --crystal-tint:color-mix(in srgb,var(--jn-cream) 17%,transparent);
- --crystal-light:rgba(255,255,255,.23);
- --crystal-glint:rgba(255,255,255,.63);
- --crystal-edge:rgba(215,238,255,.36);
+ --crystal-tint:color-mix(in srgb,var(--jn-cream) 8%,transparent);
+ --crystal-light:rgba(255,255,255,.10);
+ --crystal-glint:rgba(224,244,255,.28);
+ --crystal-edge:rgba(215,238,255,.16);
  --crystal-bottom:rgba(0,0,0,.34);
- --crystal-shadow:0 22px 42px -12px rgba(0,0,0,.58),0 5px 12px rgba(0,0,0,.26);
+ --crystal-shadow:0 13px 30px -17px rgba(0,0,0,.48),0 2px 8px rgba(0,0,0,.12);
  --crystal-ambient-a:color-mix(in srgb,var(--portal-accent) 52%,#164a81);
  --crystal-ambient-b:color-mix(in srgb,var(--portal-gold) 38%,#693b73);
  --crystal-ambient-c:color-mix(in srgb,var(--portal-accent) 28%,#176c73);
@@ -179,20 +179,20 @@ html:root[data-surface-style="crystal"] body #dashboard{
 }
 html:root[data-surface-style="crystal"] body :is(.dashboard-family,.family-home-panel,.family-space-room,.family-home-feature,.family-setting-card,.my-family-profile,.room-panel,.family-identity-menu,.memory-hero-cover-menu,.album-hero-menu,.jn-crop-dialog,#spacePhotoDialog,.my-family-dialog){
  background:
- radial-gradient(ellipse 85% 28% at 8% 0%,var(--crystal-light),transparent 76%),
+ radial-gradient(ellipse 70% 20% at 17% 0%,var(--crystal-light),transparent 85%),
  radial-gradient(ellipse 55% 40% at 100% 100%,color-mix(in srgb,var(--crystal-ambient-c) 13%,transparent),transparent 85%),
  linear-gradient(140deg,color-mix(in srgb,var(--crystal-light) 46%,transparent) 0%,transparent 30%,transparent 76%,color-mix(in srgb,var(--crystal-light) 24%,transparent) 100%),
  var(--crystal-tint)!important;
  border:1px solid var(--crystal-edge)!important;
  border-top-color:var(--crystal-glint)!important;
- border-bottom-color:color-mix(in srgb,var(--crystal-edge) 65%,var(--crystal-bottom))!important;
- box-shadow:inset 0 1px 1px var(--crystal-glint),inset 1px 0 0 color-mix(in srgb,var(--crystal-glint) 60%,transparent),inset 0 -2px 3px var(--crystal-bottom),var(--crystal-shadow)!important;
- backdrop-filter:blur(3px) saturate(160%) brightness(1.04);-webkit-backdrop-filter:blur(3px) saturate(160%) brightness(1.04);
+ border-bottom-color:var(--crystal-edge)!important;
+ box-shadow:var(--crystal-shadow)!important;
+ backdrop-filter:blur(2px) saturate(125%) brightness(1.02);-webkit-backdrop-filter:blur(3px) saturate(160%) brightness(1.04);
 }
 html:root[data-surface-style="crystal"] body :is(.family-home-link,.family-identity-actions summary,.family-settings-open,.mnf-quiet-button,.family-home-action){
- background:linear-gradient(160deg,var(--crystal-light),transparent 65%),color-mix(in srgb,var(--jn-cream) 30%,transparent)!important;
+ background:linear-gradient(160deg,var(--crystal-light),transparent 65%),color-mix(in srgb,var(--jn-cream) 12%,transparent)!important;
  border:1px solid var(--crystal-edge)!important;
- box-shadow:inset 0 1px 1px var(--crystal-glint),0 4px 10px color-mix(in srgb,var(--crystal-bottom) 65%,transparent)!important;
+ box-shadow:0 2px 7px color-mix(in srgb,var(--crystal-bottom) 30%,transparent)!important;
  color:var(--jn-ink)!important;
 }
 html:root[data-surface-style="crystal"] body :is(.family-home-action,.mnf-primary-button){
@@ -201,8 +201,8 @@ html:root[data-surface-style="crystal"] body :is(.family-home-action,.mnf-primar
 html:root[data-surface-style="crystal"] body :is(dialog,.family-identity-menu,.memory-hero-cover-menu,.album-hero-menu){
  background:linear-gradient(150deg,var(--crystal-light),transparent 48%),color-mix(in srgb,var(--jn-paper) 88%,transparent)!important;backdrop-filter:blur(10px) saturate(135%);-webkit-backdrop-filter:blur(10px) saturate(135%);
 }
-html:root[data-surface-style="crystal"] body :is(.topbar,.hub-topbar,.memories-topbar,.family-finance-topbar){background:linear-gradient(180deg,var(--crystal-light),transparent 65%),var(--crystal-tint)!important;box-shadow:inset 0 1px 1px var(--crystal-glint),0 5px 15px color-mix(in srgb,var(--crystal-bottom) 45%,transparent)!important}
-@media(hover:hover){html:root[data-surface-style="crystal"] body #dashboard .family-space-room:hover{border-color:var(--crystal-glint)!important;box-shadow:inset 0 1px 2px var(--crystal-glint),0 22px 40px -14px var(--crystal-bottom),0 0 18px color-mix(in srgb,var(--crystal-ambient-a) 20%,transparent)!important;transform:translateY(-2px)}}
+html:root[data-surface-style="crystal"] body :is(.topbar,.hub-topbar,.memories-topbar,.family-finance-topbar){background:linear-gradient(180deg,var(--crystal-light),transparent 65%),var(--crystal-tint)!important;box-shadow:0 3px 12px color-mix(in srgb,var(--crystal-bottom) 25%,transparent)!important}
+@media(hover:hover){html:root[data-surface-style="crystal"] body #dashboard .family-space-room:hover{border-color:var(--crystal-glint)!important;box-shadow:var(--crystal-shadow)!important;transform:translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){html:root[data-surface-style="crystal"] body #dashboard .family-space-room:hover{transform:none}}
 @media(prefers-reduced-transparency:reduce){html[data-surface-style="crystal"]{--crystal-tint:var(--jn-cream)}html:root[data-surface-style="crystal"] body :is(.dashboard-family,.family-home-panel,.family-space-room,.family-home-feature,.family-setting-card,.my-family-profile,.room-panel,.family-identity-menu,.memory-hero-cover-menu,.album-hero-menu,.jn-crop-dialog,#spacePhotoDialog,.my-family-dialog){backdrop-filter:none;-webkit-backdrop-filter:none}}
 
