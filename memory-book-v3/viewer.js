@@ -399,11 +399,11 @@ function renderMobilePage(direction) {
       true
     ));
   } else if (direction === "prev" && state.turnFromMobilePageIndex !== null) {
-    // Reverse turns the current leaf back around the left binding.
-    // Its front is the page we are leaving; its reverse is the page we return to.
+    // Backward is the exact reverse of the forward leaf turn:
+    // the page being left is on the reverse face; the page we return to is the front.
     book.append(makeTurningSheet(
-      mobileSheetPageIndex(state.turnFromMobilePageIndex),
       mobileSheetPageIndex(pageIndex),
+      mobileSheetPageIndex(state.turnFromMobilePageIndex),
       "prev",
       true
     ));
