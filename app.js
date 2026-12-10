@@ -3038,6 +3038,8 @@ document.getElementById("openPostComposer").addEventListener("click",()=>{
 document.getElementById("cancelPostComposer").addEventListener("click",()=>{
   document.getElementById("hubComposeEditor").hidden=true;
   document.getElementById("hubPostDraft").value="";
+  if(typeof updateHubPostButton==="function")updateHubPostButton();
+  if(typeof hubPostStatus!=="undefined"&&hubPostStatus)hubPostStatus.textContent="";
 });
 const hubPostDraft=document.getElementById("hubPostDraft");
 const hubPostButton=document.querySelector(".hub-submit-post");
