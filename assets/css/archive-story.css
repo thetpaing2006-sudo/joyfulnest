@@ -150,3 +150,8 @@ html:root body .memory-lightbox>.memory-editorial-nav button{position:static!imp
 html:root body .memory-lightbox>.memory-editorial-nav button:hover{background:rgba(255,255,255,.28)!important}
 html:root body .memory-lightbox>.memory-editorial-nav button:disabled{opacity:.35!important}
 @media(max-width:620px){html:root body .memory-lightbox .memory-lightbox-content{max-height:calc(100dvh - 105px)!important}}
+
+html:root body .memory-lightbox .memory-lightbox-story{font-size:14px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;color:inherit;opacity:.86}
+html:root body .memory-lightbox [hidden].memory-lightbox-caption,html:root body .memory-lightbox [hidden].memory-lightbox-story{display:none!important}
+html:root body .memory-lightbox .memory-update-story{width:100%;box-sizing:border-box;font:inherit;resize:vertical;padding:10px;border:1px solid var(--jn-line,#dfdbd1);border-radius:10px;background:var(--surface,#fffdf8);color:inherit}
+html:root body .memory-lightbox .memory-update-form{max-height:85dvh;overflow:auto}
