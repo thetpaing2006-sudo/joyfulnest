@@ -2,6 +2,10 @@ import { isAppearanceAdmin } from "./platform-appearance.js";
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const prefix=(kind,family)=>"memory_metadata:"+kind+":"+family+":";
 const featureKey=family=>"feature:memory_intelligence:"+family;
+const geoKey=family=>"feature:memory_place_lookup:"+family;
+const GEO_LIMIT=500;
+export async function placeLookupEnabled(env,family){return Boolean(env.GEOAPIFY_API_KEY&&await getSetting(env,family,geoKey(family))===true)}
+export function placeLookupConfigured(env){return Boolean(env.GEOAPIFY_API_KEY)}
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 export const cleanLocation=v=>typeof v==="string"?v.trim().slice(0,250):"";
 export function validDate(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||""))return false;const d=new Date(v+"T00:00:00Z");return !isNaN(d)&&d.toISOString().slice(0,10)===v}
@@ -35,6 +39,31 @@ export async function readMemoryMetadataMap(env,family,kind,ids){
  for(const row of rows.results||[]){try{result.set(row.key.slice(base.length),JSON.parse(row.value_json))}catch{}}}
  return result;
 }
+// Never send the image, user, family, date or caption to the provider.
+export async function resolvePhotoPlace(env,family,data,fetcher=fetch){
+ if(!data||data.locationHidden||data.manualLocation||data.photoLocation||!Number.isFinite(data.latitude)||!Number.isFinite(data.longitude)||Math.abs(data.latitude)>90||Math.abs(data.longitude)>180||!await memoryIntelligenceEnabled(env,family)||!await placeLookupEnabled(env,family))return false;
+ const lat=data.latitude.toFixed(5), lon=data.longitude.toFixed(5);
+ const cacheKey=prefix("place",family)+lat+":"+lon;
+ let cached=await getSetting(env,family,cacheKey);
+ if(!cached?.name){
+  // Atomic platform-wide daily ceiling, independent of family count.
+  const day=new Date().toISOString().slice(0,10),now=new Date().toISOString();
+  const quota=await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_at) VALUES (?,'1','platform',NULL,?) ON CONFLICT(key) DO UPDATE SET value_json=CAST(CAST(value_json AS INTEGER)+1 AS TEXT),updated_at=excluded.updated_at WHERE scope='platform' AND family_id IS NULL AND CAST(value_json AS INTEGER)<?").bind("platform.geoapify.daily:"+day,now,GEO_LIMIT).run();
+  if(!quota.meta?.changes)return false;
+  const url=new URL("https://api.geoapify.com/v1/geocode/reverse");
+  url.search=new URLSearchParams({lat,lon,format:"json",lang:"en",apiKey:env.GEOAPIFY_API_KEY}).toString();
+  let response;try{response=await fetcher(url.toString(),{signal:AbortSignal.timeout(5000),headers:{Accept:"application/json"}})}catch{return false}
+  if(!response.ok)return false;
+  let payload;try{payload=await response.json()}catch{return false}
+  const result=payload?.results?.[0];if(!result)return false;
+  const name=cleanLocation(result.name||result.address_line1||result.formatted||result.city||result.country);
+  if(!name)return false;
+  const area=cleanLocation([...new Set([result.city||result.town||result.village||result.county,result.state,result.country].filter(Boolean))].join(", "));
+  cached={name,area,source:"geoapify"};
+  await writeSetting(env,family,cacheKey,cached);
+ }
+ data.photoLocation=cached.name;data.locationArea=cached.area||"";data.locationSource="geoapify";return true;
+}
 export async function importDriveMetadata(env,session,media,raw,{allowLocation=false}={}){
  const parsed=extractDriveMetadata(raw);const data=await readMemoryMetadata(env,session.family_id,"photo",media.id);
  let changed=false;let date=media.photo_date||null;
@@ -43,6 +72,7 @@ export async function importDriveMetadata(env,session,media,raw,{allowLocation=f
  if(allowLocation&&parsed.gps&&!data.manualLocation&&!data.locationHidden&&data.latitude==null&&data.longitude==null){
   Object.assign(data,parsed.gps);changed=true;
  }
+ if(allowLocation)try{if(await resolvePhotoPlace(env,session.family_id,data))changed=true;}catch{/* Optional lookup is never an upload blocker. */}
  if(changed)await writeMemoryMetadata(env,session.family_id,"photo",media.id,data);
  return changed;
 }
@@ -51,15 +81,20 @@ export async function getAdminMemoryAccess(request,env,session){
  if(!await isAppearanceAdmin(env,session))return reply({error:"Global Admin only."},403);
  if(request.method==="GET"){
   const rows=await env.DB.prepare("SELECT id,name FROM families ORDER BY name COLLATE NOCASE").all();
-  return reply({families:await Promise.all((rows.results||[]).map(async f=>({...f,enabled:await memoryIntelligenceEnabled(env,f.id)})))});
+  return reply({configured:placeLookupConfigured(env),families:await Promise.all((rows.results||[]).map(async f=>({...f,enabled:await memoryIntelligenceEnabled(env,f.id),placeLookup:await getSetting(env,f.id,geoKey(f.id))===true})))});
  }
  if(request.method!=="POST")return reply({error:"Method not allowed."},405);
  if(request.headers.get("Origin")!==new URL(request.url).origin)return reply({error:"Invalid origin."},403);
  let body;try{body=await request.json()}catch{return reply({error:"Invalid JSON."},400)}
- if(typeof body?.familyId!=="string"||typeof body?.enabled!=="boolean")return reply({error:"Choose a family and access setting."},400);
+ if(typeof body?.familyId!=="string"||(typeof body?.enabled!=="boolean"&&typeof body?.placeLookup!=="boolean"))return reply({error:"Choose a family and access setting."},400);
  const f=await env.DB.prepare("SELECT id FROM families WHERE id=?").bind(body.familyId).first();
  if(!f)return reply({error:"Family not found."},404);
- await writeSetting(env,f.id,featureKey(f.id),body.enabled);
- await env.DB.prepare("INSERT INTO audit_logs(id,family_id,actor_user_id,action,target_type,target_id,metadata_json,created_at) VALUES (?,?,?,'memory_intelligence_access_updated','family',?,?,?)").bind(crypto.randomUUID(),f.id,session.user_id,f.id,JSON.stringify({enabled:body.enabled}),new Date().toISOString()).run();
- return reply({ok:true,enabled:body.enabled});
+ const enabled=typeof body.enabled==="boolean"?body.enabled:await memoryIntelligenceEnabled(env,f.id);
+ if(body.placeLookup===true&&(!enabled||!placeLookupConfigured(env)))return reply({error:"Enable Memory Intelligence and configure the Geoapify Worker secret first."},400);
+ if(typeof body.enabled==="boolean")await writeSetting(env,f.id,featureKey(f.id),enabled);
+ if(typeof body.placeLookup==="boolean")await writeSetting(env,f.id,geoKey(f.id),body.placeLookup);
+ if(!enabled)await writeSetting(env,f.id,geoKey(f.id),false);
+ const placeLookup=await getSetting(env,f.id,geoKey(f.id))===true;
+ await env.DB.prepare("INSERT INTO audit_logs(id,family_id,actor_user_id,action,target_type,target_id,metadata_json,created_at) VALUES (?,?,?,'memory_intelligence_access_updated','family',?,?,?)").bind(crypto.randomUUID(),f.id,session.user_id,f.id,JSON.stringify({enabled,placeLookup}),new Date().toISOString()).run();
+ return reply({ok:true,enabled,placeLookup});
 }

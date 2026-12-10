@@ -1101,7 +1101,7 @@ async function handleUpdateMemory(request, env, session, mediaId) {
     const details=await readMemoryMetadata(env,session.family_id,"photo",mediaId);
     if(Object.prototype.hasOwnProperty.call(body,"photoDate")){details.manualDate=true;if(body.photoDate!==media.photo_date&&!Object.prototype.hasOwnProperty.call(body,"photoTime"))delete details.photoTime;}
     if(Object.prototype.hasOwnProperty.call(body,"photoTime")){details.photoTime=body.photoTime||null;details.manualDate=true;}
-    if(Object.prototype.hasOwnProperty.call(body,"photoLocation")){details.photoLocation=cleanLocation(body.photoLocation);details.manualLocation=true;}
+    if(Object.prototype.hasOwnProperty.call(body,"photoLocation")){details.photoLocation=cleanLocation(body.photoLocation);details.manualLocation=true;delete details.locationArea;delete details.locationSource;}
     if(Object.prototype.hasOwnProperty.call(body,"locationHidden"))details.locationHidden=body.locationHidden===true;
     await writeMemoryMetadata(env,session.family_id,"photo",mediaId,details);contentChanged=true;
   }
@@ -1875,7 +1875,7 @@ async function handleListApprovedMemories(request, env, session) {
     const extra=details.get(item.id)||{};
     return {
       ...item,photoTime:extra.photoTime||null,photoLocation:extra.locationHidden?"":extra.photoLocation||"",locationHidden:extra.locationHidden===true,
-      latitude:extra.locationHidden?null:extra.latitude??null,longitude:extra.locationHidden?null:extra.longitude??null,
+      latitude:extra.locationHidden?null:extra.latitude??null,longitude:extra.locationHidden?null:extra.longitude??null,locationArea:extra.locationHidden?"":extra.locationArea||"",locationSource:extra.locationHidden?null:extra.locationSource||null,
       contentUrl: new URL(contentPath, request.url).toString(),
       viewerUrl: viewerPath ? new URL(viewerPath, request.url).toString() : null,
       thumbnailUrl: thumbnailPath ? new URL(thumbnailPath, request.url).toString() : null,
@@ -2147,7 +2147,7 @@ export default {
         if(!album)return json({error:"Album not found."},404);
         const rows=await env.DB.prepare("SELECT id,drive_file_id,photo_date FROM family_media WHERE album_id=? AND family_id=? AND moderation_status='approved' AND media_type='image' ORDER BY id LIMIT 5 OFFSET ?").bind(albumId,session.family_id,offset).all();
         const token=await getDriveAccessToken(env,session.family_id);let updated=0,failed=0;
-        for(const item of rows.results||[]){try{const response=await googleApi(token,"/files/"+encodeURIComponent(item.drive_file_id)+"?fields=imageMediaMetadata(time,location)");if(!response.ok){failed++;continue}const data=await response.json();if(await importDriveMetadata(env,session,item,data.imageMediaMetadata,{allowLocation:true}))updated++;}catch{failed++;}}
+        for(const item of rows.results||[]){try{const response=await googleApi(token,"/files/"+encodeURIComponent(item.drive_file_id)+"?fields=imageMediaMetadata(time,location)");if(!response.ok)failed++;const data=response.ok?await response.json():{};if(await importDriveMetadata(env,session,item,data.imageMediaMetadata,{allowLocation:true}))updated++;}catch{failed++;}}
         await clearFamilyMemoryListCaches(request,session.family_id);
         const processed=(rows.results||[]).length;
         return json({processed,updated,failed,nextOffset:processed===5?offset+5:null});

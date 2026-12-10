@@ -2744,7 +2744,15 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     viewer.querySelector(".memory-lightbox-privacy").textContent=homeText("Shared privately with your family","မိသားစုအတွင်း သီးသန့်မျှဝေထားပါသည်");
     const title=viewer.querySelector(".memory-lightbox-caption");fitMemoryTitle(title,record?.caption||"",18,24,false);title.hidden=!title.textContent;
     const story=viewer.querySelector(".memory-lightbox-story");story.textContent=record?.story||"";story.hidden=!story.textContent;
-    viewer.querySelector(".memory-lightbox-context").textContent=[record?.contributorName,record?.photoDate?[formatAlbumDate(record.photoDate),record.photoTime].filter(Boolean).join(" "):"Date taken unknown",record?.locationHidden?"Location hidden":record?.photoLocation||(Number.isFinite(record?.latitude)&&Number.isFinite(record?.longitude)?record.latitude.toFixed(5)+", "+record.longitude.toFixed(5):"")].filter(Boolean).join(" · ");
+    const meta=viewer.querySelector(".memory-lightbox-context");meta.replaceChildren();
+    const addDetail=(label,value)=>{const row=document.createElement("span");row.className="memory-detail-row";const key=document.createElement("small");key.textContent=label;const val=document.createElement("span");val.textContent=value;row.append(key,val);meta.append(row);};
+    addDetail("Date taken",record?.photoDate?formatAlbumDate(record.photoDate):"Unknown");
+    if(record?.photoTime)addDetail("Time taken",record.photoTime);
+    const hasGPS=Number.isFinite(record?.latitude)&&Number.isFinite(record?.longitude);
+    const place=record?.locationHidden?"Location hidden":record?.photoLocation?[record.photoLocation,record.locationArea].filter(Boolean).join(" · "):hasGPS?"GPS recorded · Place name pending":"Not recorded";
+    addDetail("Location",place);
+    if(record?.locationSource==="geoapify"&&!record?.locationHidden){const credit=document.createElement("small");credit.className="memory-map-credit";const geo=document.createElement("a");geo.href="https://www.geoapify.com/";geo.textContent="Geoapify";geo.target="_blank";geo.rel="noopener noreferrer";const osm=document.createElement("a");osm.href="https://www.openstreetmap.org/copyright";osm.textContent="© OpenStreetMap contributors";osm.target="_blank";osm.rel="noopener noreferrer";credit.append(geo," · ",osm);meta.append(credit);}
+    if(record?.contributorName)addDetail("Added by",record.contributorName);
     viewer.querySelector(".memory-lightbox-update").onclick=()=>{viewer.querySelector(".memory-editorial-menu")?.removeAttribute("open");openUpdateForm(record);};
     viewer.querySelector(".memory-lightbox-delete").onclick=async()=>{if(!record)return;try{await deleteMemoryRecord(record.id);closeViewer();}catch(err){alert(err.message);}};
     viewer.querySelector(".memory-lightbox-prev").disabled=items.length<2;

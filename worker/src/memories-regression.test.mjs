@@ -54,7 +54,7 @@ assert.equal((await (await req('/api/memories?offset=1',owner)).json()).memories
 console.log('PASS: missing signing secret, authenticated fallback, pagination');
 
 // Family-scoped feature entitlement, no cross-family access, original metadata never invents dates.
-import {extractDriveMetadata,importDriveMetadata,readMemoryMetadata} from './memory-metadata.js';
+import {extractDriveMetadata,importDriveMetadata,readMemoryMetadata,resolvePhotoPlace} from './memory-metadata.js';
 assert.deepEqual(extractDriveMetadata({time:'2026:11:30 14:21:09',location:{latitude:16.8,longitude:96.15}}),{date:'2026-11-30',time:'14:21:09',gps:{latitude:16.8,longitude:96.15}});
 assert.deepEqual(extractDriveMetadata({time:'2026:02:30 14:21:09',location:{latitude:190,longitude:0}}),{date:null,time:null,gps:null});
 assert.equal((await (await req('/api/memories/metadata-access',owner)).json()).enabled,true);
@@ -78,3 +78,27 @@ await importDriveMetadata(env,{family_id:'f1'},{id:'m1',photo_date:'2025-12-10'}
 listing=await (await req('/api/memories',owner)).json();assert.equal(listing.memories[0].latitude,16.8);assert.equal(listing.memories[0].photoTime,'09:03:02');
 assert.equal((await (await req('/api/memories',other)).json()).memories[0].latitude,null);
 console.log('PASS: metadata extraction, owner beta, feature toggle, guest/other-family denial and original photo date');
+
+const lookupEdit=(familyId,placeLookup,token=owner)=>worker.fetch(new Request('https://fixture.test/api/admin/memory-intelligence',{method:'POST',headers:{cookie:'jn_session='+token,Origin:'https://fixture.test','Content-Type':'application/json'},body:JSON.stringify({familyId,placeLookup})}),env,{});
+assert.equal((await lookupEdit('f1',true)).status,400);
+env.GEOAPIFY_API_KEY='test-only-key';
+assert.equal((await lookupEdit('f2',true)).status,400);
+assert.equal((await lookupEdit('f1',true,other)).status,403);
+assert.equal((await lookupEdit('f1',true)).status,200);
+let lookups=0;const fake=async url=>{
+ lookups++;const parsed=new URL(url);assert.equal(parsed.hostname,'api.geoapify.com');
+ assert.deepEqual([...parsed.searchParams.keys()].sort(),['apiKey','format','lang','lat','lon']);
+ return new Response(JSON.stringify({results:[{name:'Central Station',city:'Yangon',country:'Myanmar'}]}),{status:200});
+};
+const point={latitude:16.8,longitude:96.15};
+assert.equal(await resolvePhotoPlace(env,'f2',{...point},fake),false);
+assert.equal(await resolvePhotoPlace(env,'f1',{...point,locationHidden:true},fake),false);
+assert.equal(await resolvePhotoPlace(env,'f1',{...point,manualLocation:true},fake),false);
+const p1={...point};assert.equal(await resolvePhotoPlace(env,'f1',p1,fake),true);assert.equal(p1.photoLocation,'Central Station');assert.equal(p1.locationArea,'Yangon, Myanmar');
+const p2={...point};assert.equal(await resolvePhotoPlace(env,'f1',p2,fake),true);assert.equal(lookups,1);
+const dateKey='platform.geoapify.daily:'+new Date().toISOString().slice(0,10);
+db.prepare("UPDATE app_settings SET value_json='500' WHERE key=?").run(dateKey);
+assert.equal(await resolvePhotoPlace(env,'f1',{latitude:16.9,longitude:96.2},fake),false);assert.equal(lookups,1);
+assert.equal((await adminEdit('f1',false)).status,200);
+assert.equal(await resolvePhotoPlace(env,'f1',{...point},fake),false);
+console.log('PASS: external lookup explicit opt-in, key requirement, family isolation, hidden/manual metadata, durable cache, daily budget and opt-out');
