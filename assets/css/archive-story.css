@@ -189,3 +189,8 @@ html:root body #memoryAlbumPhotoGrid.is-arranging{opacity:0!important;pointer-ev
 .album-gallery-spinner{width:25px;height:25px;border:2px solid currentColor;border-right-color:transparent;border-bottom-color:transparent;border-radius:50%;animation:albumGallerySpin .8s linear infinite}
 @keyframes albumGallerySpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.album-gallery-spinner{animation:none}html:root body #memoryAlbumPhotoGrid{transition:none}}
+
+html:root body :is(#memoriesPage,.memory-lightbox) .memory-fit-title{font-size:var(--memory-fit-size,inherit)!important;line-height:1.45!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;min-width:0}
+html:root body :is(#memoriesPage,.memory-lightbox) .memory-fit-title.memory-fit-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important}
+html:root body #memoriesPage .memory-caption-overlay.memory-fit-title{padding:8px 12px!important;background:linear-gradient(transparent,rgba(24,28,23,.8))!important}
+html:root body .memory-lightbox .memory-fit-title{overflow-wrap:anywhere!important}
