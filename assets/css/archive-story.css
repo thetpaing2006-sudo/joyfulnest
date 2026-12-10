@@ -182,3 +182,10 @@ html:root body .memory-lightbox.is-editing-memory .memory-lightbox-content{displ
 html:root body .memory-lightbox.is-editing-memory .memory-lightbox-media{flex:none!important;height: min(30dvh,240px)!important;aspect-ratio:auto!important}
 html:root body .memory-lightbox.is-editing-memory .memory-update-panel{height:auto!important;flex:none!important;padding:16px!important;overflow:visible!important}
 }
+
+html:root body #memoryAlbumPhotoGrid{opacity:1;transition:opacity .28s ease}
+html:root body #memoryAlbumPhotoGrid.is-arranging{opacity:0!important;pointer-events:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}
+.album-gallery-loading{min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:inherit;font-size:13px;opacity:.75}
+.album-gallery-spinner{width:25px;height:25px;border:2px solid currentColor;border-right-color:transparent;border-bottom-color:transparent;border-radius:50%;animation:albumGallerySpin .8s linear infinite}
+@keyframes albumGallerySpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.album-gallery-spinner{animation:none}html:root body #memoryAlbumPhotoGrid{transition:none}}
