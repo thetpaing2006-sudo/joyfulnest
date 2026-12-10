@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {registrationHandlers} from './registration.js';
+const hex=a=>Buffer.from(a).toString('hex');
+test('registration creates an isolated owner and validates Google state',async()=>{
+ const db=new DatabaseSync(':memory:');db.exec("CREATE TABLE families(id PRIMARY KEY,name,created_at);CREATE TABLE users(id PRIMARY KEY,email UNIQUE,display_name,password_hash,password_salt,status,created_at);CREATE TABLE family_members(id PRIMARY KEY,family_id,user_id,role,status,created_at);CREATE TABLE audit_logs(id PRIMARY KEY,family_id,actor_user_id,action,target_type,target_id,metadata_json,created_at);CREATE TABLE app_settings(key PRIMARY KEY,value_json,scope,updated_at);");
+ const env={GOOGLE_CLIENT_ID:'id',GOOGLE_CLIENT_SECRET:'secret',DB:{prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args),run:async()=>db.prepare(sql).run(...args)}}}},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)await s.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}}};
+ const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status});const route=registrationHandlers({json,readJson:r=>r.json(),validOrigin:r=>r.headers.get('Origin')===new URL(r.url).origin,validEmail:s=>typeof s==='string'&&s.includes('@'),randomBytes:n=>crypto.getRandomValues(new Uint8Array(n)),toHex:hex,sha256:async s=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))),passwordHash:async()=> 'test-hash',createSession:async()=> 'token',sessionCookie:t=>'session='+t,cookieValue:(r,n)=>r.headers.get('Cookie')?.split('; ').find(x=>x.startsWith(n+'='))?.split('=')[1]});
+ const req=(path,body,headers={})=>route(new Request('https://fixture.test'+path,{method:body?'POST':'GET',headers:{Origin:'https://fixture.test','Content-Type':'application/json',...headers},...(body?{body:JSON.stringify(body)}:{})}),env);
+ const body={familyName:'New family',displayName:'Person',email:'person@example.com',password:'secure-password',acceptTerms:true};
+ assert.equal((await req('/api/auth/register',{...body,acceptTerms:false})).status,400);assert.equal((await req('/api/auth/register',body,{Origin:'https://evil.test'})).status,403);
+ const result=await req('/api/auth/register',body);assert.equal(result.status,201);const account=await result.json();assert.ok(account.user.familyId);assert.equal(db.prepare('SELECT role FROM family_members').get().role,'owner');assert.equal((await req('/api/auth/register',body)).status,409);
+ const start=await req('/api/auth/google/start');assert.equal(start.status,303);const url=new URL(start.headers.get('Location'));assert.equal(url.searchParams.get('scope'),'openid email profile');assert.equal(url.searchParams.get('code_challenge_method'),'S256');assert.equal((await req('/api/auth/google/callback?state=wrong&code=code')).status,303);
+ const state=url.searchParams.get('state'),oldFetch=globalThis.fetch;
+ try{globalThis.fetch=async u=>String(u).includes('/token')?json({access_token:'token'}):json({sub:'google-sub',email:'google@example.com',email_verified:true,name:'Google Person'});
+ const callback=await req('/api/auth/google/callback?state='+state+'&code=fake',null,{Cookie:'jn_google_state='+state});assert.ok(callback.headers.get('Location').includes('google_register'));const pending=callback.headers.getSetCookie().find(x=>x.startsWith('jn_google_pending=')).split(';')[0];
+ const google=await req('/api/auth/google/register',{familyName:'Google Family',displayName:'Google Person',acceptTerms:true},{Cookie:pending});assert.equal(google.status,201);assert.equal((await req('/api/auth/google/register',{familyName:'Duplicate',displayName:'Person',acceptTerms:true},{Cookie:pending})).status,401);
+ }finally{globalThis.fetch=oldFetch;db.close()}
+});
