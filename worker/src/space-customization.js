@@ -2,7 +2,8 @@ import {validCrop,cropFragment} from "./photo-crop.js";
 import {isAppearanceAdmin} from "./platform-appearance.js";
 export const COPY_CATALOG=[{"key":"headline","label":"Landing · headline","en":"A little world for your family.","my":"သင့်မိသားစုအတွက် ကိုယ်ပိုင်ကမ္ဘာလေးတစ်ခု။","max":160},{"key":"intro","label":"Landing · introduction","en":"Bring everyday family life closer together and create more memories, side by side.","my":"မိသားစုရဲ့ နေ့စဉ်ဘဝကို ပိုမိုစည်းလုံးပြီး အမှတ်တရတွေကို အတူတူဖန်တီးလိုက်ပါ။","max":400},{"key":"spacesKicker","label":"Landing · spaces label","en":"MADE FOR EVERYDAY TOGETHERNESS","my":"နေ့စဉ်အတူတကွရှိဖို့ ဖန်တီးထားသည်","max":100},{"key":"spacesTitle","label":"Landing · spaces heading","en":"Everything your family needs, in one lovely place.","my":"မိသားစုအတွက် လိုအပ်သမျှ တစ်နေရာတည်းမှာ။","max":160},{"key":"spacesIntro","label":"Landing · spaces introduction","en":"Bring family life, plans and memories together in one place.","my":"မိသားစုဘဝ၊ အစီအစဉ်နဲ့ အမှတ်တရတွေကို တစ်နေရာတည်းမှာ စုစည်းပါ။","max":400},{"key":"aboutKicker","label":"Landing · about label","en":"A LITTLE MORE CONNECTED","my":"ပိုမိုနီးကပ်စွာ အတူရှိဖို့","max":100},{"key":"aboutTitle","label":"Landing · about heading","en":"Closer in the little things. Together in the big ones.","my":"နေ့စဉ်အခိုက်အတန့်တိုင်းမှာ နီးကပ်စွာ။ အရေးကြီးတဲ့အချိန်တိုင်းမှာ အတူတကွ။","max":160},{"key":"aboutText1","label":"Landing · about paragraph 1","en":"From everyday conversations to memories worth keeping, Joyfulnest is a digital home made for your family.","my":"နေ့တိုင်းပြောဖြစ်တဲ့ စကားလေးတွေကနေ အချိန်ကြာကြာ သိမ်းထားချင်တဲ့ အမှတ်တရတွေအထိ — Joyfulnest က မိသားစုအတွက် ကိုယ်ပိုင်ဒစ်ဂျစ်တယ်အိမ်လေးတစ်ခုပါ။","max":500},{"key":"aboutText2","label":"Landing · about paragraph 2","en":"Sign in with your own account to join an existing family or create a new one.","my":"ကိုယ်ပိုင် Account ဖြင့် ဝင်ရောက်ပြီး မိမိမိသားစုအဖွဲ့သို့ Join လုပ်နိုင်သလို Family အသစ်တစ်ခုကိုလည်း ဖန်တီးနိုင်ပါတယ်။","max":500},{"key":"loginTitle","label":"Login · heading","en":"Sign in to Joyfulnest","my":"Joyfulnest သို့ ဝင်ပါ","max":120},{"key":"loginIntro","label":"Login · introduction","en":"Sign in with your own account, then join a family or create a new one.","my":"ကိုယ်ပိုင် Account ဖြင့် ဝင်ရောက်ပြီး မိမိ Family အဖွဲ့ကို Join လုပ်ပါ၊ သို့မဟုတ် Family အသစ်တစ်ခု ဖန်တီးပါ။","max":400},{"key":"loginSubtitle","label":"Login · subtitle","en":"Sign in with your Joyfulnest account.","my":"သင့် Joyfulnest Account ဖြင့် ဝင်ရောက်ပါ။","max":240},{"key":"dashboardSubtitle","label":"Family Space · welcome message","en":"Welcome to your Joyfulnest family space.","my":"Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။","max":240},{"key":"homeTitle","label":"Family Space · heading","en":"Your family space","my":"သင့်မိသားစုအိမ်","max":120},{"key":"homeIntro","label":"Family Space · introduction","en":"Everything your family needs, gathered in one place.","my":"မိသားစုအတွက် လိုအပ်သမျှ တစ်နေရာတည်းမှာ။","max":300},{"key":"roomsTitle","label":"Family Space · room section heading","en":"Everything in its place.","my":"မိသားစုအိမ်ကဏ္ဍများ","max":120},{"key":"memoriesHeroKicker","label":"Memories · hero label","en":"OUR SHARED ARCHIVE","my":"မိသားစုအမှတ်တရမှတ်တမ်း","max":100},{"key":"memoriesHeroTitle","label":"Memories · hero heading","en":"The moments we keep coming back to.","my":"ပြန်လည်သတိရနေမည့် မိသားစုအမှတ်တရများ။","max":160},{"key":"memoriesHeroIntro","label":"Memories · hero introduction","en":"A quiet corner for the photographs, stories, and small details that belong to all of you.","my":"မိသားစုအားလုံးရဲ့ ဓာတ်ပုံတွေ၊ ပုံပြင်တွေနဲ့ အမှတ်တရလေးတွေကို စုစည်းထားတဲ့နေရာ။","max":400},{"key":"memoriesCollectionTitle","label":"Memories · collection heading","en":"Open a memory","my":"အမှတ်တရတစ်ခုကို ဖွင့်ကြည့်ပါ","max":120}];
 const DARK=new Set(["forest","midnight","cocoa","plum","charcoal","teal","navy","burgundy","olive","obsidian"]),LIGHT=new Set(["warm-premium","sage-linen","coastal","rose","lavender","sand","minimal","buttercream"]);
-const sharedFields=["familyPhoto","coverPhoto","lightPalette","darkPalette"],memberFields=["profilePhoto","lightPalette","darkPalette"];
+const roomFields=Array.from({length:7},(_,i)=>"roomPhoto"+i);
+const sharedFields=["familyPhoto","coverPhoto","lightPalette","darkPalette",...roomFields],memberFields=["profilePhoto","lightPalette","darkPalette","biography"];
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 const owns=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 function canManage(s){return ["owner","family_admin","admin"].includes(s.role)}
@@ -52,7 +53,8 @@ function palettes(value){return {lightPalette:LIGHT.has(value.lightPalette)?valu
 async function getSpace(env,s){
  const [family,member]=await Promise.all([readSetting(env,familyKey(s.family_id),s.family_id),readSetting(env,memberKey(s.family_id,s.user_id),s.family_id)]);
  const [familyPhoto,coverPhoto,profilePhoto]=await Promise.all([approvedPhoto(env,s.family_id,family.familyPhoto),approvedPhoto(env,s.family_id,family.coverPhoto),approvedPhoto(env,s.family_id,member.profilePhoto)]);
- return {canManage:canManage(s),family:{...palettes(family),familyPhoto,coverPhoto},member:{...palettes(member),profilePhoto}};
+ const roomPhotos=await Promise.all(roomFields.map(field=>approvedPhoto(env,s.family_id,family[field])));
+ return {canManage:canManage(s),family:{...palettes(family),familyPhoto,coverPhoto,roomPhotos},member:{...palettes(member),profilePhoto,biography:member.biography||""}};
 }
 export async function handleSpaceCustomization(request,env,s){
  if(!s)return response({error:"Unauthorized."},401);
@@ -66,10 +68,13 @@ export async function handleSpaceCustomization(request,env,s){
  if(!patch||typeof patch!=="object"||Array.isArray(patch)||!Object.keys(patch).length||Object.keys(patch).some(k=>!fields.includes(k)))return response({error:"Invalid appearance field."},400);
  for(const [key,val] of Object.entries(patch)){
   if(val===null)continue;
-  if(key.endsWith("Palette")){if(!(key==="lightPalette"?LIGHT:DARK).has(val))return response({error:"Unsupported palette."},400)}
+  if(key==="biography"){if(typeof val!=="string"||val.length>2000)return response({error:"Biography must be 2,000 characters or fewer."},400)}
+  else if(key.endsWith("Palette")){if(!(key==="lightPalette"?LIGHT:DARK).has(val))return response({error:"Unsupported palette."},400)}
   else if(!await approvedPhoto(env,s.family_id,val))return response({error:"Choose an approved photo from your own family."},404);
  }
- const key=scope==="family"?familyKey(s.family_id):memberKey(s.family_id,s.user_id);
+ let target=s.user_id;
+ if(value.memberId&&value.memberId!==s.user_id){if(scope!=="member"||!canManage(s)||Object.keys(patch).some(k=>k!=="biography"))return response({error:"Not allowed."},403);const member=await env.DB.prepare("SELECT user_id FROM family_members WHERE family_id=? AND user_id=? AND status='active'").bind(s.family_id,value.memberId).first();if(!member)return response({error:"Member not found."},404);target=member.user_id;}
+ const key=scope==="family"?familyKey(s.family_id):memberKey(s.family_id,target);
  const current=await readSetting(env,key,s.family_id);await saveSetting(env,key,{...current,...patch},s,s.family_id);
  return response(await getSpace(env,s));
 }
@@ -78,5 +83,5 @@ export async function memberProfilePhotos(env,s,members){
  const prefix="family.member.appearance."+s.family_id+".";
  const rows=await env.DB.prepare("SELECT key,value_json FROM app_settings WHERE scope='family' AND family_id=? AND substr(key,1,?)=?").bind(s.family_id,prefix.length,prefix).all();
  const settings=new Map((rows.results||[]).map(row=>[row.key.slice(prefix.length),row.value_json]));
- return Promise.all(members.map(async member=>{let id;try{id=JSON.parse(settings.get(member.id)||"{}").profilePhoto}catch{};const photo=await approvedPhoto(env,s.family_id,id);return {...member,profilePhoto:photo?.url||null}}));
+ return Promise.all(members.map(async member=>{let value={};try{value=JSON.parse(settings.get(member.id)||"{}")||{}}catch{};const photo=await approvedPhoto(env,s.family_id,value.profilePhoto);return {...member,profilePhoto:photo?.url||null,biography:typeof value.biography==="string"?value.biography:""}}));
 }
