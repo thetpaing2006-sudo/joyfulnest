@@ -226,9 +226,9 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
     animation:mobile-leaf-next 1.08s cubic-bezier(.4,0,.16,1) both!important;
   }
   .turning-sheet.mobile-turn.turn-backward{
-    /* Same physical leaf motion as forward, played in reverse around the same left binding. */
+    /* Start on the previous page's reverse face, then settle onto the page beneath. */
     transform-origin:left center!important;
-    animation:mobile-leaf-next 1.08s cubic-bezier(.4,0,.16,1) reverse both!important;
+    animation:mobile-leaf-previous 1.08s cubic-bezier(.84,0,.6,1) both!important;
   }
   .turning-sheet.mobile-turn .turn-face{
     backface-visibility:hidden!important;
@@ -240,6 +240,12 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
   45%{transform:rotateY(-82deg);box-shadow:10px 5px 14px rgba(43,32,19,.19)}
   55%{transform:rotateY(-98deg);box-shadow:12px 6px 15px rgba(43,32,19,.2)}
   100%{transform:rotateY(-180deg);box-shadow:0 2px 5px rgba(43,32,19,.08)}
+}
+@keyframes mobile-leaf-previous{
+  0%{transform:rotateY(-180deg);box-shadow:0 2px 5px rgba(43,32,19,.08)}
+  45%{transform:rotateY(-98deg);box-shadow:12px 6px 15px rgba(43,32,19,.2)}
+  55%{transform:rotateY(-82deg);box-shadow:10px 5px 14px rgba(43,32,19,.19)}
+  100%{transform:rotateY(0deg);box-shadow:0 2px 5px rgba(43,32,19,.08)}
 }
 /* Do not replay the whole-book entrance animation on every page navigation.
    The moving leaf is the only animated object during a page turn. */
@@ -254,4 +260,19 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
   .turning-sheet.mobile-turn.turn-backward{
     transform-origin:left center!important;
   }
+}
+
+
+/* Front and back covers use the same physical leaf, with the same printed page on its reverse. */
+.cover-turn-sheet{position:absolute;z-index:20;top:7px;bottom:7px;transform-style:preserve-3d;pointer-events:none;will-change:transform,box-shadow}
+.cover-turn-sheet.desktop-cover-turn{left:50%;width:calc(50% - 9px);transform-origin:left center}
+.cover-turn-sheet.mobile-cover-turn{left:7px;right:7px;transform-origin:left center}
+.cover-turn-sheet .turn-face{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;aspect-ratio:auto!important;margin:0!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;overflow:hidden}
+.cover-turn-sheet .book-cover,.cover-turn-sheet .back-cover{width:100%!important;height:100%!important;max-width:none!important;aspect-ratio:auto!important;margin:0!important;animation:none!important;transform:none!important;border-radius:2px!important}
+.cover-turn-sheet .turn-face.back-face{transform:rotateY(180deg)}
+.cover-turn-sheet.cover-forward{animation:book-leaf-forward 1.08s cubic-bezier(.42,0,.18,1) both}
+.cover-turn-sheet.cover-reverse{animation:book-leaf-backward 1.08s cubic-bezier(.84,0,.6,1) both}
+@media(max-width:700px){
+  .cover-turn-sheet.mobile-cover-turn.cover-forward{animation:mobile-leaf-next 1.08s cubic-bezier(.4,0,.16,1) both}
+  .cover-turn-sheet.mobile-cover-turn.cover-reverse{animation:mobile-leaf-previous 1.08s cubic-bezier(.84,0,.6,1) both}
 }
