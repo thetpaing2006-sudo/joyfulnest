@@ -183,6 +183,23 @@ async function handleMe(request, env) {
     familyId: session.family_id, familyName: session.family_name, role: session.role
   } });
 }
+async function handleListFamilyMembers(env, session) {
+  const rows = await env.DB.prepare(`
+    SELECT u.id, u.display_name AS displayName, fm.role, fm.status, fm.created_at AS joinedAt
+    FROM family_members fm
+    JOIN users u ON u.id = fm.user_id
+    WHERE fm.family_id = ? AND fm.status = 'active' AND u.status = 'active'
+    ORDER BY CASE fm.role
+      WHEN 'owner' THEN 0
+      WHEN 'family_admin' THEN 1
+      WHEN 'parent' THEN 2
+      WHEN 'child' THEN 3
+      ELSE 4
+    END, u.display_name COLLATE NOCASE
+  `).bind(session.family_id).all();
+  return json({ members: rows.results || [] });
+}
+
 async function handleUpdateFamilyProfile(request, env, session) {
   if (session.role !== "owner") return json({ error: "Only the family owner can change family settings." }, 403);
   const body = await readJson(request);
@@ -1950,6 +1967,11 @@ export default {
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);
+      if (url.pathname === "/api/family/members" && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleListFamilyMembers(env, session);
+      }
       if (url.pathname === "/api/family/profile" && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateFamilyProfile(request, env, session); }
 
       if (url.pathname === "/api/drive/callback" && request.method === "GET") {
