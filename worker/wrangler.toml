@@ -2,7 +2,10 @@ name = "joyfulnest"
 main = "src/index.js"
 compatibility_date = "2026-12-07"
 
-# Preview builds intentionally have no D1 binding until a separate staging database exists.
+# Branch previews are deliberately isolated from production resources.
+# Add only staging/test bindings here after those resources are provisioned.
+previews = {}
+
 [cache]
 enabled = true
 
