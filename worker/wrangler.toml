@@ -36,6 +36,7 @@ database_id = "8573369a-b980-4b08-b68f-b1b5d726324e"
 [triggers]
 crons = ["*/5 * * * *"]
 
+# The static app shell (index.html, app.js, stylesheets and Memory Book assets) is served from the repository root.
 [assets]
 directory = "../"
 binding = "ASSETS"
