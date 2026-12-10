@@ -16,6 +16,10 @@ jobs:
           node-version: 22
       - name: Check frontend JavaScript
         run: node --check app.js
+      - name: Check shared portal API client
+        run: node --check assets/js/portal-api.js
+      - name: Test shared portal API client
+        run: node --test assets/js/portal-api.test.js
       - name: Check Worker JavaScript as an ES module
         run: node --input-type=module --check < worker/src/index.js
       - name: Check Memory Book V2 modules
