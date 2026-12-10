@@ -801,3 +801,54 @@ html[data-theme="dark"] .manus-family-note {
   color: var(--jn-ink);
   font: 600 10px/1.2 "DM Sans", sans-serif;
 }
+
+
+/* Family Hub — real private text posts, not Manus/demo feed content. */
+.hub-post-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--jn-ink);
+  font: 400 13px/1.75 "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+.hub-post-privacy {
+  margin-left: auto;
+  padding: 5px 8px;
+  border-radius: 99px;
+  background: var(--jn-paper-deep);
+  color: var(--jn-muted-ink);
+  font: 600 9px/1.2 "DM Sans", sans-serif;
+  white-space: nowrap;
+}
+.hub-feed-loading,
+.hub-feed-empty {
+  padding: 28px 20px;
+  border: 1px dashed var(--jn-line);
+  border-radius: 16px;
+  color: var(--jn-muted-ink);
+  text-align: center;
+  font: 400 12px/1.65 "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+.hub-feed-empty strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--jn-ink);
+  font: 600 19px/1.25 "Playfair Display", Georgia, serif;
+}
+.hub-feed-empty p { margin: 0; }
+.hub-feed-empty.is-error { border-color: #c97d26; }
+.hub-post-status {
+  min-height: 18px;
+  margin: 8px 0 0;
+  color: var(--jn-muted-ink);
+  font: 400 11px/1.5 "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+.hub-submit-post:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+  transform: none;
+  box-shadow: none;
+}
+html[data-theme="dark"] .hub-post-privacy {
+  background: var(--jn-paper-deep);
+  color: var(--jn-muted-ink);
+}
