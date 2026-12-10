@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const root = new URL("../../", import.meta.url);
+const html = readFileSync(new URL("index.html", root), "utf8");
+const app = readFileSync(new URL("app.js", root), "utf8");
+const styles = readFileSync(new URL("assets/css/manus-design-tokens.css", root), "utf8");
+
+test("loads the shared API and Manus styles before the application", () => {
+  assert.ok(html.includes('href="./assets/css/manus-design-tokens.css'));
+  assert.ok(html.includes('src="./assets/js/portal-api.js'));
+  assert.ok(html.indexOf("portal-api.js") < html.indexOf("app.js"));
+});
+
+test("Album collection includes real family, year filter, and search hosts", () => {
+  assert.ok(html.includes('id="manusAlbumYearFilters"'));
+  assert.ok(html.includes('id="manusAlbumSearch"'));
+  assert.ok(html.includes('id="manusFamilyMembers"'));
+  assert.ok(html.includes('id="memoryAlbumsGallery"'));
+});
+
+test("Album UI uses authenticated data and Manus editorial components", () => {
+  assert.ok(app.includes("window.JoyfulnestAPI.listMemories()"));
+  assert.ok(app.includes('window.JoyfulnestAPI.request("/memory-albums")'));
+  assert.ok(app.includes("window.JoyfulnestAPI.listFamilyMembers()"));
+  assert.ok(app.includes("renderManusAlbumFilters(albums)"));
+  assert.ok(app.includes('card.className="memory-album-card manus-album-card'));
+  assert.ok(styles.includes(".manus-album-layout"));
+  assert.ok(styles.includes(".manus-album-card"));
+  assert.ok(styles.includes("#memoriesPage .memory-album-photo-grid"));
+});
