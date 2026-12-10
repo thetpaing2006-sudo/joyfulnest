@@ -1326,9 +1326,10 @@ async function loadApprovedMemories(){
    const coverPhoto=items.find(item=>item.id===album.coverMediaId&&item.mediaType==="image")||items.find(item=>item.mediaType==="image");
    if(coverPhoto){
     const image=document.createElement("img");
-    image.src=coverPhoto.thumbnailUrl||coverPhoto.contentUrl||"";
+    image.src=(album.coverCrop&&coverPhoto.id===album.coverMediaId?coverPhoto.viewerUrl||coverPhoto.contentUrl:coverPhoto.thumbnailUrl)||coverPhoto.contentUrl||"";
     image.alt=coverPhoto.caption||album.name;
     image.loading="lazy";
+    window.JoyfulnestCrop.image(image,coverPhoto.id===album.coverMediaId?album.coverCrop:null);
     cover.append(image);
    }else{
     const emptyCover=document.createElement("span");
@@ -2548,6 +2549,7 @@ function openUploadedMemoryAlbum(albumId){
  const cover=photos.find(p=>p.id===album.coverMediaId)||photos[0];
  const coverUrl=cover?.viewerUrl||cover?.contentUrl||cover?.thumbnailUrl;
  hero.style.setProperty("--album-cover",coverUrl?"url("+JSON.stringify(coverUrl)+")":"none");
+ window.JoyfulnestCrop.background(hero,cover?.id===album.coverMediaId?album.coverCrop:null);
  const change=document.getElementById("albumCoverChange");
  change.hidden=!photos.length;
  change.onclick=()=>{
@@ -2555,7 +2557,7 @@ function openUploadedMemoryAlbum(albumId){
    const heading=document.createElement("h3");heading.textContent="Choose album cover";
    const close=document.createElement("button");close.type="button";close.textContent="Close";close.onclick=()=>dialog.close();
    const grid=document.createElement("div");grid.className="album-cover-options";
-   for(const p of photos){const b=document.createElement("button");b.type="button";b.setAttribute("aria-label",p.caption||"Choose photo");const img=document.createElement("img");img.src=p.thumbnailUrl||p.viewerUrl||p.contentUrl;img.loading="lazy";img.alt=p.caption||"";b.append(img);b.onclick=async()=>{if(grid.dataset.saving)return;grid.dataset.saving="1";try{await window.JoyfulnestAPI.request("/memory-albums/"+encodeURIComponent(album.id),{method:"PATCH",body:{coverMediaId:p.id}});album.coverMediaId=p.id;dialog.close();await loadApprovedMemories();openUploadedMemoryAlbum(album.id);}catch(e){alert(e.message);}finally{delete grid.dataset.saving;}};grid.append(b);}
+   for(const p of photos){const b=document.createElement("button");b.type="button";b.setAttribute("aria-label",p.caption||"Choose photo");const img=document.createElement("img");img.src=p.thumbnailUrl||p.viewerUrl||p.contentUrl;img.loading="lazy";img.alt=p.caption||"";b.append(img);b.onclick=async()=>{if(grid.dataset.saving)return;grid.dataset.saving="1";try{const crop=await window.JoyfulnestCrop.edit(p.viewerUrl||p.contentUrl||p.thumbnailUrl,{ratio:Math.max(1,hero.clientWidth/hero.clientHeight),initial:p.id===album.coverMediaId?album.coverCrop:null});if(!crop)return;await window.JoyfulnestAPI.request("/memory-albums/"+encodeURIComponent(album.id),{method:"PATCH",body:{coverMediaId:p.id,coverCrop:crop}});album.coverMediaId=p.id;album.coverCrop=crop;dialog.close();await loadApprovedMemories();openUploadedMemoryAlbum(album.id);}catch(e){alert(e.message);}finally{delete grid.dataset.saving;}};grid.append(b);}
    dialog.append(heading,close,grid);dialog.addEventListener("close",()=>dialog.remove());document.body.append(dialog);dialog.showModal();
  };
 
