@@ -34,3 +34,32 @@
 .memory-photo-card:focus-visible,.family-chapter:focus-visible{outline:2px solid var(--portal-gold);outline-offset:3px}
 @media(max-width:850px){#dashboard .family-home-content{grid-template-columns:1fr;gap:14px}.family-home-side{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){#dashboard .family-home-content{gap:12px;overflow-y:auto;overscroll-behavior:contain}.family-home-main,.family-home-side,.family-home-private{gap:12px}.family-home-side{grid-template-columns:1fr}.family-home-intro h2{font-size:25px}.family-home-feature{grid-template-columns:minmax(0,.7fr) minmax(0,1fr);min-height:175px;border-radius:17px}.family-home-art{min-height:140px;font-size:42px}.family-home-feature-copy,.family-home-panel{padding:13px}.family-home-feature-copy h3,.family-home-panel h3{font-size:19px}.family-home-feature-copy p:not(.card-kicker){font-size:12px;line-height:1.5;-webkit-line-clamp:3}.family-home-action,.family-home-link{font-size:11px;padding:8px 11px}.family-chapters{grid-template-columns:repeat(auto-fit,minmax(83px,1fr));gap:7px}.family-chapter{min-height:69px;padding:10px}.family-chapter strong{font-size:20px}}
+
+/* Editorial family dashboard */
+html:root body #dashboard .family-home-content{display:flex;flex-direction:column;gap:30px;overflow:visible;padding:12px 0 28px}
+#dashboard .family-home-intro{position:relative;padding:18px 0 4px}
+#dashboard .family-home-intro h2{font-size:clamp(34px,5vw,60px);letter-spacing:-.035em}
+#dashboard .family-home-intro p:not(.card-kicker){color:var(--jn-muted-ink);margin:8px 0}
+#familyHomeDate{color:var(--jn-muted-ink);font-size:12px}
+.family-space-top{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px}
+#dashboard .family-home-feature{position:relative;display:flex;min-height:310px;isolation:isolate;align-items:flex-end;background:var(--portal-hero)}
+#dashboard .family-home-art{position:absolute;inset:0;z-index:-2}
+#dashboard .family-home-art img{height:100%;max-height:none;object-fit:cover}
+#dashboard .family-home-feature:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 15%,rgba(18,28,22,.88));z-index:-1}
+#dashboard .family-home-feature-copy{color:#fff8ed;padding:26px;width:100%}
+#dashboard .family-home-feature-copy p:not(.card-kicker){color:#eee9df}
+#dashboard .family-home-feature-copy h3{font-size:clamp(24px,3vw,36px)}
+#dashboard .family-home-feature-copy .card-kicker{color:#e5c18a}
+#dashboard .family-home-feature-copy .family-home-action{background:#fff8ed;color:#24372b;border:0}
+#familyHomeRooms h2{font-size:clamp(24px,3vw,34px);margin:6px 0 16px}
+.family-space-room-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.family-space-room{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;padding:9px 9px 16px;border:1px solid var(--jn-line);border-radius:18px;background:var(--jn-cream);color:var(--jn-ink);min-width:0;cursor:pointer;font:inherit}
+.family-space-room-art{display:grid;place-items:center;width:100%;aspect-ratio:3/1;border-radius:12px;background:linear-gradient(135deg,var(--portal-hero),var(--jn-cream));font-size:36px;color:var(--portal-gold)}
+.family-space-room strong{font:600 clamp(19px,2.2vw,27px)/1.2 var(--portal-display);padding:0 5px}
+.family-space-room small{font-size:12px;color:var(--jn-muted-ink);padding:0 5px;line-height:1.5}
+.family-space-room .card-kicker,.family-space-room-link{font-size:10px;letter-spacing:.08em;color:var(--portal-gold);padding:0 5px}
+.family-space-room-link{margin-top:auto;padding-top:12px;font-weight:700}
+.family-space-room:hover{border-color:var(--portal-gold)}
+.family-space-bottom{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+#dashboard .family-home-side{display:grid;grid-template-columns:1fr;gap:14px}
+@media(max-width:760px){.family-space-top,.family-space-bottom{grid-template-columns:1fr}.family-space-room-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#dashboard .family-home-feature{min-height:260px}#dashboard .family-home-content{gap:22px}.family-space-room strong{font-size:19px}}
