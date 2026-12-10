@@ -1,0 +1,36 @@
+# Joyfulnest Family Space architecture
+This document supersedes conflicting older prototype plans. The reference direction is warm editorial photography, space, paper and natural tones; shared Playfair Display (600), DM Sans and Myanmar Pauklay. The existing Manus sample informed the archive hierarchy, not a pixel-for-pixel copy.
+## Domain
+Family is the tenant. Session → active membership → family ID (never trust a client-provided family ID). Owner controls Drive, family profile, invite governance. Family admin, parent/adult and child may access family-shared stories and notes; guests see the active-member directory only. Existing album editing and upload rules remain; personal rooms and granular child controls are future work. Finance navigation only for adult roles; independent finance app must enforce its own authentication and ACLs, not trust postMessage context.
+## Journeys and implementation
+- Owner: sign in → family overview → account settings / Drive connect → create albums and upload memories → year/chapter → story → photo/video viewer. Keep existing upload, edit, delete and canonical book PDF functions; flip-book work postponed.
+- Member: sign in → today's overview, featured real album (anniversary if applicable), real recent activity and directory → memories → select year or undated → album story → photos, captions, contributor and date. A featured album can open directly.
+- Guest: sign in → directory only. Server denies guest access to memories, hub and Drive. Signed media must also match authenticated family and has private/no-store delivery.
+- Calendar/tasks and kitchen/meal plan, personal rooms and whiteboard: planned only; no fake events, meals or notes. Future contracts: family_calendar_events (family_id, scope, date, author), family_tasks (assignee and visibility), meal_plans (date, recipe, household), personal_room_items (member_id + ACL); every query must enforce active family membership and item-level visibility. No migrations or placeholder records yet.
+- Finance: existing external product iframe entry, not data aggregation; independent authentication is not validated by this PR. No amounts exposed to child or guest.
+## Backend and deployment
+GET /api/family/home?date=YYYY-MM-DD returns {featured,activity}, uses family-scoped read-only queries on existing family_memory_albums, family_media, family_hub_posts and users. Directory uses /api/family/members; memories and album endpoints remain canonical. Year grouping derives from explicit album moment date (undated separate); counts use current approved media rather than frozen book manifest. The archive listing is read-only and paginates in 200-item batches. Legacy pending items are not promoted by a GET; existing moderation controls remain authoritative.
+Google Drive owner OAuth uses drive.file, encrypted refresh token in D1 and authenticated media proxy. No Drive files copied or modified by home. Existing required binding DB, APP_ORIGIN, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TOKEN_ENCRYPTION_KEY (64 hex), BOOTSTRAP_TOKEN for initial setup, AI for legacy moderation/AI features; do not expose secrets. OAuth redirect: APP_ORIGIN + /api/drive/callback; configure exact origin in Google console. Callback validates state and active owner membership. No schema changes for this slice; migration 0011_family_hub_posts must already exist. Existing preview binding shares production D1: use only read-only inspection against real data; isolated fixture tests for writes. Preview build via existing branch deployment; do not merge into main until approved. Runtime JS, no TypeScript project.
+## Changed files
+index.html (home, chapter hosts); app.js (home/live navigation/viewer), assets/js/portal-api.js (home request), assets/css/family-space-home.css (responsive shared theme), worker/src/index.js (family home endpoint and guest/signed media access), worker/wrangler.toml (route dispatch), assets/js/portal-ui-contract.test.js and this document. Existing migrations, OAuth config and family data untouched.
+
+## Stable domain contracts (logical types; proposed tables are not migrations)
+All identifiers are opaque strings, timestamps are ISO 8601 UTC, calendar-only dates are YYYY-MM-DD. Shared tables carry family_id; all reads resolve it through the server session. Nullable fields remain null, not invented defaults.
+| Type | Data contract | Ownership / access |
+| --- | --- | --- |
+| Family | id, name, created_at, settings | Tenant; owner manages identity |
+| FamilyMember | family_id, user_id, role, status, joined_at | Active membership; directory-only guest |
+| DriveConnection | family_id, encrypted_refresh_token, root_folder_id, account_email, updated_at | Owner-only connection management; server-only token |
+| Album | id, family_id, name, moment_date?, about_notes?, drive_folder_id?, created_at, updated_at | Shared archive; year from explicit moment_date |
+| Photo | id, family_id, album_id?, uploaded_by, drive_file_id, thumbnail_drive_file_id?, viewer_drive_file_id?, caption?, photo_date?, media_type, moderation_status, created_at | Active non-guest members see approved assets through proxy |
+| Story | album_id, family_id, title, body?, moment_date?, display_order | Album fields currently canonical; dedicated ordering is proposed |
+| Activity | id, family_id, contributor_id, source_type, source_id, occurred_at, summary | Derived from authorized sources; current home returns media and posts |
+| CalendarEvent (planned) | id, family_id, owner_id, start_at, end_at?, all_day, title, recurrence_rule?, reminder_at?, visibility, participant_ids, related_entity_type?, related_entity_id? | Private owner-only or shared; participant access explicit |
+| FinanceEntry (existing independent ledger; integration proposed) | id, family_id, created_by, paid_by, scope, owner_id?, amount_minor, currency, category_id, occurred_on, recurrence_rule?, goal_id?, due_on? | Separate finance session and ACL; no child/guest by default; private entry owner only |
+| MealPlan (planned) | id, family_id, date, meal_slot, recipe_id?, title, assigned_member_id?, created_by | Household shared; future linked task/calendar |
+| Recipe (planned) | id, family_id, name, ingredients[{item,quantity,unit}], steps[], prepare_minutes?, contributor_id, notes?, favorite | Family-readable; author/editor updates |
+| GroceryItem (planned) | id, family_id, name, quantity?, unit?, category, meal_plan_id?, recipe_id?, assigned_member_id?, completed_at?, added_by | Household shared; assigned shopper |
+| PersonalSpaceItem (planned) | id, family_id, member_id, kind, title, payload, visibility, shared_at?, created_at | Private by default; owner explicitly shares a separate family-visible resource |
+| Notification (planned) | id, family_id, recipient_id, kind, source_type, source_id, created_at, read_at?, due_at? | Recipient-only; verify source permission when opening |
+ 
+Proposed relationships: CalendarEvent → Album or MealPlan or FinanceEntry by authorized related entity; MealPlan → Recipe → GroceryItem; Photo → Album → Family and contributor member; Activity and Notification reference source IDs and recheck access. Never copy private item text into a shared feed. Use explicit membership and per-room grants before adding more room APIs.

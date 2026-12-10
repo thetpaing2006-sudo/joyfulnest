@@ -1,3 +1,4 @@
+import { handleFamilyRooms } from "./family-rooms.js";
 const SESSION_COOKIE = "jn_session";
 const SESSION_DAYS = 7;
 const PBKDF2_ITERATIONS = 100000;
@@ -183,6 +184,95 @@ async function handleMe(request, env) {
     familyId: session.family_id, familyName: session.family_name, role: session.role
   } });
 }
+async function handleListFamilyMembers(env, session) {
+  const rows = await env.DB.prepare(`
+    SELECT u.id, u.display_name AS displayName, fm.role, fm.status, fm.created_at AS joinedAt
+    FROM family_members fm
+    JOIN users u ON u.id = fm.user_id
+    WHERE fm.family_id = ? AND fm.status = 'active' AND u.status = 'active'
+    ORDER BY CASE fm.role
+      WHEN 'owner' THEN 0
+      WHEN 'family_admin' THEN 1
+      WHEN 'parent' THEN 2
+      WHEN 'child' THEN 3
+      ELSE 4
+    END, u.display_name COLLATE NOCASE
+  `).bind(session.family_id).all();
+  return json({ members: rows.results || [] });
+}
+
+// Read-only daily overview; all values are drawn from the authenticated family.
+async function handleFamilyHome(request, env, session) {
+  if (session.role === "guest") return json({ error: "Family directory access only." }, 403);
+  const requested = new URL(request.url).searchParams.get("date") || "";
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : new Date().toISOString().slice(0,10);
+  const [album, media, posts] = await Promise.all([
+    env.DB.prepare(`
+      SELECT a.id, a.name, a.moment_date AS momentDate, a.about_notes AS aboutNotes,
+        (SELECT COUNT(*) FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved') AS count,
+        (SELECT m.id FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved' AND m.media_type='image' ORDER BY m.created_at DESC LIMIT 1) AS coverId,
+        CASE WHEN substr(a.moment_date,6,5)=substr(?,6,5) AND substr(a.moment_date,1,4)<substr(?,1,4) THEN 1 ELSE 0 END AS onThisDay
+      FROM family_memory_albums a WHERE a.family_id=?
+      ORDER BY onThisDay DESC, COALESCE(NULLIF(a.moment_date,''),a.created_at) DESC LIMIT 1
+    `).bind(today,today,session.family_id).first(),
+    env.DB.prepare(`
+      SELECT m.id, m.album_id AS albumId, m.caption AS text, m.created_at AS createdAt,
+        u.display_name AS contributorName, 'memory' AS kind
+      FROM family_media m LEFT JOIN users u ON u.id=m.uploaded_by
+      WHERE m.family_id=? AND m.moderation_status='approved'
+      ORDER BY m.created_at DESC LIMIT 6
+    `).bind(session.family_id).all(),
+    env.DB.prepare(`
+      SELECT p.id, substr(p.body,1,180) AS text, p.created_at AS createdAt, u.display_name AS contributorName, 'post' AS kind
+      FROM family_hub_posts p JOIN users u ON u.id=p.author_user_id
+      JOIN family_members fm ON fm.user_id=u.id AND fm.family_id=p.family_id AND fm.status='active'
+      WHERE p.family_id=? AND p.deleted_at IS NULL AND p.visibility='family' AND u.status='active'
+      ORDER BY p.created_at DESC LIMIT 6
+    `).bind(session.family_id).all()
+  ]);
+  const activity = [...(media.results||[]), ...(posts.results||[])].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,6);
+  return json({ featured:album||null, activity });
+}
+
+async function handleListFamilyHubPosts(env, session) {
+  const rows = await env.DB.prepare(`
+    SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
+           u.id AS authorId, u.display_name AS authorName
+    FROM family_hub_posts p
+    JOIN users u ON u.id = p.author_user_id
+    JOIN family_members fm ON fm.user_id = u.id AND fm.family_id = p.family_id AND fm.status = 'active'
+    WHERE p.family_id = ? AND p.deleted_at IS NULL AND p.visibility = 'family' AND u.status = 'active'
+    ORDER BY p.created_at DESC
+    LIMIT 100
+  `).bind(session.family_id).all();
+  return json({ posts: rows.results || [] });
+}
+
+async function handleCreateFamilyHubPost(request, env, session) {
+  const body = await readJson(request);
+  const text = String(body.body || "").trim();
+  if (!text || text.length > 5000) {
+    return json({ error: "A post must contain 1–5000 characters." }, 400);
+  }
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  await env.DB.prepare(`
+    INSERT INTO family_hub_posts (id, family_id, author_user_id, body, visibility, created_at, updated_at)
+    VALUES (?, ?, ?, ?, 'family', ?, ?)
+  `).bind(id, session.family_id, session.user_id, text, now, now).run();
+  return json({
+    ok: true,
+    post: {
+      id,
+      body: text,
+      authorId: session.user_id,
+      authorName: session.display_name,
+      createdAt: now,
+      updatedAt: now
+    }
+  }, 201);
+}
+
 async function handleUpdateFamilyProfile(request, env, session) {
   if (session.role !== "owner") return json({ error: "Only the family owner can change family settings." }, 403);
   const body = await readJson(request);
@@ -325,8 +415,6 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     });
   }
   if (!response.ok && response.status !== 206) return json({ error: "The private media file could not be loaded." }, 502);
-  const remaining = expiry - now - 30;
-  const ttl = range || kind === "video" ? 0 : Math.max(0, Math.min(240, remaining));
   const headers = new Headers({
     "Content-Type": kind === "thumbnail" ? thumbnailMimeType : kind === "viewer" ? "image/jpeg" : media.mime_type,
     "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(kind === "thumbnail" ? "thumbnail" : kind === "viewer" ? "viewer.jpg" : media.file_name),
@@ -338,12 +426,7 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     const value = response.headers.get(name);
     if (value) headers.set(name, value);
   }
-  if (ttl > 0) {
-    headers.set("Cache-Tag", familyMediaCacheTag(familyId, mediaId));
-    headers.set("Cache-Control", "public, max-age=" + Math.min(60, ttl) + ", s-maxage=" + ttl);
-  } else {
-    headers.set("Cache-Control", "private, no-store");
-  }
+  headers.set("Cache-Control", "private, no-store");
   return new Response(response.body, { status: response.status, headers });
 }
 
@@ -922,16 +1005,16 @@ async function handleSaveMemoryViewerImage(request, env, session, mediaId) {
 }
 
 async function handleServeApprovedMemory(request, env, session, mediaId) {
-  const cached = await readFamilyMediaCache(request, session.family_id, mediaId, "content");
-  if (cached) {
-    const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=3600");
-    return new Response(cached.body, { status: cached.status, headers });
-  }
   const media = await env.DB.prepare("SELECT drive_file_id, mime_type, file_name, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
   const canPreviewPending = session.role === "owner" && ["pending_review", "manual_review"].includes(media?.moderation_status);
   if (!media || (media.moderation_status !== "approved" && !canPreviewPending)) {
     return json({ error: "Memory not found or not available." }, 404);
+  }
+  const cached = await readFamilyMediaCache(request, session.family_id, mediaId, "content");
+  if (cached && media.moderation_status === "approved") {
+    const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=3600");
+    return new Response(cached.body, { status: cached.status, headers });
   }
   const accessToken = await getDriveAccessToken(env, session.family_id);
   const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?alt=media", {
@@ -943,12 +1026,12 @@ async function handleServeApprovedMemory(request, env, session, mediaId) {
     headers: {
       "Content-Type": media.mime_type,
       "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(media.file_name),
-      "Cache-Control": "private, max-age=3600",
+      "Cache-Control": media.moderation_status === "approved" ? "private, max-age=3600" : "no-store",
       "X-Content-Type-Options": "nosniff",
       "Cross-Origin-Resource-Policy": "same-origin"
     }
   });
-  await writeFamilyMediaCache(request, session.family_id, mediaId, "content", result);
+  if (media.moderation_status === "approved") await writeFamilyMediaCache(request, session.family_id, mediaId, "content", result);
   return result;
 }
 
@@ -1732,38 +1815,50 @@ async function processMemoryDeleteJobs(env) {
 }
 
 async function handleListApprovedMemories(request, env, session) {
-  // Legacy pending items are promoted once so the old approval queue disappears.
-  await env.DB.prepare(`
-    UPDATE family_media
-    SET moderation_status = 'approved', moderation_reason = NULL, updated_at = ?
-    WHERE family_id = ? AND moderation_status IN ('pending_review', 'manual_review')
-  `).bind(new Date().toISOString(), session.family_id).run();
+  // Listing must not change moderation decisions or expose pending items.
+  const rawOffset=Number(new URL(request.url).searchParams.get("offset")||0);
+  if(!Number.isSafeInteger(rawOffset)||rawOffset<0)return json({error:"Invalid archive offset."},400);
   const rows = await env.DB.prepare(`
     SELECT id, drive_file_id AS driveFileId, thumbnail_drive_file_id AS thumbnailDriveFileId,
            viewer_drive_file_id AS viewerDriveFileId, album_id AS albumId, file_name AS fileName, caption,
            photo_date AS photoDate, mime_type AS mimeType,
-           media_type AS mediaType, created_at AS createdAt
+           media_type AS mediaType, created_at AS createdAt, uploaded_by AS contributorId,
+           (SELECT display_name FROM users WHERE id=family_media.uploaded_by) AS contributorName
     FROM family_media
     WHERE family_id = ? AND moderation_status = 'approved'
-    ORDER BY created_at DESC
-    LIMIT 200
-  `).bind(session.family_id).all();
+    ORDER BY created_at DESC, id DESC
+    LIMIT 200 OFFSET ?
+  `).bind(session.family_id,rawOffset).all();
   const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
-  const signingKey = await getFamilyMediaSigningKey(env);
+  // Metadata is available independently from the optional signed-media optimization.
+  // Fallback routes still require active, non-guest, same-family sessions.
+  let signingKey = null;
+  if ((rows.results || []).length && typeof env.TOKEN_ENCRYPTION_KEY === "string" && /^[0-9a-f]{64}$/i.test(env.TOKEN_ENCRYPTION_KEY)) {
+    try { signingKey = await getFamilyMediaSigningKey(env); }
+    catch (error) { console.warn("Gallery media signing unavailable", { errorName: error?.name || "Error" }); }
+  }
   const memories = await Promise.all((rows.results || []).map(async item => {
-    const contentPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, item.mediaType === "video" ? "video" : "image", expiry);
-    const thumbnailPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, "thumbnail", expiry);
-    const viewerPath = await signFamilyMediaPath(signingKey, session.family_id, item.id, "viewer", expiry);
+    const legacyContentUrl = "/api/memories/" + encodeURIComponent(item.id) + "/content";
+    const legacyThumbnailUrl = "/api/memories/" + encodeURIComponent(item.id) + "/thumbnail";
+    let contentPath = legacyContentUrl, thumbnailPath = legacyThumbnailUrl, viewerPath = null;
+    if (signingKey) try {
+      const signed = await Promise.all([
+        signFamilyMediaPath(signingKey, session.family_id, item.id, item.mediaType === "video" ? "video" : "image", expiry),
+        signFamilyMediaPath(signingKey, session.family_id, item.id, "thumbnail", expiry),
+        item.viewerDriveFileId ? signFamilyMediaPath(signingKey, session.family_id, item.id, "viewer", expiry) : null
+      ]);
+      [contentPath, thumbnailPath, viewerPath] = signed;
+    } catch (_) { /* Keep existing session-checked URLs. */ }
     return {
       ...item,
       contentUrl: new URL(contentPath, request.url).toString(),
-      viewerUrl: item.viewerDriveFileId ? new URL(viewerPath, request.url).toString() : null,
+      viewerUrl: viewerPath ? new URL(viewerPath, request.url).toString() : null,
       thumbnailUrl: thumbnailPath ? new URL(thumbnailPath, request.url).toString() : null,
       legacyContentUrl: "/api/memories/" + encodeURIComponent(item.id) + "/content",
       legacyThumbnailUrl: "/api/memories/" + encodeURIComponent(item.id) + "/thumbnail"
     };
   }));
-  return json({ memories });
+  return json({ memories, nextOffset:memories.length===200?rawOffset+200:null });
 }
 async function handleModerationQueue(request, env, session) {
   if (session.role !== "owner") return json({ error: "Only the family owner can review pending memories." }, 403);
@@ -1867,6 +1962,8 @@ async function handleDriveCallback(request, env) {
   const pending = await env.DB.prepare("SELECT family_id, user_id FROM google_oauth_states WHERE state_hash = ? AND expires_at > ?")
     .bind(stateHash, new Date().toISOString()).first();
   if (!pending) return fail("invalid_state");
+  const owner = await env.DB.prepare("SELECT user_id FROM family_members WHERE family_id=? AND user_id=? AND role='owner' AND status='active'").bind(pending.family_id,pending.user_id).first();
+  if (!owner) return fail("invalid_state");
   await env.DB.prepare("DELETE FROM google_oauth_states WHERE state_hash = ?").bind(stateHash).run();
   const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -1947,9 +2044,40 @@ export default {
     const mutating = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
     if (mutating && !validOrigin(request, env)) return json({ error: "Invalid request origin." }, 403);
     try {
+      // Private routes require an active non-guest membership, including signed media links.
+      if (url.pathname !== "/api/drive/callback" && /^\/(?:api\/(?:memories|memory-albums|drive|family\/hub)(?:\/|$)|media\/family\/)/.test(url.pathname)) {
+        const access = await getSession(request, env);
+        if (!access) return json({ error: "Unauthorized." }, 401);
+        if (access.role === "guest") return json({ error: "Family directory access only." }, 403);
+        if (url.pathname.startsWith("/media/family/") && url.pathname.split("/")[3] !== access.family_id) return json({ error: "Memory not found." }, 404);
+      }
+      if (url.pathname.startsWith("/api/family/rooms/")) {
+        const session = await getSession(request, env);
+        return await handleFamilyRooms(request, env, session);
+      }
+      if (url.pathname === "/api/family/home" && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleFamilyHome(request, env, session);
+      }
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);
+      if (url.pathname === "/api/family/hub/posts" && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleListFamilyHubPosts(env, session);
+      }
+      if (url.pathname === "/api/family/hub/posts" && request.method === "POST") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleCreateFamilyHubPost(request, env, session);
+      }
+      if (url.pathname === "/api/family/members" && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        return await handleListFamilyMembers(env, session);
+      }
       if (url.pathname === "/api/family/profile" && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateFamilyProfile(request, env, session); }
 
       if (url.pathname === "/api/drive/callback" && request.method === "GET") {
@@ -2005,10 +2133,11 @@ export default {
       if (url.pathname === "/api/memories" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
-        const cached = await readFamilyMediaCache(request, session.family_id, "all", "gallery-list");
+        const firstPage = !url.searchParams.has("offset") || url.searchParams.get("offset") === "0";
+        const cached = firstPage ? await readFamilyMediaCache(request, session.family_id, "all", "gallery-list") : null;
         if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
         const result = await handleListApprovedMemories(request, env, session);
-        if (result.ok) await writeFamilyMediaCache(request, session.family_id, "all", "gallery-list", result, 15);
+        if (firstPage && result.ok) await writeFamilyMediaCache(request, session.family_id, "all", "gallery-list", result, 15);
         return result;
       }
 

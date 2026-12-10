@@ -16,6 +16,14 @@ jobs:
           node-version: 22
       - name: Check frontend JavaScript
         run: node --check app.js
+      - name: Check shared portal API client
+        run: node --check assets/js/portal-api.js
+      - name: Test shared portal API client
+        run: node --test assets/js/portal-api.test.js
+      - name: Test Manus UI integration contracts
+        run: node --test assets/js/portal-ui-contract.test.js
+      - name: Validate PWA manifest
+        run: node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync('site.webmanifest','utf8')); if(m.name !== 'Joyfulnest Family Portal' || m.display !== 'standalone' || !m.icons?.length || !fs.existsSync('.'+m.icons[0].src)) process.exit(1)"
       - name: Check Worker JavaScript as an ES module
         run: node --input-type=module --check < worker/src/index.js
       - name: Check Memory Book V2 modules

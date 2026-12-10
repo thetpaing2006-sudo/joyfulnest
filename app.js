@@ -14,7 +14,7 @@ const translations = {
     emailLabel:"အီးမေးလ်",passwordLabel:"စကားဝှက်",remember:"ဒီစက်မှာ မှတ်ထားရန်",
     forgot:"စကားဝှက်မေ့နေပါသလား?",signIn:"ဝင်ရောက်မည်",
     invite:"",
-    footer:"မိသားစုအတူတကွ ပိုမိုနီးကပ်စေဖို့",navSpace:"ကျွန်ုပ်တို့၏နေရာ",navStory:"ကျွန်ုပ်တို့အကြောင်း",heroCta:"Joyfulnest ကို လေ့လာရန်",strip:"အမှတ်တရလေးတွေ၊ ထာဝရတန်ဖိုးရှိတဲ့ မိသားစုအချိန်လေးတွေ။",spacesKicker:"နေ့စဉ်အတူတကွရှိဖို့ ဖန်တီးထားသည်",spacesTitle:"မိသားစုအတွက် လိုအပ်သမျှ<br><em>တစ်နေရာတည်းမှာ။</em>",spacesIntro:"မိသားစုရဲ့ နေ့စဉ်ဘဝ၊ အစီအစဉ်နဲ့ အမှတ်တရတွေကို တစ်နေရာတည်းမှာ စုစည်းထားနိုင်ဖို့။",aboutKicker:"ပိုမိုနီးကပ်စွာ အတူရှိဖို့",aboutTitle:"နေ့စဉ်အခိုက်အတန့်တိုင်းမှာ နီးကပ်စွာ။<br><em>အရေးကြီးတဲ့အချိန်တိုင်းမှာ အတူတကွ။</em>",aboutText1:"နေ့တိုင်းပြောဖြစ်တဲ့ စကားလေးတွေကနေ အချိန်ကြာကြာ သိမ်းထားချင်တဲ့ အမှတ်တရတွေအထိ — Joyfulnest က မိသားစုအတွက် ကိုယ်ပိုင်ဒစ်ဂျစ်တယ်အိမ်လေးတစ်ခုပါ။",aboutText2:"ကိုယ်ပိုင် Account ဖြင့် ဝင်ရောက်ပြီး မိမိမိသားစုအဖွဲ့သို့ Join လုပ်နိုင်သလို Family အသစ်တစ်ခုကိုလည်း ဖန်တီးနိုင်ပါတယ်။",loginIntro:"ကိုယ်ပိုင် Account ဖြင့် ဝင်ရောက်ပြီး မိမိ Family အဖွဲ့ကို Join လုပ်ပါ၊ သို့မဟုတ် Family အသစ်တစ်ခု ဖန်တီးပါ။",theme:"အမှောင်",backHome:"ပင်မစာမျက်နှာသို့ ပြန်သွားရန်",theme:"အမှောင်",hubBack:"Family Room",familySettings:"Family Settings",settingsBack:"Family Room",familySettingsTitle:"Family Profile Settings",familyPhotoTitle:"Family Profile Picture",familyPhotoLater:"Upload or change your family photo after R2 is connected.",uploadPhotoLater:"Upload Photo · Coming later",familyNameLabel:"Family Name",familyNameHelp:"This name will appear across your Family Room and Family Hub.",cardPhotosTitle:"Dashboard Card Photos",cardPhotosLater:"Change each card photo after Cloudflare R2 is connected.",changeLater:"Change · Later",saveChanges:"Save Changes",hubIntro:"မိသားစုရဲ့ နေ့စဉ်အကြောင်းအရာလေးတွေကို တစ်နေရာတည်းမှာ မျှဝေပါ။",hubYourSpace:"မိသားစုရဲ့ ကိုယ်ပိုင်နေရာ",hubPrivate:"ဖိတ်ကြားထားသူများသာ ကြည့်ရှုနိုင်သည်",hubGentleTitle:"နေ့တိုင်း ပိုမိုနီးကပ်စွာ။",hubGentleText:"မိသားစုဝင်တွေအတွက်သာ သီးသန့်မျှဝေတဲ့ နေရာလေးပါ။",hubComposerHint:"မိသားစုနဲ့ မျှဝေချင်တဲ့ အကြောင်းအရာလေး ရှိပါသလား။",hubAddPost:"Post အသစ်တင်ရန်",hubPostPlaceholder:"မိသားစုနဲ့ မျှဝေချင်တာလေး ရေးပါ...",hubPostPreviewNote:"Post သိမ်းဆည်းခြင်းကို နောက်အဆင့်တွင် ချိတ်ဆက်ပါမည်။",hubCancel:"မလုပ်တော့ပါ",hubPost:"တင်မည်",hubLatest:"နောက်ဆုံးမျှဝေထားမှုများ",hubPreviewLabel:"အစမ်းမြင်ကွင်း",hubToday:"ယနေ့ · မိသားစုဝင်",hubYesterday:"မနေ့က · မိသားစုဝင်",hubPostOne:"ဒီနေ့ အားလုံးအတူတူ နေ့လယ်စာစားခဲ့ကြတာ ပျော်စရာလေးပါ ❤️",hubPostTwo:"အမှတ်တရလေးတွေကို ဒီနေရာမှာ အတူတူ သိမ်းထားကြရအောင်။",hubLike:"ကြိုက်နှစ်သက်သည်",hubComment:"မှတ်ချက်",hubDemo:"နမူနာ Post",hubEnd:"လောလောဆယ် ကြည့်ရှုပြီးပါပြီ။",
+    footer:"မိသားစုအတူတကွ ပိုမိုနီးကပ်စေဖို့",navSpace:"ကျွန်ုပ်တို့၏နေရာ",navStory:"ကျွန်ုပ်တို့အကြောင်း",heroCta:"Joyfulnest ကို လေ့လာရန်",strip:"အမှတ်တရလေးတွေ၊ ထာဝရတန်ဖိုးရှိတဲ့ မိသားစုအချိန်လေးတွေ။",spacesKicker:"နေ့စဉ်အတူတကွရှိဖို့ ဖန်တီးထားသည်",spacesTitle:"မိသားစုအတွက် လိုအပ်သမျှ<br><em>တစ်နေရာတည်းမှာ။</em>",spacesIntro:"မိသားစုရဲ့ နေ့စဉ်ဘဝ၊ အစီအစဉ်နဲ့ အမှတ်တရတွေကို တစ်နေရာတည်းမှာ စုစည်းထားနိုင်ဖို့။",aboutKicker:"ပိုမိုနီးကပ်စွာ အတူရှိဖို့",aboutTitle:"နေ့စဉ်အခိုက်အတန့်တိုင်းမှာ နီးကပ်စွာ။<br><em>အရေးကြီးတဲ့အချိန်တိုင်းမှာ အတူတကွ။</em>",aboutText1:"နေ့တိုင်းပြောဖြစ်တဲ့ စကားလေးတွေကနေ အချိန်ကြာကြာ သိမ်းထားချင်တဲ့ အမှတ်တရတွေအထိ — Joyfulnest က မိသားစုအတွက် ကိုယ်ပိုင်ဒစ်ဂျစ်တယ်အိမ်လေးတစ်ခုပါ။",aboutText2:"ကိုယ်ပိုင် Account ဖြင့် ဝင်ရောက်ပြီး မိမိမိသားစုအဖွဲ့သို့ Join လုပ်နိုင်သလို Family အသစ်တစ်ခုကိုလည်း ဖန်တီးနိုင်ပါတယ်။",loginIntro:"ကိုယ်ပိုင် Account ဖြင့် ဝင်ရောက်ပြီး မိမိ Family အဖွဲ့ကို Join လုပ်ပါ၊ သို့မဟုတ် Family အသစ်တစ်ခု ဖန်တီးပါ။",theme:"အမှောင်",backHome:"ပင်မစာမျက်နှာသို့ ပြန်သွားရန်",theme:"အမှောင်",hubBack:"ပင်မ",familySettings:"Family Settings",settingsBack:"Family Room",familySettingsTitle:"Family Profile Settings",familyPhotoTitle:"Family Profile Picture",familyPhotoLater:"Family profile photo selection from Memories is planned.",uploadPhotoLater:"Upload Photo · Coming later",familyNameLabel:"Family Name",familyNameHelp:"This name will appear across your Family Room and Family Hub.",cardPhotosTitle:"Dashboard Card Photos",cardPhotosLater:"Choose photos from your family Memories in a future update.",changeLater:"Change · Later",saveChanges:"Save Changes",hubIntro:"မိသားစုရဲ့ နေ့စဉ်အကြောင်းအရာလေးတွေကို တစ်နေရာတည်းမှာ မျှဝေပါ။",hubYourSpace:"မိသားစုရဲ့ ကိုယ်ပိုင်နေရာ",hubPrivate:"ဖိတ်ကြားထားသူများသာ ကြည့်ရှုနိုင်သည်",hubGentleTitle:"နေ့တိုင်း ပိုမိုနီးကပ်စွာ။",hubGentleText:"မိသားစုဝင်တွေအတွက်သာ သီးသန့်မျှဝေတဲ့ နေရာလေးပါ။",hubComposerHint:"မိသားစုနဲ့ မျှဝေချင်တဲ့ အကြောင်းအရာလေး ရှိပါသလား။",hubAddPost:"Post အသစ်တင်ရန်",hubPostPlaceholder:"မိသားစုနဲ့ မျှဝေချင်တာလေး ရေးပါ...",hubPostPreviewNote:"ဤ Post ကို မိသားစုဝင်များသာ မြင်နိုင်ပါသည်။",hubCancel:"မလုပ်တော့ပါ",hubPost:"တင်မည်",hubLatest:"နောက်ဆုံးမျှဝေထားမှုများ",hubPreviewLabel:"မိသားစုဝင်များသာ",hubToday:"ယနေ့ · မိသားစုဝင်",hubYesterday:"မနေ့က · မိသားစုဝင်",hubPostOne:"ဒီနေ့ အားလုံးအတူတူ နေ့လယ်စာစားခဲ့ကြတာ ပျော်စရာလေးပါ ❤️",hubPostTwo:"အမှတ်တရလေးတွေကို ဒီနေရာမှာ အတူတူ သိမ်းထားကြရအောင်။",hubLike:"ကြိုက်နှစ်သက်သည်",hubComment:"မှတ်ချက်",hubDemo:"နမူနာ Post",hubEnd:"လောလောဆယ် ကြည့်ရှုပြီးပါပြီ။",
     demoMessage:"Login စနစ်ကို မချိတ်ဆက်ရသေးပါ။ Preview အတွက်သာ ဖြစ်ပါတယ်。",
     signingIn:"ဝင်ရောက်နေပါသည်...",loginFailed:"အီးမေးလ် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။",
     loginError:"ယခုအချိန်တွင် ဝင်ရောက်၍မရပါ။ ခဏနေမှ ထပ်ကြိုးစားပါ။",loginSuccess:"အောင်မြင်စွာ ဝင်ရောက်ပြီးပါပြီ။"
@@ -34,7 +34,7 @@ const translations = {
     emailLabel:"Email address",passwordLabel:"Password",remember:"Remember me",
     forgot:"Forgot password?",signIn:"Sign in",
     invite:"",
-    footer:"A little closer, every day",navSpace:"Our space",navStory:"Our story",heroCta:"Explore Joyfulnest",strip:"Little moments. Lasting memories.",spacesKicker:"MADE FOR EVERYDAY TOGETHERNESS",spacesTitle:"Everything your family needs,<br><em>in one lovely place.</em>",spacesIntro:"Bring family life, plans and memories together in one place.",aboutKicker:"A LITTLE MORE CONNECTED",aboutTitle:"Closer in the little things.<br><em>Together in the big ones.</em>",aboutText1:"From everyday conversations to memories worth keeping, Joyfulnest is a digital home made for your family.",aboutText2:"Sign in with your own account to join an existing family or create a new one.",loginIntro:"Sign in with your own account, then join a family or create a new one.",theme:"Dark mode",backHome:"Back to home",theme:"Dark mode",hubBack:"Family Room",familySettings:"Family Settings",settingsBack:"Family Room",familySettingsTitle:"Family Profile Settings",familyPhotoTitle:"Family Profile Picture",familyPhotoLater:"Upload or change your family photo after R2 is connected.",uploadPhotoLater:"Upload Photo · Coming later",familyNameLabel:"Family Name",familyNameHelp:"This name will appear across your Family Room and Family Hub.",cardPhotosTitle:"Dashboard Card Photos",cardPhotosLater:"Change each card photo after Cloudflare R2 is connected.",changeLater:"Change · Later",saveChanges:"Save Changes",hubIntro:"Share the little moments of family life, all in one place.",hubYourSpace:"Your family space",hubPrivate:"Private to invited members",hubGentleTitle:"A little closer, every day.",hubGentleText:"A private place for the people who matter most.",hubComposerHint:"Have a little something to share with your family?",hubAddPost:"Add Post",hubPostPlaceholder:"Write a little something for your family...",hubPostPreviewNote:"Post publishing will be connected in a later step.",hubCancel:"Cancel",hubPost:"Post",hubLatest:"Latest moments",hubPreviewLabel:"Preview",hubToday:"Today · Family member",hubYesterday:"Yesterday · Family member",hubPostOne:"A lovely little family lunch together today ❤️",hubPostTwo:"Let’s keep our favourite family memories together, right here.",hubLike:"Like",hubComment:"Comment",hubDemo:"Sample post",hubEnd:"You’re all caught up for now.",
+    footer:"A little closer, every day",navSpace:"Our space",navStory:"Our story",heroCta:"Explore Joyfulnest",strip:"Little moments. Lasting memories.",spacesKicker:"MADE FOR EVERYDAY TOGETHERNESS",spacesTitle:"Everything your family needs,<br><em>in one lovely place.</em>",spacesIntro:"Bring family life, plans and memories together in one place.",aboutKicker:"A LITTLE MORE CONNECTED",aboutTitle:"Closer in the little things.<br><em>Together in the big ones.</em>",aboutText1:"From everyday conversations to memories worth keeping, Joyfulnest is a digital home made for your family.",aboutText2:"Sign in with your own account to join an existing family or create a new one.",loginIntro:"Sign in with your own account, then join a family or create a new one.",theme:"Dark mode",backHome:"Back to home",theme:"Dark mode",hubBack:"Home",familySettings:"Family Settings",settingsBack:"Family Room",familySettingsTitle:"Family Profile Settings",familyPhotoTitle:"Family Profile Picture",familyPhotoLater:"Family profile photo selection from Memories is planned.",uploadPhotoLater:"Upload Photo · Coming later",familyNameLabel:"Family Name",familyNameHelp:"This name will appear across your Family Room and Family Hub.",cardPhotosTitle:"Dashboard Card Photos",cardPhotosLater:"Choose photos from your family Memories in a future update.",changeLater:"Change · Later",saveChanges:"Save Changes",hubIntro:"Share the little moments of family life, all in one place.",hubYourSpace:"Your family space",hubPrivate:"Private to invited members",hubGentleTitle:"A little closer, every day.",hubGentleText:"A private place for the people who matter most.",hubComposerHint:"Have a little something to share with your family?",hubAddPost:"Add Post",hubPostPlaceholder:"Write a little something for your family...",hubPostPreviewNote:"Only active members of your family can see this post.",hubCancel:"Cancel",hubPost:"Post",hubLatest:"Latest moments",hubPreviewLabel:"Family only",hubToday:"Today · Family member",hubYesterday:"Yesterday · Family member",hubPostOne:"A lovely little family lunch together today ❤️",hubPostTwo:"Let’s keep our favourite family memories together, right here.",hubLike:"Like",hubComment:"Comment",hubDemo:"Sample post",hubEnd:"You’re all caught up for now.",
     demoMessage:"Authentication is not connected yet. This is a visual preview.",
     signingIn:"Signing in...",loginFailed:"The email or password is incorrect.",
     loginError:"Unable to sign in right now. Please try again.",loginSuccess:"Signed in successfully."
@@ -43,10 +43,10 @@ const translations = {
 const root=document.documentElement;
 /* Apply typography saved from the Admin Preview on this browser. */
 const typographyDefaults={
-  bodyFont:"MyanmarSansPro/MyanmarSansPro.ttf",
-  headingFont:"MasterpieceUniRound/MasterpieceUniRound.ttf",
-  englishBody:"Inter",
-  englishHeading:"DM Serif Display"
+  bodyFont:"MyanmarPauklay/MyanmarPauklay.ttf",
+  headingFont:"MyanmarPauklay/MyanmarPauklay.ttf",
+  englishBody:"DM Sans",
+  englishHeading:"Playfair Display"
 };
 const typographyFontCache=new Map();
 function loadMyanmarFont(path,role){
@@ -57,7 +57,7 @@ function loadMyanmarFont(path,role){
   style.textContent='@font-face{font-family:"'+family+'";src:url("./assets/fonts/'+path.replace(/"/g,"%22")+'") format("truetype");font-style:normal;font-weight:100 900;font-display:swap}';
   document.head.appendChild(style);typographyFontCache.set(path,family);return family;
 }
-const loadedEnglishFonts=new Set(["Inter","DM Serif Display"]);
+const loadedEnglishFonts=new Set(["DM Sans","Playfair Display"]);
 function loadEnglishFont(name){
   if(!name||["Arial","system-ui","Georgia"].includes(name)||loadedEnglishFonts.has(name))return;
   const link=document.createElement("link");link.rel="stylesheet";
@@ -67,7 +67,7 @@ function loadEnglishFont(name){
 function applyTypography(){
   let saved={};
   try{saved=JSON.parse(localStorage.getItem("joyfulnest-font-preview")||"{}")||{};}catch(error){}
-  const settings={...typographyDefaults,...saved};
+  const settings={...saved,...typographyDefaults};
   const mmBody=loadMyanmarFont(settings.bodyFont,"body");
   const mmHeading=loadMyanmarFont(settings.headingFont,"heading");
   loadEnglishFont(settings.englishBody);loadEnglishFont(settings.englishHeading);loadEnglishFont("Caveat");
@@ -84,6 +84,7 @@ let theme=localStorage.getItem("joyfulnest-theme")||"system";
 function applyLanguage(next){
   language=next;localStorage.setItem("joyfulnest-language",next);
   root.lang=next;
+  document.querySelectorAll("[data-room-en]").forEach(el=>el.textContent=next==="my"?el.dataset.roomMy:el.dataset.roomEn);
   document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{const key=el.dataset.i18nPlaceholder;if(Object.prototype.hasOwnProperty.call(translations[next],key))el.placeholder=translations[next][key];});
   document.querySelectorAll("[data-i18n]").forEach(el=>{
     const key=el.dataset.i18n;
@@ -92,7 +93,8 @@ function applyLanguage(next){
   languageButtons.forEach(btn=>btn.classList.toggle("active",btn.dataset.language===next));
   document.getElementById("email").placeholder="name@example.com";
   applyTheme(theme);
-  if(!document.getElementById("dashboard").hidden && window.currentJoyfulnestUser)renderDashboard(window.currentJoyfulnestUser);
+  window.JoyfulnestRooms.refresh();
+  if(!document.getElementById("dashboard").hidden && window.currentJoyfulnestUser){renderDashboard(window.currentJoyfulnestUser);loadFamilyHome(window.currentJoyfulnestUser);}
 }
 function applyTheme(next){
   theme=next;localStorage.setItem("joyfulnest-theme",next);
@@ -124,31 +126,85 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
   button.disabled=true;
   button.querySelector("[data-i18n]").textContent=translations[language].signingIn;
   try{
-    const response=await fetch("/api/auth/login",{
-      method:"POST",credentials:"same-origin",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({email,password})
-    });
-    if(!response.ok){
-      message.textContent=response.status===401||response.status===400
-        ?translations[language].loginFailed:translations[language].loginError;
-      message.className="form-message show error";
-      return;
-    }
+    const result=await window.JoyfulnestAPI.login({email,password});
     message.textContent=translations[language].loginSuccess;
     message.className="form-message show success";
-    const result=await response.json();
-    setTimeout(()=>showDashboard(result.user),450);
+    setTimeout(()=>{showDashboard(result.user,true);window.JoyfulnestRooms.restore();},450);
     form.reset();
   }catch(error){
-    message.textContent=translations[language].loginError;
+    message.textContent=error.status===401||error.status===400
+      ?translations[language].loginFailed:translations[language].loginError;
     message.className="form-message show error";
   }finally{
     button.disabled=false;
     button.querySelector("[data-i18n]").textContent=originalLabel;
   }
 });
+function homeText(en,my){return language==="my"?my:en;}
+function homeElement(id){return document.getElementById(id);}
+function homeCanFinance(user){return ["owner","family_admin","parent","adult","admin"].includes(user?.role);}
+let familyHomeLoad=0;
+function renderFamilyHomeLanguage(){
+ document.querySelectorAll("[data-home-en]").forEach(el=>el.textContent=homeText(el.dataset.homeEn,el.dataset.homeMy));
+ homeElement("familyHomeDate").textContent=new Intl.DateTimeFormat(language==="my"?"my-MM":"en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
+}
+function homeMessage(host,message){host.replaceChildren();const p=document.createElement("p");p.className="family-home-muted";p.textContent=message;host.append(p);}
+async function loadFamilyHome(user){
+ const seq=++familyHomeLoad;
+ const privateAccess=user.role!=="guest";
+ homeElement("familyHomePrivate").hidden=!privateAccess;
+ homeElement("familyHomeRooms").hidden=!privateAccess;
+ homeElement("familyHomeFinance").hidden=!homeCanFinance(user);
+ homeElement("familyHomeFinanceSummary").hidden=!homeCanFinance(user);
+ document.querySelectorAll("[data-private-home]").forEach(el=>el.hidden=!privateAccess);
+ if(privateAccess)window.JoyfulnestRooms.loadHub();
+ else for(const id of ["homeTodayEvents","homeUpcomingEvents","homeTonightMeal"])homeElement(id).replaceChildren();
+ homeElement("openFamilySettings").hidden=user.role!=="owner";
+ homeElement("familyHomeFeatureArt").replaceChildren("✿");
+ homeElement("familyHomeFeatureOpen").onclick=()=>showMemories();
+ homeElement("familyHomeFeatureLabel").textContent=homeText("MEMORIES","အမှတ်တရများ");
+ homeElement("familyHomeFeatureTitle").textContent=homeText("Our family memories","မိသားစုအမှတ်တရများ");
+ homeElement("familyHomeFeatureStory").textContent=homeText("Loading your collection…","အမှတ်တရများ ဖတ်နေသည်…");
+ homeElement("familyHomeFeatureOpen").textContent=homeText("Explore memories ↗","အမှတ်တရများကြည့်ရန် ↗");
+ const memberHost=homeElement("familyHomeMembers"),activity=homeElement("familyHomeActivity");
+ homeMessage(memberHost,homeText("Loading family…","မိသားစုဝင်များ ဖတ်နေသည်…"));
+ homeMessage(activity,homeText("Loading moments…","အမှတ်တရများ ဖတ်နေသည်…"));
+ const today=new Date();const date=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
+ const [members,data]=await Promise.allSettled([window.JoyfulnestAPI.listFamilyMembers(),privateAccess?window.JoyfulnestAPI.getFamilyHome(date):Promise.resolve(null)]);
+ if(seq!==familyHomeLoad||window.currentJoyfulnestUser?.id!==user.id)return;
+ if(members.status==="fulfilled"){
+  memberHost.replaceChildren();members.value.forEach(member=>{
+   const row=document.createElement("div");row.className="family-home-member";
+   const avatar=document.createElement("span");avatar.className="family-home-avatar";avatar.textContent=(member.displayName||"?").trim().charAt(0);
+   const name=document.createElement("span");name.textContent=member.displayName||"";
+   const role=document.createElement("small");role.textContent=String(member.role||"").replaceAll("_"," ");row.append(avatar,name,role);memberHost.append(row);
+  });
+  if(!members.value.length)homeMessage(memberHost,homeText("No active members.","မိသားစုဝင်မရှိသေးပါ။"));
+ }else homeMessage(memberHost,homeText("Family directory is unavailable. Try again later.","မိသားစုစာရင်း ဖတ်၍မရပါ။"));
+ if(!privateAccess)return;
+ if(data.status!=="fulfilled"){homeElement("familyHomeFeatureStory").textContent=homeText("Memories could not be loaded. Open the archive to retry.","အမှတ်တရများ ဖတ်၍မရပါ။");homeMessage(activity,homeText("Recent activity is unavailable.","လတ်တလောအချက်အလက် မရရှိပါ။"));return;}
+ const featured=data.value.featured;
+ if(featured){
+  homeElement("familyHomeFeatureLabel").textContent=featured.onThisDay?homeText("ON THIS DAY","ယနေ့၏ အမှတ်တရ"):homeText("FEATURED CHAPTER","အမှတ်တရအခန်း");
+  homeElement("familyHomeFeatureTitle").textContent=featured.name;
+  homeElement("familyHomeFeatureStory").textContent=[featured.momentDate?formatAlbumDate(featured.momentDate):"",featured.aboutNotes||"",featured.count+" memories"].filter(Boolean).join(" · ");
+  if(featured.coverId){const img=document.createElement("img");img.alt="";img.src="/api/memories/"+encodeURIComponent(featured.coverId)+"/thumbnail";img.onerror=()=>{if(seq!==familyHomeLoad)return;if(!img.dataset.retried){img.dataset.retried="true";img.src="/api/memories/"+encodeURIComponent(featured.coverId)+"/content";}else homeElement("familyHomeFeatureArt").replaceChildren("✿");};homeElement("familyHomeFeatureArt").replaceChildren(img);}
+  homeElement("familyHomeFeatureOpen").textContent=homeText("Open album ↗","အယ်လ်ဘမ်ဖွင့်ရန် ↗");
+  homeElement("familyHomeFeatureOpen").onclick=()=>showMemories({albumId:featured.id,year:familyAlbumYear(featured)});
+ }else homeElement("familyHomeFeatureStory").textContent=homeText("Start your collection by creating an album.","အယ်လ်ဘမ်တစ်ခု ဖန်တီးပြီး စတင်ပါ။");
+ activity.replaceChildren();
+ for(const entry of data.value.activity||[]){
+  const row=document.createElement("button");row.type="button";row.className="family-home-activity";
+  const info=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");
+  title.textContent=entry.contributorName||homeText("Family member","မိသားစုဝင်");
+  sub.textContent=[entry.kind==="post"?entry.text:(entry.text||homeText("Shared a memory","အမှတ်တရတစ်ခု မျှဝေခဲ့သည်")),formatFamilyHubPostDate(entry.createdAt)].filter(Boolean).join(" · ");
+  info.append(title,sub);row.append(info,document.createTextNode("↗"));
+  row.onclick=()=>entry.kind==="post"?showFamilyHub():showMemories({albumId:entry.albumId||undefined,tab:entry.albumId?"albums":"all"});activity.append(row);
+ }
+ if(!activity.children.length)homeMessage(activity,homeText("No recent posts or memories yet.","မျှဝေမှု မရှိသေးပါ။"));
+}
 function renderDashboard(user){
+  renderFamilyHomeLanguage();
   document.getElementById("dashboardTitle").textContent=(language==="my"?"မင်္ဂလာပါ၊ ":"Welcome, ")+(user.displayName||"");
   document.getElementById("dashboardSubtitle").textContent=language==="my"?"Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။":"Welcome to your Joyfulnest family space.";
   document.getElementById("familyName").textContent=user.familyName||"Family";
@@ -159,54 +215,188 @@ function renderDashboard(user){
   document.getElementById("memberName").textContent=(user.role||"member").replace("_"," ");
   document.getElementById("logoutButton").textContent=language==="my"?"ထွက်မည်":"Sign out";
 }
-function showDashboard(user){
+function showDashboard(user,restoreRoute=false){
+  window.JoyfulnestRooms.hide();
   window.currentJoyfulnestUser=user;
+  if(!restoreRoute)window.JoyfulnestRooms.setURL("home");
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=true;
   document.getElementById("familyHubPage").hidden=true;
   document.getElementById("memoriesPage").hidden=true;
   document.getElementById("dashboard").hidden=false;
+  document.getElementById("familyFinancePage").hidden=true;
+  document.getElementById("familySettingsPage").hidden=true;
+  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.family-home-content").forEach(el=>el.hidden=false);
   renderDashboard(user);
+  loadFamilyHome(user);
 }
 
-function showFamilyHub(){
-  if(!window.currentJoyfulnestUser)return;
+function formatFamilyHubPostDate(value){
+ const date=new Date(value);
+ if(!Number.isFinite(date.getTime()))return "";
+ try{
+  return new Intl.DateTimeFormat(language==="my"?"my-MM":"en-US",{dateStyle:"medium",timeStyle:"short"}).format(date);
+ }catch(error){return date.toLocaleString();}
+}
+function renderFamilyHubPosts(posts){
+ const host=document.getElementById("hubFeed");
+ if(!host)return;
+ host.replaceChildren();
+ if(!posts.length){
+  const empty=document.createElement("div");
+  empty.className="hub-feed-empty";
+  const title=document.createElement("strong");
+  title.textContent=language==="my"?"မိသားစုရဲ့ ပထမဆုံးမျှဝေမှုကို စတင်လိုက်ပါ။":"Your family's first moment starts here.";
+  const note=document.createElement("p");
+  note.textContent=language==="my"?"မိသားစုဝင်များသာ မြင်နိုင်တဲ့ Post လေးတစ်ခု မျှဝေလိုက်ပါ။":"Share a post that only active members of your family can see.";
+  empty.append(title,note);
+  host.append(empty);
+  return;
+ }
+ posts.forEach(post=>{
+  const article=document.createElement("article");
+  article.className="hub-post";
+  const header=document.createElement("div");
+  header.className="hub-post-header";
+  const avatar=document.createElement("div");
+  avatar.className="hub-avatar";
+  avatar.textContent=(post.authorName||"J").trim().charAt(0).toUpperCase();
+  const author=document.createElement("div");
+  const name=document.createElement("strong");
+  name.textContent=post.authorName||"Family member";
+  const date=document.createElement("small");
+  date.textContent=formatFamilyHubPostDate(post.createdAt);
+  author.append(name,date);
+  const privacy=document.createElement("span");
+  privacy.className="hub-post-privacy";
+  privacy.textContent=language==="my"?"မိသားစုဝင်များသာ":"Family only";
+  header.append(avatar,author,privacy);
+  const text=document.createElement("p");
+  text.className="hub-post-text";
+  text.textContent=post.body;
+  const footer=document.createElement("div");
+  footer.className="hub-post-actions";
+  const privateLabel=document.createElement("small");
+  privateLabel.textContent=language==="my"?"သီးသန့် မိသားစု Feed":"Private family feed";
+  footer.append(privateLabel);
+  article.append(header,text,footer);
+  host.append(article);
+ });
+}
+async function loadFamilyHubPosts(){
+ const host=document.getElementById("hubFeed");
+ if(!host)return;
+ host.setAttribute("aria-busy","true");
+ host.replaceChildren();
+ const loading=document.createElement("div");
+ loading.className="hub-feed-loading";
+ loading.textContent=language==="my"?"မိသားစု Post များကို ဖတ်ရှုနေပါသည်…":"Loading family posts…";
+ host.append(loading);
+ try{
+  const posts=await window.JoyfulnestAPI.listFamilyHubPosts();
+  renderFamilyHubPosts(posts);
+ }catch(error){
+  host.replaceChildren();
+  const notice=document.createElement("div");
+  notice.className="hub-feed-empty is-error";
+  notice.textContent=error.status===401
+   ?(language==="my"?"ပြန်လည်ဝင်ရောက်ရန် လိုအပ်ပါသည်။":"Please sign in again.")
+   :(language==="my"?"Family Hub ကို ယခုဖွင့်၍မရသေးပါ။ ပြန်ကြိုးစားပါ။":"Family Hub could not be loaded. Please try again.");
+  host.append(notice);
+ }finally{
+  host.setAttribute("aria-busy","false");
+ }
+}
+
+const FAMILY_FINANCE_ORIGIN="https://family-expense-portal-ui.pages.dev";
+function sendFamilyFinanceContext(){
+  const frame=document.getElementById("familyFinanceFrame");
+  const user=window.currentJoyfulnestUser;
+  if(!frame?.contentWindow||!user?.id)return;
+  frame.contentWindow.postMessage({type:"JOYNEST_SESSION_CONTEXT",userId:String(user.id),familyId:String(user.familyId||user.family_id||"")},FAMILY_FINANCE_ORIGIN);
+}
+function sendFamilyFinanceLogout(){
+  const frame=document.getElementById("familyFinanceFrame");
+  if(frame?.contentWindow)frame.contentWindow.postMessage({type:"JOYNEST_LOGOUT"},FAMILY_FINANCE_ORIGIN);
+}
+const familyFinanceFrame=document.getElementById("familyFinanceFrame");
+if(familyFinanceFrame&&!familyFinanceFrame.dataset.messageBound){
+  familyFinanceFrame.addEventListener("load",sendFamilyFinanceContext);
+  familyFinanceFrame.dataset.messageBound="true";
+}
+window.addEventListener("message",event=>{
+  if(event.origin!==FAMILY_FINANCE_ORIGIN||event.source!==familyFinanceFrame?.contentWindow)return;
+  if(event.data?.type==="SAYIN_EMBED_READY")sendFamilyFinanceContext();
+});
+function showFamilyFinance(){
+  if(!homeCanFinance(window.currentJoyfulnestUser))return;
+  window.JoyfulnestRooms.hide();window.JoyfulnestRooms.setURL("finance");
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=true;
   document.getElementById("dashboard").hidden=true;
+  document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("memoriesPage").hidden=true;
+  const page=document.getElementById("familyFinancePage");
+  page.hidden=false;
+  const frame=document.getElementById("familyFinanceFrame");
+  if(frame&&frame.dataset.loaded!=="true"){
+    frame.src=frame.dataset.src;
+    frame.dataset.loaded="true";
+  }else{
+    sendFamilyFinanceContext();
+  }
+}
+function showFamilyHub(){
+  if(!window.currentJoyfulnestUser||window.currentJoyfulnestUser.role==="guest")return;
+  window.JoyfulnestRooms.hide();window.JoyfulnestRooms.setURL("notes");
+  document.getElementById("publicContent").hidden=true;
+  document.getElementById("loginPage").hidden=true;
+  document.getElementById("dashboard").hidden=true;
+  document.getElementById("memoriesPage").hidden=true;
+  document.getElementById("familyFinancePage").hidden=true;
   document.getElementById("familyHubPage").hidden=false;
   document.getElementById("hubFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
   document.getElementById("hubComposerName").textContent=window.currentJoyfulnestUser.displayName||"Share a moment";
   document.getElementById("hubComposerAvatar").textContent=(window.currentJoyfulnestUser.displayName||"J").trim().charAt(0).toUpperCase();
+  loadFamilyHubPosts();
 }
-function showMemories(){
-  if(!window.currentJoyfulnestUser)return;
-  loadApprovedMemories();
+async function showMemories(target={}){
+  const user=window.currentJoyfulnestUser;
+  if(!user||user.role==="guest")return;
+  window.JoyfulnestRooms.hide();window.JoyfulnestRooms.setURL("memories");
+  const selected=target.tab==="all"?"all":"albums";
+  manusAlbumSelectedYear=target.year||"all";manusAlbumSearchValue="";
+  const search=document.getElementById("manusAlbumSearch");if(search)search.value="";
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=true;
   document.getElementById("dashboard").hidden=true;
   document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("familyFinancePage").hidden=true;
   document.getElementById("memoriesPage").hidden=false;
   document.getElementById("memoriesFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
   refreshDriveConnectionStatus();
   document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
-    const active=tab.dataset.memoryTab==="all";
+    const active=tab.dataset.memoryTab===selected;
     tab.classList.toggle("is-active",active);
     tab.setAttribute("aria-selected",String(active));
   });
   document.querySelectorAll("[data-memory-panel]").forEach(panel=>{
-    const active=panel.dataset.memoryPanel==="all";
+    const active=panel.dataset.memoryPanel===selected;
     panel.hidden=!active;
     panel.style.setProperty("display",active?"":"none","important");
   });
+  document.getElementById("memoryAlbumDetailInline").hidden=true;
+  document.getElementById("memoryAlbumsOverview").hidden=false;
+  document.getElementById("memoryAlbumsHeading").hidden=false;
+  await loadApprovedMemories();
+  if(window.currentJoyfulnestUser?.id===user.id&&!document.getElementById("memoriesPage").hidden&&target.albumId)openUploadedMemoryAlbum(target.albumId);
 }
 document.querySelectorAll("[data-open-memories]").forEach(card=>{
   card.addEventListener("click",showMemories);
-  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showMemories();}});
+  card.addEventListener("keydown",event=>{if(card.tagName!=="BUTTON"&&(event.key==="Enter"||event.key===" ")){event.preventDefault();showMemories();}});
 });
 document.getElementById("backFromMemories").addEventListener("click",()=>{
-  document.getElementById("memoriesPage").hidden=true;
-  document.getElementById("dashboard").hidden=false;
+  if(window.currentJoyfulnestUser)showDashboard(window.currentJoyfulnestUser);
 });
 document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
   tab.addEventListener("click",()=>{
@@ -415,7 +605,7 @@ function isMemoryVideo(item){
 }
 function createMemoryMediaCard(item,albums){
  const isVideo=isMemoryVideo(item);
- const card=document.createElement("article");card.className="memory-photo-card"+(isVideo?" memory-video-item":"");card.dataset.mediaId=item.id;
+ const card=document.createElement("article");card.className="memory-photo-card"+(isVideo?" memory-video-item":"");card.dataset.mediaId=item.id;if(!isVideo){card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label",item.caption||"Open photo");}
  const legacySource="/api/memories/"+encodeURIComponent(item.id)+"/content";
  const source=item.contentUrl||legacySource;
  const preview=memoryMediaPreview({...item,mediaType:isVideo?"video":"image"},item.fileName||"Family memory");
@@ -730,12 +920,12 @@ function showAlbumEditor(album,options={}){
     status.textContent="Please allow pop-ups for Joyfulnest, then save your choices again.";
     return;
    }
-   save.disabled=true;status.textContent=previewAfterSave?"Saving your choices and preparing the V2 preview…":bindAfterSave?"Saving your choices and preparing the album book…":"Saving your memory book...";
+   save.disabled=true;status.textContent=previewAfterSave?"Saving your choices and preparing the V2 preview…":bindAfterSave?"Saving your choices and preparing the album book…":"Saving album…";
    try{
     const response=await fetch(albumId?"/api/memory-albums/"+encodeURIComponent(albumId):"/api/memory-albums",{
      method:albumId?"PATCH":"POST",credentials:"same-origin",
      headers:{"Content-Type":"application/json"},
-     body:JSON.stringify({name,momentDate,aboutNotes,bookStyle,bookConfig})
+     body:JSON.stringify(bindAfterSave || previewAfterSave ? {name,momentDate,aboutNotes,bookStyle,bookConfig} : {name,momentDate,aboutNotes})
     });
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||"Could not save this album.");
@@ -780,11 +970,12 @@ function showAlbumEditor(album,options={}){
  const isEdit=Boolean(album?.id);
  const bindFlow=Boolean(options.bindFlow&&isEdit);
  const previewAfterSave=Boolean(options.previewAfterSave&&isEdit&&!bindFlow);
+ overlay.classList.toggle("archive-metadata-only", !bindFlow && !previewAfterSave);
  overlay.dataset.albumId=isEdit?album.id:"";
  overlay.dataset.bindAfterSave=bindFlow?"1":"0";
  overlay.dataset.previewAfterSave=previewAfterSave?"1":"0";
  overlay.querySelector("#memoryAlbumEditorEyebrow").textContent=bindFlow?"CUSTOMIZE YOUR MEMORY BOOK":isEdit?"EDIT YOUR MEMORY BOOK":"BUILD YOUR MEMORY BOOK";
- overlay.querySelector("#memoryAlbumEditorTitle").textContent=bindFlow?(album?.preparation?.activeVersion?"Update your memory book":"Bind your memory book"):isEdit?"Edit memory book":"Create memory book";
+ overlay.querySelector("#memoryAlbumEditorTitle").textContent=bindFlow?(album?.preparation?.activeVersion?"Update your memory book":"Bind your memory book"):isEdit?"Edit album":"Create album";
  overlay.querySelector("#memoryAlbumEditorName").value=album?.name||"";
  overlay.querySelector("#memoryAlbumEditorDate").value=album?.momentDate||"";
  overlay.querySelector("#memoryAlbumEditorNotes").value=album?.aboutNotes||"";
@@ -841,26 +1032,18 @@ function addAlbumActions(card,album){
  const edit=document.createElement("button");edit.type="button";edit.className="memory-album-edit-trigger";edit.textContent="···";edit.setAttribute("aria-label","Edit album");
  edit.addEventListener("click",event=>{event.stopPropagation();showAlbumEditor(album);});
  card.append(edit);
- const preview=document.createElement("button");
- preview.type="button";
- preview.className="memory-album-card-v2-preview";
- preview.dataset.albumId=album.id;
- preview.textContent=document.documentElement.lang==="my"?"စာအုပ် Preview ကြည့်ရန်":"Preview Memory Book";
- preview.setAttribute("aria-label",(document.documentElement.lang==="my"?"အယ်လ်ဘမ်မှ Memory Book ကို အလိုအလျောက်ဖန်တီးရန်":"Automatically create Memory Book for ")+album.name);
- preview.addEventListener("click",event=>{
-  event.stopPropagation();
-  if(typeof window.previewMemoryBookV2!=="function"){alert("Memory Book renderer is still loading. Please refresh and try again.");return;}
-  const originalText=preview.textContent;
-  preview.disabled=true;
-  preview.textContent=document.documentElement.lang==="my"?"Preview ပြင်ဆင်နေသည်…":"Preparing preview…";
-  window.previewMemoryBookV2(album.id).catch(error=>alert(error?.message||"The Memory Book preview could not be generated.")).finally(()=>{
-   preview.disabled=false;
-   preview.textContent=originalText;
-  });
- });
- card.append(preview);
+
 }
 document.getElementById("createMemoryAlbum")?.addEventListener("click",()=>showAlbumEditor(null));
+document.getElementById("manusBrowseAlbums")?.addEventListener("click",()=>{
+ const target=document.getElementById("manusAlbumControls");
+ target?.scrollIntoView({behavior:"smooth",block:"center"});
+});
+document.getElementById("manusLatestCollection")?.addEventListener("click",()=>{
+ const latest=document.querySelector("#familyChapters .family-chapter");
+ if(latest){latest.click();latest.scrollIntoView({behavior:"smooth",block:"center"});}
+ else document.getElementById("manusAlbumControls")?.scrollIntoView({behavior:"smooth",block:"center"});
+});
 
 function setupMobileMemoryScrollFocus(gallery){
  if(!gallery)return;
@@ -902,35 +1085,126 @@ function showMemoryLoadError(message){
 function clearMemoryLoadError(){
  document.getElementById("memoryLoadError")?.remove();
 }
+let manusFamilyMembersLoaded=false;
+async function loadManusFamilyMembers(){
+ const host=document.getElementById("manusFamilyMembers");
+ if(!host||manusFamilyMembersLoaded)return;
+ try{
+  const members=await window.JoyfulnestAPI.listFamilyMembers();
+  host.replaceChildren();
+  if(!members.length){
+   const empty=document.createElement("p");
+   empty.className="manus-family-loading";
+   empty.textContent="No active family members yet.";
+   host.append(empty);
+  }
+  members.forEach(member=>{
+   const person=document.createElement("div");
+   person.className="manus-family-person";
+   const avatar=document.createElement("span");
+   avatar.className="manus-family-avatar";
+   avatar.textContent=member.initials||"✿";
+   const details=document.createElement("span");
+   details.className="manus-family-person-details";
+   const name=document.createElement("strong");
+   name.textContent=member.displayName||member.name;
+   const role=document.createElement("small");
+   const roles={owner:"Family owner",family_admin:"Family admin",parent:"Parent",child:"Child",guest:"Guest"};
+   role.textContent=roles[member.role]||"Member";
+   details.append(name,role);
+   person.append(avatar,details);
+   host.append(person);
+  });
+  manusFamilyMembersLoaded=true;
+ }catch(error){
+  host.replaceChildren();
+  const notice=document.createElement("p");
+  notice.className="manus-family-loading";
+  notice.textContent="Family member details are temporarily unavailable.";
+  host.append(notice);
+  console.warn("Family member list unavailable",error?.status||error?.message||"request failed");
+ }
+}
+
+function familyAlbumYear(album){const year=String(album.momentDate||"").slice(0,4);return /^\d{4}$/.test(year)?year:"undated";}
+let manusAlbumSelectedYear="all";
+let manusAlbumSearchValue="";
+function applyManusAlbumFilters(){
+ const query=manusAlbumSearchValue.trim().toLowerCase();
+ let visible=0;
+ document.querySelectorAll("#memoryAlbumsGallery .manus-album-card").forEach(card=>{
+  const year=card.dataset.year||"";
+  const search=card.dataset.search||"";
+  card.hidden=(manusAlbumSelectedYear!=="all"&&year!==manusAlbumSelectedYear)||(query&&!search.includes(query));if(!card.hidden)visible++;
+ });
+ const summary=document.getElementById("familyChapterSummary");if(summary)summary.textContent=(manusAlbumSelectedYear==="all"?homeText("All family chapters","မိသားစုအခန်းအားလုံး"):manusAlbumSelectedYear==="undated"?homeText("Undated memories","ရက်စွဲမရှိသော အမှတ်တရများ"):manusAlbumSelectedYear+" · "+homeText("Our family chapter","မိသားစုအမှတ်တရအခန်း"))+" — "+visible+" "+homeText("albums","အယ်လ်ဘမ်");
+}
+function renderManusAlbumFilters(albums){
+ const host=document.getElementById("manusAlbumYearFilters");
+ const search=document.getElementById("manusAlbumSearch");
+ if(!host||!search)return;
+ if(!search.dataset.bound){
+  search.value=manusAlbumSearchValue;
+  search.addEventListener("input",()=>{
+   manusAlbumSearchValue=search.value;
+   applyManusAlbumFilters();
+  });
+  search.dataset.bound="true";
+ }
+ const years=[...new Set((albums||[]).map(familyAlbumYear))].sort((a,b)=>a==="undated"?1:b==="undated"?-1:b.localeCompare(a));
+ if(manusAlbumSelectedYear!=="all"&&!years.includes(manusAlbumSelectedYear))manusAlbumSelectedYear="all";
+ host.replaceChildren();
+ const options=[{value:"all",label:homeText("All years","နှစ်အားလုံး")},...years.map(year=>({value:year,label:year==="undated"?homeText("Undated","ရက်စွဲမရှိ"):year}))];
+ const chapters=document.getElementById("familyChapters");chapters.replaceChildren();
+ for(const year of years){const button=document.createElement("button");button.type="button";button.className="family-chapter"+(year===manusAlbumSelectedYear?" is-active":"");button.setAttribute("aria-pressed",String(year===manusAlbumSelectedYear));const title=document.createElement("strong");title.textContent=year==="undated"?homeText("Undated","ရက်စွဲမရှိ"):year;const note=document.createElement("small");note.textContent=(albums||[]).filter(album=>familyAlbumYear(album)===year).length+" albums";button.append(title,note);button.onclick=()=>{manusAlbumSelectedYear=year;renderManusAlbumFilters(albums);document.getElementById("familyChapterSummary").scrollIntoView({block:"nearest"});};chapters.append(button);}
+ options.forEach(option=>{
+  const button=document.createElement("button");
+  button.type="button";
+  button.className="manus-year-filter"+(manusAlbumSelectedYear===option.value?" is-active":"");
+  button.dataset.year=option.value;
+  button.textContent=option.label;
+  button.setAttribute("aria-pressed",manusAlbumSelectedYear===option.value?"true":"false");
+  button.addEventListener("click",()=>{
+   manusAlbumSelectedYear=option.value;
+   renderManusAlbumFilters(albums);
+   applyManusAlbumFilters();
+  });
+  host.append(button);
+ });
+ applyManusAlbumFilters();
+}
+
 async function loadApprovedMemories(){
  const gallery=document.getElementById("approvedMemoryGallery");if(!gallery)return;
+ const user=window.currentJoyfulnestUser;if(!user||user.role==="guest")return;
  try{
   // Keep the main Memories feed independent from the Albums endpoint.
   // An Albums API failure must not hide successfully loaded photos/videos.
   const [mr,ar]=await Promise.allSettled([
-   fetch("/api/memories",{credentials:"same-origin"}),
-   fetch("/api/memory-albums",{credentials:"same-origin"})
+   window.JoyfulnestAPI.listMemories(),
+   window.JoyfulnestAPI.request("/memory-albums")
   ]);
-  if(mr.status!=="fulfilled"||!mr.value.ok){
-   const status=mr.status==="fulfilled"?mr.value.status:"network error";
+  if(window.currentJoyfulnestUser?.id!==user.id)return;
+  if(mr.status!=="fulfilled"){
+   const status=mr.reason?.status||"network error";
    showMemoryLoadError("Family memories could not be loaded (Memories API: "+status+"). Refresh the page. Your uploaded files have not been deleted by this display error.");
    console.error("Memories API response failed",{status});
    return;
   }
-  const memoriesResult=await mr.value.json();
-  const memories=memoriesResult.memories||[];
+  const memories=mr.value;
+  loadManusFamilyMembers();
   let albums=[];
   let albumsError="";
-  if(ar.status==="fulfilled"&&ar.value.ok){
-   try{const albumsResult=await ar.value.json();albums=albumsResult.albums||[];}
+  if(ar.status==="fulfilled"){
+   try{albums=(ar.value.albums||[]).map(album=>window.JoyfulnestAPI.normalizeAlbum(album,memories));}
    catch(error){albumsError="Albums API: invalid response";}
   }else{
-   const status=ar.status==="fulfilled"?ar.value.status:"network error";
+   const status=ar.reason?.status||"network error";
    albumsError="Albums API: "+status;
   }
   if(albumsError){
    showMemoryLoadError("Photos and videos loaded, but albums are temporarily unavailable ("+albumsError+"). Your uploaded files have not been deleted.");
-   console.error("Albums API response failed",{status:ar.status==="fulfilled"?ar.value.status:"network error"});
+   console.error("Albums API response failed",{status:ar.status==="rejected"?(ar.reason?.status||"network error"):"invalid response"});
   }else clearMemoryLoadError();
   const grouped=new Map();memories.forEach(item=>{const k=item.albumId||"__unfiled__";if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(item);});
   gallery._memoryAlbums=albums;gallery._memoryGroups=grouped;gallery._memoryItemsById=new Map(memories.map(item=>[item.id,item]));gallery.replaceChildren();gallery.dataset.view="feed";
@@ -940,47 +1214,67 @@ async function loadApprovedMemories(){
   const ag=document.getElementById("memoryAlbumsGallery");
   if(ag){
    ag.replaceChildren();
-   albums.forEach(album=>{
+   albums.sort((x,y)=>String(y.momentDate||y.createdAt||"").localeCompare(String(x.momentDate||x.createdAt||""))).forEach(album=>{
     const currentItems=grouped.get(album.id)||[];
-    const items=album.preparation?.activeManifest?resolveBoundMemoryAlbumItems(album,gallery):currentItems;
+    const items=currentItems;
     const boundStyle=album.preparation?.activeManifest?.style||album.bookStyle;
     const card=document.createElement("article");
-    card.className="memory-album-card memory-album-book-card memory-uploaded-album-card book-style-"+memoryAlbumStyle(boundStyle);
-    card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");
-    card.setAttribute("aria-label","Open album "+album.name);
-    const cover=document.createElement("div");
-    cover.className="memory-album-book-cover";
-    cover.dataset.style=memoryAlbumStyle(boundStyle);
-    const collage=document.createElement("div");collage.className="memory-album-collage";
-    buildAlbumCollage(collage,items,album.id,4);cover.append(collage);
-    const coverLabel=document.createElement("span");coverLabel.className="memory-album-book-label";
-    coverLabel.textContent=memoryAlbumStyle(album.bookStyle)==="classic"?"FAMILY MEMORIES":memoryAlbumStyle(album.bookStyle)==="scrapbook"?"LITTLE MOMENTS":"MEMORY EDITION";
-    cover.append(coverLabel);
-    const countBadge=document.createElement("span");countBadge.className="memory-album-cover-count";
-    countBadge.textContent=items.length+" "+(items.length===1?"memory":"memories");cover.append(countBadge);
-    const prep=album.preparation||{};
-    if(["not_bound","needs_binding","preparing","awaiting_bind","failed"].includes(prep.status)){
-     const prepBadge=document.createElement("span");prepBadge.className="memory-album-preparation-badge";
-     if(prep.status==="preparing"||prep.status==="awaiting_bind")prepBadge.classList.add("is-working");
-     if(prep.status==="needs_binding"||prep.status==="not_bound")prepBadge.classList.add("is-dirty");
-     prepBadge.textContent=document.documentElement.lang==="my"
-      ?(prep.status==="failed"?"ပြင်ဆင်မှု မအောင်မြင်ပါ":prep.status==="preparing"?"စာအုပ်စာမျက်နှာများ ပြင်ဆင်နေပါသည်":prep.status==="awaiting_bind"?"စာအုပ်ချိတ်ဆက်ရန် အသင့်ဖြစ်ပါပြီ":prep.activeManifest?"စာအုပ်အပ်ဒိတ် လိုအပ်နေပါသည်":"အယ်လ်ဘမ်ကို စာအုပ်အဖြစ် ချိတ်ဆက်ရန် လိုအပ်ပါသည်")
-      :(prep.status==="failed"?"BIND FAILED":prep.status==="preparing"?"PREPARING BOOK PAGES":prep.status==="awaiting_bind"?"READY TO BIND":prep.activeManifest?"BOOK UPDATE AVAILABLE":"ALBUM NOT YET BOUND");
-     cover.append(prepBadge);
-    }
-    card.append(cover);
-    const info=document.createElement("div");info.className="memory-album-book-info";
-    const boundMetadata=memoryBookBoundMetadata(album)||album;
-    const title=document.createElement("strong");title.textContent=boundMetadata.name||album.name;
-    const meta=document.createElement("small");meta.textContent=formatAlbumDate(boundMetadata.momentDate||album.momentDate)+" · "+items.length+" memories";
-    info.append(title,meta);card.append(info);addAlbumActions(card,album);ag.append(card);
+   card.className="manus-album-card memory-uploaded-album-card";
+   card.dataset.albumId=album.id;card.tabIndex=0;card.setAttribute("role","button");
+   card.dataset.year=familyAlbumYear(album);
+   card.dataset.search=(album.name+" "+(album.aboutNotes||album.story||"")+" "+(album.location||"")+" "+card.dataset.year+" "+currentItems.map(item=>[item.caption,item.contributorName].filter(Boolean).join(" ")).join(" ")).toLowerCase();
+   card.setAttribute("aria-label","Open album "+album.name);
+   const cover=document.createElement("div");
+   cover.className="manus-album-cover";
+   const coverPhoto=items.find(item=>item.mediaType==="image")||items[0];
+   if(coverPhoto){
+    const image=document.createElement("img");
+    image.src=coverPhoto.thumbnailUrl||coverPhoto.contentUrl||"";
+    image.alt=coverPhoto.caption||album.name;
+    image.loading="lazy";
+    cover.append(image);
+   }else{
+    const emptyCover=document.createElement("span");
+    emptyCover.className="manus-album-cover-empty";
+    emptyCover.textContent="✳";
+    cover.append(emptyCover);
+   }
+   const coverCount=document.createElement("span");
+   coverCount.className="manus-album-cover-count";
+   coverCount.textContent=items.length+" "+(items.length===1?"memory":"memories");
+   cover.append(coverCount);
+   const info=document.createElement("div");
+   info.className="manus-album-info";
+   const meta=document.createElement("div");
+   meta.className="manus-album-meta";
+   const date=document.createElement("span");
+   date.textContent=formatAlbumDate(album.momentDate);
+   const dot=document.createElement("span");
+   dot.className="manus-album-dot";
+   const count=document.createElement("span");
+   count.textContent=items.length+" "+(items.length===1?"photograph":"photographs");
+   meta.append(date,dot,count);
+   const title=document.createElement("h3");
+   title.textContent=album.name;
+   const story=document.createElement("p");
+   story.className="manus-album-story-copy";
+   story.textContent=album.aboutNotes||album.story||"A collection of moments, kept together.";
+   info.append(meta,title,story);
+   const open=document.createElement("span");
+   open.className="manus-album-open";
+   open.setAttribute("aria-hidden","true");
+   open.textContent="↗";
+   card.append(cover,info,open);
+   addAlbumActions(card,album);ag.append(card);
    });
+   renderManusAlbumFilters(albums);
    if(!albums.length){
     const empty=document.createElement("div");empty.className="memory-albums-empty";
-    empty.innerHTML='<span aria-hidden="true">✦</span><strong>Your family story starts here</strong><p>Create your first memory book and keep the moments together.</p><button type="button" class="memory-album-empty-create">Create your first album</button>';
+    empty.innerHTML='<span aria-hidden="true">✦</span><strong>Your family story starts here</strong><p>Add an album to start your collection.</p><button type="button" class="memory-album-empty-create">Create your first album</button>';
     empty.querySelector("button").addEventListener("click",()=>showAlbumEditor(null));ag.append(empty);
    }
    const tc=document.getElementById("memoryAlbumTabCount");if(tc)tc.textContent=albums.length+" albums";
+   const heroCount=document.getElementById("manusAlbumHeroCount");if(heroCount)heroCount.textContent=memories.length+" memories";
   }
   const vg=document.getElementById("memoryVideosGallery");
   if(vg){vg.replaceChildren();const videos=memories.filter(isMemoryVideo);videos.forEach(item=>vg.append(createMemoryMediaCard(item,albums)));if(!videos.length){const p=document.createElement("p");p.className="memory-empty-state";p.textContent="No videos uploaded yet.";vg.append(p);}const vc=document.getElementById("memoryVideoCount");if(vc)vc.textContent=videos.length+" videos";}
@@ -1598,7 +1892,7 @@ async function bindMemoryAlbumBook(albumId){
   if(activeMemoryAlbumId===albumId){
    activeMemoryAlbum=album;
    activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,gallery);
-   document.getElementById("memoryAlbumDetailInlineTitle").textContent=album.name;
+
    document.getElementById("memoryAlbumStoryTitle").textContent=album.name;
    let boundMeta={};try{boundMeta=JSON.parse(album.preparation?.activeManifest?.bookSignature||"{}");}catch(error){}
    document.getElementById("memoryBookTitle").textContent=boundMeta.name||album.name;
@@ -2054,31 +2348,43 @@ document.getElementById("memoryAlbumBindButton")?.addEventListener("click",()=>{
  if(activeMemoryAlbumId&&activeMemoryAlbum)showAlbumEditor(activeMemoryAlbum,{bindFlow:true});
 });
 
+function renderMemoryAlbumDetailPhotos(){
+ const sourceGallery=document.getElementById("approvedMemoryGallery");
+ const gallery=document.getElementById("memoryAlbumDetailGallery");
+ const photoGrid=document.getElementById("memoryAlbumPhotoGrid");
+ if(!sourceGallery||!gallery||!photoGrid||!activeMemoryAlbum)return;
+ const currentItems=sortMemoryBookItems(sourceGallery._memoryGroups?.get(activeMemoryAlbum.id)||[]);
+ photoGrid.replaceChildren();
+ if(!currentItems.length){
+  const empty=document.createElement("p");
+  empty.className="memory-empty-state";
+  empty.textContent="No photos have been added to this album yet.";
+  photoGrid.append(empty);
+ }else{
+  currentItems.forEach(item=>photoGrid.append(createMemoryMediaCard(item,sourceGallery._memoryAlbums||[])));
+ }
+ gallery.hidden=false;
+ requestAnimationFrame(()=>setupMobileMemoryScrollFocus(photoGrid));
+}
 function showMemoryAlbumStory(){
  const story=document.getElementById("memoryAlbumStory");
  const bindPanel=document.getElementById("memoryAlbumBindPanel");
  const gallery=document.getElementById("memoryAlbumDetailGallery");
  if(!story||!gallery)return;
  story.hidden=false;
- gallery.hidden=true;
+ if(activeMemoryAlbum)renderMemoryAlbumDetailPhotos();
  if(bindPanel&&activeMemoryAlbum)updateMemoryAlbumBindPanel(activeMemoryAlbum);
 }
 function showMemoryAlbumPhotos(){
- const sourceGallery=document.getElementById("approvedMemoryGallery");
  const story=document.getElementById("memoryAlbumStory");
  const bindPanel=document.getElementById("memoryAlbumBindPanel");
  const gallery=document.getElementById("memoryAlbumDetailGallery");
  const photoGrid=document.getElementById("memoryAlbumPhotoGrid");
- if(!sourceGallery||!story||!gallery||!photoGrid||!activeMemoryAlbum)return;
- const currentItems=sortMemoryBookItems(sourceGallery._memoryGroups?.get(activeMemoryAlbum.id)||[]);
- story.hidden=true;
- if(bindPanel)bindPanel.hidden=true;
- gallery.hidden=false;
- photoGrid.replaceChildren();
- if(!currentItems.length){
-  const empty=document.createElement("p");empty.className="memory-empty-state";empty.textContent="No photos have been added to this album yet.";photoGrid.append(empty);
- }else currentItems.forEach(item=>photoGrid.append(createMemoryMediaCard(item,sourceGallery._memoryAlbums||[])));
- requestAnimationFrame(()=>setupMobileMemoryScrollFocus(photoGrid));
+ if(!story||!gallery||!photoGrid||!activeMemoryAlbum)return;
+ story.hidden=false;
+ if(bindPanel)updateMemoryAlbumBindPanel(activeMemoryAlbum);
+ renderMemoryAlbumDetailPhotos();
+ requestAnimationFrame(()=>gallery.scrollIntoView({behavior:"smooth",block:"start"}));
 }
 function openUploadedMemoryAlbum(albumId){
  const sourceGallery=document.getElementById("approvedMemoryGallery");
@@ -2090,59 +2396,21 @@ function openUploadedMemoryAlbum(albumId){
  if(!album)return;
  activeMemoryAlbumId=albumId;activeMemoryAlbum=album;
  activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,sourceGallery);
- const storyDownload=document.getElementById("memoryAlbumStoryDownloadPdf");
- const readyPdf=album.preparation?.status==="ready"&&album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion);
- if(storyDownload){
-  storyDownload.hidden=!readyPdf;
-  if(readyPdf){
-   storyDownload.href="/api/memory-albums/"+encodeURIComponent(album.id)+"/book.pdf";
-   storyDownload.download=(String(album.name||"Family Memories").replace(/[\\/:*?"<>|]+/g,"-")||"Family Memories")+" - Memory Book.pdf";
-  }
- }
- document.getElementById("memoryAlbumDetailInlineTitle").textContent=album.name;
- document.getElementById("memoryAlbumDetailInlineCount").textContent=(sourceGallery._memoryGroups?.get(albumId)||[]).length+" memories";
- const boundMetadata=memoryBookBoundMetadata(album)||album;
- document.getElementById("memoryAlbumStoryTitle").textContent=boundMetadata.name||album.name;
- document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(boundMetadata.momentDate||album.momentDate);
- document.getElementById("memoryAlbumStoryNotes").textContent=String(boundMetadata.aboutNotes||"").trim()||"This moment is waiting for its story. Add a few words about what made this day special.";
- document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!String(boundMetadata.aboutNotes||"").trim());
- const story=document.getElementById("memoryAlbumStory");
- story.dataset.style=memoryAlbumStyle(activeMemoryAlbum?.preparation?.activeManifest?.style||album.bookStyle);
- const collage=document.getElementById("memoryAlbumStoryCollage");
- buildAlbumCollage(collage,activeMemoryAlbumItems,album.id,4);
- const editButton=document.getElementById("memoryAlbumStoryEdit");
- editButton.onclick=()=>showAlbumEditor(activeMemoryAlbum);
- document.getElementById("memoryAlbumStoryViewAlbum").onclick=openMemoryAlbumBook;
- const photosButton=document.getElementById("memoryAlbumStoryViewPhotos");
- photosButton.onclick=showMemoryAlbumPhotos;
- const storyActions=document.querySelector("#memoryAlbumStory .memory-album-story-actions");
- let v2PreviewButton=document.getElementById("memoryAlbumStoryPreviewV2");
- if(storyActions&&photosButton){
-  if(!v2PreviewButton){
-   v2PreviewButton=document.createElement("button");
-   v2PreviewButton.type="button";
-   v2PreviewButton.id="memoryAlbumStoryPreviewV2";
-   v2PreviewButton.className="memory-album-view-photos";
-  }
-  v2PreviewButton.textContent=document.documentElement.lang==="my"?"V2 ဒီဇိုင်းရွေးပြီး Preview ကြည့်ရန်":"Customize & Preview V2";
-  v2PreviewButton.dataset.albumId=album.id;
-  v2PreviewButton.onclick=event=>{
-   event.preventDefault();
-   event.stopPropagation();
-   showAlbumEditor(album,{previewAfterSave:true});
-  };
-  v2PreviewButton.hidden=false;
-  v2PreviewButton.removeAttribute("hidden");
-  v2PreviewButton.style.setProperty("display","inline-flex","important");
-  v2PreviewButton.style.setProperty("visibility","visible","important");
-  v2PreviewButton.style.setProperty("opacity","1","important");
-  photosButton.insertAdjacentElement("afterend",v2PreviewButton);
- }
- updateMemoryAlbumBindPanel(album);
+ const liveItems = sourceGallery._memoryGroups?.get(album.id) || [];
+ const videos = liveItems.filter(isMemoryVideo).length;
+ document.getElementById("archiveYear").textContent = album.momentDate?.slice(0,4) || "—";
+ document.getElementById("archivePhotos").textContent = liveItems.length - videos;
+ document.getElementById("archiveVideos").textContent = videos;
+ document.getElementById("memoryAlbumStoryTitle").textContent = album.name;
+ document.getElementById("memoryAlbumStoryNotes").textContent = album.aboutNotes || album.story || album.description || "";
+ document.getElementById("memoryAlbumStoryDate").textContent = album.momentDate ? formatAlbumDate(album.momentDate) : "";
+ document.getElementById("memoryAlbumStoryEdit").onclick = () => showAlbumEditor(album);
  document.getElementById("memoryAlbumsOverview").hidden=true;
  document.getElementById("memoryAlbumsHeading").hidden=true;
  detail.hidden=false;book.hidden=true;
- showMemoryAlbumStory();
+ renderMemoryAlbumDetailPhotos();
+ document.getElementById("memoryAlbumStoryTitle").focus();
+ detail.scrollIntoView({block:"start"});
  document.getElementById("memoryAlbumDetailGallery").dataset.albumId=album.id;
 }
 document.getElementById("memoryAlbumDetailInlineBack").addEventListener("click",()=>{
@@ -2152,7 +2420,7 @@ document.getElementById("memoryAlbumDetailInlineBack").addEventListener("click",
  document.getElementById("memoryAlbumsHeading").hidden=false;
  activeMemoryAlbumId=null;activeMemoryAlbum=null;activeMemoryAlbumItems=[];
 });
-document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",showMemoryAlbumStory);
+document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>document.getElementById("memoryAlbumStory")?.scrollIntoView({behavior:"smooth",block:"start"}));
 
 // Accessible full-screen memory viewer. Clicking a gallery photo opens it.
 (function(){
@@ -2232,7 +2500,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",showM
       const video=document.createElement("video");video.src=source;
       video.onerror=()=>{if(record?.legacyContentUrl&&video.src!==record.legacyContentUrl)video.src=record.legacyContentUrl;};
       video.controls=true;video.autoplay=true;video.playsInline=true;
-      video.addEventListener("loadeddata",()=>{if(viewer.dataset.mediaRequest===requestId)media.replaceChildren(video);},{once:true});
+      video.addEventListener("loadeddata",()=>{if(viewer?.dataset.mediaRequest===requestId)media.replaceChildren(video);},{once:true});
       if(!media.querySelector("video"))media.replaceChildren(video);
     }else{
       // Use exactly one visible image element. The fixed viewport frame keeps
@@ -2275,7 +2543,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",showM
         media.replaceChildren(nextImage);
         void nextImage.offsetWidth;
         requestAnimationFrame(()=>{
-          if(viewer.dataset.mediaRequest===requestId&&nextImage.isConnected){
+          if(viewer?.dataset.mediaRequest===requestId&&nextImage.isConnected){
             nextImage.classList.remove("memory-viewer-revealing");
           }
         });
@@ -2294,7 +2562,8 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",showM
       }
     }
     viewer.querySelector(".memory-lightbox-count").textContent=(activeIndex+1)+" / "+items.length;
-    viewer.querySelector(".memory-lightbox-caption").textContent=record?.caption||"";
+    viewer.querySelector(".memory-lightbox-caption").textContent=record?.caption||homeText("No caption","စာတန်းမရှိ");
+    viewer.querySelector(".memory-lightbox-context").textContent=[record?.contributorName,record?.photoDate?formatAlbumDate(record.photoDate):""].filter(Boolean).join(" · ");
     viewer.querySelector(".memory-lightbox-update").onclick=()=>openUpdateForm(record);
     viewer.querySelector(".memory-lightbox-delete").onclick=async()=>{if(!record)return;try{await deleteMemoryRecord(record.id);closeViewer();}catch(err){alert(err.message);}};
     viewer.querySelector(".memory-lightbox-prev").disabled=items.length<2;
@@ -2334,7 +2603,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",showM
     activeIndex=items.indexOf(card);
     if(!viewer){
       viewer=document.createElement("div");viewer.className="memory-lightbox";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Family photo viewer");
-      viewer.innerHTML='<button class="memory-lightbox-close" type="button" aria-label="Close">×</button><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><div class="memory-lightbox-content"><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><span class="memory-lightbox-caption"></span><span class="memory-lightbox-count"></span></div><div class="memory-lightbox-actions"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button>';
+      viewer.innerHTML='<button class="memory-lightbox-close" type="button" aria-label="Close">×</button><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><div class="memory-lightbox-content"><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><span class="memory-lightbox-caption"></span><span class="memory-lightbox-context"></span><span class="memory-lightbox-count"></span></div><div class="memory-lightbox-actions"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button>';
       viewer.addEventListener("click",e=>{if(e.target===viewer||e.target.closest(".memory-lightbox-close"))closeViewer();});
       viewer.querySelector(".memory-lightbox-prev").addEventListener("click",()=>{viewer.dataset.navigationDirection="prev";activeIndex=(activeIndex-1+items.length)%items.length;showItem();});
       viewer.querySelector(".memory-lightbox-next").addEventListener("click",()=>{viewer.dataset.navigationDirection="next";activeIndex=(activeIndex+1)%items.length;showItem();});
@@ -2345,6 +2614,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",showM
     }
     showItem();
   }
+  for(const host of [gallery,document.getElementById("memoryAlbumDetailGallery"),document.getElementById("memoryVideosGallery")])host?.addEventListener("keydown",event=>{if(event.target.matches(".memory-photo-card")&&["Enter"," "].includes(event.key)){event.preventDefault();handleMemoryGalleryClick(event);}});
   gallery.addEventListener("click",handleMemoryGalleryClick);
   document.getElementById("memoryAlbumDetailGallery")?.addEventListener("click",handleMemoryGalleryClick);
   document.getElementById("memoryVideosGallery")?.addEventListener("click",handleMemoryGalleryClick);
@@ -2782,9 +3052,8 @@ document.getElementById("connectGoogleDrivePreview").addEventListener("click",as
   button.disabled=true;
   message.textContent=language==="my"?"Google Drive ချိတ်ဆက်ရန် ပြင်ဆင်နေပါသည်...":"Preparing Google Drive connection...";
   try{
-    const response=await fetch("/api/drive/connect",{method:"GET",credentials:"same-origin"});
-    const result=await response.json();
-    if(!response.ok||!result.authorizationUrl)throw new Error(result.error||"Drive connection is not configured.");
+    const result=await window.JoyfulnestAPI.getDriveAuthorization();
+    if(!result.authorizationUrl)throw new Error(result.error||"Drive connection is not configured.");
     window.location.href=result.authorizationUrl;
   }catch(error){
     message.textContent=error.message||"Unable to start Google Drive connection.";
@@ -2793,9 +3062,7 @@ document.getElementById("connectGoogleDrivePreview").addEventListener("click",as
 });
 async function refreshDriveConnectionStatus(){
   try{
-    const response=await fetch("/api/drive/status",{credentials:"same-origin"});
-    if(!response.ok)return;
-    const result=await response.json();
+    const result=await window.JoyfulnestAPI.getDriveStatus();
     const button=document.getElementById("openDriveSettings");
     if(button){
       const label=result.connected?(language==="my"?"Storage · ချိတ်ဆက်ပြီး":"Storage · Connected"):(language==="my"?"Storage · မချိတ်ရသေး":"Storage · Connect");
@@ -2818,9 +3085,17 @@ if(driveQuery){
 }
 
 
+document.querySelectorAll("[data-open-family-finance]").forEach(card=>{
+  card.addEventListener("click",showFamilyFinance);
+  card.addEventListener("keydown",event=>{if(card.tagName!=="BUTTON"&&(event.key==="Enter"||event.key===" ")){event.preventDefault();showFamilyFinance();}});
+});
+document.getElementById("backFromFamilyFinance").addEventListener("click",()=>{
+  if(window.currentJoyfulnestUser)showDashboard(window.currentJoyfulnestUser);
+});
+
 document.querySelectorAll("[data-open-family-hub]").forEach(card=>{
   card.addEventListener("click",showFamilyHub);
-  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showFamilyHub();}});
+  card.addEventListener("keydown",event=>{if(card.tagName!=="BUTTON"&&(event.key==="Enter"||event.key===" ")){event.preventDefault();showFamilyHub();}});
 });
 let savedFamilyName="";
 function updateFamilySaveState(){
@@ -2831,7 +3106,7 @@ function updateFamilySaveState(){
   button.classList.toggle("is-dirty",changed);
 }
 document.getElementById("openFamilySettings").addEventListener("click",()=>{
-  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note").forEach(el=>el.hidden=true);
+  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=true);
   const page=document.getElementById("familySettingsPage");
   page.hidden=false;
   const input=document.getElementById("familyNameInput");
@@ -2845,7 +3120,7 @@ document.getElementById("openFamilySettings").addEventListener("click",()=>{
 });
 document.getElementById("backFromFamilySettings").addEventListener("click",()=>{
   document.getElementById("familySettingsPage").hidden=true;
-  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note").forEach(el=>el.hidden=false);
+  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=false);
 });
 document.getElementById("familyNameInput").addEventListener("input",()=>{
   document.getElementById("familySettingsMessage").textContent="";
@@ -2883,16 +3158,48 @@ document.getElementById("openPostComposer").addEventListener("click",()=>{
 document.getElementById("cancelPostComposer").addEventListener("click",()=>{
   document.getElementById("hubComposeEditor").hidden=true;
   document.getElementById("hubPostDraft").value="";
+  if(typeof updateHubPostButton==="function")updateHubPostButton();
+  if(typeof hubPostStatus!=="undefined"&&hubPostStatus)hubPostStatus.textContent="";
 });
+const hubPostDraft=document.getElementById("hubPostDraft");
+const hubPostButton=document.querySelector(".hub-submit-post");
+const hubPostStatus=document.getElementById("hubPostStatus");
+let hubPostSubmitting=false;
+function updateHubPostButton(){
+ if(hubPostButton)hubPostButton.disabled=hubPostSubmitting||!hubPostDraft?.value.trim();
+}
+hubPostDraft?.addEventListener("input",updateHubPostButton);
+hubPostButton?.addEventListener("click",async()=>{
+ const body=hubPostDraft?.value.trim()||"";
+ if(!body||hubPostSubmitting)return;
+ hubPostSubmitting=true;
+ updateHubPostButton();
+ if(hubPostStatus)hubPostStatus.textContent=language==="my"?"Post တင်နေပါသည်…":"Publishing your post…";
+ try{
+  await window.JoyfulnestAPI.createFamilyHubPost(body);
+  hubPostDraft.value="";
+  document.getElementById("hubComposeEditor").hidden=true;
+  if(hubPostStatus)hubPostStatus.textContent=language==="my"?"Post ကို မိသားစုနဲ့ မျှဝေပြီးပါပြီ။":"Your post was shared with your family.";
+  await loadFamilyHubPosts();
+ }catch(error){
+  if(hubPostStatus)hubPostStatus.textContent=error.message|| (language==="my"?"Post တင်၍မရပါ။ ပြန်ကြိုးစားပါ။":"Could not publish the post. Please try again.");
+ }finally{
+  hubPostSubmitting=false;
+  updateHubPostButton();
+ }
+});
+updateHubPostButton();
 document.getElementById("backToDashboard").addEventListener("click",()=>{
-  document.getElementById("familyHubPage").hidden=true;
-  document.getElementById("dashboard").hidden=false;
+  if(window.currentJoyfulnestUser)showDashboard(window.currentJoyfulnestUser);
 });
 
 function showLoginPage(){
+  window.JoyfulnestRooms.hide();
+  sendFamilyFinanceLogout();
   document.getElementById("publicContent").hidden=true;
   document.getElementById("familyHubPage").hidden=true;
   document.getElementById("memoriesPage").hidden=true;
+  document.getElementById("familyFinancePage").hidden=true;
   document.getElementById("dashboard").hidden=true;
   document.getElementById("loginPage").hidden=false;
   window.scrollTo({top:0,behavior:"instant"});
@@ -2902,6 +3209,8 @@ function showLoginPage(){
   }
 }
 function showLandingPage(){
+  window.JoyfulnestRooms.hide();
+  document.getElementById("familyFinancePage").hidden=true;
   document.getElementById("loginPage").hidden=true;
   document.getElementById("familyHubPage").hidden=true;
   document.getElementById("memoriesPage").hidden=true;
@@ -2921,18 +3230,15 @@ async function checkExistingSession(){
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),4500);
   try{
-    const response=await fetch("/api/auth/me",{credentials:"same-origin",signal:controller.signal});
-    if(response.ok){
-      const data=await response.json();
-      if(data.authenticated){
-        showDashboard(data.user);
-        if(window.joyfulnestDriveCallback==="connected"){showMemories();refreshDriveConnectionStatus();}
-        else if(window.joyfulnestDriveCallback){
-          showMemories();
-          document.getElementById("drivePreviewMessage").textContent="Google Drive connection could not be completed. Please check the setup and try again.";
-          driveOverlay.hidden=false;
-        }
-      }
+    const data=await window.JoyfulnestAPI.getCurrentUser({signal:controller.signal});
+    if(data.authenticated){
+      showDashboard(data.user,true);
+      if(window.joyfulnestDriveCallback==="connected"){showMemories();refreshDriveConnectionStatus();}
+      else if(window.joyfulnestDriveCallback){
+        showMemories();
+        document.getElementById("drivePreviewMessage").textContent="Google Drive connection could not be completed. Please check the setup and try again.";
+        driveOverlay.hidden=false;
+      }else window.JoyfulnestRooms.restore();
     }
   }catch(error){
     // A failed session lookup falls back to the public landing page.
@@ -2941,9 +3247,12 @@ async function checkExistingSession(){
     document.body.classList.remove("app-auth-pending");
   }
 }
+document.getElementById("backFromFamilyRoom").addEventListener("click",()=>{if(window.currentJoyfulnestUser)showDashboard(window.currentJoyfulnestUser);});
+document.getElementById("homeAddMemory").addEventListener("click",async()=>{await showMemories({tab:"all"});if(!document.getElementById("memoriesPage").hidden)document.getElementById("openMemoryUpload").click();});
+document.getElementById("homeAddNote").addEventListener("click",()=>{showFamilyHub();document.getElementById("openPostComposer").click();});
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   const button=document.getElementById("logoutButton");button.disabled=true;
-  try{await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});}finally{window.location.reload();}
+  try{await window.JoyfulnestAPI.logout();}finally{sendFamilyFinanceLogout();window.currentJoyfulnestUser=null;window.location.reload();}
 });
 document.getElementById("forgotLink").addEventListener("click",event=>event.preventDefault());
 document.getElementById("year").textContent=new Date().getFullYear();

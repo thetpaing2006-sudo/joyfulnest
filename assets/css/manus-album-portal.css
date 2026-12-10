@@ -1,0 +1,359 @@
+/* Manus Family Memories UI — adapted for Joyfulnest's live D1/Drive records.
+   Scope is intentionally limited to the Albums panel. */
+#memoriesPage .memories-albums-view{
+  color:#26332f;
+  min-width:0;
+  padding:4px 0 28px;
+  overflow:visible;
+}
+#memoriesPage .memories-albums-view,
+#memoriesPage .memories-albums-view *{box-sizing:border-box}
+#memoriesPage .memory-albums-heading{
+  display:block;
+  margin:0 0 25px;
+  padding:0;
+}
+#memoriesPage .mnf-hero-wrap{
+  width:min(1180px,100%);
+  margin:0 auto 34px;
+}
+#memoriesPage .mnf-hero{
+  min-height:330px;
+  border:1px solid rgba(108,128,103,.16);
+  border-radius:25px;
+  padding:42px 46px;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:#dfe8db;
+  display:flex;
+  align-items:flex-end;
+  box-shadow:0 16px 42px rgba(38,50,38,.08);
+}
+#memoriesPage .mnf-hero::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-2;
+  background:
+    linear-gradient(103deg,rgba(237,244,232,.97) 0%,rgba(237,244,232,.82) 43%,rgba(237,244,232,.12) 100%),
+    url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1600&q=86") center/cover;
+}
+#memoriesPage .mnf-hero::after{
+  content:"";
+  position:absolute;
+  width:320px;height:320px;
+  border:1px solid rgba(48,63,48,.15);
+  border-radius:50%;
+  right:-64px;top:-104px;
+  box-shadow:0 0 0 34px rgba(255,255,255,.11),0 0 0 68px rgba(255,255,255,.10);
+  z-index:-1;
+  pointer-events:none;
+}
+#memoriesPage .mnf-hero-copy{max-width:560px;animation:mnf-rise-in .6s ease both}
+#memoriesPage .mnf-kicker{
+  color:#71826b;font-size:10px;line-height:1.3;font-weight:750;
+  letter-spacing:.17em;text-transform:uppercase;
+}
+#memoriesPage .mnf-hero h2{
+  max-width:560px;
+  margin:16px 0 13px;
+  color:#26332f;
+  font-family:"DM Serif Display","Playfair Display",Georgia,serif;
+  font-size:clamp(38px,5vw,62px);
+  line-height:.98;letter-spacing:-.055em;font-weight:400;
+}
+#memoriesPage .mnf-hero p{
+  max-width:430px;margin:0;color:#526157;
+  font-size:14px;line-height:1.75;
+}
+#memoriesPage .mnf-hero-actions{
+  display:flex;align-items:center;gap:12px;margin-top:25px;flex-wrap:wrap;
+}
+#memoriesPage .mnf-primary-button,
+#memoriesPage .mnf-quiet-button{
+  min-height:42px;border-radius:99px;padding:11px 17px;
+  display:inline-flex;gap:9px;align-items:center;justify-content:center;
+  border:1px solid transparent;font-size:12px;font-weight:700;
+  transition:transform .2s ease,box-shadow .2s ease,background .2s ease;
+}
+#memoriesPage .mnf-primary-button{
+  background:#26332f;color:#fffdf8;
+  box-shadow:0 7px 16px rgba(38,51,47,.15);
+}
+#memoriesPage .mnf-primary-button:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(38,51,47,.2)}
+#memoriesPage .mnf-quiet-button{
+  background:rgba(255,253,248,.48);
+  border-color:rgba(38,51,47,.17);color:#26332f;
+}
+#memoriesPage .mnf-quiet-button:hover{background:rgba(255,253,248,.82)}
+#memoriesPage .mnf-content-shell{
+  width:min(1180px,100%);margin:0 auto;
+}
+#memoriesPage .mnf-section-heading{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  gap:24px;margin:0 0 20px;
+}
+#memoriesPage .mnf-section-heading h2{
+  margin:7px 0 0;color:#26332f;
+  font-family:"DM Serif Display","Playfair Display",Georgia,serif;
+  font-size:34px;line-height:1.05;letter-spacing:-.045em;font-weight:400;
+}
+#memoriesPage .mnf-section-note{margin:0 0 4px;color:#718079;font-size:12px}
+#memoriesPage .manus-album-controls{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:14px;margin:0 0 21px;flex-wrap:wrap;
+}
+#memoriesPage .manus-album-year-filters{display:flex;gap:7px;flex-wrap:wrap}
+#memoriesPage .manus-year-filter{
+  min-height:34px;border:1px solid #dfdbd1;background:transparent;
+  color:#718079;border-radius:99px;padding:7px 13px;font-size:11px;
+  transition:background .2s ease,color .2s ease,border-color .2s ease;
+}
+#memoriesPage .manus-year-filter:hover,
+#memoriesPage .manus-year-filter.is-active{
+  background:#26332f;color:#fffdf8;border-color:#26332f;
+}
+#memoriesPage .manus-album-search{
+  min-width:220px;max-width:310px;flex:0 1 310px;
+  min-height:37px;border:1px solid #dfdbd1;background:#fffdf8;
+  border-radius:99px;display:flex;align-items:center;gap:8px;
+  padding:7px 13px;color:#718079;
+}
+#memoriesPage .manus-album-search input{
+  border:0;outline:0;background:transparent;min-width:0;width:100%;
+  color:#26332f;font-size:11px;
+}
+#memoriesPage .manus-album-layout{
+  display:grid;grid-template-columns:minmax(0,1fr) 250px;
+  gap:30px;align-items:start;
+}
+#memoriesPage .memory-album-library{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  gap:16px!important;align-content:start;min-width:0;
+}
+#memoriesPage .memory-album-library .manus-album-card{
+  position:relative;isolation:isolate;
+  min-width:0;min-height:174px;
+  display:grid!important;
+  grid-template-columns:205px minmax(0,1fr) 38px!important;
+  grid-template-rows:auto auto;
+  align-items:center;gap:15px 20px!important;
+  padding:13px!important;
+  border:1px solid #dfdbd1!important;
+  border-radius:18px!important;
+  background:rgba(255,253,248,.72)!important;
+  color:#26332f!important;text-align:left;
+  box-shadow:none!important;
+  cursor:pointer;
+  transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease,background .25s ease;
+  animation:mnf-rise-in .55s ease both;
+}
+#memoriesPage .memory-album-library .manus-album-card:hover{
+  background:#fffdf8!important;transform:translateY(-3px);
+  box-shadow:0 18px 50px rgba(48,45,34,.08)!important;border-color:#d2c8b8!important;
+}
+#memoriesPage .memory-album-library .manus-album-cover{
+  grid-column:1;grid-row:1 / span 2;
+  width:100%;height:150px;min-height:150px;
+  border-radius:12px;overflow:hidden;position:relative;
+  background:#eee9de;align-self:center;
+}
+#memoriesPage .manus-album-cover img{
+  display:block;width:100%;height:100%;object-fit:cover;
+  transition:transform .45s ease;
+}
+#memoriesPage .manus-album-card:hover .manus-album-cover img{transform:scale(1.045)}
+#memoriesPage .manus-album-cover-empty{
+  display:grid;place-items:center;width:100%;height:100%;
+  color:#9aaa93;font-family:"DM Serif Display",Georgia,serif;font-size:42px;
+  background:linear-gradient(135deg,#e8eee3,#f2eee3);
+}
+#memoriesPage .manus-album-cover-count{
+  position:absolute;left:9px;bottom:9px;
+  color:#fff;background:rgba(31,35,30,.72);
+  -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+  border-radius:99px;padding:5px 8px;font-size:9px;
+}
+#memoriesPage .manus-album-info{
+  grid-column:2;grid-row:1;min-width:0;
+  align-self:center;padding:2px 0!important;
+}
+#memoriesPage .manus-album-meta{
+  display:flex;gap:9px;align-items:center;flex-wrap:wrap;
+  color:#718079;font-size:10px;margin:0 0 8px;
+}
+#memoriesPage .manus-album-dot{width:4px;height:4px;flex:0 0 4px;background:#e6a04a;border-radius:50%}
+#memoriesPage .manus-album-info h3{
+  color:#26332f!important;
+  font-family:"DM Serif Display","Playfair Display",Georgia,serif!important;
+  font-size:clamp(20px,2vw,26px)!important;
+  font-weight:400!important;letter-spacing:-.035em!important;
+  line-height:1.12!important;margin:0 0 8px!important;
+  overflow-wrap:anywhere;
+}
+#memoriesPage .manus-album-story-copy{
+  color:#718079!important;font-size:11px!important;
+  line-height:1.6!important;margin:0!important;max-width:520px;
+  display:-webkit-box;-webkit-box-orient:vertical;
+  -webkit-line-clamp:2;overflow:hidden;
+}
+#memoriesPage .manus-album-open{
+  grid-column:3;grid-row:1 / span 2;
+  width:36px;height:36px;border-radius:50%;
+  border:1px solid #dfdbd1;background:#fffdf8;
+  color:#26332f;display:grid;place-items:center;
+  transition:background .2s ease,border-color .2s ease;
+}
+#memoriesPage .manus-album-card:hover .manus-album-open{
+  background:#e6a04a;border-color:#e6a04a;
+}
+#memoriesPage .memory-album-library .manus-album-card .memory-album-edit-trigger{
+  top:9px!important;right:9px!important;bottom:auto!important;
+  width:29px!important;height:29px!important;
+  opacity:0;transition:opacity .2s ease;
+}
+#memoriesPage .memory-album-library .manus-album-card:hover .memory-album-edit-trigger,
+#memoriesPage .memory-album-library .manus-album-card:focus-within .memory-album-edit-trigger{opacity:1}
+#memoriesPage .memory-album-library .manus-album-card .memory-album-card-v2-preview{
+  position:static!important;grid-column:2!important;grid-row:2!important;
+  justify-self:start;align-self:center;
+  min-height:28px!important;padding:0 10px!important;
+  border:1px solid #dfdbd1!important;border-radius:99px!important;
+  background:#fffdf8!important;color:#718079!important;
+  box-shadow:none!important;backdrop-filter:none!important;
+  font-size:9px!important;
+}
+#memoriesPage .memory-album-library .manus-album-card .memory-album-status{
+  position:absolute;right:54px;top:14px;z-index:2;
+  max-width:42%;padding:5px 8px;border-radius:99px;
+  background:rgba(230,160,74,.15);color:#946026;
+  font-size:8px;line-height:1.3;letter-spacing:.02em;
+}
+#memoriesPage .manus-family-aside{
+  border-top:2px solid #26332f;padding-top:13px;min-width:0;
+}
+#memoriesPage .manus-family-aside h3{
+  margin:0 0 7px;color:#26332f;
+  font-family:"DM Serif Display","Playfair Display",Georgia,serif;
+  font-size:20px;font-weight:400;
+}
+#memoriesPage .manus-family-aside>p{
+  color:#718079;font-size:11px;line-height:1.6;margin:0 0 20px;
+}
+#memoriesPage .manus-family-member-list{display:grid;gap:14px}
+#memoriesPage .manus-family-person{display:flex;align-items:center;gap:10px;font-size:11px;min-width:0}
+#memoriesPage .manus-family-avatar{
+  width:30px;height:30px;flex:0 0 30px;border-radius:50%;
+  display:grid;place-items:center;background:#7b9481;color:#fffdf8;
+  font-size:9px;font-weight:700;
+}
+#memoriesPage .manus-family-person-details{min-width:0;display:block}
+#memoriesPage .manus-family-person-details strong{display:block;color:#26332f;font-size:11px;font-weight:600}
+#memoriesPage .manus-family-person-details small{display:block;margin-top:2px;color:#718079;font-size:9px}
+#memoriesPage .manus-family-note{
+  border-radius:14px;background:#e8eee3;margin-top:22px;
+  padding:14px;color:#556757;font-size:10px;line-height:1.65;
+}
+#memoriesPage .manus-family-note strong{display:block;color:#26332f;margin-bottom:4px;font-size:11px}
+#memoriesPage .manus-family-note span{display:block}
+#memoriesPage .memory-albums-empty,
+#memoriesPage .empty-state{
+  grid-column:1/-1;min-height:230px;padding:36px 24px;
+  border:1px dashed rgba(106,132,104,.34);border-radius:18px;
+  background:rgba(255,253,248,.48);color:#718079;text-align:center;
+}
+#memoriesPage .memory-albums-empty>span{font-size:30px;color:#71826b}
+#memoriesPage .memory-albums-empty strong{display:block;margin-top:9px;color:#26332f;font-family:"DM Serif Display",Georgia,serif;font-size:22px;font-weight:400}
+#memoriesPage .memory-albums-empty p{font-size:11px;line-height:1.6}
+#memoriesPage .memory-albums-empty button{
+  min-height:38px;padding:0 16px;border:0;border-radius:99px;
+  background:#26332f;color:#fffdf8;font-size:11px;font-weight:700;
+}
+#memoriesPage .memory-album-detail-inline{width:min(1180px,100%);margin:0 auto;padding:0 0 28px}
+#memoriesPage .memory-album-detail-inline .memory-album-detail-toolbar{
+  display:flex;align-items:center;gap:12px;margin:0 0 20px!important;
+  padding:0 0 15px;border-bottom:1px solid rgba(104,120,100,.14);
+}
+#memoriesPage .memory-album-detail-inline .memory-album-detail-toolbar>span{color:#718079;font-size:10px}
+#memoriesPage .memory-album-detail-inline .memory-album-detail-toolbar>strong{
+  flex:1;color:#26332f;font-family:"DM Serif Display",Georgia,serif;
+  font-size:20px;font-weight:400;
+}
+#memoriesPage .memory-album-detail-inline .memory-album-back{
+  border:0;background:transparent;color:#718079;padding:6px 0;
+  font-size:11px;cursor:pointer;
+}
+#memoriesPage .memory-album-story-actions button{cursor:pointer}
+#memoriesPage .memory-album-story-actions .memory-album-view-photos{
+  background:rgba(255,253,248,.45);border:1px solid rgba(38,51,47,.16);color:#26332f;
+}
+#memoriesPage .memory-album-photo-view{margin-top:18px}
+#memoriesPage .memory-album-photo-view-heading{margin-bottom:17px!important}
+#memoriesPage .memory-album-photo-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:13px!important}
+#memoriesPage .memory-album-photo-grid .memory-photo-card{border-radius:13px!important}
+#memoriesPage .memory-album-photo-grid .memory-media-preview{aspect-ratio:4/3!important}
+#memoriesPage .memory-album-photo-grid .memory-photo-card .memory-media-preview{min-height:0!important}
+@media(max-width:900px){
+  #memoriesPage .manus-album-layout{grid-template-columns:1fr}
+  #memoriesPage .manus-family-aside{border-top:1px solid #dfdbd1;padding-top:20px}
+  #memoriesPage .manus-family-member-list{display:flex;flex-wrap:wrap;gap:16px 23px}
+  #memoriesPage .manus-family-note{display:none}
+  #memoriesPage .manus-album-card .memory-album-edit-trigger{opacity:1}
+}
+@media(max-width:650px){
+  #memoriesPage .mnf-hero-wrap{margin-bottom:27px}
+  #memoriesPage .mnf-hero{min-height:390px;padding:25px 22px;border-radius:21px;align-items:flex-end}
+  #memoriesPage .mnf-hero::before{
+    background:
+      linear-gradient(180deg,rgba(237,244,232,.18) 0%,rgba(237,244,232,.91) 66%,rgba(237,244,232,.99) 100%),
+      url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1000&q=86") center/cover;
+  }
+  #memoriesPage .mnf-hero h2{font-size:clamp(35px,10vw,45px)}
+  #memoriesPage .mnf-hero p{font-size:12px}
+  #memoriesPage .mnf-hero-actions{gap:8px;margin-top:19px}
+  #memoriesPage .mnf-primary-button,#memoriesPage .mnf-quiet-button{min-height:40px;padding:10px 13px;font-size:10px}
+  #memoriesPage .mnf-section-heading{display:block;margin-bottom:17px}
+  #memoriesPage .mnf-section-heading h2{font-size:29px}
+  #memoriesPage .mnf-section-note{margin-top:8px;font-size:10px}
+  #memoriesPage .manus-album-controls{align-items:stretch;gap:10px;margin-bottom:16px}
+  #memoriesPage .manus-album-search{min-width:100%;max-width:none;flex:1}
+  #memoriesPage .memory-album-library{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+  #memoriesPage .memory-album-library .manus-album-card{
+    grid-template-columns:112px minmax(0,1fr) 30px!important;
+    grid-template-rows:auto auto;gap:9px 12px!important;
+    min-height:126px;padding:9px!important;border-radius:14px!important;
+  }
+  #memoriesPage .memory-album-library .manus-album-cover{
+    height:108px;min-height:108px;border-radius:10px;
+  }
+  #memoriesPage .manus-album-info h3{font-size:17px!important;margin-bottom:5px!important}
+  #memoriesPage .manus-album-meta{font-size:8px;margin-bottom:5px}
+  #memoriesPage .manus-album-story-copy{font-size:9px!important;line-height:1.45!important;-webkit-line-clamp:2}
+  #memoriesPage .manus-album-open{width:28px;height:28px}
+  #memoriesPage .memory-album-library .manus-album-card .memory-album-card-v2-preview{
+    min-height:25px!important;font-size:8px!important;
+  }
+  #memoriesPage .manus-album-card .memory-album-status{right:42px;top:10px;font-size:7px}
+  #memoriesPage .manus-family-member-list{gap:12px 16px}
+  #memoriesPage .memory-album-story{grid-template-columns:minmax(0,1fr);gap:14px;padding:17px!important;border-radius:20px}
+  #memoriesPage .memory-album-story-art{order:-1;min-height:clamp(190px,55vw,270px)}
+  #memoriesPage .memory-album-story-copy h2{font-size:34px!important}
+  #memoriesPage .memory-album-photo-view{padding:18px 13px;border-radius:18px}
+  #memoriesPage .memory-album-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+}
+@media(max-width:380px){
+  #memoriesPage .memory-album-library .manus-album-card{
+    grid-template-columns:96px minmax(0,1fr) 26px!important;gap:8px!important;
+  }
+  #memoriesPage .memory-album-library .manus-album-cover{height:100px;min-height:100px}
+  #memoriesPage .manus-album-info h3{font-size:15px!important}
+}
+@keyframes mnf-rise-in{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  #memoriesPage .mnf-hero-copy,
+  #memoriesPage .manus-album-card{animation:none!important;transition:none!important}
+}

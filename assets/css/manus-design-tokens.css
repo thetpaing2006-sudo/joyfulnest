@@ -1,0 +1,914 @@
+/* Joyfulnest — canonical Manus design tokens.
+   Loaded after the legacy stylesheet so existing screens inherit the approved visual system. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+
+:root {
+  --ink: #26332f;
+  --muted: #718079;
+  --sage: #71826b;
+  --sage-deep: #26332f;
+  --terracotta: #c97d26;
+  --gold: #e6a04a;
+  --bg: #f7f4ee;
+  --surface: #fffdf8;
+  --surface-soft: #eee9de;
+  --line: #dfdbd1;
+  --shadow: 0 18px 50px rgba(48, 45, 34, 0.08);
+  --jn-paper: #f7f4ee;
+  --jn-paper-deep: #eee9de;
+  --jn-cream: #fffdf8;
+  --jn-ink: #26332f;
+  --jn-muted-ink: #718079;
+  --jn-saffron: #e6a04a;
+  --jn-saffron-dark: #c97d26;
+  --jn-moss: #71826b;
+  --jn-line: #dfdbd1;
+}
+
+html {
+  background: var(--jn-paper);
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--jn-paper);
+  color: var(--jn-ink);
+  font-family: "DM Sans", Inter, "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[lang="en"] body {
+  font-family: "DM Sans", Inter, sans-serif;
+}
+
+html[lang="my"] body {
+  font-family: "MyanmarSansPro", "Noto Sans Myanmar", "DM Sans", sans-serif;
+}
+
+html[lang="en"] h1,
+html[lang="en"] h2,
+html[lang="en"] h3,
+html[lang="en"] .dashboard-family strong {
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+html[lang="en"] .login-card h2,
+html[lang="en"] .section-heading h2,
+html[lang="en"] .about-copy h2,
+html[lang="en"] .login-intro h2,
+html[lang="en"] .dashboard-heading h1,
+html[lang="en"] .module-card h2 {
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+/* Keep the existing dark-mode preference, translated into the Manus palette. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #202a26;
+  --surface: #29352f;
+  --surface-soft: #35413a;
+  --ink: #f0eee7;
+  --muted: #aeb8b1;
+  --sage: #a7b59f;
+  --sage-deep: #f0eee7;
+  --terracotta: #e0a35b;
+  --gold: #e6a04a;
+  --line: #465149;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.24);
+  --jn-paper: #202a26;
+  --jn-paper-deep: #35413a;
+  --jn-cream: #29352f;
+  --jn-ink: #f0eee7;
+  --jn-muted-ink: #aeb8b1;
+  --jn-line: #465149;
+}
+
+html[data-theme="dark"] body {
+  background: var(--jn-paper);
+  color: var(--jn-ink);
+}
+
+html[data-theme="dark"] .submit-button {
+  background: #71826b;
+  color: #fffdf8;
+}
+
+html[data-theme="dark"] .submit-button:hover {
+  background: #82927b;
+}
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--jn-saffron);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* Manus editorial album collection — replaces the former book-cover card grid. */
+.memory-album-library {
+  grid-template-columns: 1fr !important;
+  gap: 17px !important;
+}
+.memory-album-library .memory-album-card.manus-album-card {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: 205px minmax(0, 1fr) 38px;
+  gap: 20px;
+  align-items: center;
+  min-width: 0;
+  padding: 13px;
+  overflow: hidden;
+  border: 1px solid var(--jn-line);
+  border-radius: 18px;
+  background: rgba(255, 253, 248, .72);
+  box-shadow: none;
+  text-align: left;
+  transition: background .25s ease, border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+.memory-album-library .manus-album-card:hover {
+  transform: translateY(-3px);
+  border-color: #d2c8b8;
+  background: var(--jn-cream);
+  box-shadow: var(--shadow);
+}
+.manus-album-cover {
+  position: relative;
+  display: block !important;
+  width: 100%;
+  height: 150px;
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--jn-paper-deep);
+}
+.memory-album-library .manus-album-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .45s ease;
+}
+.manus-album-card:hover .manus-album-cover img { transform: scale(1.045); }
+.manus-album-cover-empty {
+  display: grid !important;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: var(--jn-moss);
+  font-size: 38px;
+}
+.manus-album-cover-count {
+  position: absolute !important;
+  left: 9px !important;
+  right: auto !important;
+  bottom: 9px !important;
+  display: inline-flex !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 5px 8px;
+  border-radius: 99px;
+  background: rgba(31, 35, 30, .68) !important;
+  color: white !important;
+  font: 600 10px/1.2 "DM Sans", sans-serif;
+  backdrop-filter: blur(7px);
+}
+.manus-album-info {
+  display: flex !important;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0 !important;
+  padding: 0 !important;
+}
+.manus-album-meta {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 9px;
+  color: var(--jn-muted-ink);
+  font: 500 11px/1.4 "DM Sans", sans-serif;
+}
+.manus-album-dot {
+  width: 4px;
+  height: 4px;
+  flex: 0 0 4px;
+  border-radius: 50%;
+  background: var(--jn-saffron);
+}
+.manus-album-info h3 {
+  margin: 0 0 8px;
+  color: var(--jn-ink);
+  font: 600 25px/1.12 "Playfair Display", Georgia, serif;
+  letter-spacing: -.04em;
+}
+.manus-album-story-copy {
+  display: -webkit-box;
+  max-width: 530px;
+  margin: 0;
+  overflow: hidden;
+  color: var(--jn-muted-ink);
+  font: 400 13px/1.55 "DM Sans", sans-serif;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.manus-album-open {
+  position: static !important;
+  display: grid !important;
+  width: 36px !important;
+  height: 36px !important;
+  place-items: center;
+  border: 1px solid var(--jn-line);
+  border-radius: 50%;
+  background: var(--jn-cream) !important;
+  color: var(--jn-ink) !important;
+  font: 500 17px/1 "DM Sans", sans-serif;
+  transition: background .2s ease, border-color .2s ease;
+}
+.manus-album-card:hover .manus-album-open {
+  border-color: var(--jn-saffron);
+  background: var(--jn-saffron) !important;
+}
+.manus-album-status {
+  position: absolute !important;
+  right: 58px !important;
+  bottom: 12px !important;
+  display: inline-flex !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 4px 8px;
+  border: 1px solid var(--jn-line);
+  border-radius: 99px;
+  background: var(--jn-paper);
+  color: var(--jn-muted-ink);
+  font: 600 9px/1.2 "DM Sans", sans-serif;
+}
+.memory-album-library .manus-album-card .memory-album-edit-trigger {
+  top: 8px;
+  right: 8px;
+}
+.memory-album-library .manus-album-card .memory-album-card-v2-preview {
+  top: 8px;
+  left: 8px;
+  min-height: 28px;
+  padding: 0 9px;
+  font-size: 9px;
+}
+@media (max-width: 860px) {
+  .memory-album-library .memory-album-card.manus-album-card {
+    grid-template-columns: minmax(140px, 205px) minmax(0, 1fr) 36px;
+    gap: 15px;
+  }
+}
+@media (max-width: 620px) {
+  .memory-album-library .memory-album-card.manus-album-card {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 12px;
+    padding: 9px;
+  }
+  .manus-album-cover { height: 116px; }
+  .manus-album-info h3 { font-size: 19px; }
+  .manus-album-meta { gap: 6px; margin-bottom: 6px; font-size: 9px; }
+  .manus-album-story-copy { font-size: 11px; line-height: 1.45; }
+  .manus-album-open { display: none !important; }
+  .manus-album-status { right: 10px !important; bottom: 8px !important; }
+}
+
+/* Higher-specificity layout resets for the existing album-library selectors. */
+.memory-album-library .manus-album-card .manus-album-cover {
+  display: block !important;
+  width: 100%;
+  height: 150px;
+  padding: 0 !important;
+}
+.memory-album-library .manus-album-card .manus-album-info {
+  display: flex !important;
+  flex-direction: column;
+  gap: 0 !important;
+  padding: 0 !important;
+}
+
+
+/* Shared Manus design language for the authenticated portal shell and modules. */
+:root {
+  --font-english-heading: "Playfair Display";
+  --font-ui: "DM Sans";
+  --radius: 1.15rem;
+}
+html[lang="en"] .dashboard-heading h1,
+html[lang="en"] .dashboard-section-heading h2,
+html[lang="en"] .module-card h2,
+html[lang="en"] .hub-heading h1,
+html[lang="en"] .hub-feed-heading h2,
+html[lang="en"] .login-intro h2,
+html[lang="en"] .login-card h2 {
+  font-family: "Playfair Display", Georgia, serif;
+}
+.dashboard-family,
+.family-setting-card,
+.login-card,
+.hub-sidebar-card,
+.hub-sidebar-note,
+.hub-composer,
+.hub-post {
+  border-color: var(--jn-line);
+  border-radius: 18px;
+  background: var(--jn-cream);
+  box-shadow: var(--shadow);
+}
+.dashboard-family {
+  padding: 22px 24px;
+}
+.dashboard-family strong {
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 600;
+}
+#dashboard .module-card {
+  border: 1px solid var(--jn-line);
+  border-radius: 18px;
+  background: var(--jn-cream);
+  box-shadow: 0 10px 30px rgba(48, 45, 34, .045);
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+#dashboard .module-card:hover {
+  transform: translateY(-3px);
+  border-color: #d2c8b8;
+  box-shadow: var(--shadow);
+}
+#dashboard .module-card-content h2 {
+  color: var(--jn-ink);
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 600;
+}
+#dashboard .module-card-content p {
+  color: var(--jn-muted-ink);
+  font-family: "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+#dashboard .module-card-content small {
+  color: var(--jn-saffron-dark);
+}
+.login-card {
+  border-radius: 20px;
+  border-color: var(--jn-line);
+  box-shadow: var(--shadow);
+}
+.login-card input[type="email"],
+.login-card input[type="password"],
+.login-card input[type="text"] {
+  border-color: var(--jn-line);
+  border-radius: 11px;
+  background: var(--jn-paper);
+}
+.login-card input:focus {
+  border-color: var(--jn-moss);
+  box-shadow: 0 0 0 3px rgba(113, 130, 107, .14);
+}
+.login-card .submit-button {
+  border-radius: 999px;
+  background: var(--jn-ink);
+  color: var(--jn-cream);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.login-card .submit-button:hover {
+  background: #35443e;
+  box-shadow: 0 8px 18px rgba(38, 51, 47, .16);
+}
+.hub-heading h1,
+.hub-sidebar-note strong,
+.family-settings-top h2 {
+  font-family: "Playfair Display", Georgia, serif;
+}
+.hub-post {
+  box-shadow: 0 8px 25px rgba(48, 45, 34, .04);
+}
+.hub-post-actions {
+  border-color: var(--jn-line);
+}
+html[data-theme="dark"] .dashboard-family,
+html[data-theme="dark"] .family-setting-card,
+html[data-theme="dark"] .login-card,
+html[data-theme="dark"] .hub-sidebar-card,
+html[data-theme="dark"] .hub-sidebar-note,
+html[data-theme="dark"] .hub-composer,
+html[data-theme="dark"] .hub-post,
+html[data-theme="dark"] #dashboard .module-card {
+  border-color: var(--jn-line);
+  background: var(--jn-cream);
+  box-shadow: none;
+}
+html[data-theme="dark"] #dashboard .module-card-content h2,
+html[data-theme="dark"] .dashboard-family strong,
+html[data-theme="dark"] .hub-post-text {
+  color: var(--jn-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  #dashboard .module-card,
+  .memory-album-library .manus-album-card {
+    transition: none !important;
+  }
+}
+
+
+/* Manus story-led album detail and masonry gallery. */
+#memoriesPage .memory-album-story {
+  border: 1px solid var(--jn-line);
+  border-radius: 25px;
+  background: linear-gradient(135deg, var(--jn-cream) 0%, var(--jn-paper) 58%, var(--jn-paper-deep) 100%);
+  box-shadow: var(--shadow);
+}
+#memoriesPage .memory-album-story-copy h2,
+#memoriesPage .memory-album-photo-view-heading h3 {
+  color: var(--jn-ink);
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 600;
+}
+#memoriesPage .memory-album-story-kicker,
+#memoriesPage .memory-album-story-copy .memory-album-story-kicker {
+  color: var(--jn-moss);
+}
+#memoriesPage .memory-album-story-notes {
+  color: var(--jn-muted-ink);
+  font-family: "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+#memoriesPage .memory-album-story-art {
+  border-radius: 19px;
+  background: rgba(255, 255, 255, .32);
+  box-shadow: inset 0 0 0 1px rgba(38, 51, 47, .08);
+}
+#memoriesPage .memory-album-view-photos {
+  border: 1px solid var(--jn-ink);
+  border-radius: 999px;
+  background: var(--jn-ink);
+  color: var(--jn-cream);
+  box-shadow: 0 7px 16px rgba(38, 51, 47, .15);
+}
+#memoriesPage .memory-album-view-photos:hover {
+  background: #35443e;
+}
+#memoriesPage .memory-album-story-edit,
+#memoriesPage .memory-album-back {
+  border-color: var(--jn-line);
+  border-radius: 999px;
+  background: var(--jn-cream);
+  color: var(--jn-ink);
+}
+#memoriesPage .memory-album-photo-grid {
+  display: block;
+  columns: 3 220px;
+  column-gap: 13px;
+}
+#memoriesPage .memory-album-photo-grid .memory-photo-card {
+  display: inline-block;
+  width: 100%;
+  margin: 0 0 13px;
+  break-inside: avoid;
+  border: 1px solid var(--jn-line);
+  border-radius: 14px;
+  background: var(--jn-cream);
+  box-shadow: 0 7px 22px rgba(48, 45, 34, .055);
+}
+#memoriesPage .memory-album-photo-grid .memory-photo-card .memory-media-preview {
+  aspect-ratio: auto;
+  min-height: 0;
+  height: auto;
+}
+#memoriesPage .memory-album-photo-grid .memory-photo-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+#memoriesPage .memory-album-photo-view-heading {
+  border-top: 1px solid var(--jn-line);
+  padding-top: 17px;
+}
+html[data-theme="dark"] #memoriesPage .memory-album-story {
+  border-color: var(--jn-line);
+  background: linear-gradient(135deg, var(--jn-cream), var(--jn-paper-deep));
+  box-shadow: none;
+}
+html[data-theme="dark"] #memoriesPage .memory-album-story-copy h2,
+html[data-theme="dark"] #memoriesPage .memory-album-story-notes {
+  color: var(--jn-ink);
+}
+@media (max-width: 700px) {
+  #memoriesPage .memory-album-photo-grid {
+    columns: 2 130px;
+    column-gap: 9px;
+  }
+  #memoriesPage .memory-album-photo-grid .memory-photo-card {
+    margin-bottom: 9px;
+    border-radius: 11px;
+  }
+  #memoriesPage .memory-album-story {
+    border-radius: 18px;
+  }
+}
+
+
+/* Mobile browser / future native-webview safe-area preparation. */
+html {
+  scroll-padding-top: max(12px, env(safe-area-inset-top));
+  -webkit-text-size-adjust: 100%;
+}
+#dashboard,
+#familyHubPage,
+#memoriesPage,
+#loginPage {
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+#dashboard .dashboard-top-controls,
+#familyHubPage .hub-topbar,
+#memoriesPage .memories-topbar,
+#loginPage .login-top-controls {
+  padding-top: env(safe-area-inset-top);
+}
+button,
+[role="button"],
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 650px) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
+@media (max-width: 620px) {
+  .memory-album-library .manus-album-card .manus-album-cover {
+    height: 116px;
+  }
+}
+
+
+/* Manus collection filters and search. */
+.manus-album-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 4px 0 20px;
+  flex-wrap: wrap;
+}
+.manus-album-year-filters {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.manus-year-filter {
+  min-height: 34px;
+  padding: 7px 13px;
+  border: 1px solid var(--jn-line);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--jn-muted-ink);
+  font: 600 11px/1.2 "DM Sans", sans-serif;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.manus-year-filter:hover,
+.manus-year-filter.is-active {
+  border-color: var(--jn-ink);
+  background: var(--jn-ink);
+  color: var(--jn-cream);
+}
+.manus-album-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(260px, 100%);
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid var(--jn-line);
+  border-radius: 99px;
+  background: var(--jn-cream);
+  color: var(--jn-muted-ink);
+}
+.manus-album-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--jn-ink);
+  font: 400 12px/1.4 "DM Sans", sans-serif;
+}
+.manus-album-search input::placeholder { color: var(--jn-muted-ink); }
+.manus-album-card[hidden] { display: none !important; }
+html[data-theme="dark"] .manus-album-search {
+  border-color: var(--jn-line);
+  background: var(--jn-cream);
+}
+@media (max-width: 620px) {
+  .manus-album-controls {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .manus-album-search { width: 100%; }
+}
+
+
+/* Real family directory alongside the editorial album collection. */
+.manus-album-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 30px;
+  align-items: start;
+}
+.manus-family-aside {
+  border-top: 2px solid var(--jn-ink);
+  padding-top: 13px;
+}
+.manus-family-aside h3 {
+  margin: 0 0 7px;
+  color: var(--jn-ink);
+  font: 600 20px/1.2 "Playfair Display", Georgia, serif;
+}
+.manus-family-aside > p {
+  margin: 0 0 21px;
+  color: var(--jn-muted-ink);
+  font: 400 12px/1.55 "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+.manus-family-member-list {
+  display: grid;
+  gap: 14px;
+}
+.manus-family-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.manus-family-avatar {
+  display: grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--jn-moss);
+  color: #fffdf8;
+  font: 700 10px/1 "DM Sans", sans-serif;
+}
+.manus-family-person-details {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.manus-family-person-details strong {
+  overflow: hidden;
+  color: var(--jn-ink);
+  font: 600 12px/1.3 "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.manus-family-person-details small {
+  color: var(--jn-muted-ink);
+  font: 400 10px/1.3 "DM Sans", sans-serif;
+  text-transform: capitalize;
+}
+.manus-family-loading {
+  margin: 0;
+  color: var(--jn-muted-ink);
+  font: 400 11px/1.6 "DM Sans", sans-serif;
+}
+.manus-family-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 23px;
+  padding: 15px;
+  border-radius: 14px;
+  background: var(--jn-paper-deep);
+  color: var(--jn-muted-ink);
+  font: 400 11px/1.6 "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+.manus-family-note strong {
+  color: var(--jn-ink);
+  font-size: 12px;
+}
+html[data-theme="dark"] .manus-family-note {
+  background: var(--jn-paper-deep);
+}
+@media (max-width: 860px) {
+  .manus-album-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .manus-family-aside {
+    border-top: 1px solid var(--jn-line);
+    padding-top: 17px;
+  }
+  .manus-family-member-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 22px;
+  }
+  .manus-family-person { min-width: 130px; }
+}
+@media (max-width: 620px) {
+  .manus-family-aside { margin-top: 5px; }
+  .manus-family-member-list { gap: 12px 14px; }
+  .manus-family-person { min-width: calc(50% - 8px); }
+}
+
+
+/* Album section hierarchy follows the Manus editorial collection page. */
+#memoriesPage .memory-albums-heading {
+  align-items: end;
+  gap: 24px;
+  margin-bottom: 22px;
+}
+#memoriesPage .memory-albums-heading-copy h2 {
+  margin: 7px 0 0;
+  color: var(--jn-ink);
+  font: 600 35px/1.05 "Playfair Display", Georgia, serif;
+  letter-spacing: -.05em;
+}
+#memoriesPage .memory-albums-heading-copy > p:last-child {
+  max-width: 510px;
+  margin: 10px 0 0;
+  color: var(--jn-muted-ink);
+  font: 400 13px/1.65 "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+#memoriesPage .memory-album-create-button {
+  min-height: 42px;
+  padding: 0 17px;
+  border: 1px solid var(--jn-ink);
+  border-radius: 99px;
+  background: var(--jn-ink);
+  color: var(--jn-cream);
+  font: 700 11px/1.2 "DM Sans", sans-serif;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+#memoriesPage .memory-album-create-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(38, 51, 47, .16);
+}
+#memoriesPage .memory-album-detail-toolbar {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--jn-line);
+}
+#memoriesPage .memory-album-detail-breadcrumb {
+  color: var(--jn-muted-ink);
+  font: 400 11px/1.4 "DM Sans", sans-serif;
+}
+#memoriesPage .memory-album-detail-breadcrumb strong {
+  color: var(--jn-ink);
+}
+@media (max-width: 620px) {
+  #memoriesPage .memory-albums-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 13px;
+  }
+  #memoriesPage .memory-albums-heading-copy h2 { font-size: 29px; }
+}
+
+
+/* Keep the paused page-flip/book-builder workflow out of the primary Manus Album experience. */
+#memoriesPage .memory-album-card-v2-preview,
+#memoriesPage #memoryAlbumStoryViewAlbum,
+#memoriesPage #memoryAlbumStoryPreviewV2,
+#memoriesPage #memoryAlbumBindPanel {
+  display: none !important;
+}
+#memoriesPage #memoryAlbumStoryViewPhotos {
+  order: 0;
+}
+#memoriesPage #memoryAlbumStoryEdit {
+  order: 1;
+}
+#memoriesPage #memoryAlbumStoryDownloadPdf:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--jn-line);
+  border-radius: 999px;
+  background: var(--jn-cream);
+  color: var(--jn-ink);
+  font: 600 10px/1.2 "DM Sans", sans-serif;
+}
+
+
+/* Family Hub — real private text posts, not Manus/demo feed content. */
+.hub-post-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--jn-ink);
+  font: 400 13px/1.75 "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+.hub-post-privacy {
+  margin-left: auto;
+  padding: 5px 8px;
+  border-radius: 99px;
+  background: var(--jn-paper-deep);
+  color: var(--jn-muted-ink);
+  font: 600 9px/1.2 "DM Sans", sans-serif;
+  white-space: nowrap;
+}
+.hub-feed-loading,
+.hub-feed-empty {
+  padding: 28px 20px;
+  border: 1px dashed var(--jn-line);
+  border-radius: 16px;
+  color: var(--jn-muted-ink);
+  text-align: center;
+  font: 400 12px/1.65 "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+.hub-feed-empty strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--jn-ink);
+  font: 600 19px/1.25 "Playfair Display", Georgia, serif;
+}
+.hub-feed-empty p { margin: 0; }
+.hub-feed-empty.is-error { border-color: #c97d26; }
+.hub-post-status {
+  min-height: 18px;
+  margin: 8px 0 0;
+  color: var(--jn-muted-ink);
+  font: 400 11px/1.5 "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+.hub-submit-post:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+  transform: none;
+  box-shadow: none;
+}
+html[data-theme="dark"] .hub-post-privacy {
+  background: var(--jn-paper-deep);
+  color: var(--jn-muted-ink);
+}
+
+
+/* Family Finance is the existing Sayin product embedded as a portal module. */
+.family-finance-page {
+  min-height: 100vh;
+  padding: 20px clamp(12px, 2.5vw, 34px) max(24px, env(safe-area-inset-bottom));
+  background: var(--jn-paper);
+}
+.family-finance-topbar {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-bottom: 18px;
+}
+.family-finance-heading { min-width: 0; }
+.family-finance-heading .card-kicker { margin: 0 0 4px; }
+.family-finance-heading h1 {
+  margin: 0;
+  color: var(--jn-ink);
+  font: 600 29px/1.1 "Playfair Display", Georgia, serif;
+}
+.family-finance-embed-shell {
+  width: 100%;
+  height: calc(100dvh - 116px);
+  min-height: 690px;
+  overflow: hidden;
+  border: 1px solid var(--jn-line);
+  border-radius: 18px;
+  background: var(--jn-cream);
+  box-shadow: var(--shadow);
+}
+.family-finance-embed-shell iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  border: 0;
+  background: var(--jn-paper);
+}
+@media (max-width: 650px) {
+  .family-finance-page { padding: 10px 8px max(14px, env(safe-area-inset-bottom)); }
+  .family-finance-topbar { gap: 10px; margin-bottom: 10px; }
+  .family-finance-heading h1 { font-size: 23px; }
+  .family-finance-embed-shell {
+    height: calc(100dvh - 94px);
+    min-height: 620px;
+    border-radius: 13px;
+  }
+}
+
+.family-finance-open-link {
+  margin-left: auto;
+  color: var(--jn-muted-ink);
+  font: 600 11px/1.2 "DM Sans", sans-serif;
+  text-decoration: none;
+}
+.family-finance-open-link:hover { color: var(--jn-ink); text-decoration: underline; }
+@media (max-width: 650px) {
+  .family-finance-open-link { font-size: 10px; }
+}

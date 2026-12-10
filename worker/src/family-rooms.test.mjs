@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import {handleFamilyRooms} from "./family-rooms.js";
+const db=new DatabaseSync(":memory:");
+db.exec(`PRAGMA foreign_keys=ON; CREATE TABLE families(id TEXT PRIMARY KEY); CREATE TABLE users(id TEXT PRIMARY KEY,display_name TEXT,status TEXT); CREATE TABLE family_members(family_id,user_id,status); CREATE TABLE family_memory_albums(id,family_id); INSERT INTO families VALUES('f1'),('f2'); INSERT INTO users VALUES('a','A','active'),('b','B','active'),('c','C','active'); INSERT INTO family_members VALUES('f1','a','active'),('f1','b','active'),('f2','c','active'); INSERT INTO family_memory_albums VALUES('album-a','f1'),('album-b','f2');`);
+db.exec(readFileSync(new URL("../migrations/0012_family_rooms.sql",import.meta.url),"utf8"));
+const env={DB:{prepare(sql){return {bind(...args){const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args),all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:stmt.run(...args).changes}})}}}}}};
+const a={user_id:"a",family_id:"f1",role:"owner"},b={user_id:"b",family_id:"f1",role:"child"},c={user_id:"c",family_id:"f2",role:"owner"};
+const req=(room,session=a,method="GET",body,tail="")=>handleFamilyRooms(new Request("https://fixture.test/api/family/rooms/"+room+tail,{method,...(body?{body:JSON.stringify(body)}:{})}),env,session);
+const range="?from=2026-12-10&to=2026-12-16";
+test("calendar events enforce family and private ownership, validate links",async()=>{
+ const body={title:"Birthday",date:"2026-12-11",time:"18:00",type:"birthday",timezone:"Asia/Rangoon",participantIds:["b","c"],linkedAlbumId:"album-a"};
+ assert.equal((await req("calendar",a,"POST",body)).status,201);
+ assert.equal((await req("calendar",a,"POST",{...body,title:"Private",visibility:"private"})).status,201);
+ assert.equal((await req("calendar",a,"POST",{...body,linkedAlbumId:"album-b"})).status,404);
+ const read=async session=>(await (await req("calendar",session,"GET",undefined,range)).json()).events;
+ assert.equal((await read(a)).length,2);const visible=await read(b);assert.equal(visible.length,1);assert.deepEqual(visible[0].participantIds,["b"]);assert.equal((await read(c)).length,0);
+ assert.equal((await req("calendar",b,"DELETE",undefined,"/"+visible[0].id)).status,404);
+ assert.equal((await req("calendar",{...a,role:"guest"},"GET",undefined,range)).status,403);
+});
+test("personal items are private and kitchen items shared only within family",async()=>{
+ const privateItem=await (await req("personal",a,"POST",{title:"Private task",kind:"task"})).json();
+ assert.equal((await (await req("personal",b)).json()).items.length,0);
+ assert.equal((await req("personal",b,"PATCH",{completed:true},"/"+privateItem.id)).status,404);
+ const recipe=await(await req("kitchen",a,"POST",{title:"Rice",kind:"recipe"})).json();
+ const grocery=await(await req("kitchen",a,"POST",{title:"Eggs",kind:"grocery",relatedId:recipe.id})).json();
+ assert.equal((await req("kitchen",c,"POST",{title:"Foreign",kind:"meal",dueDate:"2026-12-10",relatedId:recipe.id})).status,404);
+ assert.equal((await req("kitchen",b,"PATCH",{completed:true},"/"+grocery.id)).status,200);
+ assert.equal((await (await req("kitchen",b)).json()).items.length,2);
+ assert.equal((await (await req("kitchen",c)).json()).items.length,0);
+ assert.equal((await (await req("personal",a)).json()).items.length,1);
+ assert.equal((await req("personal",null)).status,401);
+});
