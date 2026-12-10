@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="./assets/css/family-rooms.css?v=20261210">
   <link rel="stylesheet" href="./assets/css/portal-navigation.css?v=20261210-compact">
   <link rel="stylesheet" href="./assets/css/archive-story.css?v=photo-crop-1">
-  <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=photo-crop-1">
+  <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=hero-cover-2">
   <link rel="stylesheet" href="./assets/css/portal-typography.css?v=3">
 </head>
 <body class="app-auth-pending">
@@ -243,6 +243,10 @@
           <div class="memory-albums-heading" id="memoryAlbumsHeading">
             <section class="mnf-hero-wrap" aria-label="Family memories introduction">
               <div class="mnf-hero">
+                <div id="memoryHeroCoverControls" class="memory-hero-cover-controls" hidden>
+                  <details><summary data-custom-en="Change cover" data-custom-my="မျက်နှာဖုံးပုံပြောင်းရန်">Change cover</summary><div class="memory-hero-cover-menu"><button type="button" data-photo-pick="coverPhoto" data-custom-en="Choose from memories" data-custom-my="အမှတ်တရပုံများမှ ရွေးရန်">Choose from memories</button><button type="button" data-photo-upload="coverPhoto" data-custom-en="Upload photo" data-custom-my="ပုံအသစ်တင်ရန်">Upload photo</button><button type="button" data-photo-clear="coverPhoto" data-custom-en="Restore default" data-custom-my="မူလပုံ ပြန်ထားရန်">Restore default</button></div></details>
+                  <span id="memoryHeroCoverStatus" role="status" aria-live="polite"></span>
+                </div>
                 <div class="mnf-hero-copy">
                   <div class="mnf-kicker"><span data-portal-copy="memoriesHeroKicker">OUR SHARED ARCHIVE</span> · <span id="manusAlbumHeroCount">0 memories</span></div>
                   <h2 data-portal-copy="memoriesHeroTitle">The moments we keep coming back to.</h2>
@@ -381,7 +385,7 @@
   <script src="./assets/js/portal-appearance.js?v=5"></script>
   <script src="./assets/js/portal-copy-catalog.js?v=1"></script>
   <script src="./assets/js/photo-crop.js?v=1"></script>
-  <script src="./assets/js/space-customization.js?v=3"></script>
+  <script src="./assets/js/space-customization.js?v=4"></script>
   <script src="./assets/js/family-editorial.js?v=1"></script>
   <script src="./app.js?v=family-editorial-1"></script>
 
