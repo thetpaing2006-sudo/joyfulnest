@@ -266,3 +266,8 @@ html:root body .memory-lightbox.is-photo-expanded .memory-lightbox-content{flex:
 html:root body .memory-lightbox.is-photo-expanded .memory-lightbox-media{animation:none!important;flex:none!important;width:100%!important;height:100%!important;max-height:none!important;transform:none!important}
 html:root body .memory-lightbox.is-photo-expanded .memory-lightbox-content .memory-lightbox-close{top:8px!important;right:8px!important}
 html:root body .memory-transition-ghost{margin:0!important;padding:0!important;border:0!important;max-width:none!important;max-height:none!important}
+
+html:root body #memoriesPage .memory-navigation{display:none!important}
+html:root body .album-editor-media{display:grid;gap:10px;margin:12px 0;min-width:0}
+html:root body .album-editor-media .memory-dropzone{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;border:1px dashed var(--jn-line);border-radius:12px;cursor:pointer}
+html:root body .album-editor-media .memory-selected-preview{max-height:260px;overflow:auto}
