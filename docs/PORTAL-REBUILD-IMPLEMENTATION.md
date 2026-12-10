@@ -79,6 +79,14 @@ Updated 2026-12-10 on `feature/manus-portal-foundation`:
 - Added API and UI contract tests plus manifest checks to GitHub Actions. Latest verified workflow run should be checked on the draft PR before treating the newest commit as green.
 - Full desktop/tablet/mobile browser visual QA and live-account end-to-end testing are still outstanding. Do not call the redesign complete until these pass.
 
+## Preview environment isolation
+
+- The production Worker uses the existing D1 database. Do not use that database for branch previews.
+- This branch intentionally removes the preview D1 binding from `worker/wrangler.toml` until a separate staging D1 database is provisioned.
+- A Worker preview without a D1 binding can serve static UI and non-database health checks, but authenticated API flows are not expected to work.
+- Before end-to-end preview QA, provision a separate staging D1 database and separate preview-only secrets/OAuth configuration in Cloudflare. Never copy production Google Drive refresh tokens or production data into staging.
+- The Cloudflare PR build reported `Not deployed` when checked; the preview build had failed. No production deployment was performed by this work.
+
 ## Change safety
 
 - Work on `feature/manus-portal-foundation` until reviewed.
