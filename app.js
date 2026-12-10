@@ -241,7 +241,7 @@ function sendFamilyFinanceContext(){
   const frame=document.getElementById("familyFinanceFrame");
   const user=window.currentJoyfulnestUser;
   if(!frame?.contentWindow||!user?.id)return;
-  frame.contentWindow.postMessage({type:"JOYNEST_SESSION_CONTEXT",userId:String(user.id)},FAMILY_FINANCE_ORIGIN);
+  frame.contentWindow.postMessage({type:"JOYNEST_SESSION_CONTEXT",userId:String(user.id),familyId:String(user.familyId||user.family_id||"")},FAMILY_FINANCE_ORIGIN);
 }
 function sendFamilyFinanceLogout(){
   const frame=document.getElementById("familyFinanceFrame");
