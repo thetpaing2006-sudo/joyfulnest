@@ -2823,7 +2823,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
       });
       viewer.querySelector(".memory-lightbox-prev").addEventListener("click",()=>{if(viewer.classList.contains("is-editing-memory"))return;viewer.dataset.navigationDirection="prev";activeIndex=(activeIndex-1+items.length)%items.length;showItem();});
       viewer.querySelector(".memory-lightbox-next").addEventListener("click",()=>{if(viewer.classList.contains("is-editing-memory"))return;viewer.dataset.navigationDirection="next";activeIndex=(activeIndex+1)%items.length;showItem();});
-      for(const selector of [".memory-update-dismiss",".memory-update-cancel"]){
+      for(const selector of [".memory-update-dismiss",".memory-update-form-actions .memory-update-cancel"]){
         viewer.querySelector(selector).addEventListener("click",event=>{event.preventDefault();event.stopPropagation();closeUpdateForm();});
       }
 
