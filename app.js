@@ -2369,7 +2369,31 @@ function renderMemoryAlbumDetailPhotos(){
   });
  }
  gallery.hidden=false;
- 
+ const token=String((Number(photoGrid.dataset.loadToken)||0)+1);
+ photoGrid.dataset.loadToken=token;
+ gallery.querySelector(".album-gallery-loading")?.remove();
+ const images=[...photoGrid.querySelectorAll("img")];
+ if(!images.length){photoGrid.classList.remove("is-arranging");photoGrid.removeAttribute("aria-busy");return;}
+ const loader=document.createElement("div");
+ loader.className="album-gallery-loading";
+ loader.setAttribute("role","status");
+ const spinner=document.createElement("span");spinner.className="album-gallery-spinner";spinner.setAttribute("aria-hidden","true");
+ const label=document.createElement("span");label.textContent=homeText("Preparing your memories…","အမှတ်တရပုံများ စီစဉ်နေပါသည်…");
+ loader.append(spinner,label);photoGrid.before(loader);
+ photoGrid.classList.add("is-arranging");photoGrid.setAttribute("aria-busy","true");
+ const pending=images.map(img=>{img.loading="eager";return new Promise(resolve=>{
+  const done=()=>{img.removeEventListener("load",done);img.removeEventListener("error",done);resolve();};
+  if(img.complete){resolve();return;}
+  img.addEventListener("load",done,{once:true});img.addEventListener("error",done,{once:true});
+ });});
+ let timeout;
+ Promise.race([Promise.allSettled(pending),new Promise(resolve=>{timeout=setTimeout(resolve,4500);})]).then(()=>{
+  clearTimeout(timeout);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   if(photoGrid.dataset.loadToken!==token)return;
+   loader.remove();photoGrid.classList.remove("is-arranging");photoGrid.removeAttribute("aria-busy");
+  }));
+ });
 }
 function showMemoryAlbumStory(){
  const story=document.getElementById("memoryAlbumStory");
