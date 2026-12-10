@@ -383,3 +383,10 @@ html:root body .memory-lightbox .memory-detail-row small{font-size:10px!importan
 html:root body .memory-lightbox .memory-detail-row>span{font-size:11.5px!important;font-weight:400!important;line-height:1.45!important;overflow-wrap:anywhere}
 html:root body .memory-lightbox .memory-map-credit{font-size:9px!important;opacity:.9;line-height:1.4!important}
 .memory-map-credit a{color:inherit;text-decoration:underline}
+
+/* Compact editorial photo metadata: two lines instead of four label/value blocks. */
+html:root body .memory-lightbox .memory-lightbox-context{display:grid!important;gap:3px!important;font-size:11px!important;line-height:1.45!important;opacity:.69!important;margin:0!important}
+html:root body .memory-lightbox .memory-lightbox-context[hidden],html:root body .memory-lightbox .memory-lightbox-author[hidden],html:root body .memory-lightbox .memory-lightbox-credit[hidden]{display:none!important}
+html:root body .memory-lightbox .memory-detail-line{font-size:11px!important;font-weight:400!important;overflow-wrap:anywhere;line-height:1.45!important}
+html:root body .memory-lightbox .memory-lightbox-author,html:root body .memory-lightbox .memory-lightbox-credit{font-size:10px!important;font-weight:400;line-height:1.45;opacity:.65;margin:0!important;overflow-wrap:anywhere}
+html:root body .memory-lightbox .memory-lightbox-privacy{font-size:10px!important;line-height:1.45!important;opacity:.65;padding-top:8px!important}

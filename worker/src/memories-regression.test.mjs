@@ -102,3 +102,18 @@ assert.equal(await resolvePhotoPlace(env,'f1',{latitude:16.9,longitude:96.2},fak
 assert.equal((await adminEdit('f1',false)).status,200);
 assert.equal(await resolvePhotoPlace(env,'f1',{...point},fake),false);
 console.log('PASS: external lookup explicit opt-in, key requirement, family isolation, hidden/manual metadata, durable cache, daily budget and opt-out');
+
+await adminEdit('f1',true);
+await lookupEdit('f1',true);
+let reason='';
+const report=s=>{reason=s};
+env.GEOAPIFY_API_KEY='https://not-a-key';
+db.prepare("UPDATE app_settings SET value_json='0' WHERE key=?").run(dateKey);
+assert.equal(await resolvePhotoPlace(env,'f1',{latitude:16.91,longitude:96.21},fake,report),false);assert.equal(reason,'key_invalid_format');
+env.GEOAPIFY_API_KEY='test-only-key';
+assert.equal(await resolvePhotoPlace(env,'f1',{latitude:16.91,longitude:96.21},async()=>new Response('{}',{status:403}),report),false);assert.equal(reason,'key_rejected');
+const place={latitude:16.91,longitude:96.21};
+assert.equal(await resolvePhotoPlace(env,'f1',place,async()=>new Response(JSON.stringify({features:[{properties:{name:'Public place',city:'Yangon',country:'Myanmar'}}]})),report),true);assert.equal(place.photoLocation,'Public place');assert.equal(reason,'resolved');
+await lookupEdit('f1',false);
+assert.equal(await resolvePhotoPlace(env,'f1',{latitude:16.92,longitude:96.22},fake,report),false);assert.equal(reason,'lookup_off');
+console.log('PASS: lookup diagnostics, malformed key, provider denial, response variants and disabled family');

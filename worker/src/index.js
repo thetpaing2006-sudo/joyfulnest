@@ -2146,11 +2146,15 @@ export default {
         const album=await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id=? AND family_id=?").bind(albumId,session.family_id).first();
         if(!album)return json({error:"Album not found."},404);
         const rows=await env.DB.prepare("SELECT id,drive_file_id,photo_date FROM family_media WHERE album_id=? AND family_id=? AND moderation_status='approved' AND media_type='image' ORDER BY id LIMIT 5 OFFSET ?").bind(albumId,session.family_id,offset).all();
-        const token=await getDriveAccessToken(env,session.family_id);let updated=0,failed=0;
-        for(const item of rows.results||[]){try{const response=await googleApi(token,"/files/"+encodeURIComponent(item.drive_file_id)+"?fields=imageMediaMetadata(time,location)");if(!response.ok)failed++;const data=response.ok?await response.json():{};if(await importDriveMetadata(env,session,item,data.imageMediaMetadata,{allowLocation:true}))updated++;}catch{failed++;}}
+        let token=null;try{token=await getDriveAccessToken(env,session.family_id)}catch{/* Saved GPS can still be resolved without Drive access. */}
+        let updated=0,failed=0;const placeStats={};
+        for(const item of rows.results||[]){
+          let data={};try{if(!token)failed++;else{const response=await googleApi(token,"/files/"+encodeURIComponent(item.drive_file_id)+"?fields=imageMediaMetadata(time,location)");if(response.ok)data=await response.json();else failed++;}}catch{failed++;}
+          try{if(await importDriveMetadata(env,session,item,data.imageMediaMetadata,{allowLocation:true,report:status=>{placeStats[status]=(placeStats[status]||0)+1;}}))updated++;}catch{failed++;}
+        }
         await clearFamilyMemoryListCaches(request,session.family_id);
         const processed=(rows.results||[]).length;
-        return json({processed,updated,failed,nextOffset:processed===5?offset+5:null});
+        return json({processed,updated,failed,placeStats,nextOffset:processed===5?offset+5:null});
       }
       if (url.pathname === "/api/memories/upload-sessions" && request.method === "POST") {
         const session = await getSession(request, env);
