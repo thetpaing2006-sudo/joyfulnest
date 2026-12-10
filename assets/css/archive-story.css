@@ -125,3 +125,19 @@ html:root body #memoriesPage #memoryAlbumDetailGallery #memoryAlbumPhotoGrid .me
 html:root body #memoriesPage #memoryAlbumDetailGallery #memoryAlbumPhotoGrid .memory-photo-card:not(.memory-video-item)>.memory-media-preview{display:block!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;padding:0!important;margin:0!important}
 html:root body #memoriesPage #memoryAlbumDetailGallery #memoryAlbumPhotoGrid .memory-photo-card:not(.memory-video-item)>.memory-media-preview>img{display:block!important;position:static!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important}
 @media(max-width:650px){html:root body #memoriesPage #memoryAlbumDetailGallery #memoryAlbumPhotoGrid{columns:2 130px!important;column-gap:9px!important}html:root body #memoriesPage #memoryAlbumDetailGallery #memoryAlbumPhotoGrid .memory-photo-card{margin-bottom:9px!important;border-radius:10px!important}}
+
+/* Intrinsic-ratio viewer: constrain height AND width before adding caption panel. */
+@media(min-width:621px){
+html:root body .memory-lightbox{--memory-panel-width:clamp(230px,25vw,320px);--memory-ratio:var(--memory-photo-ratio,1.5);--memory-photo-height:min(520px,calc(100dvh - 50px),calc((100vw - 50px - var(--memory-panel-width)) / var(--memory-ratio)));--memory-photo-width:calc(var(--memory-photo-height) * var(--memory-ratio))}
+html:root body .memory-lightbox .memory-lightbox-content{width:calc(var(--memory-photo-width) + var(--memory-panel-width))!important;height:var(--memory-photo-height)!important;grid-template-columns:var(--memory-photo-width) var(--memory-panel-width)!important;grid-template-rows:minmax(0,1fr) auto!important;min-width:0!important;min-height:0!important}
+html:root body .memory-lightbox .memory-editorial-menu{right:calc(var(--memory-panel-width) + 12px)!important}
+}
+html:root body .memory-lightbox .memory-lightbox-media img.memory-viewer-frame{border-radius:0!important;object-fit:contain!important;max-width:100%!important;max-height:100%!important}
+html:root body .memory-lightbox .memory-lightbox-close{color:var(--jn-ink,#26332f)!important;background:transparent!important}
+@media(max-width:620px){
+html:root body .memory-lightbox .memory-lightbox-content{width:min(100%,calc(55dvh * var(--memory-photo-ratio,1.5)))!important;min-width:min(260px,100%)!important}
+html:root body .memory-lightbox .memory-lightbox-media{height:auto!important;aspect-ratio:var(--memory-photo-ratio,1.5)!important;max-height:55dvh!important}
+html:root body .memory-lightbox .memory-lightbox-media img.memory-viewer-frame{position:static!important;width:100%!important;height:auto!important;max-height:55dvh!important}
+html:root body .memory-lightbox .memory-lightbox-close{z-index:9!important;color:white!important;background:#0005!important}
+html:root body .memory-lightbox .memory-editorial-menu{right:52px!important}
+}
