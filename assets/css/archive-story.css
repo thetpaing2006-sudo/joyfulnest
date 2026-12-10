@@ -390,3 +390,8 @@ html:root body .memory-lightbox .memory-lightbox-context[hidden],html:root body 
 html:root body .memory-lightbox .memory-detail-line{font-size:11px!important;font-weight:400!important;overflow-wrap:anywhere;line-height:1.45!important}
 html:root body .memory-lightbox .memory-lightbox-author,html:root body .memory-lightbox .memory-lightbox-credit{font-size:10px!important;font-weight:400;line-height:1.45;opacity:.65;margin:0!important;overflow-wrap:anywhere}
 html:root body .memory-lightbox .memory-lightbox-privacy{font-size:10px!important;line-height:1.45!important;opacity:.65;padding-top:8px!important}
+
+/* Provider attribution belongs to the viewer chrome, not the photograph's story card. */
+html:root body .memory-lightbox>.memory-lightbox-credit{position:fixed!important;left:50%!important;bottom:max(3px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;z-index:21!important;max-width:calc(100% - 24px);width:max-content;color:#fff!important;opacity:.85!important;text-align:center;font-size:10px!important;text-shadow:0 1px 3px #000;line-height:1.25!important}
+html:root body .memory-lightbox.has-location-credit>.memory-editorial-nav{bottom:max(26px,calc(env(safe-area-inset-bottom) + 24px))!important}
+html:root body .memory-lightbox.is-editing-memory>.memory-lightbox-credit,html:root body .memory-lightbox.is-photo-expanded>.memory-lightbox-credit{display:none!important}
