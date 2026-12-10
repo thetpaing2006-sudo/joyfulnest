@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+function loadApi(fetchImpl = async () => new Response("{}", {
+  status: 200,
+  headers: { "content-type": "application/json" }
+})) {
+  const window = {};
+  vm.runInNewContext(readFileSync(new URL("./portal-api.js", import.meta.url), "utf8"), {
+    window,
+    Headers,
+    FormData,
+    Blob,
+    ArrayBuffer,
+    fetch: fetchImpl
+  });
+  return window.JoyfulnestAPI;
+}
+
+test("normalizes private memory media URLs and media type", () => {
+  const api = loadApi();
+  const photo = api.normalizePhoto({
+    id: "media-1",
+    albumId: "album-1",
+    mimeType: "video/mp4",
+    contentUrl: "/private/video",
+    thumbnailUrl: "/private/thumb",
+    caption: "Family trip"
+  });
+  assert.equal(photo.id, "media-1");
+  assert.equal(photo.albumId, "album-1");
+  assert.equal(photo.isVideo, true);
+  assert.equal(photo.contentUrl, "/private/video");
+  assert.equal(photo.thumbnailUrl, "/private/thumb");
+});
+
+test("maps Worker album fields to the editorial album contract", () => {
+  const api = loadApi();
+  const album = api.normalizeAlbum({
+    id: "album-1",
+    name: "Ngapali",
+    aboutNotes: "Three days by the sea.",
+    momentDate: "2025-09-14",
+    bookStyle: "classic"
+  }, [
+    { id: "media-1", albumId: "album-1", mimeType: "image/jpeg", contentUrl: "/image" },
+    { id: "media-2", albumId: "another-album", mimeType: "image/jpeg", contentUrl: "/other" }
+  ]);
+  assert.equal(album.title, "Ngapali");
+  assert.equal(album.story, "Three days by the sea.");
+  assert.equal(album.year, "2025");
+  assert.equal(album.photoCount, 1);
+  assert.equal(album.photos[0].id, "media-1");
+});
+
+test("sends authenticated same-origin JSON requests and surfaces API errors", async () => {
+  let captured;
+  const api = loadApi(async (url, options) => {
+    captured = { url, options };
+    return new Response(JSON.stringify({ error: "Unauthorized." }), {
+      status: 401,
+      headers: { "content-type": "application/json" }
+    });
+  });
+  await assert.rejects(
+    api.login({ email: "person@example.com", password: "secret" }),
+    error => error.status === 401 && error.message === "Unauthorized."
+  );
+  assert.equal(captured.url, "/api/auth/login");
+  assert.equal(captured.options.credentials, "same-origin");
+  assert.equal(captured.options.method, "POST");
+  assert.deepEqual(JSON.parse(captured.options.body), {
+    email: "person@example.com",
+    password: "secret"
+  });
+});
