@@ -902,7 +902,7 @@ function showAlbumEditor(album,options={}){
   </form>`;
 
   document.body.append(overlay);
-  const close=()=>{overlay.hidden=true;const slot=overlay.querySelector(".album-editor-media");if(slot){const composer=document.querySelector(".memory-composer-dialog");const footer=composer.querySelector(".memory-composer-footer");while(slot.firstChild)composer.insertBefore(slot.firstChild,footer);slot.remove();}};
+  const close=()=>{if(overlay.querySelector(".memory-album-editor-save").disabled&&overlay.dataset.uploading==="1")return;overlay.hidden=true;const slot=overlay.querySelector(".album-editor-media");if(slot){const composer=document.querySelector(".memory-composer-dialog");const footer=composer.querySelector(".memory-composer-footer");while(slot.firstChild)composer.insertBefore(slot.firstChild,footer);slot.remove();}};
   overlay.querySelector(".memory-album-editor-close").onclick=close;
   overlay.querySelector(".memory-album-editor-cancel").onclick=close;
   overlay.addEventListener("click",event=>{
@@ -965,7 +965,7 @@ function showAlbumEditor(album,options={}){
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||"Could not save this album.");
     const hasMedia=Boolean(overlay.querySelector(".album-editor-media")&&document.getElementById("memoryFileInput").files.length);
-    close();
+    if(!hasMedia)close();
     await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
     const savedAlbumId=result.album?.id||albumId;
     if(savedAlbumId){
@@ -974,8 +974,10 @@ function showAlbumEditor(album,options={}){
       const select=document.getElementById("memoryAlbumSelect");select.value=name;
       if(select.value!==name)throw new Error("Saved album could not be selected for upload.");
       document.getElementById("newMemoryAlbumName").hidden=true;
-      memoryComposer.hidden=false;document.body.classList.add("memory-composer-open");
-      document.getElementById("uploadMemoryNow").click();
+      overlay.dataset.albumId=savedAlbumId;
+      overlay.dataset.uploading="1";
+      try{await uploadAlbumMedia(status,name);}finally{overlay.dataset.uploading="0";}
+      close();
      }
      if(bindAfterSave)await bindMemoryAlbumBook(savedAlbumId);
      if(previewAfterSave&&!bindAfterSave){
@@ -3107,20 +3109,20 @@ memoryFileInput.addEventListener("change",()=>{
     preview.append(note);
   }
 });
-document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
+async function uploadAlbumMedia(editorStatus,lockedAlbumName){
   const files=[...(memoryFileInput.files||[])];
-  const status=document.getElementById("memoryUploadStatus");
+  const status=editorStatus||document.getElementById("memoryUploadStatus");
   const button=document.getElementById("uploadMemoryNow");
   const albumSelect=document.getElementById("memoryAlbumSelect");
-  const albumName=albumSelect.value==="__new__"?document.getElementById("newMemoryAlbumName").value.trim():albumSelect.value;
-  if(!files.length){status.textContent="Please choose one or more photos or videos first.";return;}
-  if(!albumName){status.textContent="Please enter a name for your new album.";return;}
-  if(files.length>100){status.textContent="Please upload up to 100 files at a time.";return;}
+  const albumName=lockedAlbumName||(albumSelect.value==="__new__"?document.getElementById("newMemoryAlbumName").value.trim():albumSelect.value);
+  if(!files.length){status.textContent="Please choose one or more photos or videos first.";if(editorStatus)throw new Error(status.textContent);return;}
+  if(!albumName){status.textContent="Please enter a name for your new album.";if(editorStatus)throw new Error(status.textContent);return;}
+  if(files.length>100){status.textContent="Please upload up to 100 files at a time.";if(editorStatus)throw new Error(status.textContent);return;}
   const invalid=files.find(file=>{
     const mime=memoryFileMime(file),video=mime.startsWith("video/"),image=mime.startsWith("image/");
     return (!video&&!image)||(video&&file.size>1024*1024*1024)||(image&&file.size>25*1024*1024)||!file.size;
   });
-  if(invalid){status.textContent=invalid.name+" is not supported or exceeds the limit (photos 25 MB, videos 1 GB).";return;}
+  if(invalid){status.textContent=invalid.name+" is not supported or exceeds the limit (photos 25 MB, videos 1 GB).";if(editorStatus)throw new Error(status.textContent);return;}
   button.disabled=true;
   let uploaded=0,failed=0,completed=0;
   const errors=[],progress=files.map(()=>0),totalBytes=files.reduce((sum,file)=>sum+file.size,0);
@@ -3187,10 +3189,12 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
       memoryFileInput.value="";
       document.getElementById("memorySelectedPreview").replaceChildren();
       document.getElementById("memorySelectedCount").textContent="";
-      closeMemoryComposer();
+      if(!editorStatus)closeMemoryComposer();
     }
+    if(editorStatus&&failed)throw new Error(status.textContent+" — Check the album before retrying to avoid duplicates.");
   }finally{button.disabled=false;}
-});
+}
+document.getElementById("uploadMemoryNow").addEventListener("click",()=>uploadAlbumMedia());
 
 /* Google Drive connection UI preview — OAuth is intentionally not enabled yet. */
 const driveOverlay=document.getElementById("driveConnectOverlay");
