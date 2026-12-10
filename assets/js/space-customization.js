@@ -14,7 +14,7 @@
  function media(el,url,fallback){
   if(!el)return;
   el.replaceChildren();if(!url){el.textContent=fallback||"✿";return;}
-  const img=document.createElement("img");img.src=url;img.alt="";img.decoding="async";img.loading="lazy";img.onerror=()=>{if(img.parentNode===el)el.replaceChildren(fallback||"✿")};el.append(img);
+  const img=document.createElement("img");img.src=url;img.alt="";img.decoding="async";img.loading="lazy";img.onerror=()=>{if(img.parentNode===el)el.replaceChildren(fallback||"✿")};global.JoyfulnestCrop.image(img,global.JoyfulnestCrop.fromUrl(url));el.append(img);
  }
  function apply(){
   const c=current;if(!c||identity!==userKey())return;
@@ -27,6 +27,7 @@
   const av=$("dashboardMemberAvatar");if(av){av.hidden=!c.member.profilePhoto;media(av,c.member.profilePhoto?.url,initial);}
   const hero=document.querySelector("#memoryAlbumsHeading .mnf-hero"),cover=c.family.coverPhoto?.coverUrl;
   if(hero){hero.classList.toggle("family-custom-cover",Boolean(cover));if(cover)hero.style.setProperty("--family-cover-image",'url("'+cover+'")');else hero.style.removeProperty("--family-cover-image")}
+  if(hero)global.JoyfulnestCrop.background(hero,global.JoyfulnestCrop.fromUrl(cover));
   media($("spaceCoverPreview"),cover,translate("Default cover","မူလမျက်နှာဖုံး"));
   $("spaceSharedSettings").hidden=!c.canManage;$("familyNameSettings").hidden=u?.role!=="owner";const cards=document.querySelector(".family-card-photos");if(cards)cards.hidden=!c.canManage;
   for(const scope of ["family","member"])for(const mode of ["light","dark"]){const select=$(scope+mode[0].toUpperCase()+mode.slice(1)+"Palette");if(select){select.value=c[scope][mode+"Palette"]||"";select.dispatchEvent(new Event("change"));}}
@@ -47,7 +48,7 @@
  function renderPicker(){
   const q=$("spacePhotoSearch").value.trim().toLowerCase(),filtered=photos.filter(p=>[(p.caption||""),(p.fileName||"")].join(" ").toLowerCase().includes(q));const host=$("spacePhotoGrid");host.replaceChildren();
   if(!filtered.length){host.textContent=translate("No matching photos. Upload a photo first.","ပုံမတွေ့ပါ။ ပုံအသစ်တင်နိုင်ပါသည်။");}
-  filtered.slice(0,shown).forEach(p=>{const button=document.createElement("button");button.type="button";button.className="space-photo-option";const image=document.createElement("img");image.src=p.thumbnailUrl||p.contentUrl;image.loading="lazy";image.alt=p.caption||p.fileName||"Family photo";image.onerror=()=>{if(image.src!==new URL(p.contentUrl,location.origin).href)image.src=p.contentUrl;else button.disabled=true};const label=document.createElement("span");label.textContent=p.caption||p.fileName||"Photo";button.append(image,label);button.onclick=()=>{$("spacePhotoDialog").close();save(photoScope(pickerField),{[pickerField]:p.id})};host.append(button)});$("spacePhotoMore").hidden=filtered.length<=shown;
+  filtered.slice(0,shown).forEach(p=>{const button=document.createElement("button");button.type="button";button.className="space-photo-option";const image=document.createElement("img");image.src=p.thumbnailUrl||p.contentUrl;image.loading="lazy";image.alt=p.caption||p.fileName||"Family photo";image.onerror=()=>{if(image.src!==new URL(p.contentUrl,location.origin).href)image.src=p.contentUrl;else button.disabled=true};const label=document.createElement("span");label.textContent=p.caption||p.fileName||"Photo";button.append(image,label);button.onclick=async()=>{const field=pickerField,key=userKey(),prev=current?.[photoScope(field)]?.[field];const crop=await global.JoyfulnestCrop.edit(p.viewerUrl||p.contentUrl||p.thumbnailUrl,{round:field!=="coverPhoto",ratio:field==="coverPhoto"?2.5:1,initial:prev?.id===p.id?global.JoyfulnestCrop.fromUrl(prev.url):null});if(!crop||key!==userKey())return;$("spacePhotoDialog").close();save(photoScope(field),{[field]:{id:p.id,crop}})};host.append(button)});$("spacePhotoMore").hidden=filtered.length<=shown;
  }
  function supported(p){return /^image\/(jpeg|png|webp|gif|avif)$/i.test(p.mimeType||"")&&!p.isVideo}
  async function pick(field){
@@ -64,8 +65,9 @@
   $("spacePhotoInput").onchange=async e=>{
    const file=e.target.files?.[0];e.target.value="";if(!file||busy)return;const field=uploadField,key=userKey();
    if(!/^image\/(jpeg|png|webp|gif|avif)$/i.test(file.type)||file.size>16*1024*1024){status(translate("Choose a supported image under 16 MB.","16 MB အောက် ပုံဖိုင်တစ်ခု ရွေးပါ။"));return}
+   const temporary=URL.createObjectURL(file);let crop;try{crop=await global.JoyfulnestCrop.edit(temporary,{round:field!=="coverPhoto",ratio:field==="coverPhoto"?2.5:1})}finally{URL.revokeObjectURL(temporary)}if(!crop||key!==userKey())return;
    busy=true;status(translate("Uploading to Family Space Photos…","Family Space Photos ထဲ ပုံတင်နေသည်…"));
-   try{const result=await global.JoyfulnestUploadSpacePhoto(file);if(key!==userKey())return;busy=false;await save(photoScope(field),{[field]:result.mediaId});}catch(err){status(err.message)}finally{busy=false}
+   try{const result=await global.JoyfulnestUploadSpacePhoto(file);if(key!==userKey())return;busy=false;await save(photoScope(field),{[field]:{id:result.mediaId,crop}});}catch(err){status(err.message)}finally{busy=false}
   };
   refreshCopy();applyCopy();
  }
