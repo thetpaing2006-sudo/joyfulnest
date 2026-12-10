@@ -141,3 +141,12 @@ html:root body .memory-lightbox .memory-lightbox-media img.memory-viewer-frame{p
 html:root body .memory-lightbox .memory-lightbox-close{z-index:9!important;color:white!important;background:#0005!important}
 html:root body .memory-lightbox .memory-editorial-menu{right:52px!important}
 }
+
+/* Stable viewport navigation, independent of intrinsic photo dimensions. */
+html:root body .memory-lightbox{padding-bottom:88px!important;--memory-photo-height:min(520px,calc(100dvh - 120px),calc((100vw - 50px - var(--memory-panel-width,280px)) / var(--memory-ratio,1.5)))}
+html:root body .memory-lightbox .memory-lightbox-actions{display:none!important}
+html:root body .memory-lightbox>.memory-editorial-nav{position:fixed!important;bottom:max(18px,env(safe-area-inset-bottom))!important;left:50%!important;transform:translateX(-50%)!important;width:auto!important;display:flex!important;justify-content:center!important;gap:16px!important;z-index:20!important;margin:0!important}
+html:root body .memory-lightbox>.memory-editorial-nav button{position:static!important;inset:auto!important;transform:none!important;display:grid!important;place-items:center!important;width:46px!important;height:46px!important;padding:0!important;border-radius:50%!important;background:rgba(255,255,255,.13)!important;border:1px solid rgba(255,255,255,.35)!important;backdrop-filter:blur(12px);color:white!important;font:400 29px/1 sans-serif!important;box-shadow:none!important}
+html:root body .memory-lightbox>.memory-editorial-nav button:hover{background:rgba(255,255,255,.28)!important}
+html:root body .memory-lightbox>.memory-editorial-nav button:disabled{opacity:.35!important}
+@media(max-width:620px){html:root body .memory-lightbox .memory-lightbox-content{max-height:calc(100dvh - 105px)!important}}
