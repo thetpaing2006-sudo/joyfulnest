@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="./assets/css/family-space-home.css?v=20261210-dashboard-v2">
   <link rel="stylesheet" href="./assets/css/family-rooms.css?v=20261210">
   <link rel="stylesheet" href="./assets/css/portal-navigation.css?v=20261210-compact">
-  <link rel="stylesheet" href="./assets/css/archive-story.css?v=23">
+  <link rel="stylesheet" href="./assets/css/archive-story.css?v=24">
 </head>
 <body class="app-auth-pending">
   <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
@@ -185,7 +185,7 @@
         <div><p class="card-kicker">A COLLECTION OF YOUR FAMILY'S MOMENTS</p><h1>Our Memories<span>.</span></h1><p>Beautiful moments, thoughtfully kept together.</p></div>
         <div class="memories-heading-mark" aria-hidden="true">✳</div>
       </header>
-      <div class="memories-toolbar memory-navigation">
+      <div class="memories-toolbar memory-navigation" hidden style="display:none!important">
         <div class="memories-tabs" role="tablist" aria-label="Memory categories">
           <button class="memories-tab is-active" type="button" data-memory-tab="all" role="tab" aria-selected="true">All</button>
           <button class="memories-tab" type="button" data-memory-tab="albums" role="tab" aria-selected="false">Albums</button>
@@ -242,13 +242,13 @@
             </section>
             <div class="memory-albums-heading-actions">
               <div class="memory-album-library-stat"><strong id="memoryAlbumTabCount">0 albums</strong><small>private in your family library</small></div>
-              <button type="button" id="createMemoryAlbum" class="memory-album-create-button"><span>＋</span> Add Album</button>
+              
             </div>
           </div>
           <div id="memoryAlbumsOverview" class="mnf-content-shell">
             <div class="mnf-section-heading">
               <div><div class="mnf-kicker">THE COLLECTION</div><h2>Open a memory</h2></div>
-              <p class="mnf-section-note">Sorted by the moments you will want to revisit.</p>
+              <button type="button" id="createMemoryAlbum" class="memory-album-create-button"><span>＋</span> Add Album</button>
             </div>
             <div class="family-chapters" id="familyChapters" aria-label="Family chapters"></div><p id="familyChapterSummary" aria-live="polite"></p><div class="manus-album-controls" id="manusAlbumControls">
               <div class="manus-album-year-filters" id="manusAlbumYearFilters" role="group" aria-label="Filter albums by year"><button type="button" class="manus-year-filter is-active" data-year="all">All years</button></div>
@@ -269,7 +269,7 @@
             <header id="memoryAlbumStory" class="archive-detail-header">
               <div><time id="memoryAlbumStoryDate"></time><h1 id="memoryAlbumStoryTitle" tabindex="-1"></h1><p id="memoryAlbumStoryNotes"></p></div>
               <div class="archive-facts"><div>Album year <strong id="archiveYear"></strong></div><div>Photos <strong id="archivePhotos"></strong></div><div>Videos <strong id="archiveVideos"></strong></div>
-              <button id="memoryAlbumStoryEdit" type="button">Update Album</button></div>
+              </div><button id="memoryAlbumStoryEdit" type="button" class="memory-album-create-button">Update Album</button>
             </header>
             <div class="memory-album-bind-panel" id="memoryAlbumBindPanel" hidden role="status" aria-live="polite">
               <div class="memory-album-bind-copy">
@@ -368,7 +368,7 @@
           </section>
 <script src="./assets/js/portal-api.js?v=20261210-family-space-home"></script>
   <script src="./assets/js/rooms/room-client.js?v=20261210-compact-nav"></script>
-  <script src="./app.js?v=archive-story-23"></script>
+  <script src="./app.js?v=archive-story-24"></script>
 
 </body>
 </html>
