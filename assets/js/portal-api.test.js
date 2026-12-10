@@ -79,6 +79,20 @@ test("normalizes family-only Hub posts", () => {
   assert.equal(post.authorName, "Aung Min");
 });
 
+test("loads the private Family Hub timeline through the family endpoint", async () => {
+  let requestedUrl = "";
+  const api = loadApi(async url => {
+    requestedUrl = url;
+    return new Response(JSON.stringify({
+      posts: [{ id: "post-3", body: "Hello", authorName: "Aung", createdAt: "2026-12-10T00:00:00.000Z" }]
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  const posts = await api.listFamilyHubPosts();
+  assert.equal(requestedUrl, "/api/family/hub/posts");
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].authorName, "Aung");
+});
+
 test("creates Hub posts through the authenticated same-origin endpoint", async () => {
   let captured;
   const api = loadApi(async (url, options) => {
