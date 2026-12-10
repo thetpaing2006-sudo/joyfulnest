@@ -2560,6 +2560,8 @@ function openUploadedMemoryAlbum(albumId){
  };
 
  document.getElementById("archiveYear").textContent = album.momentDate?.slice(0,4) || "—";
+ document.getElementById("archiveYear").parentElement.hidden=!album.momentDate;
+ const actionMenu=document.querySelector("#memoryAlbumStory .album-hero-actions");if(actionMenu){actionMenu.open=false;actionMenu.onclick=e=>{if(e.target.closest("button"))actionMenu.open=false;};}
  document.getElementById("archivePhotos").textContent = liveItems.length - videos;
  document.getElementById("archiveVideos").textContent = videos;
  document.getElementById("memoryAlbumStoryTitle").textContent = album.name;
