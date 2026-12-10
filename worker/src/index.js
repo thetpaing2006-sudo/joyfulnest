@@ -1,3 +1,4 @@
+import {validCrop} from "./photo-crop.js";
 import { handleFamilyRooms } from "./family-rooms.js";
 import { handlePlatformAppearance } from "./platform-appearance.js";
 import {handlePortalCopy,handleSpaceCustomization,memberProfilePhotos} from "./space-customization.js";
@@ -1684,9 +1685,11 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
   if (!album) return json({ error: "Album not found." }, 404);
   if(Object.prototype.hasOwnProperty.call(body,"coverMediaId")){
     const coverId=String(body.coverMediaId||"");
+    const crop=body.coverCrop;
+    if(crop!=null&&!validCrop(crop))return json({error:"Invalid crop."},400);
     const photo=await env.DB.prepare("SELECT id FROM family_media WHERE id=? AND family_id=? AND album_id=? AND moderation_status='approved' AND media_type='image'").bind(coverId,session.family_id,albumId).first();
     if(!photo)return json({error:"Choose a photo from this album."},400);
-    await env.DB.prepare("INSERT INTO app_settings (key,value_json,scope,family_id,updated_at) VALUES (?,?,'family',?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at").bind("album_cover:"+session.family_id+":"+albumId,JSON.stringify(coverId),session.family_id,new Date().toISOString()).run();
+    await env.DB.prepare("INSERT INTO app_settings (key,value_json,scope,family_id,updated_at) VALUES (?,?,'family',?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at").bind("album_cover:"+session.family_id+":"+albumId,JSON.stringify(crop?{id:coverId,crop}:coverId),session.family_id,new Date().toISOString()).run();
     await clearFamilyMemoryListCaches(request,session.family_id);
     return json({ok:true,coverMediaId:coverId});
   }
@@ -2280,7 +2283,7 @@ export default {
             ? { ...stored, status: stored.activeManifest ? "needs_binding" : "not_bound",
                 pendingVersion: null, pendingManifest: null, error: null }
             : stored;
-          return { ...album, coverMediaId:covers.get(album.id)||null, location:locationDetails.get(album.id)?.location||"", story: album.aboutNotes || "", description: album.aboutNotes || "", bookConfig: bookConfigs.get(album.id) || normalizeMemoryBookConfig({}), preparation };
+          return { ...album, coverMediaId:covers.get(album.id)?.id||covers.get(album.id)||null, coverCrop:covers.get(album.id)?.crop||null, location:locationDetails.get(album.id)?.location||"", story: album.aboutNotes || "", description: album.aboutNotes || "", bookConfig: bookConfigs.get(album.id) || normalizeMemoryBookConfig({}), preparation };
         });
         const result = json({ albums });
         await writeFamilyMediaCache(request, session.family_id, "all", "album-list", result, 15);
