@@ -415,3 +415,17 @@ html:root body #memoriesPage #memoryAlbumStory #albumCoverChange:not([hidden]){p
 .album-cover-options button{padding:0;border:1px solid var(--jn-line);border-radius:10px;overflow:hidden;background:var(--jn-cream);cursor:pointer}
 .album-cover-options img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
 @media(max-width:650px){html:root body #memoriesPage #memoryAlbumStory{min-height:340px!important;padding:62px 20px 26px!important;border-radius:18px!important;background-image:linear-gradient(0deg,#171a1ae6,#171a1a88 65%,#171a1a55),var(--album-cover,none)!important}html:root body #memoriesPage #memoryAlbumStory .archive-story-intro{max-width:100%!important}}
+
+html:root body #memoriesPage #memoryAlbumStory{background-image:linear-gradient(90deg,rgba(17,20,20,.91),rgba(17,20,20,.76) 32%,rgba(17,20,20,.46) 60%,rgba(17,20,20,.13)),var(--album-cover,none)!important;align-items:flex-start!important}
+html:root body #memoriesPage #memoryAlbumStory .archive-story-intro{width:55%!important;max-width:680px!important;min-width:0!important;text-align:left!important;align-self:flex-start!important}
+html:root body #memoriesPage #memoryAlbumStory :is(h1,p){white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;text-wrap:pretty;max-width:100%!important}
+html:root body #memoriesPage #memoryAlbumStory p{line-height:1.85!important}
+html:root body #memoriesPage #memoryAlbumStory .archive-facts{align-self:flex-start!important;justify-content:flex-start!important;width:auto!important;margin:0!important;text-align:left!important}
+html:root body #memoriesPage #memoryAlbumStory .archive-facts>[hidden],html:root body #memoriesPage #memoryAlbumStory .album-hero-menu>[hidden]{display:none!important}
+.album-hero-actions{position:absolute;top:16px;right:18px;z-index:5}
+.album-hero-actions summary{list-style:none;cursor:pointer;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid #ffffff66;background:#171a1acc;color:white;font-size:26px;line-height:1}
+.album-hero-actions summary::-webkit-details-marker{display:none}
+.album-hero-menu{position:absolute;right:0;top:50px;min-width:205px;padding:6px;border-radius:14px;background:#252827;border:1px solid #ffffff40;box-shadow:0 8px 24px #0004}
+html:root body #memoriesPage #memoryAlbumStory .album-hero-menu button:not([hidden]){position:static!important;display:block!important;width:100%!important;text-align:left!important;padding:11px 12px!important;background:transparent!important;color:white!important;border:0!important;border-radius:8px!important;font-size:13px!important;white-space:nowrap!important;cursor:pointer}
+html:root body #memoriesPage #memoryAlbumStory .album-hero-menu button:hover{background:#ffffff18!important}
+@media(max-width:650px){html:root body #memoriesPage #memoryAlbumStory .archive-story-intro{width:100%!important;max-width:100%!important}html:root body #memoriesPage #memoryAlbumStory{background-image:linear-gradient(0deg,#171a1af0,#171a1ab0 60%,#171a1a44),var(--album-cover,none)!important}}
