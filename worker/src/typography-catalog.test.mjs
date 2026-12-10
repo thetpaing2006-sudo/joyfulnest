@@ -23,6 +23,16 @@ test('all browser typography choices are accepted by server and local faces exis
  }
  for(const f of a.headingChoices)assert.ok(validateTypography({...TYPOGRAPHY_DEFAULT,englishHeading:f.id,englishBody:f.id}),f.id);
  assert.equal(links.length,0);
+ assert.equal(a.presets.length,10);assert.equal(a.lightPresets.length,8);
+ for(const p of a.lightPresets)assert.equal(a.getLight(p.id).id,p.id);
+ const preview={style:{setProperty:(k,v)=>style.set(k,v)}};
+ a.previewPalette('rose','light',preview);assert.equal(style.get('--dark-paper'),'#f9efee');
+ assert.equal(a.normalizeTypography({...a.typeDefaults,headingScale:45}).headingScale,45);
+ assert.equal(a.normalizeTypography({...a.typeDefaults,headingScale:140}).headingScale,140);
+ a.applyTypography({...a.typeDefaults,headingScale:45},target);
+ assert.equal(style.get('--jn-type-heading-scale'),'0.45');
+ assert.ok(!portalCSS.match(/#memoryAlbumStoryTitle\{[^}]*--jn-type-body-scale/));
+ 
  const setting={...TYPOGRAPHY_DEFAULT,englishHeading:'cormorant-garamond',englishBody:'manrope',myanmarHeading:'my-myanmarsabae--myanmarsabae'};
  a.applyTypography(setting,target);
  assert.equal(links.length,2);

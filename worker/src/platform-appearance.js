@@ -1,7 +1,10 @@
 /* Platform appearance is public to read and narrowly authorized to publish.
    No ordinary family-admin role confers platform authority. */
 const KEY="platform.appearance.darkPalette";
-const PALETTES=new Set(["forest","midnight","cocoa","plum"]);
+const PALETTES=new Set(["forest","midnight","cocoa","plum","charcoal","teal","navy","burgundy","olive","obsidian"]);
+const LIGHT_KEY="platform.appearance.lightPalette";
+const LIGHT_PALETTES=new Set(["warm-premium","sage-linen","coastal","rose","lavender","sand","minimal","buttercream"]);
+const LIGHT_DEFAULT="warm-premium";
 const DEFAULT="forest";
 const FONT_KEY="platform.appearance.typography";
 export const TYPOGRAPHY_DEFAULT={"myanmarHeading":"pauklay","myanmarBody":"pauklay","englishHeading":"playfair","englishBody":"dm-sans","headingScale":100,"bodyScale":100,"detailScale":100};
@@ -12,7 +15,7 @@ export function validateTypography(input){
  if(!input||typeof input!=="object"||Array.isArray(input))return null;
  const {myanmarHeading,myanmarBody,englishHeading,englishBody,headingScale,bodyScale,detailScale}=input;
  if(!MY_FONTS.has(myanmarHeading)||!MY_FONTS.has(myanmarBody)||!EN_HEAD.has(englishHeading)||!EN_BODY.has(englishBody))return null;
- if(![headingScale,bodyScale,detailScale].every(n=>Number.isInteger(n)&&n>=85&&n<=125))return null;
+ if(![[headingScale,45,140],[bodyScale,80,135],[detailScale,80,135]].every(([n,min,max])=>Number.isInteger(n)&&n>=min&&n<=max))return null;
  return {myanmarHeading,myanmarBody,englishHeading,englishBody,headingScale,bodyScale,detailScale};
 }
 async function readTypography(env){
@@ -32,32 +35,38 @@ async function readPalette(env){
  const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key = ? AND scope = 'platform' AND family_id IS NULL").bind(KEY).first();
  try{const id=JSON.parse(row?.value_json||"null");return PALETTES.has(id)?id:DEFAULT;}catch{return DEFAULT;}
 }
+async function readLightPalette(env){
+ const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform' AND family_id IS NULL").bind(LIGHT_KEY).first();
+ try{const id=JSON.parse(row?.value_json||"null");return LIGHT_PALETTES.has(id)?id:LIGHT_DEFAULT;}catch{return LIGHT_DEFAULT}
+}
 export async function handlePlatformAppearance(request,env,session=null){
  const path=new URL(request.url).pathname;
  if(path==="/api/platform/appearance"){
   if(request.method!=="GET")return response({error:"Method not allowed."},405);
-  return response({darkPalette:await readPalette(env),typography:await readTypography(env)});
+  return response({darkPalette:await readPalette(env),lightPalette:await readLightPalette(env),typography:await readTypography(env)});
  }
  if(!session)return response({error:"Sign in to the platform owner account."},401);
  if(!await isAppearanceAdmin(env,session))return response({error:"Platform appearance is restricted to the Global Admin."},403);
- if(request.method==="GET")return response({darkPalette:await readPalette(env),typography:await readTypography(env),canPublish:true});
+ if(request.method==="GET")return response({darkPalette:await readPalette(env),lightPalette:await readLightPalette(env),typography:await readTypography(env),canPublish:true});
  if(request.method!=="POST")return response({error:"Method not allowed."},405);
  if(request.headers.get("Origin")!==new URL(request.url).origin)return response({error:"Invalid request origin."},403);
  if(Number(request.headers.get("Content-Length")||0)>1024)return response({error:"Request too large."},400);
  let body;try{body=await request.json()}catch{return response({error:"Invalid JSON."},400)}
  if(!body||typeof body!=="object"||Array.isArray(body))return response({error:"Choose a supported appearance setting."},400);
- const hasPalette=Object.prototype.hasOwnProperty.call(body,"darkPalette"),hasType=Object.prototype.hasOwnProperty.call(body,"typography");
- if(!hasPalette&&!hasType)return response({error:"Choose an appearance setting."},400);
+ const hasPalette=Object.prototype.hasOwnProperty.call(body,"darkPalette"),hasType=Object.prototype.hasOwnProperty.call(body,"typography"),hasLight=Object.prototype.hasOwnProperty.call(body,"lightPalette");
+ if(!hasPalette&&!hasType&&!hasLight)return response({error:"Choose an appearance setting."},400);
  if(hasPalette&&!PALETTES.has(body.darkPalette))return response({error:"Choose a supported dark palette."},400);
+ if(hasLight&&!LIGHT_PALETTES.has(body.lightPalette))return response({error:"Choose a supported light palette."},400);
  const typography=hasType?validateTypography(body.typography):null;
- if(hasType&&!typography)return response({error:"Choose supported fonts and font sizes from 85 to 125 percent."},400);
+ if(hasType&&!typography)return response({error:"Choose supported fonts and valid heading (45–140%), body and detail (80–135%) sizes."},400);
  const now=new Date().toISOString(),statements=[];
  function queue(key,value,action){
   statements.push(env.DB.prepare("INSERT INTO app_settings (key,value_json,scope,family_id,updated_by,updated_at) VALUES (?,?,'platform',NULL,?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,scope='platform',family_id=NULL,updated_by=excluded.updated_by,updated_at=excluded.updated_at").bind(key,JSON.stringify(value),session.user_id,now));
   statements.push(env.DB.prepare("INSERT INTO audit_logs (id,family_id,actor_user_id,action,target_type,target_id,metadata_json,created_at) VALUES (?,NULL,? ,?,'app_setting',?,?,?)").bind(crypto.randomUUID(),session.user_id,action,key,JSON.stringify({value}),now));
  }
  if(hasPalette)queue(KEY,body.darkPalette,"platform_dark_palette_updated");
+ if(hasLight)queue(LIGHT_KEY,body.lightPalette,"platform_light_palette_updated");
  if(hasType)queue(FONT_KEY,typography,"platform_typography_updated");
  await env.DB.batch(statements);
- return response({darkPalette:await readPalette(env),typography:await readTypography(env),canPublish:true});
+ return response({darkPalette:await readPalette(env),lightPalette:await readLightPalette(env),typography:await readTypography(env),canPublish:true});
 }

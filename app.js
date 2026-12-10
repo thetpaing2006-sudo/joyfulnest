@@ -17,7 +17,8 @@ function fitMemoryTitle(node,value,min,max,clampTitle=true){
   if(!node.isConnected||!node.clientWidth)return;
   node.classList.remove("memory-fit-clamp");
   const typeScale=Number(getComputedStyle(document.documentElement).getPropertyValue("--jn-type-heading-scale"))||1;
-  const floor=min*typeScale,ceiling=max*typeScale;
+  const floor=Math.max(12,min*typeScale),ceiling=Math.max(floor,max*typeScale);
+  node.style.removeProperty("--memory-fit-size");
   const base=Math.min(ceiling,parseFloat(getComputedStyle(node).fontSize)||ceiling);
   let size=Math.max(floor,base);
   node.style.setProperty("--memory-fit-size",size+"px");
@@ -26,6 +27,7 @@ function fitMemoryTitle(node,value,min,max,clampTitle=true){
   }
   node.classList.toggle("memory-fit-clamp",clampTitle);
  };
+ node._memoryRefit=fit;
  requestAnimationFrame(fit);
  if(document.fonts?.ready)document.fonts.ready.then(fit);
  if(typeof ResizeObserver!=="undefined"){
@@ -3478,6 +3480,7 @@ document.getElementById("year").textContent=new Date().getFullYear();
 applyLanguage(language);applyTheme(theme);applyTypography();checkExistingSession();
 window.JoyfulnestAppearance?.refresh();
 window.addEventListener("focus",()=>window.JoyfulnestAppearance?.refresh());
+window.addEventListener("joyfulnest:typography",()=>requestAnimationFrame(()=>document.querySelectorAll(".memory-fit-title").forEach(node=>node._memoryRefit?.())));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.JoyfulnestAppearance?.refresh();});
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(theme==="system")applyTheme("system")});
 
