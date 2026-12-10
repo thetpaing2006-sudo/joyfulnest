@@ -34,12 +34,20 @@ test("Album UI uses authenticated data and Manus editorial components", () => {
   assert.ok(styles.includes("#memoriesPage .memory-album-photo-grid"));
 });
 
-test("Worker previews are isolated from production D1 and have only the safe AI binding", () => {
+test("Worker Preview uses the existing D1 database explicitly and keeps the AI binding", () => {
   assert.ok(wrangler.includes("[previews]"));
   assert.ok(wrangler.includes("[previews.ai]"));
   assert.ok(wrangler.includes('binding = "AI"', wrangler.indexOf("[previews.ai]")));
-  assert.ok(wrangler.includes("[[d1_databases]]"));
-  assert.ok(!wrangler.includes("[[previews.d1_databases]]"));
+
+  const previewDb = wrangler.split("[[previews.d1_databases]]")[1]?.split(/\n\[/, 1)[0] || "";
+  const productionDb = wrangler.split("[[d1_databases]]")[1]?.split(/\n\[/, 1)[0] || "";
+  const value = (section, key) => section.match(new RegExp("^" + key + '\\s*=\\s*"([^"]+)"', "m"))?.[1];
+
+  assert.ok(previewDb, "Preview must declare its DB binding in wrangler.toml");
+  assert.equal(value(previewDb, "binding"), "DB");
+  assert.equal(value(productionDb, "binding"), "DB");
+  assert.equal(value(previewDb, "database_name"), value(productionDb, "database_name"));
+  assert.equal(value(previewDb, "database_id"), value(productionDb, "database_id"));
 });
 
 test("Family Hub feed and composer use live authenticated post APIs", () => {
