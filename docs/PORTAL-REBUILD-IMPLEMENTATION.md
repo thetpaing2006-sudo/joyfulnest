@@ -83,14 +83,14 @@ Updated 2026-12-10 on `feature/manus-portal-foundation`:
 ## Preview environment isolation
 
 - The production Worker uses the existing D1 database. Do not use that database for branch previews.
-- `worker/wrangler.toml` now includes an explicit empty `previews = {}` block. Cloudflare Worker Previews do not inherit production bindings; this intentionally leaves the preview without D1 until a separate staging database is provisioned.
+- `worker/wrangler.toml` now has an explicit empty `previews = {}` block and a separate `[previews.ai]` binding. Cloudflare Worker Previews do not inherit production bindings; the built-in AI API binding is deliberately enabled, while D1 remains absent until a separate staging database is provisioned.
 - The production D1 binding remains top-level only. Never add the production database ID under `[previews.d1_databases]`.
 - The failing build log showed Cloudflare running `npx wrangler preview --config wrangler.toml` from the repository root, where that file does not exist. In Workers & Pages → `joyfulnest` → Settings → Builds, keep Root directory as `/` and set the **Preview command** to:
   ```bash
   npx wrangler preview --config worker/wrangler.toml
   ```
-- A preview with no D1 binding can serve the static UI and non-database health checks, but database-backed APIs are not expected to work.
-- Before end-to-end preview QA, provision a separate staging D1 database and add it only under `[previews.d1_databases]`; configure separate preview-only secrets/OAuth values in Cloudflare. Never copy production Google Drive refresh tokens or production data into staging.
+- A preview without D1 cannot run authenticated, database-backed API flows. Google OAuth and encryption secrets are also not configured for Preview; provide separate staging values only.
+- Before end-to-end preview QA, provision a separate staging D1 database and add it only under `[previews.d1_databases]`. Apply migration `0011_family_hub_posts.sql` and other required migrations to that staging DB before testing. Never copy production Google Drive refresh tokens or production data into staging.
 - The Cloudflare build previously failed before it could read the Wrangler config. No production deployment was performed by this work.
 
 ## Change safety
