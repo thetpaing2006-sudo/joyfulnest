@@ -205,3 +205,10 @@ html:root body #memoriesPage .memory-album-library .manus-album-card{grid-templa
 html:root body #memoriesPage .memory-album-library .manus-album-cover{width:100%!important;min-width:0!important}
 html:root body #memoriesPage .memory-album-library .manus-album-info{min-width:0!important}
 }
+
+html:root body .memory-lightbox .memory-lightbox-privacy{margin-top:auto;padding-top:12px;border-top:1px solid var(--jn-line,#d9d8cf);font-size:12px;line-height:1.6;color:inherit;opacity:.72;flex-shrink:0}
+html:root body .memory-lightbox .memory-lightbox-meta{display:flex!important;flex-direction:column!important}
+@media(min-width:761px){
+html:root body #memoriesPage .memory-album-library .manus-album-card{min-height:202px!important}
+html:root body #memoriesPage .memory-album-library .manus-album-cover{height:174px!important;min-height:174px!important}
+}
