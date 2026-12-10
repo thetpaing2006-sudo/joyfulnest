@@ -77,6 +77,19 @@
     };
   }
 
+  function normalizeFamilyHubPost(post) {
+    const item = post || {};
+    return {
+      ...item,
+      id: String(item.id || ""),
+      body: String(item.body || ""),
+      authorId: String(item.authorId || ""),
+      authorName: String(item.authorName || "Family member"),
+      createdAt: item.createdAt || null,
+      updatedAt: item.updatedAt || null
+    };
+  }
+
   function normalizeAlbum(album, photos) {
     const item = album || {};
     const albumPhotos = (photos || []).filter(photo => photo.albumId === item.id).map(normalizePhoto);
@@ -105,12 +118,21 @@
     request,
     normalizePhoto,
     normalizeFamilyMember,
+    normalizeFamilyHubPost,
     normalizeAlbum,
     getCurrentUser: options => request("/auth/me", options),
     listFamilyMembers: async () => {
       const result = await request("/family/members");
       return (result.members || []).map(normalizeFamilyMember);
     },
+    listFamilyHubPosts: async () => {
+      const result = await request("/family/hub/posts");
+      return (result.posts || []).map(normalizeFamilyHubPost);
+    },
+    createFamilyHubPost: body => request("/family/hub/posts", {
+      method: "POST",
+      body: { body: String(body || "").trim() }
+    }),
     login: credentials => request("/auth/login", { method: "POST", body: credentials }),
     logout: () => request("/auth/logout", { method: "POST" }),
     listMemories: async () => {
