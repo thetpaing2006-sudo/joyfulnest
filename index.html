@@ -206,7 +206,15 @@
           </div>
           <div class="manus-album-controls"><div class="manus-album-year-filters" id="manusAlbumYearFilters" role="group" aria-label="Filter albums by year"><button type="button" class="manus-year-filter is-active" data-year="all">All years</button></div><label class="manus-album-search"><span aria-hidden="true">⌕</span><input id="manusAlbumSearch" type="search" placeholder="Search your albums" autocomplete="off"></label></div>
           <div id="memoryAlbumsOverview">
-            <div class="memory-album-library" id="memoryAlbumsGallery"></div>
+            <div class="manus-album-layout">
+              <div class="memory-album-library" id="memoryAlbumsGallery"></div>
+              <aside class="manus-family-aside" aria-label="Family members">
+                <h3>Shared with family</h3>
+                <p>Only active members of your family space can view and add to this archive.</p>
+                <div class="manus-family-member-list" id="manusFamilyMembers"><p class="manus-family-loading">Loading family members…</p></div>
+                <div class="manus-family-note"><strong>Private by nature</strong><span>Your family's photos and videos stay in the Family Owner's connected Google Drive.</span></div>
+              </aside>
+            </div>
           </div>
           <section class="memory-album-detail-inline" id="memoryAlbumDetailInline" hidden aria-label="About this moment">
             <div class="memory-album-detail-toolbar">
