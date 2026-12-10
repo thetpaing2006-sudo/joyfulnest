@@ -6,6 +6,7 @@ const root = new URL("../../", import.meta.url);
 const html = readFileSync(new URL("index.html", root), "utf8");
 const app = readFileSync(new URL("app.js", root), "utf8");
 const styles = readFileSync(new URL("assets/css/manus-design-tokens.css", root), "utf8");
+const wrangler = readFileSync(new URL("worker/wrangler.toml", root), "utf8");
 
 test("loads the shared API and Manus styles before the application", () => {
   assert.ok(html.includes('href="./assets/css/manus-design-tokens.css'));
@@ -29,4 +30,9 @@ test("Album UI uses authenticated data and Manus editorial components", () => {
   assert.ok(styles.includes(".manus-album-layout"));
   assert.ok(styles.includes(".manus-album-card"));
   assert.ok(styles.includes("#memoriesPage .memory-album-photo-grid"));
+});
+
+test("branch preview configuration cannot bind the production D1 database", () => {
+  assert.ok(wrangler.includes("[[d1_databases]]"));
+  assert.ok(!wrangler.includes("[[previews.d1_databases]]"));
 });
