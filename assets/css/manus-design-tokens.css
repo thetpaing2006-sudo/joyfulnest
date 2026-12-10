@@ -6,7 +6,7 @@
   --ink: #26332f;
   --muted: #718079;
   --sage: #71826b;
-  --sage-deep: #c97d26;
+  --sage-deep: #26332f;
   --terracotta: #c97d26;
   --gold: #e6a04a;
   --bg: #f7f4ee;
@@ -70,7 +70,7 @@ html[data-theme="dark"] {
   --ink: #f0eee7;
   --muted: #aeb8b1;
   --sage: #a7b59f;
-  --sage-deep: #e0a35b;
+  --sage-deep: #f0eee7;
   --terracotta: #e0a35b;
   --gold: #e6a04a;
   --line: #465149;
