@@ -36,6 +36,20 @@ test("normalizes private memory media URLs and media type", () => {
   assert.equal(photo.thumbnailUrl, "/private/thumb");
 });
 
+test("normalizes authenticated family member records without mock identities", () => {
+  const api = loadApi();
+  const member = api.normalizeFamilyMember({
+    id: "member-1",
+    displayName: "Aung Min",
+    role: "parent",
+    status: "active"
+  });
+  assert.equal(member.name, "Aung Min");
+  assert.equal(member.initials, "AM");
+  assert.equal(member.role, "parent");
+  assert.equal(member.id, "member-1");
+});
+
 test("maps Worker album fields to the editorial album contract", () => {
   const api = loadApi();
   const album = api.normalizeAlbum({
