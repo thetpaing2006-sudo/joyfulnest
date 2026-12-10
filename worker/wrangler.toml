@@ -35,3 +35,6 @@ run_worker_first = ["/api/*"]
 
 [ai]
 binding = "AI"
+
+[previews.ai]
+binding = "AI"
