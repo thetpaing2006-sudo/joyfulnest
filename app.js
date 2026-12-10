@@ -3039,6 +3039,34 @@ document.getElementById("cancelPostComposer").addEventListener("click",()=>{
   document.getElementById("hubComposeEditor").hidden=true;
   document.getElementById("hubPostDraft").value="";
 });
+const hubPostDraft=document.getElementById("hubPostDraft");
+const hubPostButton=document.querySelector(".hub-submit-post");
+const hubPostStatus=document.getElementById("hubPostStatus");
+let hubPostSubmitting=false;
+function updateHubPostButton(){
+ if(hubPostButton)hubPostButton.disabled=hubPostSubmitting||!hubPostDraft?.value.trim();
+}
+hubPostDraft?.addEventListener("input",updateHubPostButton);
+hubPostButton?.addEventListener("click",async()=>{
+ const body=hubPostDraft?.value.trim()||"";
+ if(!body||hubPostSubmitting)return;
+ hubPostSubmitting=true;
+ updateHubPostButton();
+ if(hubPostStatus)hubPostStatus.textContent=language==="my"?"Post တင်နေပါသည်…":"Publishing your post…";
+ try{
+  await window.JoyfulnestAPI.createFamilyHubPost(body);
+  hubPostDraft.value="";
+  document.getElementById("hubComposeEditor").hidden=true;
+  if(hubPostStatus)hubPostStatus.textContent=language==="my"?"Post ကို မိသားစုနဲ့ မျှဝေပြီးပါပြီ။":"Your post was shared with your family.";
+  await loadFamilyHubPosts();
+ }catch(error){
+  if(hubPostStatus)hubPostStatus.textContent=error.message|| (language==="my"?"Post တင်၍မရပါ။ ပြန်ကြိုးစားပါ။":"Could not publish the post. Please try again.");
+ }finally{
+  hubPostSubmitting=false;
+  updateHubPostButton();
+ }
+});
+updateHubPostButton();
 document.getElementById("backToDashboard").addEventListener("click",()=>{
   document.getElementById("familyHubPage").hidden=true;
   document.getElementById("dashboard").hidden=false;
