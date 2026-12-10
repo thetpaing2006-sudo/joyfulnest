@@ -5470,3 +5470,15 @@ html:lang(my) #memoriesPage .memories-albums-view #memoryAlbumsGallery .memory-a
 @media(max-width:640px){
   .memory-album-card-v2-preview{left:8px;top:8px;min-height:36px;font-size:10px;padding:0 10px}
 }
+
+.jn-crop-dialog{width:min(480px,calc(100% - 24px));max-height:90dvh;overflow:auto;padding:20px;border:1px solid var(--jn-line,#ddd);border-radius:20px;background:var(--jn-paper,#fff);color:var(--jn-ink,inherit);box-sizing:border-box}
+.jn-crop-dialog::backdrop{background:#1119}
+.jn-crop-dialog h3,.jn-crop-dialog p{margin:0 0 10px}
+.jn-crop-frame{position:relative;overflow:hidden;width:100%;max-width:280px;margin:12px auto;background:#292929;border-radius:12px;touch-action:none;cursor:grab}
+.jn-crop-frame.round{border-radius:50%}
+.jn-crop-frame img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
+.jn-crop-controls{display:grid;gap:8px}
+.jn-crop-controls label{display:grid;grid-template-columns:100px 1fr;align-items:center;gap:8px}
+.jn-crop-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.jn-crop-actions button{padding:8px 14px;border:1px solid var(--jn-line,#ccc);border-radius:10px;background:var(--jn-surface,#eee);color:inherit;cursor:pointer}
+.jn-crop-actions button:last-child{background:var(--jn-accent,#456);color:white}
