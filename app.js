@@ -3181,13 +3181,14 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
   });
   if(invalid){status.textContent=invalid.name+" is not supported or exceeds the limit (photos 25 MB, videos 1 GB).";if(editorStatus)throw new Error(status.textContent);return;}
   button.disabled=true;
+  const meter=document.createElement("progress");meter.className="memory-transfer-progress";meter.max=100;meter.value=0;meter.setAttribute("aria-label","Upload transfer progress");status.before(meter);status.classList.add("is-uploading");
   let uploaded=0,failed=0,completed=0;
   const errors=[],progress=files.map(()=>0),totalBytes=files.reduce((sum,file)=>sum+file.size,0);
   const captions=files.map((file,index)=>document.querySelector('[data-memory-caption-index="'+index+'"]')?.value.trim()||"");
   const stories=files.map((file,index)=>document.querySelector('[data-memory-story-index="'+index+'"]')?.value.trim()||"");
   const updateProgress=(index,loaded)=>{
     progress[index]=Math.min(files[index].size,Math.max(progress[index],loaded));
-    const sent=progress.reduce((sum,value)=>sum+value,0);
+    const sent=progress.reduce((sum,value)=>sum+value,0);meter.value=Math.round(sent/totalBytes*100);
     status.textContent="Uploading… "+completed+" of "+files.length+" files processed · "+Math.round(sent/totalBytes*100)+"% transferred · "+uploaded+" saved"+(failed?" · "+failed+" failed":"");
   };
   const uploadOne=async(file,index)=>{
@@ -3249,7 +3250,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       if(!editorStatus)closeMemoryComposer();
     }
     if(editorStatus&&failed)throw new Error(status.textContent+" — Check the album before retrying to avoid duplicates.");
-  }finally{button.disabled=false;}
+  }finally{button.disabled=false;meter.remove();status.classList.remove("is-uploading");}
 }
 document.getElementById("uploadMemoryNow").addEventListener("click",()=>uploadAlbumMedia());
 
