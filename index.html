@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="./assets/css/family-space-home.css?v=20261210">
   <link rel="stylesheet" href="./assets/css/family-rooms.css?v=20261210">
   <link rel="stylesheet" href="./assets/css/portal-navigation.css?v=20261210-compact">
+  <link rel="stylesheet" href="./assets/css/archive-story.css?v=1">
 </head>
 <body class="app-auth-pending">
   <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
@@ -279,30 +280,12 @@
             </div>
           </div>
           <section class="memory-album-detail-inline" id="memoryAlbumDetailInline" hidden aria-label="About this moment">
-            <div class="memory-album-detail-toolbar">
-              <button type="button" id="memoryAlbumDetailInlineBack" class="memory-album-back">← All albums</button>
-              <div class="memory-album-detail-breadcrumb"><span>Memory library</span><i>/</i><strong id="memoryAlbumDetailInlineTitle"></strong></div>
-              <span class="memory-album-detail-count" id="memoryAlbumDetailInlineCount"></span>
-            </div>
-            <div class="memory-album-story memory-album-spotlight book-style-classic" id="memoryAlbumStory">
-              <div class="memory-album-story-copy">
-                <div class="memory-album-spotlight-topline"><p class="memory-album-story-kicker">THE ALBUM STORY</p><span class="memory-album-live-dot">● Ready to explore</span></div>
-                <h2 id="memoryAlbumStoryTitle"></h2>
-                <div class="memory-album-story-meta"><time id="memoryAlbumStoryDate"></time><span>·</span><span id="memoryAlbumStoryFormat">A curated family chapter</span></div>
-                <p id="memoryAlbumStoryNotes" class="memory-album-story-notes"></p>
-                <div class="memory-album-story-actions">
-                  <button type="button" id="memoryAlbumStoryViewAlbum" class="memory-album-view-album"><span class="memory-album-action-icon">▤</span> Read the book <span aria-hidden="true">↗</span></button>
-                  <button type="button" id="memoryAlbumStoryViewPhotos" class="memory-album-view-photos"><span class="memory-album-action-icon">▦</span> Browse photos</button>
-                  <button type="button" id="memoryAlbumStoryPreviewV2" class="memory-album-view-photos">Preview new book (V2)</button>
-                  <a id="memoryAlbumStoryDownloadPdf" class="memory-album-view-photos" href="#" download hidden>↓ Download PDF</a>
-                  <button type="button" id="memoryAlbumStoryEdit" class="memory-album-story-edit">Edit details <span>✎</span></button>
-                </div>
-              </div>
-              <div class="memory-album-story-art">
-                <div class="memory-album-story-collage" id="memoryAlbumStoryCollage"></div>
-                <div class="memory-album-story-art-caption"><span>PRIVATE EDITION</span><strong>A collection of moments</strong></div>
-              </div>
-            </div>
+            <button type="button" id="memoryAlbumDetailInlineBack" class="archive-back">← All albums</button>
+            <header id="memoryAlbumStory" class="archive-detail-header">
+              <div><time id="memoryAlbumStoryDate"></time><h1 id="memoryAlbumStoryTitle" tabindex="-1"></h1><p id="memoryAlbumStoryNotes"></p></div>
+              <div class="archive-facts"><div>Album year <strong id="archiveYear"></strong></div><div>Photos <strong id="archivePhotos"></strong></div><div>Videos <strong id="archiveVideos"></strong></div>
+              <button id="memoryAlbumStoryEdit" type="button">Edit details</button></div>
+            </header>
             <div class="memory-album-bind-panel" id="memoryAlbumBindPanel" hidden role="status" aria-live="polite">
               <div class="memory-album-bind-copy">
                 <span class="memory-album-bind-symbol" aria-hidden="true">✧</span>
@@ -321,8 +304,7 @@
             </div>
             <div id="memoryAlbumDetailGallery" class="memory-album-photo-view" hidden>
               <div class="memory-album-photo-view-heading">
-                <div><p class="memory-album-story-kicker">THE ORIGINAL MOMENTS</p><h3>Every frame, kept close.</h3><span>Browse the complete photo collection from this chapter.</span></div>
-                <button type="button" id="memoryAlbumPhotosBack" class="memory-album-back">← Back to album</button>
+                <h2>From the album</h2>
               </div>
               <div class="memory-album-photo-grid" id="memoryAlbumPhotoGrid"></div>
             </div>
@@ -401,7 +383,7 @@
           </section>
 <script src="./assets/js/portal-api.js?v=20261210-family-space-home"></script>
   <script src="./assets/js/rooms/room-client.js?v=20261210-compact-nav"></script>
-  <script src="./app.js?v=20261210-compact-nav"></script>
-<script type="module" src="./memory-book-v2/preview.js?v=20261210-preview-refresh-v2"></script>
+  <script src="./app.js?v=archive-story-1"></script>
+
 </body>
 </html>
