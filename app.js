@@ -208,7 +208,7 @@ async function loadFamilyHome(user){
  homeElement("familyHomeFeatureLabel").textContent=homeText("MEMORIES","အမှတ်တရများ");
  homeElement("familyHomeFeatureTitle").textContent=homeText("Our family memories","မိသားစုအမှတ်တရများ");
  homeElement("familyHomeFeatureStory").textContent=homeText("Loading your collection…","အမှတ်တရများ ဖတ်နေသည်…");
- homeElement("familyHomeFeatureOpen").textContent=homeText("Explore memories ↗","အမှတ်တရများကြည့်ရန် ↗");
+ homeElement("familyHomeFeatureOpen").textContent=homeText("Explore memories","အမှတ်တရများကြည့်ရန်");
  const memberHost=homeElement("familyHomeMembers"),activity=homeElement("familyHomeActivity");
  homeMessage(memberHost,homeText("Loading family…","မိသားစုဝင်များ ဖတ်နေသည်…"));
  homeMessage(activity,homeText("Loading moments…","အမှတ်တရများ ဖတ်နေသည်…"));
@@ -234,7 +234,7 @@ async function loadFamilyHome(user){
   homeElement("familyHomeFeatureTitle").textContent=featured.name;
   homeElement("familyHomeFeatureStory").textContent=[featured.momentDate?formatAlbumDate(featured.momentDate):"",featured.aboutNotes||"",featured.count+" memories"].filter(Boolean).join(" · ");
   if(featured.coverId){const img=document.createElement("img");img.alt="";img.src="/api/memories/"+encodeURIComponent(featured.coverId)+(featured.coverCrop?"/viewer":"/thumbnail");img.onerror=()=>{if(seq!==familyHomeLoad)return;if(!img.dataset.retried){img.dataset.retried="true";img.src="/api/memories/"+encodeURIComponent(featured.coverId)+"/content";}else window.JoyfulnestEditorial.featureFallback();};window.JoyfulnestCrop.image(img,featured.coverCrop);homeElement("familyHomeFeatureArt").replaceChildren(img);window.JoyfulnestEditorial.featureLink(()=>showMemories({albumId:featured.id,year:familyAlbumYear(featured)}));}
-  homeElement("familyHomeFeatureOpen").textContent=homeText("Open album ↗","အယ်လ်ဘမ်ဖွင့်ရန် ↗");
+  homeElement("familyHomeFeatureOpen").textContent=homeText("Open album","အယ်လ်ဘမ်ဖွင့်ရန်");
   homeElement("familyHomeFeatureOpen").onclick=()=>showMemories({albumId:featured.id,year:familyAlbumYear(featured)});
  }else homeElement("familyHomeFeatureStory").textContent=homeText("Start your collection by creating an album.","အယ်လ်ဘမ်တစ်ခု ဖန်တီးပြီး စတင်ပါ။");
  activity.replaceChildren();
@@ -243,7 +243,7 @@ async function loadFamilyHome(user){
   const info=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");
   title.textContent=entry.contributorName||homeText("Family member","မိသားစုဝင်");
   sub.textContent=[entry.kind==="post"?entry.text:(entry.text||homeText("Shared a memory","အမှတ်တရတစ်ခု မျှဝေခဲ့သည်")),formatFamilyHubPostDate(entry.createdAt)].filter(Boolean).join(" · ");
-  info.append(title,sub);row.append(info,document.createTextNode("↗"));
+  info.append(title,sub);const arrow=document.createElement("span");arrow.className="family-home-arrow";arrow.setAttribute("aria-hidden","true");row.append(info,arrow);
   row.onclick=()=>entry.kind==="post"?showFamilyHub():showMemories({albumId:entry.albumId||undefined,tab:entry.albumId?"albums":"all"});activity.append(row);
  }
  if(!activity.children.length)homeMessage(activity,homeText("No recent posts or memories yet.","မျှဝေမှု မရှိသေးပါ။"));
