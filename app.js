@@ -1,3 +1,38 @@
+
+// Display-only Myanmar word boundaries and bounded two-line title fitting.
+function fitMemoryTitle(node,value,min,max,clampTitle=true){
+ const raw=String(value||"");
+ node.textContent=raw;
+ if(/[\u1000-\u109f\uaa60-\uaa7f\ua9e0-\ua9ff]/u.test(raw)){
+  node.lang="my";
+  try{const segments=[...new Intl.Segmenter("my",{granularity:"word"}).segment(raw)];
+   node.replaceChildren();
+   segments.forEach((part,i)=>{if(i&&part.isWordLike&&segments[i-1].isWordLike)node.append(document.createElement("wbr"));node.append(document.createTextNode(part.segment));});
+  }catch{}
+ }else node.removeAttribute("lang");
+ node.classList.add("memory-fit-title");
+ node.classList.toggle("memory-fit-clamp",clampTitle);
+ node.title=raw;
+ const fit=()=>{
+  if(!node.isConnected||!node.clientWidth)return;
+  node.classList.remove("memory-fit-clamp");
+  const base=Math.min(max,parseFloat(getComputedStyle(node).fontSize)||max);
+  let size=Math.max(min,base);
+  node.style.setProperty("--memory-fit-size",size+"px");
+  while(size>min&&node.scrollHeight>parseFloat(getComputedStyle(node).lineHeight)*2+2){
+   size=Math.max(min,size-1);node.style.setProperty("--memory-fit-size",size+"px");
+  }
+  node.classList.toggle("memory-fit-clamp",clampTitle);
+ };
+ requestAnimationFrame(fit);
+ if(document.fonts?.ready)document.fonts.ready.then(fit);
+ if(typeof ResizeObserver!=="undefined"){
+  node._memoryFitObserver?.disconnect();
+  let width=0;
+  const observer=new ResizeObserver(()=>{if(!node.isConnected){observer.disconnect();return;}if(node.clientWidth!==width){width=node.clientWidth;fit();}});
+  observer.observe(node);node._memoryFitObserver=observer;
+ }
+}
 const translations = {
   my: {
     eyebrow:"သင့်မိသားစုအတွက် ကိုယ်ပိုင်နေရာလေး",
@@ -615,7 +650,7 @@ function createMemoryMediaCard(item,albums){
   play.addEventListener("click",e=>{e.stopPropagation();const v=document.createElement("video");v.src=source;v.onerror=()=>{if(item.legacyContentUrl){v.src=item.legacyContentUrl;v.play().catch(()=>{});}};v.controls=true;v.autoplay=true;v.playsInline=true;v.preload="metadata";preview.replaceWith(v);v.play().catch(()=>{});});
   preview.append(play);
  }
- if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display memory-caption-overlay";caption.textContent=item.caption.trim();caption.setAttribute("aria-label",item.caption.trim());preview.append(caption);}
+ if(item.caption&&item.caption.trim()){const caption=document.createElement("div");caption.className="memory-item-caption-display memory-caption-overlay";fitMemoryTitle(caption,item.caption.trim(),12,14);caption.setAttribute("aria-label",item.caption.trim());preview.append(caption);}
  card._memoryItem=item;return card;
 }
 function formatAlbumDate(value){
@@ -1250,7 +1285,7 @@ async function loadApprovedMemories(){
    count.textContent=items.length+" "+(items.length===1?"photograph":"photographs");
    meta.append(date,dot,count);
    const title=document.createElement("h3");
-   title.textContent=album.name;
+   fitMemoryTitle(title,album.name,18,25);
    const story=document.createElement("p");
    story.className="manus-album-story-copy";
    story.textContent=album.aboutNotes||album.story||"A collection of moments, kept together.";
@@ -2597,7 +2632,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
       }
     }
     viewer.querySelector(".memory-lightbox-count").textContent="MEMORY "+String(activeIndex+1).padStart(2,"0")+" / "+String(items.length).padStart(2,"0");
-    const title=viewer.querySelector(".memory-lightbox-caption");title.textContent=record?.caption||"";title.hidden=!title.textContent;
+    const title=viewer.querySelector(".memory-lightbox-caption");fitMemoryTitle(title,record?.caption||"",18,24,false);title.hidden=!title.textContent;
     const story=viewer.querySelector(".memory-lightbox-story");story.textContent=record?.story||"";story.hidden=!story.textContent;
     viewer.querySelector(".memory-lightbox-context").textContent=[record?.contributorName,record?.photoDate?formatAlbumDate(record.photoDate):""].filter(Boolean).join(" · ");
     viewer.querySelector(".memory-lightbox-update").onclick=()=>{viewer.querySelector(".memory-editorial-menu")?.removeAttribute("open");openUpdateForm(record);};
