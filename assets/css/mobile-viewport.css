@@ -1,0 +1,32 @@
+/* Mobile viewport contract. Keep page navigation inside the layout viewport
+   without disabling user pinch zoom or the photo viewer's own gestures. */
+@media (max-width: 760px), (pointer: coarse) and (max-width: 900px) {
+  html:root { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: hidden !important; }
+  html:root body { min-width: 0 !important; max-width: 100% !important; overflow-x: clip !important; }
+  html:root body .page-shell {
+    box-sizing: border-box !important; min-width: 0 !important; max-width: 100% !important;
+  }
+  html:root body .page-shell > :is(#publicContent,#loginPage,#dashboard,#familyHubPage,#familyFinancePage,#familyRoomPage,#memoriesPage),
+  html:root body #familySettingsPage {
+    box-sizing: border-box !important; min-width: 0 !important; max-width: 100% !important;
+  }
+  html:root body :is(.dashboard-grid,.family-home-content,.family-space-top,.family-space-room-grid,.family-settings-grid,.room-layout,.room-main,.room-side,.manus-album-layout,.memory-album-library,.memory-album-photo-grid,.family-finance-page,.finance-frame-wrap,.hub-feed-column,.hub-sidebar,.hub-layout,.registration-form) {
+    min-width: 0 !important; max-width: 100%; box-sizing: border-box;
+  }
+  html:root body :is(.dashboard-grid,.family-home-content,.family-settings-grid,.room-layout,.room-panel,.manus-album-layout,.memory-album-library,.memory-album-photo-grid,.hub-layout,.registration-form) > * { min-width: 0; }
+  html:root body .page-shell :is(.room-top,.room-toolbar,.room-segments,.family-setting-actions,.space-photo-actions,.memories-topbar,.memory-navigation,.manus-album-year-filters) { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+  html:root body .page-shell :is(.room-title,.room-panel,.family-setting-card,.memory-album-story-copy,.manus-family-note,.hub-post,.registration-form) { overflow-wrap: anywhere; }
+  html:root body .page-shell :is(img,video,iframe) { max-width: 100%; }
+  html:root body #familyFinanceFrame { width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
+  html:root body :is(.registration-dialog,#roomDialog,#spacePhotoDialog,.jn-crop-dialog,.my-family-dialog) {
+    box-sizing: border-box !important; min-width: 0 !important; max-width: calc(100% - 24px) !important;
+  }
+  /* iOS Safari magnifies the entire viewport when focusing controls below 16px.
+     Use a minimum of 16px even when a family selects smaller typography. */
+  html:root body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]),textarea,select),
+  html:root body #memoriesPage #memoryAlbumsOverview .manus-album-search input,
+  html:root body .memory-lightbox.is-editing-memory .memory-update-form :is(textarea,input,select) {
+    font-size: max(16px, calc(16px * var(--jn-type-body-scale,1))) !important;
+    box-sizing: border-box; min-width: 0; max-width: 100%;
+  }
+}
