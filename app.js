@@ -16,11 +16,13 @@ function fitMemoryTitle(node,value,min,max,clampTitle=true){
  const fit=()=>{
   if(!node.isConnected||!node.clientWidth)return;
   node.classList.remove("memory-fit-clamp");
-  const base=Math.min(max,parseFloat(getComputedStyle(node).fontSize)||max);
-  let size=Math.max(min,base);
+  const typeScale=Number(getComputedStyle(document.documentElement).getPropertyValue("--jn-type-heading-scale"))||1;
+  const floor=min*typeScale,ceiling=max*typeScale;
+  const base=Math.min(ceiling,parseFloat(getComputedStyle(node).fontSize)||ceiling);
+  let size=Math.max(floor,base);
   node.style.setProperty("--memory-fit-size",size+"px");
-  while(size>min&&node.scrollHeight>parseFloat(getComputedStyle(node).lineHeight)*2+2){
-   size=Math.max(min,size-1);node.style.setProperty("--memory-fit-size",size+"px");
+  while(size>floor&&node.scrollHeight>parseFloat(getComputedStyle(node).lineHeight)*2+2){
+   size=Math.max(floor,size-1);node.style.setProperty("--memory-fit-size",size+"px");
   }
   node.classList.toggle("memory-fit-clamp",clampTitle);
  };

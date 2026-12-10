@@ -1,0 +1,7 @@
+/* Platform typography. Generated from portal font declarations; no layout dimensions or book artwork are changed. */
+@font-face{font-family:"JN Pauklay";src:url("../fonts/MyanmarPauklay/MyanmarPauklay.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+1000-109F,U+A9E0-A9FF,U+AA60-AA7F}
+@font-face{font-family:"JN Masterpiece";src:url("../fonts/MasterpieceUniRound/MasterpieceUniRound.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+1000-109F,U+A9E0-A9FF,U+AA60-AA7F}
+@font-face{font-family:"JN Sans Pro";src:url("../fonts/MyanmarSansPro/MyanmarSansPro.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+1000-109F,U+A9E0-A9FF,U+AA60-AA7F}
+@font-face{font-family:"JN Pyidaungsu";src:url("../fonts/Pyidaungsu/pyidaungsu.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+1000-109F,U+A9E0-A9FF,U+AA60-AA7F}
+@font-face{font-family:"JN Padauk";src:url("../fonts/Padauk/Padauk.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+1000-109F,U+A9E0-A9FF,U+AA60-AA7F}
+@font-face{font-family:"JN Noto Myanmar";src:url("../fonts/NotoSansMyanmar/NotoSansMyanmar-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+1000-109F,U+A9E0-A9FF,U+AA60-AA7F}

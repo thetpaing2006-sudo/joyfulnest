@@ -62,6 +62,26 @@
     "moss": "#c4acd9"
   }
 ].map(Object.freeze));
+ const typeDefaults=Object.freeze({"myanmarHeading":"pauklay","myanmarBody":"pauklay","englishHeading":"playfair","englishBody":"dm-sans","headingScale":100,"bodyScale":100,"detailScale":100});
+ const myanmarFonts=Object.freeze([{id:"pauklay",name:"Myanmar Pauklay",family:"JN Pauklay"},{id:"masterpiece",name:"Masterpiece Uni Round",family:"JN Masterpiece"},{id:"sanspro",name:"Myanmar Sans Pro",family:"JN Sans Pro"},{id:"pyidaungsu",name:"Pyidaungsu",family:"JN Pyidaungsu"},{id:"padauk",name:"Padauk",family:"JN Padauk"},{id:"noto-myanmar",name:"Noto Sans Myanmar",family:"JN Noto Myanmar"}]);
+ const englishFonts=Object.freeze([{id:"playfair",name:"Playfair Display",family:"Playfair Display"},{id:"dm-serif",name:"DM Serif Display",family:"DM Serif Display"},{id:"georgia",name:"Georgia",family:"Georgia"},{id:"dm-sans",name:"DM Sans",family:"DM Sans"},{id:"inter",name:"Inter",family:"Inter"},{id:"system",name:"System Sans",family:"Arial"}]);
+ const fontStack=(en,my)=>'"'+(englishFonts.find(f=>f.id===en)||englishFonts[0]).family+'", "'+(myanmarFonts.find(f=>f.id===my)||myanmarFonts[0]).family+'", sans-serif';
+ const headingChoices=englishFonts.filter(f=>f.id!=="system"),bodyChoices=englishFonts.filter(f=>f.id!=="dm-serif");
+ function normalizeTypography(input){
+  const d={...typeDefaults};if(!input)return d;
+  for(const k of ["myanmarHeading","myanmarBody"])if(myanmarFonts.some(f=>f.id===input[k]))d[k]=input[k];
+  for(const [k,list] of [["englishHeading",headingChoices],["englishBody",bodyChoices]])if(list.some(f=>f.id===input[k]))d[k]=input[k];
+  for(const k of ["headingScale","bodyScale","detailScale"])if(Number.isInteger(input[k])&&input[k]>=85&&input[k]<=125)d[k]=input[k];
+  return d;
+ }
+ function applyTypography(input,target=document.documentElement){
+  const d=normalizeTypography(input);
+  const ui=fontStack(d.englishBody,d.myanmarBody),heading=fontStack(d.englishHeading,d.myanmarHeading);
+  target.style.setProperty("--jn-type-ui",ui);target.style.setProperty("--jn-type-heading",heading);
+  target.style.setProperty("--portal-ui",ui);target.style.setProperty("--portal-display",heading);
+  for(const [k,role] of [["headingScale","heading"],["bodyScale","body"],["detailScale","detail"]])target.style.setProperty("--jn-type-"+role+"-scale",String(d[k]/100));
+  return d;
+ }
  const keys=["paper","surface","raised","ink","muted","line","accent","onAccent","gold","moss"];
  const get=id=>presets.find(p=>p.id===id)||presets[0];
  function apply(id,target=document.documentElement){
@@ -74,9 +94,9 @@
   if(pending)return pending;
   pending=fetch("/api/platform/appearance",{cache:"no-store",credentials:"same-origin"})
    .then(r=>{if(!r.ok)throw Error("Appearance unavailable");return r.json()})
-   .then(data=>apply(data.darkPalette))
+   .then(data=>{apply(data.darkPalette);if(data.typography)applyTypography(data.typography);return data})
    .catch(()=>null).finally(()=>{pending=null});
   return pending;
  }
- global.JoyfulnestAppearance=Object.freeze({presets,get,apply,refresh});
+ global.JoyfulnestAppearance=Object.freeze({presets,get,apply,refresh,typeDefaults,myanmarFonts,headingChoices,bodyChoices,normalizeTypography,applyTypography});
 })(window);

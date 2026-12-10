@@ -4,7 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Joyfulnest · Global Admin Console</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Playfair+Display:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/css/portal-font-faces.css?v=1">
 <style>
 :root{--bg:#f5f6f1;--surface:#fff;--surface2:#edf1e9;--text:#27352e;--muted:#78847b;--line:#e4e9e1;--primary:#718b73;--primary-dark:#506d55;--accent:#c87961;--gold:#c9a65e;--shadow:0 12px 34px #26392a0b;--radius:18px}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,'Noto Sans Myanmar',sans-serif}button{font:inherit;cursor:pointer}.shell{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}.sidebar{background:var(--surface);border-right:1px solid var(--line);padding:25px 17px;display:flex;flex-direction:column;gap:25px}.brand{display:flex;align-items:center;gap:11px;padding:0 8px}.brand img{width:42px;height:42px;object-fit:contain}.brand strong{font:23px 'DM Serif Display',serif;letter-spacing:-.4px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.4px;margin-top:2px}.workspace{margin:0 5px;padding:12px 13px;background:var(--surface2);border-radius:12px;color:var(--muted);font-size:11px}.workspace b{display:block;color:var(--text);font-size:13px;margin-top:5px}.navgroup{margin:0 9px 8px;color:#9aa39b;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}.nav{display:grid;gap:4px}.nav button{border:0;background:transparent;color:var(--muted);padding:10px 12px;border-radius:11px;text-align:left;display:flex;gap:11px;align-items:center;font-weight:500}.nav button:hover,.nav button.active{background:var(--surface2);color:var(--primary-dark)}.nav button.active{font-weight:700}.ico{width:18px;text-align:center;font-size:16px}.sidefoot{margin-top:auto;padding:13px;color:var(--muted);font-size:11px;line-height:1.7}.main{min-width:0}.topbar{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;background:var(--surface)}.crumb{color:var(--muted);font-size:12px}.crumb b{color:var(--text)}.topright{display:flex;align-items:center;gap:12px}.pill{border:1px solid var(--line);border-radius:30px;padding:8px 12px;background:var(--surface);color:var(--muted);font-size:11px}.avatar{width:34px;height:34px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;color:var(--primary-dark);font-weight:700}.content{padding:32px 36px 54px;max-width:1440px;margin:auto}.eyebrow{color:var(--primary-dark);font-size:10px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700}.heading{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:8px 0 25px}.heading h1{font:36px 'DM Serif Display',serif;margin:0;letter-spacing:-.5px}.heading p{color:var(--muted);margin:7px 0 0;line-height:1.6}.btn{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:10px 15px;border-radius:11px;font-weight:600}.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}.btn:focus-visible,button:focus-visible{outline:3px solid #c9a65e88;outline-offset:2px}.notice{background:#fff8e9;border:1px solid #f0dfb9;color:#796337;padding:12px 15px;border-radius:12px;font-size:12px;line-height:1.6;margin-bottom:23px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:25px}.stat,.panel,.theme-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}.stat{padding:17px}.stat small{color:var(--muted)}.stat strong{display:block;font:27px 'DM Serif Display',serif;margin:10px 0 3px}.stat span{font-size:10px;color:var(--muted)}.sectiontitle{display:flex;align-items:center;justify-content:space-between;margin:28px 0 13px}.sectiontitle h2{font-size:15px;margin:0}.sectiontitle span{font-size:11px;color:var(--muted)}.grid2{display:grid;grid-template-columns:1.25fr .75fr;gap:16px}.panel{padding:21px}.panel h3{font-size:14px;margin:0 0 5px}.sub{color:var(--muted);font-size:11px;line-height:1.6}.activity{display:grid;gap:0;margin-top:15px}.activity div{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--line);font-size:12px}.activity span{color:var(--muted)}.quick{display:grid;gap:9px;margin-top:15px}.quick button{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);color:var(--text);text-align:left}.quick small{display:block;color:var(--muted);margin-top:4px}.themegrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.theme-card{padding:12px;cursor:pointer;text-align:left;color:var(--text)}.theme-card.selected{border:2px solid var(--primary);padding:11px}.swatches{height:84px;border-radius:11px;display:flex;overflow:hidden;margin-bottom:12px}.swatches i{flex:1}.theme-card b{font-size:12px}.theme-card small{display:block;color:var(--muted);font-size:10px;margin-top:5px}.settings{display:grid;grid-template-columns:1fr 1fr;gap:13px}.setting{border:1px solid var(--line);border-radius:13px;padding:15px}.setting b{display:block;font-size:12px;margin-bottom:5px}.setting p{margin:0;color:var(--muted);font-size:11px;line-height:1.6}.tag{font-size:10px;color:var(--primary-dark);background:var(--surface2);border-radius:20px;padding:5px 8px}.hidden{display:none!important}.page-placeholder{min-height:260px;display:grid;place-items:center;text-align:center;color:var(--muted)}.page-placeholder strong{display:block;color:var(--text);font:25px 'DM Serif Display',serif;margin-bottom:8px}.footer{font-size:10px;color:var(--muted);margin-top:32px}
@@ -28,6 +29,9 @@ body.dark .notice{background:#332d20;border-color:#625337;color:#e0cb98}
 .publish-palette-row button:disabled{opacity:.55;cursor:not-allowed}.publish-palette-row .sub{margin:5px 0}
 @media(max-width:520px){.dark-palette-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dark-preview{padding:12px}.dark-preview-card{padding:16px}.dark-preview-card h2{font-size:27px}}
 
+/* Typography settings: accessible controls and a contained bilingual preview. */
+.type-section{margin-top:38px}.type-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr);gap:16px}.type-controls,.type-preview-panel{padding:20px;min-width:0}.type-controls h3{margin:0 0 10px;font-size:16px}.type-controls h3:not(:first-child){margin-top:24px}.type-selects{display:grid;grid-template-columns:1fr 1fr;gap:14px}.type-selects label,.type-range{display:block;font-size:12px;font-weight:600}.type-selects select,.type-preview-toolbar select{display:block;width:100%;padding:10px 8px;margin-top:7px;background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:9px;font:inherit}.type-range{margin:15px 0}.type-range output{float:right;color:var(--muted);font-variant-numeric:tabular-nums}.type-range input{display:block;width:100%;margin:12px 0;accent-color:var(--primary)}.type-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.type-preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.type-preview-toolbar label{font-size:11px}.type-preview-toolbar select{margin:2px 0;padding:6px 8px}.type-preview{padding:22px;border-radius:16px;background:var(--preview-paper,#f5f2eb);color:var(--preview-ink,#26332f);font-family:var(--jn-type-ui);overflow-wrap:anywhere}.type-preview h2{font-family:var(--jn-type-heading);font-size:calc(32px * var(--jn-type-heading-scale));line-height:1.25;margin:9px 0}.type-preview h3{font-family:var(--jn-type-heading);font-size:calc(22px * var(--jn-type-heading-scale));line-height:1.6;margin:0 0 12px}.type-preview p{font-family:var(--jn-type-ui);font-size:calc(14px * var(--jn-type-body-scale));line-height:1.7;margin:7px 0}.type-example-detail{display:block;font-family:var(--jn-type-ui);font-size:calc(11px * var(--jn-type-detail-scale));line-height:1.6;color:var(--preview-muted,#53645b)}.type-preview-card{margin:15px 0;padding:13px;background:var(--preview-surface,#fffdf8);border-radius:12px;border:1px solid var(--preview-line,#dfdbd1)}.type-preview-card strong{font-family:var(--jn-type-heading);font-size:calc(17px * var(--jn-type-heading-scale));display:block;margin-bottom:4px}.type-example-button{font-family:var(--jn-type-ui);font-size:calc(12px * var(--jn-type-body-scale));border:0;border-radius:999px;background:var(--preview-accent,#26332f);color:var(--preview-on-accent,#fffdf8);padding:9px 13px}
+@media(max-width:920px){.type-layout{grid-template-columns:1fr}}@media(max-width:500px){.type-selects{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -54,7 +58,7 @@ body.dark .notice{background:#332d20;border-color:#625337;color:#e0cb98}
 <button data-page="backup"><span class="ico">⤓</span>Backup & Recovery</button>
 <button data-page="operations"><span class="ico">⌁</span>System Operations</button>
 </nav></div>
-<div class="sidefoot">Joyfulnest Global Admin<br>Appearance controls connected<br>Other modules remain in preview</div>
+<div class="sidefoot">Joyfulnest Global Admin<br>Appearance & typography connected<br>Other modules remain in preview</div>
 </aside>
 <main class="main">
 <header class="topbar"><div class="crumb">Joyfulnest <span> / </span> <b id="crumb">Dashboard</b></div><div class="topright"><span class="pill" id="consoleAccess">Checking access…</span><button class="btn" id="modeBtn">Dark mode</button><div class="avatar">A</div></div></header>
@@ -98,12 +102,28 @@ body.dark .notice{background:#332d20;border-color:#625337;color:#e0cb98}
   <div class="dark-preview" id="darkPalettePreview"><div class="dark-preview-header"><span>✿ Joyfulnest</span><span>☾ Dark mode</span></div><div class="dark-preview-card"><small>YOUR FAMILY SPACE</small><h2>Our Memories.</h2><p>Beautiful moments, thoughtfully kept together.</p><span class="dark-preview-button">Browse memories →</span></div><div class="dark-preview-bottom"><div><b>Family Hub</b><small>Together, every day</small></div><div><b>Family Memories</b><small>Your family archive</small></div></div></div>
   <div class="publish-palette-row"><div><strong id="paletteSelection">Forest &amp; Gold</strong><p class="sub">Light mode and the member's Light/Dark preference will not be changed.</p></div><button class="btn primary" id="publishDarkPalette" type="button" disabled>Save platform dark palette</button></div>
   <p class="sub" id="paletteResult" role="status" aria-live="polite"></p>
+<div class="sectiontitle type-section"><h2>Portal typography</h2><span>All family spaces · Light &amp; Dark</span></div>
+<div class="type-layout">
+ <div class="panel type-controls">
+  <h3>Font families</h3><p class="sub">Choose separate heading and body fonts for Myanmar and English. Fonts are loaded from the existing Joyfulnest collection.</p>
+  <div class="type-selects"><label>Myanmar heading<select id="typeMyHeading"></select></label><label>Myanmar body<select id="typeMyBody"></select></label><label>English heading<select id="typeEnHeading"></select></label><label>English body<select id="typeEnBody"></select></label></div>
+  <h3>Text size</h3>
+  <label class="type-range">Headings <output id="typeHeadingValue">100%</output><input id="typeHeadingScale" type="range" min="85" max="125" step="1" value="100"></label>
+  <label class="type-range">Body &amp; controls <output id="typeBodyValue">100%</output><input id="typeBodyScale" type="range" min="85" max="125" step="1" value="100"></label>
+  <label class="type-range">Labels &amp; details <output id="typeDetailValue">100%</output><input id="typeDetailScale" type="range" min="85" max="125" step="1" value="100"></label>
+  <div class="type-actions"><button type="button" id="resetTypography" class="btn">Reset to defaults</button><button type="button" id="publishTypography" class="btn primary" disabled>Publish typography</button></div>
+  <p id="typographyResult" class="sub" role="status" aria-live="polite"></p>
+ </div>
+ <div class="panel type-preview-panel"><div class="type-preview-toolbar"><strong>Live preview</strong><label>Theme <select id="typePreviewMode"><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
+ <div id="typePreview" class="type-preview"><small class="type-example-detail">YOUR FAMILY SPACE · မိသားစုအမှတ်တရများ</small><h2>Our Memories.</h2><h3>ကျွန်ုပ်တို့၏ မိသားစုအမှတ်တရများ</h3><p>Beautiful moments, thoughtfully kept together.</p><p>မိသားစုနဲ့အတူ ဖြတ်သန်းခဲ့တဲ့ အမှတ်တရလေးများ။</p><div class="type-preview-card"><strong>Family Outing</strong><small class="type-example-detail">22 Nov 2026 · 09:20 AM</small><small class="type-example-detail">⌖ Yangon, Myanmar</small></div><button type="button" class="type-example-button" tabindex="-1">Browse memories · အမှတ်တရများ</button></div>
+ <p class="sub">Changes here are previews only until published. Memory Book designs keep their own font settings.</p></div>
+</div>
 </section>
 <div class="footer">Joyfulnest · Global Admin Console · Appearance</div>
 </div>
 </main>
 </div>
-<script src="./assets/js/portal-appearance.js?v=1"></script>
+<script src="./assets/js/portal-appearance.js?v=2"></script>
 <script>
 const pages={dashboard:["Dashboard","Your family portal administration overview."],family:["Family & Members","Manage family details, member profiles, invitations, and access status."],permissions:["Roles & Permissions","Define access by member, role, space, and action."],modules:["Modules & Features","Control which family spaces and capabilities are available."],content:["Content & Media","Review shared content, uploads, media policies, and storage."],notifications:["Notifications","Manage notification categories, templates, and preferences."],branding:["Branding & Appearance","Customize theme presets, colors, typography, logo assets, and appearance modes."],language:["Language & Locale","Set portal language defaults, translations, date, time, and currency preferences."],security:["Security & Audit","Review access policies, sessions, administrative activity, and privacy controls."],backup:["Backup & Recovery","Manage backup policies, exports, retention, and tested recovery workflows."],operations:["System Operations","Review application health, diagnostics, deployments, and maintenance notices."]};
 function go(page){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('crumb').textContent=pages[page][0];document.getElementById('dashboardPage').classList.toggle('hidden',page!=='dashboard');document.getElementById('otherPage').classList.toggle('hidden',page==='dashboard'||page==='branding'||page==='modules');document.getElementById('brandingPage').classList.toggle('hidden',page!=='branding');document.getElementById('featuresPage').classList.toggle('hidden',page!=='modules');if(page==='modules')loadMetadataFamilies();document.getElementById('pageTitle').textContent=pages[page][0];document.getElementById('pageDesc').textContent=pages[page][1];document.getElementById('placeholderTitle').textContent=pages[page][0]+' controls';}
@@ -128,27 +148,27 @@ for(const p of appearance.presets){
  for(const c of [p.paper,p.surface,p.accent,p.gold]){const swatch=document.createElement('i');swatch.style.background=c;swatches.append(swatch)}
  const name=document.createElement('b');name.textContent=p.name;
  const info=document.createElement('small');info.textContent=p.description;
- b.append(swatches,name,info);b.addEventListener('click',()=>{selected=p.id;result.textContent='';renderPalette()});grid.append(b);
+ b.append(swatches,name,info);b.addEventListener('click',()=>{selected=p.id;result.textContent='';renderPalette();renderTypography()});grid.append(b);
 }
 async function loadAppearance(){
  try{
   const r=await fetch('/api/platform/appearance',{cache:'no-store'});if(!r.ok)throw Error('Could not load palette.');
-  const data=await r.json();published=appearance.get(data.darkPalette).id;selected=published;renderPalette();
+  const data=await r.json();published=appearance.get(data.darkPalette).id;selected=published;loadTypographyDraft(data.typography);renderPalette();
   const admin=await fetch('/api/admin/appearance',{credentials:'same-origin',cache:'no-store'});
   if(admin.ok){
-   const data=await admin.json();canPublish=data.canPublish===true;published=appearance.get(data.darkPalette).id;selected=published;
-   access.textContent='Global Admin verified. Publishing changes the dark palette for all Joyfulnest families.';
+   const data=await admin.json();canPublish=data.canPublish===true;published=appearance.get(data.darkPalette).id;selected=published;loadTypographyDraft(data.typography);
+   access.textContent='Global Admin verified. Publishing changes platform appearance for all Joyfulnest families.';
    document.getElementById('consoleAccess').textContent='GLOBAL ADMIN';
   }else if(admin.status===401){
    access.replaceChildren(document.createTextNode('Sign in with the Global Admin account before publishing. '));
    const link=document.createElement('a');link.href='/#loginPage';link.textContent='Go to Joyfulnest login';access.append(link);
    document.getElementById('consoleAccess').textContent='SIGN IN REQUIRED';
   }else if(admin.status===403){
-   access.textContent='This account does not have platform appearance permission. You can preview colors, but cannot publish them.';
+   access.textContent='This account does not have platform appearance permission. You can preview colors and fonts, but cannot publish them.';
    document.getElementById('consoleAccess').textContent='PREVIEW ONLY';
   }else throw Error('Could not verify admin access.');
  }catch(e){access.textContent='Appearance service is unavailable. Publishing is disabled. '+e.message;document.getElementById('consoleAccess').textContent='OFFLINE'}
- renderPalette();
+ renderPalette();renderTypography();
 }
 save.addEventListener('click',async()=>{
  if(!canPublish||saving||selected===published)return;
@@ -159,7 +179,25 @@ save.addEventListener('click',async()=>{
   published=appearance.get(data.darkPalette).id;result.textContent='Saved. The new dark palette appears when members reload or return to Joyfulnest.';
  }catch(e){result.textContent=e.message}finally{saving=false;renderPalette()}
 });
-renderPalette();loadAppearance();
+const typeControls={myanmarHeading:'typeMyHeading',myanmarBody:'typeMyBody',englishHeading:'typeEnHeading',englishBody:'typeEnBody',headingScale:'typeHeadingScale',bodyScale:'typeBodyScale',detailScale:'typeDetailScale'};
+let typePublished=null,typeDraft=appearance.normalizeTypography(null),typeSaving=false;
+const typeSave=document.getElementById('publishTypography'),typeResult=document.getElementById('typographyResult');
+for(const [key,choices] of [['myanmarHeading',appearance.myanmarFonts],['myanmarBody',appearance.myanmarFonts],['englishHeading',appearance.headingChoices],['englishBody',appearance.bodyChoices]]){
+ const select=document.getElementById(typeControls[key]);for(const choice of choices){const option=document.createElement('option');option.value=choice.id;option.textContent=choice.name;select.append(option);}
+}
+function loadTypographyDraft(data){typePublished=data?appearance.normalizeTypography(data):null;typeDraft=appearance.normalizeTypography(data);renderTypography()}
+function renderTypography(){
+ const preview=document.getElementById('typePreview');appearance.applyTypography(typeDraft,preview);
+ for(const [key,id] of Object.entries(typeControls)){const control=document.getElementById(id);control.value=typeDraft[key];if(key.endsWith('Scale'))document.getElementById(id.replace('Scale','Value')).textContent=typeDraft[key]+'%';}
+ const dark=document.getElementById('typePreviewMode').value==='dark',p=appearance.get(selected);
+ for(const [key,v] of Object.entries(dark?{paper:p.paper,surface:p.surface,ink:p.ink,muted:p.muted,line:p.line,accent:p.accent,'on-accent':p.onAccent}:{paper:'#f5f2eb',surface:'#fffdf8',ink:'#26332f',muted:'#53645b',line:'#dfdbd1',accent:'#26332f','on-accent':'#fffdf8'}))preview.style.setProperty('--preview-'+key,v);
+ typeSave.disabled=!canPublish||typeSaving||(typePublished&&JSON.stringify(typeDraft)===JSON.stringify(typePublished));
+}
+for(const [key,id] of Object.entries(typeControls))document.getElementById(id).addEventListener('input',e=>{typeDraft[key]=key.endsWith('Scale')?Number(e.target.value):e.target.value;typeResult.textContent='';renderTypography()});
+document.getElementById('typePreviewMode').addEventListener('change',renderTypography);
+document.getElementById('resetTypography').addEventListener('click',()=>{typeDraft=appearance.normalizeTypography(null);typeResult.textContent='Preview reset. Publish to apply globally.';renderTypography()});
+typeSave.addEventListener('click',async()=>{if(!canPublish||typeSaving)return;typeSaving=true;typeResult.textContent='Publishing…';renderTypography();try{const response=await fetch('/api/admin/appearance',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({typography:typeDraft})});const data=await response.json();if(!response.ok)throw Error(data.error||'Could not publish typography');typePublished=appearance.normalizeTypography(data.typography);typeDraft={...typePublished};typeResult.textContent='Published. Members see the update on reload or when they return to Joyfulnest.';}catch(e){typeResult.textContent=e.message;}finally{typeSaving=false;renderTypography()}});
+renderPalette();renderTypography();loadAppearance();
 async function loadMetadataFamilies(){
  const status=document.getElementById('metadataAdminStatus'),list=document.getElementById('metadataFamilyList');list.replaceChildren();status.textContent='Loading Family Spaces…';
  try{const res=await fetch('/api/admin/memory-intelligence',{credentials:'same-origin',cache:'no-store'});const data=await res.json();if(!res.ok)throw Error(data.error||'Access unavailable.');status.textContent=data.configured?'Choose the Family Spaces allowed to use this beta and external place lookup.':'GPS extraction works; place lookup awaits the GEOAPIFY_API_KEY Worker secret.';
