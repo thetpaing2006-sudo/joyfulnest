@@ -49,3 +49,12 @@ test("Family Hub feed and composer use live authenticated post APIs", () => {
   assert.ok(worker.includes("VALUES (?, ?, ?, ?, 'family', ?, ?)"));
   assert.ok(hubMigration.includes("CHECK (visibility = 'family')"));
 });
+
+test("Family Finance opens the existing Sayin product without copying finance data", () => {
+  assert.ok(html.includes('data-open-family-finance'));
+  assert.ok(html.includes('id="familyFinancePage"'));
+  assert.ok(html.includes('id="familyFinanceFrame"'));
+  assert.ok(html.includes('data-src="https://family-expense-portal-ui.pages.dev/?embed=joyfulnest"'));
+  assert.ok(app.includes("function showFamilyFinance()"));
+  assert.ok(app.includes('frame.src=frame.dataset.src'));
+});
