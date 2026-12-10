@@ -1242,6 +1242,147 @@ async function handleReadMemoryAlbumV2Source(env, session, albumId) {
   });
 }
 
+async function handleMemoryBookV3AICaption(request, env) {
+  // This endpoint exists only on Cloudflare Preview deployments. It never writes
+  // captions or photo data to the family database or Google Drive.
+  if (env.PREVIEW_READ_ONLY !== "1") return json({ error: "V3 AI caption testing is available only in Preview." }, 404);
+  if (!env.AI || typeof env.AI.run !== "function") return json({ error: "Workers AI is not configured for this Preview." }, 503);
+
+  const body = await readJson(request);
+  const albumId = String(body.albumId || "").trim();
+  const mediaId = String(body.mediaId || "").trim();
+  const language = body.language === "en" ? "en" : "my";
+  if (!albumId || albumId.length > 128 || !mediaId || mediaId.length > 128) {
+    return json({ error: "A valid album and photo are required." }, 400);
+  }
+
+  const cookie = request.headers.get("Cookie") || "";
+  if (!cookie) return json({ error: "Please sign in again before generating captions." }, 401);
+  let appOrigin;
+  try {
+    appOrigin = new URL(env.APP_ORIGIN || "");
+    if (appOrigin.protocol !== "https:") throw new Error("Invalid origin");
+  } catch (_) {
+    return json({ error: "Preview photo relay is not configured." }, 503);
+  }
+
+  // Ask the production API to validate the current family session and album
+  // membership. The Preview worker never trusts client-supplied Drive IDs.
+  const sourceUrl = new URL("/api/memory-albums/" + encodeURIComponent(albumId) + "/v2-source", appOrigin);
+  const sourceResponse = await fetch(sourceUrl.toString(), {
+    headers: { Cookie: cookie, Accept: "application/json" },
+    cache: "no-store",
+    redirect: "manual"
+  });
+  const source = await sourceResponse.json().catch(() => ({}));
+  if (!sourceResponse.ok) return json({ error: source.error || "The selected album could not be verified." }, sourceResponse.status);
+  const media = (source.media || []).find(item => item.id === mediaId);
+  if (!media) return json({ error: "This photo does not belong to the selected album." }, 404);
+  if (String(media.mediaType || "").toLowerCase() !== "image" || !String(media.mimeType || "").toLowerCase().startsWith("image/")) {
+    return json({ error: "AI caption testing currently supports photos only." }, 400);
+  }
+  if (String(media.caption || "").trim()) {
+    return json({ error: "This photo already has a caption. Existing captions are never replaced." }, 409);
+  }
+
+  // Best-effort Preview-only daily test guard: at most 20 successful attempts
+  // per UTC day across this Preview edge cache. If the cache is unavailable,
+  // fail closed rather than run an unmetered test.
+  const now = new Date();
+  const dayKey = now.toISOString().slice(0, 10);
+  const quotaKey = new Request(new URL("/__joyfulnest_v3_ai_test_quota/" + dayKey, request.url).toString());
+  let used = 0;
+  const ttl = Math.max(60, Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now.getTime()) / 1000));
+  try {
+    const cached = await caches.default.match(quotaKey);
+    used = cached ? Math.max(0, Number(await cached.text()) || 0) : 0;
+    if (used >= 20) return json({ error: "The Preview test limit of 20 photo captions for today has been reached. Please try again after the daily reset.", dailyLimit: 20, used }, 429);
+    // Reserve the slot before inference so simultaneous clicks cannot exceed
+    // the normal single-user test flow. A failed inference conservatively uses it.
+    await caches.default.put(quotaKey, new Response(String(used + 1), {
+      headers: { "Cache-Control": "public, max-age=" + ttl }
+    }));
+  } catch (_) {
+    return json({ error: "The Preview usage guard is unavailable. No AI request was made." }, 503);
+  }
+
+  const mediaUrl = new URL("/api/memories/" + encodeURIComponent(mediaId) + "/thumbnail", appOrigin);
+  let imageResponse = await fetch(mediaUrl.toString(), {
+    headers: { Cookie: cookie, Accept: "image/*" },
+    cache: "no-store",
+    redirect: "manual"
+  });
+  if (!imageResponse.ok) {
+    const contentUrl = new URL("/api/memories/" + encodeURIComponent(mediaId) + "/content", appOrigin);
+    imageResponse = await fetch(contentUrl.toString(), {
+      headers: { Cookie: cookie, Accept: "image/*" },
+      cache: "no-store",
+      redirect: "manual"
+    });
+  }
+  if (!imageResponse.ok) return json({ error: "The private photo could not be loaded for AI processing." }, 502);
+  const mimeType = String(imageResponse.headers.get("Content-Type") || "").split(";")[0].toLowerCase();
+  if (!mimeType.startsWith("image/")) return json({ error: "The photo endpoint returned an unsupported image type." }, 415);
+  const imageBuffer = await imageResponse.arrayBuffer();
+  if (!imageBuffer.byteLength || imageBuffer.byteLength > 4 * 1024 * 1024) {
+    return json({ error: "The preview image must be smaller than 4 MB." }, 413);
+  }
+
+  const dataUrl = "data:" + mimeType + ";base64," + bytesToBase64(new Uint8Array(imageBuffer));
+  const question = language === "my"
+    ? "ဤဓာတ်ပုံကို အခြေခံပြီး မိသားစု Memory Book အတွက် သဘာဝကျသော မြန်မာစာ caption တစ်ကြောင်းတိုတို ရေးပါ။ ပုံထဲတွင် အမှန်တကယ်မြင်ရသော အရာများကိုသာ ဖော်ပြပါ။ လူ၏အမည်၊ ဆွေမျိုးတော်စပ်မှု၊ ရက်စွဲ၊ နေရာ သို့မဟုတ် မမြင်ရသောခံစားချက်များကို မခန့်မှန်းပါနှင့်။ Caption တစ်ကြောင်းသာ ပြန်ပေးပါ။"
+    : "Write one short, warm English caption for a family memory book based only on clearly visible details. Do not guess names, relationships, dates, locations, or emotions. Return only the caption.";
+  const model = "@cf/moondream/moondream3.1-9B-A2B";
+  const task = language === "en" ? "caption" : "query";
+  let result;
+  try {
+    result = await env.AI.run(model, task === "caption" ? {
+      task,
+      image: dataUrl,
+      caption_length: "short",
+      max_tokens: 64,
+      stream: false
+    } : {
+      task,
+      image: dataUrl,
+      question,
+      reasoning: false,
+      temperature: 0.2,
+      max_tokens: 64,
+      stream: false
+    });
+  } catch (error) {
+    console.error("V3 AI caption inference failed", {
+      model, task, language,
+      name: error?.name || "Error",
+      message: error?.message || String(error)
+    });
+    return json({ error: "Workers AI could not generate a caption. The test slot has been reserved; please check the Preview logs before retrying." }, 502);
+  }
+  const caption = String(task === "caption" ? result?.caption || "" : result?.answer || "").trim().replace(/^["']|["']$/g, "").slice(0, 500);
+  if (!caption) {
+    console.error("V3 AI caption returned empty output", {
+      model, task, language,
+      outputKeys: result && typeof result === "object" ? Object.keys(result) : [],
+      finishReason: result?.finish_reason || null,
+      metrics: result?.metrics || null
+    });
+    return json({ error: "The vision model returned an empty caption." }, 502);
+  }
+  return json({
+    ok: true,
+    caption,
+    model,
+    task,
+    language,
+    dailyLimit: 20,
+    dailyUsed: used + 1,
+    metrics: result?.metrics || null,
+    usage: result?.usage || null,
+    note: "Preview-only caption. It has not been saved to Google Drive or the family media record."
+  });
+}
+
 async function handleMemoryAlbumPreparation(request, env, session, albumId) {
   const album = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id = ? AND family_id = ?")
     .bind(albumId, session.family_id).first();
@@ -1946,7 +2087,7 @@ export default {
     if (url.pathname === "/api/health" && request.method === "GET") return json({ ok: true, service: "joyfulnest-api" });
     const mutating = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
     if (env.PREVIEW_READ_ONLY === "1") {
-      const previewWriteAllowlist = new Set(["/api/auth/login", "/api/auth/logout"]);
+      const previewWriteAllowlist = new Set(["/api/auth/login", "/api/auth/logout", "/api/memory-book-v3/ai-caption"]);
       if (mutating && !previewWriteAllowlist.has(url.pathname)) {
         return json({ error: "This development preview is read-only. Changes are disabled." }, 403);
       }
@@ -1992,6 +2133,7 @@ export default {
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);
+      if (url.pathname === "/api/memory-book-v3/ai-caption" && request.method === "POST") return await handleMemoryBookV3AICaption(request, env);
       if (url.pathname === "/api/family/profile" && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateFamilyProfile(request, env, session); }
 
       if (url.pathname === "/api/drive/callback" && request.method === "GET") {

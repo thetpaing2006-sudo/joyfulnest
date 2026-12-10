@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#e9e2d6">
+<title>Joyfulnest · Memory Book</title>
+<link rel="stylesheet" href="/memory-book-v3/lab.css">
+<link rel="stylesheet" href="/memory-book-v3/viewer.css">
+</head>
+<body class="book-viewer">
+<header class="viewer-topbar">
+  <a class="viewer-brand" href="/"><span class="viewer-brand-mark">✦</span><span>JOYFULNEST <i>MEMORY BOOK</i></span></a>
+  <div class="viewer-top-actions">
+    <a class="viewer-back" href="javascript:history.back()">ပြန်သွားရန်</a>
+    <button id="fullscreen" class="icon-control" type="button" aria-label="Full screen" title="Full screen">⛶</button>
+  </div>
+</header>
+<main class="viewer-main">
+  <div class="viewer-heading">
+    <p class="viewer-kicker">A FAMILY STORY, BEAUTIFULLY BOUND</p>
+    <h1 id="album-title">မိသားစုအမှတ်တရများ</h1>
+    <p id="viewer-status" role="status">စာအုပ်ကို ပြင်ဆင်နေပါတယ်…</p>
+  </div>
+  <section id="book-stage" class="viewer-stage" aria-label="Family memory book">
+    <div class="viewer-loading"><span class="loading-spinner"></span><span>စာမျက်နှာများကို စီစဉ်နေပါတယ်…</span></div>
+  </section>
+  <nav class="viewer-controls" aria-label="Book navigation">
+    <button id="previous" class="nav-control" type="button" disabled><span>←</span><b>နောက်ပြန်</b></button>
+    <div class="viewer-progress">
+      <span id="page-label">မျက်နှာဖုံး</span>
+      <div class="progress-track"><span id="progress-fill"></span></div>
+    </div>
+    <button id="next" class="nav-control primary" type="button" disabled><b>စာအုပ်ဖွင့်ကြည့်ရန်</b><span>→</span></button>
+  </nav>
+  <p class="viewer-hint">ကီးဘုတ် ← → ဖြင့်လည်း စာမျက်နှာပြောင်းနိုင်ပါတယ်</p>
+</main>
+<script type="module" src="/memory-book-v3/viewer.js"></script>
+</body>
+</html>

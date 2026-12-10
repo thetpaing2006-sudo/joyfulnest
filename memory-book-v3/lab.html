@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Joyfulnest · V3 Design Lab</title>
+<link rel="stylesheet" href="/memory-book-v3/lab.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-mark">✦</span> JOYFULNEST <i>MEMORY BOOK V3</i></a>
+  <a class="back-link" href="javascript:history.back()">Back to Album</a>
+</header>
+<main class="lab">
+  <section class="intro">
+    <p class="eyebrow">INTELLIGENT PHOTO COMPOSITION</p>
+    <h1>Memory Book <em>Design Lab</em></h1>
+    <p>Exploring a new editorial layout for your family album. Your original photos remain in your connected Google Drive.</p>
+  </section>
+  <div class="workspace">
+    <aside class="settings">
+      <h2>Design direction</h2>
+      <label for="theme">Paper & colour</label>
+      <select id="theme">
+        <option value="linen">Natural linen</option>
+        <option value="botanical">Botanical garden</option>
+        <option value="editorial">Modern editorial</option>
+        <option value="heirloom">Heirloom archive</option>
+        <option value="scrapbook">Warm scrapbook</option>
+      </select>
+      <label for="language">Book language</label>
+      <select id="language">
+        <option value="my">မြန်မာ</option>
+        <option value="en">English</option>
+      </select>
+      <label for="font">Typography</label>
+      <select id="font"></select>
+      <div class="stats"><strong id="photo-count">—</strong><span>photos in this album</span></div>
+      <p class="status" id="status" role="status">Loading album…</p>
+      <section class="caption-editor" aria-labelledby="caption-editor-title">
+        <h3 id="caption-editor-title">Photo caption</h3>
+        <label for="caption-photo">Choose a photo</label>
+        <select id="caption-photo"></select>
+        <label for="caption-text">Your memory</label>
+        <textarea id="caption-text" rows="4" maxlength="500" placeholder="Write a short memory for this photo…"></textarea>
+        <div class="caption-editor-foot"><span id="caption-length">0 / 500</span><button id="save-caption" type="button" disabled>Save preview caption</button></div>
+        <p>Manual captions only. Drafts stay in this browser session and are not saved to your family album or Google Drive yet.</p>
+      </section>
+      <div class="legend"><span></span> Automatic photo placement <span></span> Captions stay beside their photos</div>
+    </aside>
+    <section class="preview">
+      <div class="preview-head">
+        <div><p class="eyebrow">LIVE COMPOSITION PREVIEW</p><h2 id="album-title">Your family story</h2></div>
+        <span id="page-count" class="page-count">— pages</span>
+        <button id="open-full-book" class="open-book-button" type="button" disabled>စာအုပ်အပြည့်ကြည့်ရန် ↗</button>
+      </div>
+      <div id="book-stage" class="book-stage"><div class="loading">Preparing your pages…</div></div>
+      <nav class="pager">
+        <button id="previous" type="button" disabled>←</button>
+        <span id="page-label">Page —</span>
+        <button id="next" type="button" disabled>→</button>
+      </nav>
+      <p class="privacy">Private preview · Read-only · No PDF is created or uploaded</p>
+    </section>
+  </div>
+</main>
+<script type="module" src="/memory-book-v3/lab.js"></script>
+</body>
+</html>

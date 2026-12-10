@@ -2153,6 +2153,38 @@ function openUploadedMemoryAlbum(albumId){
    window.location.assign("/memory-book-v2/studio.html?album="+encodeURIComponent(album.id));
   };
   v2PreviewButton.insertAdjacentElement("afterend",studioButton);
+
+  let v3LabButton=document.getElementById("memoryAlbumStoryV3Lab");
+  if(!v3LabButton){
+   v3LabButton=document.createElement("button");
+   v3LabButton.type="button";
+   v3LabButton.id="memoryAlbumStoryV3Lab";
+   v3LabButton.className="memory-album-view-photos";
+  }
+  v3LabButton.textContent=document.documentElement.lang==="my"?"V3 Design Lab စမ်းကြည့်ရန်":"Preview new V3 design";
+  v3LabButton.dataset.albumId=album.id;
+  v3LabButton.onclick=event=>{
+   event.preventDefault();
+   event.stopPropagation();
+   window.location.assign("/memory-book-v3/lab.html?album="+encodeURIComponent(album.id));
+  };
+  studioButton.insertAdjacentElement("afterend",v3LabButton);
+
+  let v3ViewButton=document.getElementById("memoryAlbumStoryV3View");
+  if(!v3ViewButton){
+   v3ViewButton=document.createElement("button");
+   v3ViewButton.type="button";
+   v3ViewButton.id="memoryAlbumStoryV3View";
+   v3ViewButton.className="memory-album-view-photos";
+  }
+  v3ViewButton.textContent=document.documentElement.lang==="my"?"Memory Book အပြည့်အစုံ ကြည့်ရန်":"View Full Memory Book";
+  v3ViewButton.dataset.albumId=album.id;
+  v3ViewButton.onclick=event=>{
+   event.preventDefault();
+   event.stopPropagation();
+   window.location.assign("/memory-book-v3/viewer.html?album="+encodeURIComponent(album.id));
+  };
+  v3LabButton.insertAdjacentElement("afterend",v3ViewButton);
  }
  updateMemoryAlbumBindPanel(album);
  document.getElementById("memoryAlbumsOverview").hidden=true;
