@@ -1,3 +1,4 @@
+import {registrationHandlers} from "./registration.js";
 import {validCrop} from "./photo-crop.js";
 import { handleFamilyRooms } from "./family-rooms.js";
 import { handlePlatformAppearance } from "./platform-appearance.js";
@@ -178,7 +179,7 @@ async function handleLogin(request, env) {
   const candidate = user ? await passwordHash(password, user.password_salt) : await passwordHash(password, "00000000000000000000000000000000");
   if (!user || !safeEqual(candidate, user.password_hash)) return json({ error: "Invalid email or password." }, 401);
   const token = await createSession(env.DB, user.id, user.family_id);
-  return json({ ok: true, user: { id: user.id, email: user.email, displayName: user.display_name, role: user.role, familyName: user.family_name } }, 200, { "Set-Cookie": sessionCookie(token) });
+  return json({ ok: true, user: { id: user.id, email: user.email, displayName: user.display_name, role: user.role, familyId: user.family_id, familyName: user.family_name } }, 200, { "Set-Cookie": sessionCookie(token) });
 }
 async function handleMe(request, env) {
   const session = await getSession(request, env);
@@ -2105,6 +2106,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleFamilyHome(request, env, session);
       }
+      if (url.pathname.startsWith("/api/auth/")) {const result=await registrationHandlers({json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession})(request,env);if(result)return result;}
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);
