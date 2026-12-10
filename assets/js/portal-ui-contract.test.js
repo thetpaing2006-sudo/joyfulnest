@@ -7,6 +7,8 @@ const html = readFileSync(new URL("index.html", root), "utf8");
 const app = readFileSync(new URL("app.js", root), "utf8");
 const styles = readFileSync(new URL("assets/css/manus-design-tokens.css", root), "utf8");
 const wrangler = readFileSync(new URL("worker/wrangler.toml", root), "utf8");
+const worker = readFileSync(new URL("worker/src/index.js", root), "utf8");
+const hubMigration = readFileSync(new URL("worker/migrations/0011_family_hub_posts.sql", root), "utf8");
 
 test("loads the shared API and Manus styles before the application", () => {
   assert.ok(html.includes('href="./assets/css/manus-design-tokens.css'));
@@ -35,4 +37,15 @@ test("Album UI uses authenticated data and Manus editorial components", () => {
 test("branch preview configuration cannot bind the production D1 database", () => {
   assert.ok(wrangler.includes("[[d1_databases]]"));
   assert.ok(!wrangler.includes("[[previews.d1_databases]]"));
+});
+
+test("Family Hub feed and composer use live authenticated post APIs", () => {
+  assert.ok(html.includes('id="hubFeed"'));
+  assert.ok(html.includes('id="hubPostDraft"'));
+  assert.ok(app.includes("loadFamilyHubPosts()"));
+  assert.ok(app.includes("window.JoyfulnestAPI.createFamilyHubPost(body)"));
+  assert.ok(worker.includes('url.pathname === "/api/family/hub/posts"'));
+  assert.ok(worker.includes("WHERE p.family_id = ? AND p.deleted_at IS NULL"));
+  assert.ok(worker.includes("VALUES (?, ?, ?, ?, 'family', ?, ?)"));
+  assert.ok(hubMigration.includes("CHECK (visibility = 'family')"));
 });
