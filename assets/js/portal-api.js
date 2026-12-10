@@ -87,7 +87,7 @@
     request,
     normalizePhoto,
     normalizeAlbum,
-    getCurrentUser: () => request("/auth/me"),
+    getCurrentUser: options => request("/auth/me", options),
     login: credentials => request("/auth/login", { method: "POST", body: credentials }),
     logout: () => request("/auth/logout", { method: "POST" }),
     listMemories: async () => {
