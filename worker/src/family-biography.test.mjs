@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {handleSpaceCustomization,memberProfilePhotos} from './space-customization.js';
+test('biography details and family notes preserve existing data and family isolation',async()=>{
+ const db=new DatabaseSync(':memory:');
+ db.exec("CREATE TABLE app_settings(key TEXT PRIMARY KEY,value_json,scope,family_id,updated_by,updated_at);CREATE TABLE family_members(user_id,family_id,status,role);CREATE TABLE family_media(id,family_id,thumbnail_drive_file_id,viewer_drive_file_id,moderation_status,media_type,mime_type);INSERT INTO family_members VALUES('a','f1','active','owner'),('b','f1','active','parent'),('c','f2','active','owner'),('g','f1','active','guest');INSERT INTO family_media VALUES('photo','f1','thumb','view','approved','image','image/jpeg'),('foreign','f2',NULL,NULL,'approved','image','image/jpeg');");
+ const env={DB:{prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args),all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>db.prepare(sql).run(...args)}}}}}};
+ const a={user_id:'a',family_id:'f1',role:'owner'},b={user_id:'b',family_id:'f1',role:'parent'},c={user_id:'c',family_id:'f2',role:'owner'},g={user_id:'g',family_id:'f1',role:'guest'};
+ const req=(s,method,body)=>handleSpaceCustomization(new Request('https://fixture.test/api/family/appearance',{method,headers:{Origin:'https://fixture.test','Content-Type':'application/json'},body:JSON.stringify(body)}),env,s);
+ assert.equal((await req(b,'PATCH',{scope:'member',patch:{biography:'Old story'}})).status,200);
+ assert.equal((await req(a,'PATCH',{scope:'member',memberId:'b',patch:{bioDetails:{title:'Mom',quote:'Love',favorites:['Coffee'],milestones:[{date:'2020',title:'Family'}],coverPhoto:'photo'}}})).status,200);
+ const [m]=await memberProfilePhotos(env,a,[{id:'b'}]);assert.equal(m.biography,'Old story');assert.equal(m.bioDetails.title,'Mom');assert.equal(m.bioDetails.coverUrl,'/api/memories/photo/viewer');
+ assert.equal((await req(b,'PATCH',{scope:'member',memberId:'a',patch:{bioDetails:{title:'Bad'}}})).status,403);
+ assert.equal((await req(a,'PATCH',{scope:'member',patch:{bioDetails:{coverPhoto:'foreign'}}})).status,404);
+ assert.equal((await req(a,'PATCH',{scope:'member',memberId:'c',patch:{biography:'Bad'}})).status,404);
+ assert.equal((await req(g,'POST',{action:'bioNotes',memberId:'b'})).status,403);
+ assert.equal((await req(c,'POST',{action:'bioNotes',memberId:'b'})).status,404);
+ assert.equal((await req(b,'POST',{action:'addBioNote',memberId:'b',text:'Self'})).status,400);
+ const result=await (await req(a,'POST',{action:'addBioNote',memberId:'b',text:'ချစ်တယ်',authorId:'c'})).json();assert.equal(result.notes.length,1);assert.equal(result.notes[0].authorId,'a');assert.equal(result.notes[0].text,'ချစ်တယ်');
+ const read=await (await req(b,'POST',{action:'bioNotes',memberId:'b'})).json();assert.equal(read.notes.length,1);
+ assert.equal((await memberProfilePhotos(env,g,[{id:'b'}]))[0].bioDetails,undefined);
+ db.close();
+});
