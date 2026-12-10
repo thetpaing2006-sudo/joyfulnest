@@ -83,7 +83,7 @@ Updated 2026-12-10 on `feature/manus-portal-foundation`:
 ## Preview environment isolation
 
 - The production Worker uses the existing D1 database. Do not use that database for branch previews.
-- `worker/wrangler.toml` now has an explicit empty `previews = {}` block and a separate `[previews.ai]` binding. Cloudflare Worker Previews do not inherit production bindings; the built-in AI API binding is deliberately enabled, while D1 remains absent until a separate staging database is provisioned.
+- `worker/wrangler.toml` now declares a dedicated `[previews] ` table containing only `[previews.ai]`. Cloudflare Worker Previews do not inherit production bindings; the built-in AI API binding is deliberately enabled, while D1 remains absent until a separate staging database is provisioned.
 - The production D1 binding remains top-level only. Never add the production database ID under `[previews.d1_databases]`.
 - The failing build log showed Cloudflare running `npx wrangler preview --config wrangler.toml` from the repository root, where that file does not exist. In Workers & Pages → `joyfulnest` → Settings → Builds, keep Root directory as `/` and set the **Preview command** to:
   ```bash
