@@ -275,3 +275,15 @@ html:root body .album-editor-media .memory-selected-preview{max-height:260px;ove
 html:root body #memoriesPage .memories-toolbar.memory-navigation{display:none!important}
 html:root body #memoriesPage :is(#createMemoryAlbum,#memoryAlbumStoryEdit){display:inline-flex!important;visibility:visible!important;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:12px;border:1px solid var(--jn-line);background:var(--jn-cream);color:var(--jn-ink);cursor:pointer;width:auto!important;max-width:100%;opacity:1!important}
 html:root body #memoriesPage #memoryAlbumStoryEdit{justify-self:end;align-self:start}
+
+/* Compact editorial album detail header */
+html:root body #memoriesPage .archive-detail-actions{display:flex!important;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:0}
+html:root body #memoriesPage .archive-detail-actions #memoryAlbumStoryEdit{display:inline-flex!important;align-items:center;justify-content:center;align-self:center;min-height:40px;padding:8px 16px!important;border:1px solid var(--jn-line,#627368)!important;border-radius:999px!important;background:transparent!important;color:var(--jn-ink)!important;font:600 13px/1.5 var(--portal-ui)!important;box-shadow:none!important}
+html:root body #memoriesPage .archive-detail-actions #memoryAlbumStoryEdit:hover{background:var(--jn-cream)!important}
+html:root body #memoriesPage #memoryAlbumStory{display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)!important;align-items:center!important;gap:32px!important;padding:8px 0 24px!important;margin:0!important;border:0!important;min-height:0!important}
+html:root body #memoriesPage #memoryAlbumStory .archive-facts{display:flex!important;flex-direction:column!important;gap:0!important;align-self:center!important}
+html:root body #memoriesPage #memoryAlbumStory .archive-facts div{display:flex!important;justify-content:space-between;gap:12px;padding:8px 0}
+html:root body #memoriesPage #memoryAlbumDetailGallery{margin-top:0!important;padding:18px 0 0!important;border-top:1px solid var(--jn-line)!important}
+html:root body #memoriesPage #memoryAlbumDetailGallery #memoryAlbumPhotoGrid{margin-top:16px!important;padding-top:0!important}
+html:root body #memoriesPage #memoryAlbumDetailInline{gap:0!important}
+@media(max-width:650px){html:root body #memoriesPage #memoryAlbumStory{grid-template-columns:minmax(0,1fr)!important;gap:16px!important;padding-bottom:18px!important}html:root body #memoriesPage #memoryAlbumStory .archive-facts{padding:0!important;border:0!important}html:root body #memoriesPage .archive-detail-actions{margin-bottom:8px}}
