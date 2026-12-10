@@ -86,3 +86,17 @@ html:root body .memory-lightbox .memory-lightbox-content .memory-editorial-nav :
 html:root body #memoriesPage .manus-album-open{width:36px!important;height:36px!important;border-radius:50%!important;border:1px solid var(--jn-line,#dfdbd1)!important;box-shadow:none!important;display:grid!important;place-items:center!important}
 html:root body #memoriesPage .manus-album-open svg{width:16px!important;height:16px!important;display:block!important}
 @media(max-width:620px){html:root body #memoriesPage .manus-album-open{display:none!important}html:root body .memory-lightbox .memory-lightbox-content .memory-lightbox-actions{padding:14px 20px 20px!important}}
+
+html:root body #memoriesPage .memory-album-library .manus-album-card .manus-album-open,
+html:root body #memoriesPage .memory-album-library .manus-album-card .manus-album-open svg{transform:none!important;rotate:none!important;scale:none!important}
+html:root body #memoriesPage .manus-album-open::before,html:root body #memoriesPage .manus-album-open::after{content:none!important}
+html:root body .memory-lightbox .memory-editorial-menu{position:absolute!important;top:10px!important;right:48px!important;z-index:8!important}
+html:root body .memory-lightbox .memory-editorial-menu summary{list-style:none;cursor:pointer;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:24px;line-height:1;color:inherit}
+html:root body .memory-lightbox .memory-editorial-menu summary::-webkit-details-marker{display:none}
+html:root body .memory-lightbox .memory-editorial-menu-list{position:absolute;right:0;top:40px;min-width:145px;padding:5px;background:var(--jn-paper,#fffdf8);color:var(--jn-ink,#26332f);border:1px solid var(--jn-line,#dfdbd1);border-radius:10px;box-shadow:0 8px 24px #0002}
+html:root body .memory-lightbox .memory-editorial-menu-list button{position:static!important;display:block!important;width:100%!important;padding:10px!important;text-align:left!important;background:transparent!important;color:inherit!important;border:0!important;box-shadow:none!important;font-size:13px!important}
+html:root body .memory-lightbox .memory-editorial-menu:not([open]) .memory-editorial-menu-list{display:none!important}
+html:root body .memory-lightbox .memory-lightbox-meta{padding-top:53px!important}
+html:root body .memory-lightbox .memory-editorial-nav{margin-top:0!important}
+html:root body .memory-lightbox .memory-lightbox-content .memory-editorial-nav :is(.memory-lightbox-prev,.memory-lightbox-next){width:36px!important;height:36px!important;padding:0!important;font:400 25px/1 sans-serif!important;border-radius:50%!important}
+@media(max-width:620px){html:root body .memory-lightbox .memory-editorial-menu{top:calc(48dvh + 8px)!important;right:16px!important}}
