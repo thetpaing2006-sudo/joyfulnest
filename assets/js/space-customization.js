@@ -1,6 +1,6 @@
 (function(global){
  const $=id=>document.getElementById(id),catalog=global.JoyfulnestCopyCatalog;
- let copy={},current=null,identity="",loadVersion=0,pickerField="",uploadField="",photos=[],shown=60,busy=false;
+ let copy={},current=null,identity="",loadVersion=0,heroVersion=0,pickerField="",uploadField="",photos=[],shown=60,busy=false;
  const api=(path,options)=>global.JoyfulnestAPI.request(path,options);
  const userKey=()=>{const u=global.currentJoyfulnestUser;return u?u.familyId+"."+u.id:""};
  const translate=(en,my)=>document.documentElement.lang==="my"?my:en;
@@ -16,6 +16,20 @@
   el.replaceChildren();if(!url){el.textContent=fallback||"✿";return;}
   const img=document.createElement("img");img.src=url;img.alt="";img.decoding="async";img.loading="lazy";img.onerror=()=>{if(img.parentNode===el)el.replaceChildren(fallback||"✿")};global.JoyfulnestCrop.image(img,global.JoyfulnestCrop.fromUrl(url));el.append(img);
  }
+ async function renderHero(photo){
+  const hero=document.querySelector("#memoryAlbumsHeading .mnf-hero");if(!hero)return false;
+  const version=++heroVersion,key=userKey(),old=hero.querySelector(".memory-hero-photo");
+  if(!photo){old?.remove();hero.classList.remove("family-custom-cover","family-cover-rendered");hero.style.removeProperty("--family-cover-image");return true}
+  const crop=global.JoyfulnestCrop.fromUrl(photo.coverUrl||photo.url);
+  const urls=[photo.coverUrl,photo.url,"/api/memories/"+encodeURIComponent(photo.id)+"/content","/api/memories/"+encodeURIComponent(photo.id)+"/thumbnail"].filter(Boolean).map(url=>url.split("#")[0]);
+  const img=document.createElement("img");img.className="memory-hero-photo";img.alt="";img.setAttribute("aria-hidden","true");
+  for(const url of [...new Set(urls)]){
+   const loaded=await new Promise(resolve=>{img.onload=()=>resolve(true);img.onerror=()=>resolve(false);img.src=url});
+   if(version!==heroVersion||key!==userKey())return false;
+   if(loaded){global.JoyfulnestCrop.image(img,crop);old?.remove();hero.prepend(img);hero.classList.add("family-custom-cover","family-cover-rendered");hero.style.removeProperty("--family-cover-image");return true}
+  }
+  return false
+ }
  function apply(){
   const c=current;if(!c||identity!==userKey())return;
   const u=global.currentJoyfulnestUser;
@@ -27,15 +41,14 @@
   const av=$("dashboardMemberAvatar");if(av){av.hidden=!c.member.profilePhoto;media(av,c.member.profilePhoto?.url,initial);}
   const hero=document.querySelector("#memoryAlbumsHeading .mnf-hero"),cover=c.family.coverPhoto?.coverUrl;
   const heroControls=$("memoryHeroCoverControls");if(heroControls)heroControls.hidden=!c.canManage;
-  if(hero){hero.classList.toggle("family-custom-cover",Boolean(cover));if(cover)hero.style.setProperty("--family-cover-image",'url("'+cover+'")');else hero.style.removeProperty("--family-cover-image")}
-  if(hero)global.JoyfulnestCrop.background(hero,global.JoyfulnestCrop.fromUrl(cover));
+  const heroReady=renderHero(c.family.coverPhoto);
   media($("spaceCoverPreview"),cover,translate("Default cover","မူလမျက်နှာဖုံး"));
   $("spaceSharedSettings").hidden=!c.canManage;$("familyNameSettings").hidden=u?.role!=="owner";const cards=document.querySelector(".family-card-photos");if(cards)cards.hidden=!c.canManage;
   for(const scope of ["family","member"])for(const mode of ["light","dark"]){const select=$(scope+mode[0].toUpperCase()+mode.slice(1)+"Palette");if(select){select.value=c[scope][mode+"Palette"]||"";select.dispatchEvent(new Event("change"));}}
   global.JoyfulnestEditorial?.roomPhotos(c.family.roomPhotos);
-  applyCopy();
+  applyCopy();return heroReady;
  }
- function reset(){const heroControls=$("memoryHeroCoverControls");if(heroControls){heroControls.hidden=true;heroControls.querySelector("details").open=false;}if($("memoryHeroCoverStatus"))$("memoryHeroCoverStatus").textContent="";global.JoyfulnestEditorial?.roomPhotos([]);current=null;identity="";loadVersion++;media($("familySpaceAvatar"),null,"✿");media($("familyProfilePreview"),null,"✿");media($("personalProfilePreview"),null,"✿");media($("hubComposerAvatar"),null,"✿");const av=$("dashboardMemberAvatar");if(av){av.hidden=true;av.replaceChildren()}$("spaceSharedSettings").hidden=true;global.JoyfulnestAppearance?.setFamilyPalettes(null,null);const hero=document.querySelector("#memoryAlbumsHeading .mnf-hero");hero?.classList.remove("family-custom-cover");hero?.style.removeProperty("--family-cover-image");}
+ function reset(){heroVersion++;document.querySelector("#memoryAlbumsHeading .memory-hero-photo")?.remove();document.querySelector("#memoryAlbumsHeading .mnf-hero")?.classList.remove("family-cover-rendered");const heroControls=$("memoryHeroCoverControls");if(heroControls){heroControls.hidden=true;heroControls.querySelector("details").open=false;}if($("memoryHeroCoverStatus"))$("memoryHeroCoverStatus").textContent="";global.JoyfulnestEditorial?.roomPhotos([]);current=null;identity="";loadVersion++;media($("familySpaceAvatar"),null,"✿");media($("familyProfilePreview"),null,"✿");media($("personalProfilePreview"),null,"✿");media($("hubComposerAvatar"),null,"✿");const av=$("dashboardMemberAvatar");if(av){av.hidden=true;av.replaceChildren()}$("spaceSharedSettings").hidden=true;global.JoyfulnestAppearance?.setFamilyPalettes(null,null);const hero=document.querySelector("#memoryAlbumsHeading .mnf-hero");hero?.classList.remove("family-custom-cover");hero?.style.removeProperty("--family-cover-image");}
  async function load(){
   const key=userKey();if(!key||global.currentJoyfulnestUser?.role==="guest"){reset();return}
   if(key!==identity){reset();identity=key;}
@@ -44,7 +57,7 @@
  }
  async function save(scope,patch){
   if(busy)return;const key=userKey();busy=true;status(translate("Saving…","သိမ်းဆည်းနေသည်…"));
-  try{const data=await api("/family/appearance",{method:"PATCH",body:{scope,patch}});if(key!==userKey())return;loadVersion++;current=data;apply();status(translate("Saved successfully.","အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ။"))}catch(e){status(e.message)}finally{busy=false}
+  try{const data=await api("/family/appearance",{method:"PATCH",body:{scope,patch}});if(key!==userKey())return;loadVersion++;current=data;const ready=apply();if(Object.prototype.hasOwnProperty.call(patch,"coverPhoto")&&!(await ready)){if(key===userKey())status(translate("Saved, but the cover image could not load. Please try another photo.","သိမ်းပြီးပါပြီ။ သို့သော် မျက်နှာဖုံးပုံ ဖွင့်၍မရပါ။ အခြားပုံရွေးကြည့်ပါ။"));return}if(key===userKey()){status(translate("Saved successfully.","အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ။"));const notice=$("memoryHeroCoverStatus");if(notice){const message=notice.textContent;setTimeout(()=>{if(notice.textContent===message)notice.textContent=""},3000)}}}catch(e){status(e.message)}finally{busy=false}
  }
  function widePhoto(field){return field==="coverPhoto"||field.startsWith("roomPhoto")}
  function photoRatio(field){return field.startsWith("roomPhoto")?3.8:field==="coverPhoto"?(()=>{const h=document.querySelector("#memoryAlbumsHeading .mnf-hero");return h?.clientHeight&&h.clientWidth?Math.max(.6,Math.min(5,h.clientWidth/h.clientHeight)):2.5})():1}

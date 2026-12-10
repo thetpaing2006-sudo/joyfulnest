@@ -121,3 +121,11 @@ html:root body dialog.jn-crop-dialog .jn-crop-actions>button:last-child{backgrou
 html:root body dialog.jn-crop-dialog .jn-crop-actions>button:focus-visible{outline:2px solid var(--portal-gold,#ad9863);outline-offset:2px}
 html:root body dialog.jn-crop-dialog .jn-crop-actions>button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:480px){html:root body dialog.jn-crop-dialog .jn-crop-actions>button{flex:1 1 80px;min-width:0;padding:7px 8px;font-size:12px}}
+
+/* Loaded cover photo layer, separate from the readability overlay. */
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero .memory-hero-photo{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;object-fit:cover!important;z-index:-3!important;pointer-events:none;border-radius:inherit}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero.family-cover-rendered::before{background-image:linear-gradient(100deg,color-mix(in srgb,var(--jn-paper) 95%,transparent) 0%,color-mix(in srgb,var(--jn-paper) 76%,transparent) 32%,color-mix(in srgb,var(--jn-paper) 25%,transparent) 66%,transparent 100%)!important;background-size:cover!important;background-position:center!important;pointer-events:none}
+@media(max-width:650px){html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero.family-cover-rendered::before{background-image:linear-gradient(180deg,transparent 0%,color-mix(in srgb,var(--jn-paper) 34%,transparent) 38%,color-mix(in srgb,var(--jn-paper) 92%,transparent) 100%)!important}}
+html:root body #memoryHeroCoverControls summary{display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:50%;border:1px solid #ffffff66;background:#171a1acc;color:white;font-size:26px;line-height:1}
+html:root body #memoryHeroCoverControls summary::before{content:none}
+@media(max-width:650px){html:root body #memoryHeroCoverControls summary{width:36px;height:36px;font-size:23px}}
