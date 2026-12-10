@@ -236,6 +236,21 @@ async function loadFamilyHubPosts(){
  }
 }
 
+function showFamilyFinance(){
+  if(!window.currentJoyfulnestUser)return;
+  document.getElementById("publicContent").hidden=true;
+  document.getElementById("loginPage").hidden=true;
+  document.getElementById("dashboard").hidden=true;
+  document.getElementById("familyHubPage").hidden=true;
+  document.getElementById("memoriesPage").hidden=true;
+  const page=document.getElementById("familyFinancePage");
+  page.hidden=false;
+  const frame=document.getElementById("familyFinanceFrame");
+  if(frame&&frame.dataset.loaded!=="true"){
+    frame.src=frame.dataset.src;
+    frame.dataset.loaded="true";
+  }
+}
 function showFamilyHub(){
   if(!window.currentJoyfulnestUser)return;
   document.getElementById("publicContent").hidden=true;
@@ -2973,6 +2988,15 @@ if(driveQuery){
 }
 
 
+document.querySelectorAll("[data-open-family-finance]").forEach(card=>{
+  card.addEventListener("click",showFamilyFinance);
+  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showFamilyFinance();}});
+});
+document.getElementById("backFromFamilyFinance").addEventListener("click",()=>{
+  document.getElementById("familyFinancePage").hidden=true;
+  document.getElementById("dashboard").hidden=false;
+});
+
 document.querySelectorAll("[data-open-family-hub]").forEach(card=>{
   card.addEventListener("click",showFamilyHub);
   card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showFamilyHub();}});
@@ -3078,6 +3102,7 @@ function showLoginPage(){
   document.getElementById("publicContent").hidden=true;
   document.getElementById("familyHubPage").hidden=true;
   document.getElementById("memoriesPage").hidden=true;
+  document.getElementById("familyFinancePage").hidden=true;
   document.getElementById("dashboard").hidden=true;
   document.getElementById("loginPage").hidden=false;
   window.scrollTo({top:0,behavior:"instant"});
