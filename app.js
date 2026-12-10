@@ -914,7 +914,7 @@ function renderManusAlbumFilters(albums){
   });
   search.dataset.bound="true";
  }
- const years=[...new Set((albums||[]).map(album=>String(album.year||album.momentDate||"").slice(0,4)).filter(year=>/^\\d{4}$/.test(year)))].sort((a,b)=>b.localeCompare(a));
+ const years=[...new Set((albums||[]).map(album=>String(album.year||album.momentDate||"").slice(0,4)).filter(year=>/^\d{4}$/.test(year)))].sort((a,b)=>b.localeCompare(a));
  if(manusAlbumSelectedYear!=="all"&&!years.includes(manusAlbumSelectedYear))manusAlbumSelectedYear="all";
  host.replaceChildren();
  const options=[{value:"all",label:"All years"},...years.map(year=>({value:year,label:year}))];
