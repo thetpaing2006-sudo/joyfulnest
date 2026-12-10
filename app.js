@@ -399,7 +399,7 @@ async function showMemories(target={}){
   const user=window.currentJoyfulnestUser;
   if(!user||user.role==="guest")return;
   window.JoyfulnestRooms.hide();window.JoyfulnestRooms.setURL("memories");
-  const selected=target.tab==="all"?"all":"albums";
+  const selected="albums";
   manusAlbumSelectedYear=target.year||"all";manusAlbumSearchValue="";
   const search=document.getElementById("manusAlbumSearch");if(search)search.value="";
   document.getElementById("publicContent").hidden=true;
@@ -902,7 +902,7 @@ function showAlbumEditor(album,options={}){
   </form>`;
 
   document.body.append(overlay);
-  const close=()=>{overlay.hidden=true;};
+  const close=()=>{overlay.hidden=true;const slot=overlay.querySelector(".album-editor-media");if(slot){const composer=document.querySelector(".memory-composer-dialog");const footer=composer.querySelector(".memory-composer-footer");while(slot.firstChild)composer.insertBefore(slot.firstChild,footer);slot.remove();}};
   overlay.querySelector(".memory-album-editor-close").onclick=close;
   overlay.querySelector(".memory-album-editor-cancel").onclick=close;
   overlay.addEventListener("click",event=>{
@@ -964,11 +964,19 @@ function showAlbumEditor(album,options={}){
     });
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||"Could not save this album.");
+    const hasMedia=Boolean(overlay.querySelector(".album-editor-media")&&document.getElementById("memoryFileInput").files.length);
     close();
     await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
     const savedAlbumId=result.album?.id||albumId;
     if(savedAlbumId){
      openUploadedMemoryAlbum(savedAlbumId);
+     if(hasMedia&&!bindAfterSave&&!previewAfterSave){
+      const select=document.getElementById("memoryAlbumSelect");select.value=name;
+      if(select.value!==name)throw new Error("Saved album could not be selected for upload.");
+      document.getElementById("newMemoryAlbumName").hidden=true;
+      memoryComposer.hidden=false;document.body.classList.add("memory-composer-open");
+      document.getElementById("uploadMemoryNow").click();
+     }
      if(bindAfterSave)await bindMemoryAlbumBook(savedAlbumId);
      if(previewAfterSave&&!bindAfterSave){
       if(typeof window.previewMemoryBookV2!=="function")throw new Error("The V2 preview engine is not ready. Refresh Joyfulnest and try again.");
@@ -1061,6 +1069,15 @@ function showAlbumEditor(album,options={}){
      :(my?"Album ဖန်တီးပြီး ဓာတ်ပုံများ ထည့်ပြီးပါက စာအုပ် Preview ကိုနှိပ်ပါ။ ခေါင်းစဉ်၊ ရက်စွဲ၊ Notes၊ မြန်မာစာနဲ့ စာမျက်နှာ Layout များကို အလိုအလျောက်ထည့်သွင်းပေးပါမယ်။":"Create the album and add photos, then preview the book. Its title, date, notes, Myanmar typography and photo layouts are filled in automatically.");
  }
  overlay.querySelector(".memory-album-editor-status").textContent="";
+ if(!bindFlow&&!previewAfterSave){
+  const slot=document.createElement("div");slot.className="album-editor-media";
+  const composer=document.querySelector(".memory-composer-dialog");
+  document.getElementById("memoryFileInput").value="";document.getElementById("memorySelectedPreview").replaceChildren();
+  for(const selector of [".memory-dropzone",".memory-selected-heading","#memorySelectedPreview"]){const node=composer.querySelector(selector);if(node)slot.append(node);}
+  overlay.querySelector(".memory-album-editor-save").parentElement.before(slot);
+  overlay.querySelector("#memoryAlbumEditorEyebrow").textContent="YOUR FAMILY ARCHIVE";
+  overlay.querySelector("#memoryAlbumEditorTitle").textContent=isEdit?"Update Album":"Add Album";
+ }
  overlay.hidden=false;overlay.querySelector("#memoryAlbumEditorName").focus();
 }
 function addAlbumActions(card,album){ /* Album editing remains available in the detail view. */ }
@@ -3387,7 +3404,7 @@ async function checkExistingSession(){
   }
 }
 document.getElementById("backFromFamilyRoom").addEventListener("click",()=>{if(window.currentJoyfulnestUser)showDashboard(window.currentJoyfulnestUser);});
-document.getElementById("homeAddMemory").addEventListener("click",async()=>{await showMemories({tab:"all"});if(!document.getElementById("memoriesPage").hidden)document.getElementById("openMemoryUpload").click();});
+document.getElementById("homeAddMemory").addEventListener("click",async()=>{await showMemories();if(!document.getElementById("memoriesPage").hidden)showAlbumEditor(null);});
 document.getElementById("homeAddNote").addEventListener("click",()=>{showFamilyHub();document.getElementById("openPostComposer").click();});
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   const button=document.getElementById("logoutButton");button.disabled=true;
