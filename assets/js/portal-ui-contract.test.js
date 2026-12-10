@@ -34,9 +34,11 @@ test("Album UI uses authenticated data and Manus editorial components", () => {
   assert.ok(styles.includes("#memoriesPage .memory-album-photo-grid"));
 });
 
-test("Worker previews are isolated and cannot bind the production D1 database", () => {
+test("Worker previews are isolated from production D1 and have only the safe AI binding", () => {
   assert.ok(wrangler.includes("[[d1_databases]]"));
   assert.ok(wrangler.includes("previews = {}"));
+  assert.ok(wrangler.includes("[previews.ai]"));
+  assert.ok(wrangler.includes('binding = "AI"', wrangler.indexOf("[previews.ai]")));
   assert.ok(!wrangler.includes("[[previews.d1_databases]]"));
 });
 
