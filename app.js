@@ -2466,6 +2466,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     const caption=panel.querySelector(".memory-update-caption");
     const album=panel.querySelector(".memory-update-album");
     caption.value=record.caption||"";
+    const story=panel.querySelector(".memory-update-story");story.value=record.story||"";
     album.replaceChildren();
     (activeGallery._memoryAlbums||gallery._memoryAlbums||[]).forEach(a=>{const option=document.createElement("option");option.value=a.id;option.textContent=a.name;option.selected=a.id===record.albumId;album.append(option);});
     if(!album.options.length){const option=document.createElement("option");option.value="";option.textContent="No albums available";option.disabled=true;album.append(option);}
@@ -2474,7 +2475,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     form.onsubmit=async event=>{
       event.preventDefault();
       const save=form.querySelector(".memory-update-save");save.disabled=true;save.textContent="Saving...";
-      const patch={caption:caption.value.trim()};if(album.value)patch.albumId=album.value;
+      const patch={caption:caption.value.trim(),story:story.value.trim()};if(album.value)patch.albumId=album.value;
       try{
         await updateMemoryRecord(record.id,patch);
         const priorGallery=activeGallery;
@@ -2571,7 +2572,8 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
       }
     }
     viewer.querySelector(".memory-lightbox-count").textContent="MEMORY "+String(activeIndex+1).padStart(2,"0")+" / "+String(items.length).padStart(2,"0");
-    viewer.querySelector(".memory-lightbox-caption").textContent=record?.caption||homeText("No caption","စာတန်းမရှိ");
+    const title=viewer.querySelector(".memory-lightbox-caption");title.textContent=record?.caption||"";title.hidden=!title.textContent;
+    const story=viewer.querySelector(".memory-lightbox-story");story.textContent=record?.story||"";story.hidden=!story.textContent;
     viewer.querySelector(".memory-lightbox-context").textContent=[record?.contributorName,record?.photoDate?formatAlbumDate(record.photoDate):""].filter(Boolean).join(" · ");
     viewer.querySelector(".memory-lightbox-update").onclick=()=>{viewer.querySelector(".memory-editorial-menu")?.removeAttribute("open");openUpdateForm(record);};
     viewer.querySelector(".memory-lightbox-delete").onclick=async()=>{if(!record)return;try{await deleteMemoryRecord(record.id);closeViewer();}catch(err){alert(err.message);}};
@@ -2612,7 +2614,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     activeIndex=items.indexOf(card);
     if(!viewer){
       viewer=document.createElement("div");viewer.className="memory-lightbox";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Family photo viewer");
-      viewer.innerHTML='<div class="memory-lightbox-content"><button class="memory-lightbox-close" type="button" aria-label="Close">×</button><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><details class="memory-editorial-menu"><summary aria-label="Photo options">⋯</summary><div class="memory-editorial-menu-list"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></details><span class="memory-lightbox-caption"></span><span class="memory-lightbox-context"></span><span class="memory-lightbox-count"></span></div></div><div class="memory-editorial-nav"><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div>';
+      viewer.innerHTML='<div class="memory-lightbox-content"><button class="memory-lightbox-close" type="button" aria-label="Close">×</button><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><details class="memory-editorial-menu"><summary aria-label="Photo options">⋯</summary><div class="memory-editorial-menu-list"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></details><span class="memory-lightbox-caption"></span><span class="memory-lightbox-context"></span><p class="memory-lightbox-story" hidden></p><span class="memory-lightbox-count"></span></div></div><div class="memory-editorial-nav"><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption / Title (optional)</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateStory">Story (optional)</label><textarea id="memoryUpdateStory" class="memory-update-story" rows="5" maxlength="5000" placeholder="Tell the story behind this memory..."></textarea><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div>';
       viewer.addEventListener("click",e=>{if(e.target===viewer||e.target.closest(".memory-lightbox-close"))closeViewer();});
       viewer.querySelector(".memory-lightbox-prev").addEventListener("click",()=>{viewer.dataset.navigationDirection="prev";activeIndex=(activeIndex-1+items.length)%items.length;showItem();});
       viewer.querySelector(".memory-lightbox-next").addEventListener("click",()=>{viewer.dataset.navigationDirection="next";activeIndex=(activeIndex+1)%items.length;showItem();});
@@ -2889,8 +2891,8 @@ async function uploadThroughWorkerRelay(file,uploadSession,onProgress){
  if(state.complete&&state.driveFileId)return state.driveFileId;
  throw new Error("Google Drive has not confirmed the completed upload.");
 }
-async function finalizeDriveUpload(sessionId,driveFileId,thumbnail,viewerImage){
- const form=new FormData();form.append("driveFileId",driveFileId);
+async function finalizeDriveUpload(sessionId,driveFileId,thumbnail,viewerImage,story=""){
+ const form=new FormData();form.append("driveFileId",driveFileId);form.append("story",story);
  if(thumbnail)form.append("thumbnail",thumbnail,thumbnail.name||"thumbnail.jpg");
  if(viewerImage)form.append("viewerImage",viewerImage,viewerImage.name||"viewer.jpg");
  const response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(sessionId)+"/complete",{method:"POST",credentials:"same-origin",body:form});
@@ -2898,8 +2900,8 @@ async function finalizeDriveUpload(sessionId,driveFileId,thumbnail,viewerImage){
  if(!response.ok)throw new Error(result.error||"Drive upload could not be finalized.");
  return result;
 }
-async function uploadMemoryViaWorker(file,albumName,caption,thumbnail,viewerImage){
- const form=new FormData();const mime=memoryFileMime(file);const normalizedFile=file.type===mime?file:new File([file],file.name,{type:mime,lastModified:file.lastModified});form.append("file",normalizedFile,file.name);form.append("albumName",albumName);form.append("caption",caption);
+async function uploadMemoryViaWorker(file,albumName,caption,thumbnail,viewerImage,story=""){
+ const form=new FormData();const mime=memoryFileMime(file);const normalizedFile=file.type===mime?file:new File([file],file.name,{type:mime,lastModified:file.lastModified});form.append("file",normalizedFile,file.name);form.append("albumName",albumName);form.append("caption",caption);form.append("story",story);
  if(thumbnail)form.append("thumbnail",thumbnail,thumbnail.name);
  if(viewerImage)form.append("viewerImage",viewerImage,viewerImage.name||"viewer.jpg");
  const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
@@ -2949,9 +2951,10 @@ memoryFileInput.addEventListener("change",()=>{
     caption.dataset.memoryCaptionIndex=String(index);
     caption.maxLength=500;
     caption.rows=2;
-    caption.placeholder="Add a caption (optional)";
+    caption.placeholder="Caption / Title (optional)";
     caption.setAttribute("aria-label","Optional caption for item "+(index+1));
     item.append(caption);
+    const story=document.createElement("textarea");story.className="memory-item-caption";story.dataset.memoryStoryIndex=String(index);story.maxLength=5000;story.rows=3;story.placeholder="Add a story (optional)";story.setAttribute("aria-label","Optional story for item "+(index+1));item.append(story);
     fragment.append(item);
   });
   preview.append(fragment);
@@ -2979,6 +2982,7 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
   let uploaded=0,failed=0,completed=0;
   const errors=[],progress=files.map(()=>0),totalBytes=files.reduce((sum,file)=>sum+file.size,0);
   const captions=files.map((file,index)=>document.querySelector('[data-memory-caption-index="'+index+'"]')?.value.trim()||"");
+  const stories=files.map((file,index)=>document.querySelector('[data-memory-story-index="'+index+'"]')?.value.trim()||"");
   const updateProgress=(index,loaded)=>{
     progress[index]=Math.min(files[index].size,Math.max(progress[index],loaded));
     const sent=progress.reduce((sum,value)=>sum+value,0);
@@ -2996,7 +3000,7 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
         if(file.size>16*1024*1024)throw new Error(startError.message||"Could not start a large-file Drive upload.");
         const thumbnail=await thumbnailPromise;
         const viewerImage=await viewerPromise;
-        await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail,viewerImage);
+        await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail,viewerImage,stories[index]);
         progress[index]=file.size;
         uploaded++;
         return;
@@ -3011,7 +3015,7 @@ document.getElementById("uploadMemoryNow").addEventListener("click",async()=>{
       }
       const thumbnail=await thumbnailPromise;
       const viewerImage=await viewerPromise;
-      await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail,viewerImage);
+      await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail,viewerImage,stories[index]);
       uploaded++;
     }catch(error){
       failed++;
