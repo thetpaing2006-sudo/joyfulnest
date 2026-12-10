@@ -2458,7 +2458,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
   function closeViewer(){
     if(viewer){viewer.remove();viewer=null;document.removeEventListener("keydown",onKey);}
   }
-  function closeUpdateForm(){const panel=viewer?.querySelector(".memory-update-panel");if(panel)panel.hidden=true;}
+  function closeUpdateForm(){const panel=viewer?.querySelector(".memory-update-panel");if(panel)panel.hidden=true;viewer?.classList.remove("is-editing-memory");}
   function openUpdateForm(record){
     if(!record)return;
     const panel=viewer.querySelector(".memory-update-panel");
@@ -2471,7 +2471,8 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     (activeGallery._memoryAlbums||gallery._memoryAlbums||[]).forEach(a=>{const option=document.createElement("option");option.value=a.id;option.textContent=a.name;option.selected=a.id===record.albumId;album.append(option);});
     if(!album.options.length){const option=document.createElement("option");option.value="";option.textContent="No albums available";option.disabled=true;album.append(option);}
     panel.hidden=false;
-    caption.focus();
+    viewer.classList.add("is-editing-memory");
+    caption.focus({preventScroll:true});
     form.onsubmit=async event=>{
       event.preventDefault();
       const save=form.querySelector(".memory-update-save");save.disabled=true;save.textContent="Saving...";
@@ -2582,6 +2583,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
   }
   function onKey(event){
     if(!viewer)return;
+    if(viewer.classList.contains("is-editing-memory")){if(event.key==="Escape"){event.preventDefault();closeUpdateForm();}return;}
     if(event.key==="Escape")closeViewer();
     if(event.key==="ArrowRight"){viewer.dataset.navigationDirection="next";activeIndex=(activeIndex+1)%items.length;showItem();}
     if(event.key==="ArrowLeft"){viewer.dataset.navigationDirection="prev";activeIndex=(activeIndex-1+items.length)%items.length;showItem();}
@@ -2621,6 +2623,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
       viewer.querySelector(".memory-update-dismiss").addEventListener("click",closeUpdateForm);
       viewer.querySelector(".memory-update-cancel").addEventListener("click",closeUpdateForm);
       viewer.querySelector(".memory-update-panel").addEventListener("click",e=>{if(e.target.classList.contains("memory-update-panel"))closeUpdateForm();});
+      viewer.querySelector(".memory-lightbox-content").append(viewer.querySelector(".memory-update-panel"));
       document.body.append(viewer);document.addEventListener("keydown",onKey);
     }
     showItem();
