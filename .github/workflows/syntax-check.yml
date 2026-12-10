@@ -23,7 +23,7 @@ jobs:
       - name: Test Manus UI integration contracts
         run: node --test assets/js/portal-ui-contract.test.js
       - name: Validate PWA manifest
-        run: node -e "const m=JSON.parse(require('node:fs').readFileSync('site.webmanifest','utf8')); if(m.name !== 'Joyfulnest Family Portal' || m.display !== 'standalone') process.exit(1)"
+        run: node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync('site.webmanifest','utf8')); if(m.name !== 'Joyfulnest Family Portal' || m.display !== 'standalone' || !m.icons?.length || !fs.existsSync('.'+m.icons[0].src)) process.exit(1)"
       - name: Check Worker JavaScript as an ES module
         run: node --input-type=module --check < worker/src/index.js
       - name: Check Memory Book V2 modules
