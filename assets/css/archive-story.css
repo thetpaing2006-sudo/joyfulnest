@@ -78,3 +78,11 @@ html:root body .memory-lightbox .memory-lightbox-actions{padding:14px 20px 65px!
 html:root body .memory-lightbox .memory-lightbox-content .memory-lightbox-prev{left:20px!important}
 html:root body .memory-lightbox .memory-lightbox-content .memory-lightbox-next{right:20px!important}
 }
+
+/* Keep viewer navigation in normal flow inside the caption panel. */
+html:root body .memory-lightbox .memory-lightbox-content .memory-lightbox-actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important;padding:14px 27px 25px!important;min-width:0!important}
+html:root body .memory-lightbox .memory-editorial-nav{display:flex!important;justify-content:space-between!important;align-items:center!important;width:100%!important;gap:8px!important;margin-top:12px!important}
+html:root body .memory-lightbox .memory-lightbox-content .memory-editorial-nav :is(.memory-lightbox-prev,.memory-lightbox-next){position:static!important;inset:auto!important;transform:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;min-width:0!important;width:auto!important;height:34px!important;padding:8px 11px!important;font:500 11px/1 var(--portal-ui,sans-serif)!important;border:1px solid var(--jn-line,#dfdbd1)!important;border-radius:99px!important;background:transparent!important;color:inherit!important;box-shadow:none!important}
+html:root body #memoriesPage .manus-album-open{width:36px!important;height:36px!important;border-radius:50%!important;border:1px solid var(--jn-line,#dfdbd1)!important;box-shadow:none!important;display:grid!important;place-items:center!important}
+html:root body #memoriesPage .manus-album-open svg{width:16px!important;height:16px!important;display:block!important}
+@media(max-width:620px){html:root body #memoriesPage .manus-album-open{display:none!important}html:root body .memory-lightbox .memory-lightbox-content .memory-lightbox-actions{padding:14px 20px 20px!important}}
