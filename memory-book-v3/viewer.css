@@ -271,7 +271,14 @@ body[data-texture="paper-fiber"] .book-page:before{background:repeating-linear-g
 .cover-turn-sheet .book-cover,.cover-turn-sheet .back-cover{width:100%!important;height:100%!important;max-width:none!important;aspect-ratio:auto!important;margin:0!important;animation:none!important;transform:none!important;border-radius:2px!important}
 .cover-turn-sheet .turn-face.back-face{transform:rotateY(180deg)}
 .cover-turn-sheet.cover-forward{animation:book-leaf-forward 1.08s cubic-bezier(.42,0,.18,1) both}
-.cover-turn-sheet.cover-reverse{animation:book-leaf-backward 1.08s cubic-bezier(.84,0,.6,1) both}
+.cover-turn-sheet.cover-reverse{animation:book-leaf-reverse 1.08s cubic-bezier(.84,0,.6,1) both}
+@keyframes book-leaf-reverse{
+  0%{transform:rotateY(-180deg) translateZ(0);box-shadow:0 2px 5px rgba(43,32,19,.09)}
+  24%{transform:rotateY(-151deg) translateZ(2px);box-shadow:5px 5px 10px rgba(43,32,19,.14)}
+  50%{transform:rotateY(-90deg) translateZ(4px);box-shadow:12px 7px 16px rgba(43,32,19,.21)}
+  76%{transform:rotateY(-28deg) translateZ(2px);box-shadow:4px 5px 9px rgba(43,32,19,.15)}
+  100%{transform:rotateY(0deg) translateZ(0);box-shadow:0 3px 6px rgba(43,32,19,.10)}
+}
 @media(max-width:700px){
   .cover-turn-sheet.mobile-cover-turn.cover-forward{animation:mobile-leaf-next 1.08s cubic-bezier(.4,0,.16,1) both}
   .cover-turn-sheet.mobile-cover-turn.cover-reverse{animation:mobile-leaf-previous 1.08s cubic-bezier(.84,0,.6,1) both}
