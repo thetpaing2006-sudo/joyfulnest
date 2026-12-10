@@ -2201,11 +2201,12 @@ function openUploadedMemoryAlbum(albumId){
  }
  document.getElementById("memoryAlbumDetailInlineTitle").textContent=album.name;
  document.getElementById("memoryAlbumDetailInlineCount").textContent=(sourceGallery._memoryGroups?.get(albumId)||[]).length+" memories";
- const boundMetadata=memoryBookBoundMetadata(album)||album;
- document.getElementById("memoryAlbumStoryTitle").textContent=boundMetadata.name||album.name;
- document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(boundMetadata.momentDate||album.momentDate);
- document.getElementById("memoryAlbumStoryNotes").textContent=String(boundMetadata.aboutNotes||"").trim()||"This moment is waiting for its story. Add a few words about what made this day special.";
- document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!String(boundMetadata.aboutNotes||"").trim());
+ const albumStory=String(album.aboutNotes||album.story||album.description||"").trim();
+ document.getElementById("memoryAlbumStoryTitle").textContent=album.name;
+ document.getElementById("memoryAlbumStoryDate").textContent=formatAlbumDate(album.momentDate);
+ document.getElementById("memoryAlbumStoryFormat").textContent=activeMemoryAlbumItems.length+" photographs · shared with family";
+ document.getElementById("memoryAlbumStoryNotes").textContent=albumStory||"This moment is waiting for its story. Add a few words about what made this day special.";
+ document.getElementById("memoryAlbumStoryNotes").classList.toggle("is-placeholder",!albumStory);
  const story=document.getElementById("memoryAlbumStory");
  story.dataset.style=memoryAlbumStyle(activeMemoryAlbum?.preparation?.activeManifest?.style||album.bookStyle);
  const collage=document.getElementById("memoryAlbumStoryCollage");
