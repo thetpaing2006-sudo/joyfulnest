@@ -103,3 +103,4 @@ html:root body :is(.memory-album-editor-status,#memoryUploadStatus).is-uploading
 html:root body .memory-transfer-progress{display:block;width:100%;height:8px;accent-color:var(--portal-gold,var(--jn-saffron));margin:8px 0}
 html:root body .memory-transfer-progress[hidden]{display:none!important}
 @media(max-width:650px){html:root body #memorySelectedPreview{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}html:root body .memory-album-editor{max-height:calc(100dvh - 24px)!important;overflow-y:auto!important}html:root body .memory-album-editor :is(input,textarea,select){font-size:16px!important}html:root body .memory-album-editor .memory-selected-heading{margin:14px 0 8px!important}}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero.family-custom-cover::before{background-size:cover,var(--photo-crop-size,cover)!important;background-position:center,var(--photo-crop-position,center)!important}

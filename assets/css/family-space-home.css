@@ -132,3 +132,32 @@ html:root body #dashboard .family-space-room{min-height:156px;padding:10px}
 html:root body #dashboard .family-space-room-art{height:58px}
 }
 @media(max-width:370px){html:root body #dashboard .family-home-side{grid-template-columns:1fr}}
+
+/* Editorial room imagery, private family album and people directory */
+html:root body #dashboard .family-space-room-art{height:clamp(90px,9vw,145px);overflow:hidden;position:relative;background-size:cover;background-position:center}
+html:root body #dashboard .family-space-room-art img{width:100%;height:100%;object-fit:cover;display:block}
+#dashboard .family-home-art.editorial-art{background-size:cover;background-position:center;cursor:default}
+#dashboard .family-home-art[role="button"]{cursor:pointer}
+#dashboard .family-home-art img{object-fit:cover;max-height:none}
+.editorial-art-0{background-color:#b1a58e!important}.editorial-art-1{background-color:#85705d!important}.editorial-art-2{background-color:#a99b7d!important}.editorial-art-3{background-color:#b5ad95!important}.editorial-art-4{background-color:#a38f73!important}.editorial-art-5{background-color:#8d9b88!important}.editorial-art-6{background-color:#b9a995!important}
+#homeDateSummary{display:flex;align-items:center;gap:12px;padding:8px 0}
+.home-date-day{font-size:clamp(36px,5vw,58px);font-family:var(--portal-display);line-height:1;color:var(--portal-gold)}
+.home-date-label{font-size:14px;color:var(--jn-muted-ink)}
+#homeWeekStrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 0}
+.home-week-day{display:grid;text-align:center;gap:4px;padding:7px 1px;border-radius:9px;font-size:13px;position:relative}
+.home-week-day small{font-size:10px;color:var(--jn-muted-ink)}
+.home-week-day.is-today{background:var(--portal-accent);color:var(--portal-on-accent)}
+.home-week-day.is-today small{color:inherit}
+.home-week-day.has-event::after{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;margin:auto}
+.my-family-dialog{width:min(940px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:var(--jn-paper);color:var(--jn-ink);border:1px solid var(--jn-line);border-radius:22px;padding:24px}
+.my-family-dialog::backdrop{background:#141616b8}
+.my-family-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.my-family-heading h2{margin:0;font-family:var(--portal-display)}
+.my-family-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.my-family-profile{border:1px solid var(--jn-line);border-radius:18px;overflow:hidden;background:var(--jn-cream)}
+.my-family-portrait{height:220px;display:grid;place-items:center;overflow:hidden;background:var(--portal-hero);font-size:64px;color:var(--portal-gold)}
+.my-family-portrait img{width:100%;height:100%;object-fit:contain}
+.my-family-bio{padding:18px;display:grid;gap:10px;align-content:start}
+.my-family-bio h3,.my-family-bio p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.my-family-bio textarea{width:100%;box-sizing:border-box;background:var(--jn-paper);color:var(--jn-ink);border:1px solid var(--jn-line);border-radius:8px;padding:10px;font:inherit}
+@media(max-width:650px){html:root body #dashboard .family-space-room-art{height:90px}.my-family-grid{grid-template-columns:1fr}.my-family-dialog{padding:14px}.my-family-portrait{height:180px}}
