@@ -130,7 +130,8 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
     setTimeout(()=>showDashboard(result.user),450);
     form.reset();
   }catch(error){
-    message.textContent=translations[language].loginError;
+    message.textContent=error.status===401||error.status===400
+      ?translations[language].loginFailed:translations[language].loginError;
     message.className="form-message show error";
   }finally{
     button.disabled=false;
