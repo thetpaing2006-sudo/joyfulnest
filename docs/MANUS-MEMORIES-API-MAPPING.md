@@ -14,6 +14,7 @@ This document records the verified integration boundary between the Manus editor
 | Endpoint | Response / behavior | UI use |
 |---|---|---|
 | `GET /api/auth/me` | Authenticated user, family ID/name, role | Authenticated shell and family context |
+| `GET /api/family/members` | Active family members from the authenticated user's family only | Family member switcher and family sidebar |
 | `GET /api/drive/status` | Connected state, account email, connected date | Storage status and connect prompt |
 | `GET /api/memory-albums` | `{ albums: [...] }` scoped to current family | Editorial album collection and album story |
 | `POST /api/memory-albums` | Creates Drive folder then D1 album; returns album | Create album flow |
@@ -57,6 +58,7 @@ This document records the verified integration boundary between the Manus editor
 
 - `assets/js/portal-api.js` is the shared same-origin API client and response normalizer.
 - `app.js` uses it for login, session restore, logout, Drive connection status/start, and Memories/Albums list retrieval.
+- `GET /api/family/members` and `JoyfulnestAPI.listFamilyMembers()` provide real active family identities for the Manus member switcher; the static Manus demo identities must not be shipped as real data.
 - The API adapter preserves additional Worker fields used by existing Family Memories and Memory Book workflows.
 - `assets/js/portal-api.test.js` tests private media normalization, album mapping, same-origin session behavior, and error propagation.
 
