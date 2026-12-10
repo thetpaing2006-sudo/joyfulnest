@@ -415,3 +415,100 @@ html[data-theme="dark"] .hub-post-text {
     transition: none !important;
   }
 }
+
+
+/* Manus story-led album detail and masonry gallery. */
+#memoriesPage .memory-album-story {
+  border: 1px solid var(--jn-line);
+  border-radius: 25px;
+  background: linear-gradient(135deg, var(--jn-cream) 0%, var(--jn-paper) 58%, var(--jn-paper-deep) 100%);
+  box-shadow: var(--shadow);
+}
+#memoriesPage .memory-album-story-copy h2,
+#memoriesPage .memory-album-photo-view-heading h3 {
+  color: var(--jn-ink);
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 600;
+}
+#memoriesPage .memory-album-story-kicker,
+#memoriesPage .memory-album-story-copy .memory-album-story-kicker {
+  color: var(--jn-moss);
+}
+#memoriesPage .memory-album-story-notes {
+  color: var(--jn-muted-ink);
+  font-family: "DM Sans", "MyanmarSansPro", "Noto Sans Myanmar", sans-serif;
+}
+#memoriesPage .memory-album-story-art {
+  border-radius: 19px;
+  background: rgba(255, 255, 255, .32);
+  box-shadow: inset 0 0 0 1px rgba(38, 51, 47, .08);
+}
+#memoriesPage .memory-album-view-photos {
+  border: 1px solid var(--jn-ink);
+  border-radius: 999px;
+  background: var(--jn-ink);
+  color: var(--jn-cream);
+  box-shadow: 0 7px 16px rgba(38, 51, 47, .15);
+}
+#memoriesPage .memory-album-view-photos:hover {
+  background: #35443e;
+}
+#memoriesPage .memory-album-story-edit,
+#memoriesPage .memory-album-back {
+  border-color: var(--jn-line);
+  border-radius: 999px;
+  background: var(--jn-cream);
+  color: var(--jn-ink);
+}
+#memoriesPage .memory-album-photo-grid {
+  display: block;
+  columns: 3 220px;
+  column-gap: 13px;
+}
+#memoriesPage .memory-album-photo-grid .memory-photo-card {
+  display: inline-block;
+  width: 100%;
+  margin: 0 0 13px;
+  break-inside: avoid;
+  border: 1px solid var(--jn-line);
+  border-radius: 14px;
+  background: var(--jn-cream);
+  box-shadow: 0 7px 22px rgba(48, 45, 34, .055);
+}
+#memoriesPage .memory-album-photo-grid .memory-photo-card .memory-media-preview {
+  aspect-ratio: auto;
+  min-height: 0;
+  height: auto;
+}
+#memoriesPage .memory-album-photo-grid .memory-photo-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+#memoriesPage .memory-album-photo-view-heading {
+  border-top: 1px solid var(--jn-line);
+  padding-top: 17px;
+}
+html[data-theme="dark"] #memoriesPage .memory-album-story {
+  border-color: var(--jn-line);
+  background: linear-gradient(135deg, var(--jn-cream), var(--jn-paper-deep));
+  box-shadow: none;
+}
+html[data-theme="dark"] #memoriesPage .memory-album-story-copy h2,
+html[data-theme="dark"] #memoriesPage .memory-album-story-notes {
+  color: var(--jn-ink);
+}
+@media (max-width: 700px) {
+  #memoriesPage .memory-album-photo-grid {
+    columns: 2 130px;
+    column-gap: 9px;
+  }
+  #memoriesPage .memory-album-photo-grid .memory-photo-card {
+    margin-bottom: 9px;
+    border-radius: 11px;
+  }
+  #memoriesPage .memory-album-story {
+    border-radius: 18px;
+  }
+}
