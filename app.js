@@ -898,29 +898,28 @@ async function loadApprovedMemories(){
   // Keep the main Memories feed independent from the Albums endpoint.
   // An Albums API failure must not hide successfully loaded photos/videos.
   const [mr,ar]=await Promise.allSettled([
-   fetch("/api/memories",{credentials:"same-origin"}),
-   fetch("/api/memory-albums",{credentials:"same-origin"})
+   window.JoyfulnestAPI.listMemories(),
+   window.JoyfulnestAPI.request("/memory-albums")
   ]);
-  if(mr.status!=="fulfilled"||!mr.value.ok){
-   const status=mr.status==="fulfilled"?mr.value.status:"network error";
+  if(mr.status!=="fulfilled"){
+   const status=mr.reason?.status||"network error";
    showMemoryLoadError("Family memories could not be loaded (Memories API: "+status+"). Refresh the page. Your uploaded files have not been deleted by this display error.");
    console.error("Memories API response failed",{status});
    return;
   }
-  const memoriesResult=await mr.value.json();
-  const memories=memoriesResult.memories||[];
+  const memories=mr.value;
   let albums=[];
   let albumsError="";
-  if(ar.status==="fulfilled"&&ar.value.ok){
-   try{const albumsResult=await ar.value.json();albums=albumsResult.albums||[];}
+  if(ar.status==="fulfilled"){
+   try{albums=(ar.value.albums||[]).map(album=>window.JoyfulnestAPI.normalizeAlbum(album,memories));}
    catch(error){albumsError="Albums API: invalid response";}
   }else{
-   const status=ar.status==="fulfilled"?ar.value.status:"network error";
+   const status=ar.reason?.status||"network error";
    albumsError="Albums API: "+status;
   }
   if(albumsError){
    showMemoryLoadError("Photos and videos loaded, but albums are temporarily unavailable ("+albumsError+"). Your uploaded files have not been deleted.");
-   console.error("Albums API response failed",{status:ar.status==="fulfilled"?ar.value.status:"network error"});
+   console.error("Albums API response failed",{status:ar.status==="rejected"?(ar.reason?.status||"network error"):"invalid response"});
   }else clearMemoryLoadError();
   const grouped=new Map();memories.forEach(item=>{const k=item.albumId||"__unfiled__";if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(item);});
   gallery._memoryAlbums=albums;gallery._memoryGroups=grouped;gallery._memoryItemsById=new Map(memories.map(item=>[item.id,item]));gallery.replaceChildren();gallery.dataset.view="feed";
