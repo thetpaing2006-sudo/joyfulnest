@@ -701,11 +701,11 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   await env.DB.batch([
     env.DB.prepare(`
       INSERT INTO family_media
-        (id, family_id, uploaded_by, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, file_name, caption, mime_type, media_type,
+        (id, family_id, uploaded_by, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, file_name, caption, story, mime_type, media_type,
          moderation_status, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
     `).bind(mediaId, session.family_id, session.user_id, driveFileId, thumbnailDriveFileId, viewerDriveFileId, uploadSession.album_id,
-      metadata.name || uploadSession.file_name, uploadSession.caption, uploadSession.mime_type,
+      metadata.name || uploadSession.file_name, uploadSession.caption, String(form.get("story") || "").trim().slice(0, 5000) || null, uploadSession.mime_type,
       uploadSession.mime_type.startsWith("video/") ? "video" : "image", now, now),
     env.DB.prepare("UPDATE memory_upload_sessions SET status = 'complete', media_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND user_id = ?")
       .bind(mediaId, now, sessionId, session.family_id, session.user_id)
@@ -805,11 +805,11 @@ async function handleMemoryUpload(request, env, session) {
   const now = new Date().toISOString();
   await env.DB.prepare(`
     INSERT INTO family_media
-      (id, family_id, uploaded_by, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, file_name, caption, mime_type, media_type,
+      (id, family_id, uploaded_by, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, file_name, caption, story, mime_type, media_type,
        moderation_status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
   `).bind(id, session.family_id, session.user_id, uploaded.id, thumbnailDriveFileId, viewerDriveFileId, album.albumId,
-    uploaded.name || file.name || "Family memory", caption, mimeType, mediaType, now, now).run();
+    uploaded.name || file.name || "Family memory", caption, String(form.get("story") || "").trim().slice(0, 5000) || null, mimeType, mediaType, now, now).run();
   await markMemoryAlbumNeedsBinding(env, session.family_id, album.albumId, "New photos or videos were added");
   await clearFamilyMemoryListCaches(request, session.family_id);
   return json({
@@ -1038,7 +1038,7 @@ async function handleServeApprovedMemory(request, env, session, mediaId) {
 
 async function handleUpdateMemory(request, env, session, mediaId) {
   const body = await readJson(request);
-  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, caption, photo_date FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
+  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, caption, story, photo_date FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
     .bind(mediaId, session.family_id).first();
   if (!media) return json({ error: "Memory not found." }, 404);
   const now = new Date().toISOString();
@@ -1049,6 +1049,13 @@ async function handleUpdateMemory(request, env, session, mediaId) {
     if (caption !== (media.caption || null)) {
       await env.DB.prepare("UPDATE family_media SET caption = ?, updated_at = ? WHERE id = ? AND family_id = ?")
         .bind(caption, now, mediaId, session.family_id).run();
+      contentChanged = true;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(body, "story")) {
+    const story = String(body.story || "").trim().slice(0, 5000) || null;
+    if (story !== (media.story || null)) {
+      await env.DB.prepare("UPDATE family_media SET story = ?, updated_at = ? WHERE id = ? AND family_id = ?").bind(story, now, mediaId, session.family_id).run();
       contentChanged = true;
     }
   }
@@ -1820,7 +1827,7 @@ async function handleListApprovedMemories(request, env, session) {
   if(!Number.isSafeInteger(rawOffset)||rawOffset<0)return json({error:"Invalid archive offset."},400);
   const rows = await env.DB.prepare(`
     SELECT id, drive_file_id AS driveFileId, thumbnail_drive_file_id AS thumbnailDriveFileId,
-           viewer_drive_file_id AS viewerDriveFileId, album_id AS albumId, file_name AS fileName, caption,
+           viewer_drive_file_id AS viewerDriveFileId, album_id AS albumId, file_name AS fileName, caption, story,
            photo_date AS photoDate, mime_type AS mimeType,
            media_type AS mediaType, created_at AS createdAt, uploaded_by AS contributorId,
            (SELECT display_name FROM users WHERE id=family_media.uploaded_by) AS contributorName
