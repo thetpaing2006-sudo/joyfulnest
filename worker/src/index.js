@@ -1682,6 +1682,14 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
   const album = await env.DB.prepare("SELECT id, name, drive_folder_id, about_notes, moment_date, book_style FROM family_memory_albums WHERE id = ? AND family_id = ?")
     .bind(albumId, session.family_id).first();
   if (!album) return json({ error: "Album not found." }, 404);
+  if(Object.prototype.hasOwnProperty.call(body,"coverMediaId")){
+    const coverId=String(body.coverMediaId||"");
+    const photo=await env.DB.prepare("SELECT id FROM family_media WHERE id=? AND family_id=? AND album_id=? AND moderation_status='approved' AND media_type='image'").bind(coverId,session.family_id,albumId).first();
+    if(!photo)return json({error:"Choose a photo from this album."},400);
+    await env.DB.prepare("INSERT INTO app_settings (key,value_json,scope,family_id,updated_at) VALUES (?,?,'family',?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at").bind("album_cover:"+session.family_id+":"+albumId,JSON.stringify(coverId),session.family_id,new Date().toISOString()).run();
+    await clearFamilyMemoryListCaches(request,session.family_id);
+    return json({ok:true,coverMediaId:coverId});
+  }
   const storedBookConfig = await readMemoryAlbumBookConfig(env, session.family_id, albumId);
 
   const name = Object.prototype.hasOwnProperty.call(body, "name")
@@ -2262,6 +2270,9 @@ export default {
           try { preparations.set(albumId, JSON.parse(row.value_json)); } catch (_) {}
         }
         const locationDetails=await readMemoryMetadataMap(env,session.family_id,"album",(rows.results||[]).map(album=>album.id));
+        const coverPrefix="album_cover:"+session.family_id+":";
+        const coverRows=await env.DB.prepare("SELECT key,value_json FROM app_settings WHERE family_id=? AND scope='family' AND substr(key,1,?)=?").bind(session.family_id,coverPrefix.length,coverPrefix).all();
+        const covers=new Map();for(const row of coverRows.results||[]){try{covers.set(row.key.slice(coverPrefix.length),JSON.parse(row.value_json));}catch{}}
         const albums = (rows.results || []).map(album => {
           const stored = preparations.get(album.id) || { status: "not_bound", activeVersion: 0, activeManifest: null };
           // Recover legacy auto-preparation records written before the explicit Bind workflow.
@@ -2269,7 +2280,7 @@ export default {
             ? { ...stored, status: stored.activeManifest ? "needs_binding" : "not_bound",
                 pendingVersion: null, pendingManifest: null, error: null }
             : stored;
-          return { ...album, location:locationDetails.get(album.id)?.location||"", story: album.aboutNotes || "", description: album.aboutNotes || "", bookConfig: bookConfigs.get(album.id) || normalizeMemoryBookConfig({}), preparation };
+          return { ...album, coverMediaId:covers.get(album.id)||null, location:locationDetails.get(album.id)?.location||"", story: album.aboutNotes || "", description: album.aboutNotes || "", bookConfig: bookConfigs.get(album.id) || normalizeMemoryBookConfig({}), preparation };
         });
         const result = json({ albums });
         await writeFamilyMediaCache(request, session.family_id, "all", "album-list", result, 15);
