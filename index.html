@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="./assets/css/family-space-home.css?v=20261210-dashboard-v2">
   <link rel="stylesheet" href="./assets/css/family-rooms.css?v=20261210">
   <link rel="stylesheet" href="./assets/css/portal-navigation.css?v=20261210-compact">
-  <link rel="stylesheet" href="./assets/css/archive-story.css?v=24">
+  <link rel="stylesheet" href="./assets/css/archive-story.css?v=25">
 </head>
 <body class="app-auth-pending">
   <div class="app-startup" id="appStartup" role="status" aria-live="polite"><span class="app-startup-mark">✿</span><span class="app-startup-name">Joyfulnest</span><span class="app-startup-loader"></span></div>
@@ -265,11 +265,11 @@
             </div>
           </div>
           <section class="memory-album-detail-inline" id="memoryAlbumDetailInline" hidden aria-label="About this moment">
-            <button type="button" id="memoryAlbumDetailInlineBack" class="archive-back">← All albums</button>
+            <div class="archive-detail-actions"><button type="button" id="memoryAlbumDetailInlineBack" class="archive-back">← All albums</button><button id="memoryAlbumStoryEdit" type="button" class="memory-album-create-button">✎ Update Album</button></div>
             <header id="memoryAlbumStory" class="archive-detail-header">
               <div><time id="memoryAlbumStoryDate"></time><h1 id="memoryAlbumStoryTitle" tabindex="-1"></h1><p id="memoryAlbumStoryNotes"></p></div>
               <div class="archive-facts"><div>Album year <strong id="archiveYear"></strong></div><div>Photos <strong id="archivePhotos"></strong></div><div>Videos <strong id="archiveVideos"></strong></div>
-              </div><button id="memoryAlbumStoryEdit" type="button" class="memory-album-create-button">Update Album</button>
+              </div>
             </header>
             <div class="memory-album-bind-panel" id="memoryAlbumBindPanel" hidden role="status" aria-live="polite">
               <div class="memory-album-bind-copy">
