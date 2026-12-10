@@ -37,6 +37,13 @@ A seamless Joyfulnest-to-Sayin SSO flow is a separate future step. It must use a
 - The Joyfulnest Family Finance page does not accept a client-supplied workspace ID as authorization.
 - Finance data stays in the existing Sayin D1 database; Family Memories media stays in the Family Owner's Google Drive.
 
+## Sayin embed preview
+
+The current Sayin branch preview is:
+`https://feature-joyfulnest-family-fi.family-expense-portal-ui.pages.dev/?embed=joyfulnest`
+
+It is a frontend preview only and still points to the existing Sayin API. Do not sign in or enter live finance data in this preview until a separate staging API/database is configured.
+
 ## Current branch work
 
 - Joyfulnest: `feature/manus-portal-foundation`
