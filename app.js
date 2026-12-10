@@ -1028,12 +1028,7 @@ function showAlbumEditor(album,options={}){
  overlay.querySelector(".memory-album-editor-status").textContent="";
  overlay.hidden=false;overlay.querySelector("#memoryAlbumEditorName").focus();
 }
-function addAlbumActions(card,album){
- const edit=document.createElement("button");edit.type="button";edit.className="memory-album-edit-trigger";edit.textContent="···";edit.setAttribute("aria-label","Edit album");
- edit.addEventListener("click",event=>{event.stopPropagation();showAlbumEditor(album);});
- card.append(edit);
-
-}
+function addAlbumActions(card,album){ /* Album editing remains available in the detail view. */ }
 document.getElementById("createMemoryAlbum")?.addEventListener("click",()=>showAlbumEditor(null));
 document.getElementById("manusBrowseAlbums")?.addEventListener("click",()=>{
  const target=document.getElementById("manusAlbumControls");
@@ -2361,10 +2356,20 @@ function renderMemoryAlbumDetailPhotos(){
   empty.textContent="No photos have been added to this album yet.";
   photoGrid.append(empty);
  }else{
-  currentItems.forEach(item=>photoGrid.append(createMemoryMediaCard(item,sourceGallery._memoryAlbums||[])));
+  currentItems.forEach(item=>{
+   const card=createMemoryMediaCard(item,sourceGallery._memoryAlbums||[]);
+   const img=card.querySelector("img");
+   if(img&&!isMemoryVideo(item)&&item.viewerUrl){
+    const thumbnail=img.src, previousError=img.onerror;
+    img.dataset.viewerSrc=item.viewerUrl;
+    img.onerror=()=>{img.onerror=previousError;img.src=thumbnail;};
+    img.src=item.viewerUrl;
+   }
+   photoGrid.append(card);
+  });
  }
  gallery.hidden=false;
- requestAnimationFrame(()=>setupMobileMemoryScrollFocus(photoGrid));
+ 
 }
 function showMemoryAlbumStory(){
  const story=document.getElementById("memoryAlbumStory");
