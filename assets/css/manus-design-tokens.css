@@ -549,3 +549,72 @@ a {
     height: 116px;
   }
 }
+
+
+/* Manus collection filters and search. */
+.manus-album-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 4px 0 20px;
+  flex-wrap: wrap;
+}
+.manus-album-year-filters {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.manus-year-filter {
+  min-height: 34px;
+  padding: 7px 13px;
+  border: 1px solid var(--jn-line);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--jn-muted-ink);
+  font: 600 11px/1.2 "DM Sans", sans-serif;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.manus-year-filter:hover,
+.manus-year-filter.is-active {
+  border-color: var(--jn-ink);
+  background: var(--jn-ink);
+  color: var(--jn-cream);
+}
+.manus-album-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(260px, 100%);
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid var(--jn-line);
+  border-radius: 99px;
+  background: var(--jn-cream);
+  color: var(--jn-muted-ink);
+}
+.manus-album-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--jn-ink);
+  font: 400 12px/1.4 "DM Sans", sans-serif;
+}
+.manus-album-search input::placeholder { color: var(--jn-muted-ink); }
+.manus-album-card[hidden] { display: none !important; }
+html[data-theme="dark"] .manus-album-search {
+  border-color: var(--jn-line);
+  background: var(--jn-cream);
+}
+@media (max-width: 620px) {
+  .manus-album-controls {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .manus-album-search { width: 100%; }
+}
