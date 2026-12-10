@@ -19,6 +19,7 @@ const state = {
   spreadIndex: 0,
   mobilePageIndex: 0,
   turnFromMobilePageIndex: null,
+  pendingMobilePageIndex: null,
   coverTransition: null,
   theme: "linen",
   language: "my",
@@ -347,16 +348,22 @@ function appendPageFace(container, pageIndex, sideClass) {
   page.classList.add("turn-face", sideClass);
   container.append(page);
 }
-function makeTurningSheet(frontIndex, backIndex, direction, mobile = false) {
+function makeTurningSheet(frontIndex, backIndex, direction, mobile = false, onComplete = null) {
   const sheet = document.createElement("div");
   sheet.className = "turning-sheet " + (mobile ? "mobile-turn " : "desktop-turn ") +
     (direction === "next" ? "turn-forward" : "turn-backward");
   sheet.setAttribute("aria-hidden", "true");
   appendPageFace(sheet, frontIndex, "front-face");
   appendPageFace(sheet, backIndex, "back-face");
+  sheet.style.animationPlayState = "paused";
   sheet.addEventListener("animationend", event => {
-    if (event.target === sheet) sheet.remove();
+    if (event.target !== sheet) return;
+    sheet.remove();
+    onComplete?.();
   }, { once: true });
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (sheet.isConnected) sheet.style.animationPlayState = "running";
+  }));
   return sheet;
 }
 function renderDesktopSpread(direction) {
@@ -383,7 +390,7 @@ function mobileSheetPageIndex(index) {
   return index === 0 ? -1 : index - 1;
 }
 function renderMobilePage(direction) {
-  const pageIndex = state.mobilePageIndex;
+  const pageIndex = state.pendingMobilePageIndex ?? state.mobilePageIndex;
   const book = document.createElement("div");
   book.className = "book-open" + (direction ? " is-turning" : "");
   const leaf = document.createElement("div");
@@ -399,14 +406,20 @@ function renderMobilePage(direction) {
       "next",
       true
     ));
-  } else if (direction === "prev" && state.turnFromMobilePageIndex !== null) {
-    // Backward is the exact reverse of the forward leaf turn:
-    // the page being left is on the reverse face; the page we return to is the front.
+  } else if (direction === "prev" && state.pendingMobilePageIndex !== null) {
+    // Keep the logical page index unchanged while the old page remains on the
+    // reverse face. Commit the target only after the physical leaf finishes.
+    const departingPageIndex = state.mobilePageIndex;
     book.append(makeTurningSheet(
       mobileSheetPageIndex(pageIndex),
-      mobileSheetPageIndex(state.turnFromMobilePageIndex),
+      mobileSheetPageIndex(departingPageIndex),
       "prev",
-      true
+      true,
+      () => {
+        state.mobilePageIndex = pageIndex;
+        state.pendingMobilePageIndex = null;
+        renderViewer();
+      }
     ));
   }
   state.turnFromMobilePageIndex = null;
@@ -471,8 +484,8 @@ function renderViewer(direction) {
   }
   const isCover = state.view === "cover";
   const isBack = state.view === "back";
-  $("previous").disabled = isCover;
-  $("next").disabled = isBack;
+  $("previous").disabled = isCover || state.pendingMobilePageIndex !== null;
+  $("next").disabled = isBack || state.pendingMobilePageIndex !== null;
   if (isCover) {
     $("page-label").textContent = "မျက်နှာဖုံး";
     $("next").innerHTML = "<b>စာအုပ်ဖွင့်ကြည့်ရန်</b><span>→</span>";
@@ -495,7 +508,7 @@ function renderViewer(direction) {
   $("previous").innerHTML = "<span>←</span><b>နောက်ပြန်</b>";
 }
 function goNext() {
-  if (!state.pages.length) return;
+  if (!state.pages.length || state.pendingMobilePageIndex !== null) return;
   if (state.view === "cover") {
     state.view = "pages";
     state.spreadIndex = 0;
@@ -512,7 +525,7 @@ function goNext() {
   renderViewer("next");
 }
 function goPrevious() {
-  if (!state.pages.length) return;
+  if (!state.pages.length || state.pendingMobilePageIndex !== null) return;
   if (state.view === "back") {
     state.view = "pages";
     state.coverTransition = "back-open";
@@ -520,8 +533,7 @@ function goPrevious() {
     else state.spreadIndex = state.spreads.length - 1;
   } else if (state.view === "pages" && isMobile()) {
     if (state.mobilePageIndex > 0) {
-      state.turnFromMobilePageIndex = state.mobilePageIndex;
-      state.mobilePageIndex--;
+      state.pendingMobilePageIndex = state.mobilePageIndex - 1;
     } else { state.view = "cover"; state.coverTransition = "front-close"; }
   } else if (state.view === "pages") {
     if (state.spreadIndex > 0) state.spreadIndex--;
