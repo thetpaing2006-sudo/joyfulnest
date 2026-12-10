@@ -236,6 +236,26 @@ async function loadFamilyHubPosts(){
  }
 }
 
+const FAMILY_FINANCE_ORIGIN="https://family-expense-portal-ui.pages.dev";
+function sendFamilyFinanceContext(){
+  const frame=document.getElementById("familyFinanceFrame");
+  const user=window.currentJoyfulnestUser;
+  if(!frame?.contentWindow||!user?.id)return;
+  frame.contentWindow.postMessage({type:"JOYNEST_SESSION_CONTEXT",userId:String(user.id)},FAMILY_FINANCE_ORIGIN);
+}
+function sendFamilyFinanceLogout(){
+  const frame=document.getElementById("familyFinanceFrame");
+  if(frame?.contentWindow)frame.contentWindow.postMessage({type:"JOYNEST_LOGOUT"},FAMILY_FINANCE_ORIGIN);
+}
+const familyFinanceFrame=document.getElementById("familyFinanceFrame");
+if(familyFinanceFrame&&!familyFinanceFrame.dataset.messageBound){
+  familyFinanceFrame.addEventListener("load",sendFamilyFinanceContext);
+  familyFinanceFrame.dataset.messageBound="true";
+}
+window.addEventListener("message",event=>{
+  if(event.origin!==FAMILY_FINANCE_ORIGIN||event.source!==familyFinanceFrame?.contentWindow)return;
+  if(event.data?.type==="SAYIN_EMBED_READY")sendFamilyFinanceContext();
+});
 function showFamilyFinance(){
   if(!window.currentJoyfulnestUser)return;
   document.getElementById("publicContent").hidden=true;
@@ -249,6 +269,8 @@ function showFamilyFinance(){
   if(frame&&frame.dataset.loaded!=="true"){
     frame.src=frame.dataset.src;
     frame.dataset.loaded="true";
+  }else{
+    sendFamilyFinanceContext();
   }
 }
 function showFamilyHub(){
@@ -3102,6 +3124,7 @@ document.getElementById("backToDashboard").addEventListener("click",()=>{
 });
 
 function showLoginPage(){
+  sendFamilyFinanceLogout();
   document.getElementById("publicContent").hidden=true;
   document.getElementById("familyHubPage").hidden=true;
   document.getElementById("memoriesPage").hidden=true;
