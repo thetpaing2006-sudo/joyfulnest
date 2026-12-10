@@ -19,3 +19,14 @@
 @media(max-width:650px){#memoriesPage .archive-detail-header{grid-template-columns:1fr;gap:12px}#memoriesPage .archive-facts{border:0;padding:0}#memoriesPage #memoryAlbumPhotoGrid{columns:2 130px;column-gap:9px}}
 html:root body .page-shell #memoriesPage:has(#memoryAlbumDetailInline:not([hidden])) .memory-navigation{display:none!important}
 #memoryAlbumEditor.archive-metadata-only form > :is([class^="memory-book-"],#memoryAlbumEditorEyebrow,#memoryAlbumEditorBindNote){display:none!important}
+
+/* Content-first navigation: retain actions and accessible touch targets. */
+html:root body #memoriesPage .memory-navigation{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+html:root body #memoriesPage .memories-tabs{display:flex!important;flex:0 1 auto!important;width:auto!important;gap:16px!important;background:none!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}
+html:root body #memoriesPage .memories-tab{flex:0 0 auto!important;width:auto!important;min-height:44px!important;padding:0 8px!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--jn-ink)!important}
+html:root body #memoriesPage .memories-tab.is-active{border-bottom-color:currentColor!important;font-weight:700!important}
+html:root body #memoriesPage .memories-tab:after{display:none!important}
+html:root body #memoriesPage :is(.memories-add-button,.memory-album-create-button,.portal-home-link){display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-height:44px!important;padding:0 10px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--jn-ink)!important}
+html:root body #memoriesPage .mnf-hero-actions{display:none!important}
+html:root body #memoriesPage:has(#memoryAlbumDetailInline:not([hidden])) .memory-navigation{display:none!important}
+@media(max-width:480px){html:root body #memoriesPage .memories-tabs{gap:4px!important}html:root body #memoriesPage .memory-navigation{gap:4px!important}html:root body #memoriesPage .memories-add-button{padding-inline:4px!important}}
