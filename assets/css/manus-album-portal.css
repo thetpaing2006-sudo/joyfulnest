@@ -176,7 +176,7 @@
   border-radius:99px;padding:5px 8px;font-size:9px;
 }
 #memoriesPage .manus-album-info{
-  grid-column:2;grid-row:1 / span 2;min-width:0;
+  grid-column:2;grid-row:1;min-width:0;
   align-self:center;padding:2px 0!important;
 }
 #memoriesPage .manus-album-meta{
@@ -217,7 +217,7 @@
 #memoriesPage .memory-album-library .manus-album-card:focus-within .memory-album-edit-trigger{opacity:1}
 #memoriesPage .memory-album-library .manus-album-card .memory-album-card-v2-preview{
   position:static!important;grid-column:2!important;grid-row:2!important;
-  justify-self:start;align-self:end;
+  justify-self:start;align-self:center;
   min-height:28px!important;padding:0 10px!important;
   border:1px solid #dfdbd1!important;border-radius:99px!important;
   background:#fffdf8!important;color:#718079!important;
