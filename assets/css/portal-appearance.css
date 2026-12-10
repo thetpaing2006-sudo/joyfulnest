@@ -248,3 +248,54 @@ html:root body #familySettingsPage #jnInvitationPanel .form-message{width:100%;m
  html:root body #familySettingsPage .family-setting-card{width:100%!important}
  html:root body #familySettingsPage .space-theme-controls label{min-width:0;max-width:100%;overflow-wrap:anywhere}
 }
+
+/* Clear crystal: a transparent pane over a continuous illuminated backdrop,
+   with a narrow specular highlight instead of a frosted fill or stacked bevel. */
+html:root[data-surface-style="crystal"]{
+ --crystal-clear-fill:rgba(255,255,255,.09);
+ --crystal-clear-edge:rgba(255,255,255,.64);
+ --crystal-clear-rim:rgba(255,255,255,.95);
+ --crystal-clear-reflection:rgba(255,255,255,.58);
+ --crystal-clear-shade:rgba(36,52,77,.045);
+ --crystal-clear-shadow:0 9px 25px -16px rgba(31,49,70,.38);
+}
+html:root[data-surface-style="crystal"][data-theme="dark"]{
+ --crystal-clear-fill:rgba(255,255,255,.025);
+ --crystal-clear-edge:rgba(224,244,255,.25);
+ --crystal-clear-rim:rgba(235,249,255,.70);
+ --crystal-clear-reflection:rgba(235,249,255,.27);
+ --crystal-clear-shade:rgba(0,0,0,.045);
+ --crystal-clear-shadow:0 9px 26px -17px rgba(0,0,0,.7);
+}
+html:root[data-surface-style="crystal"] body{
+ background:
+ radial-gradient(ellipse at 7% 9%,color-mix(in srgb,var(--crystal-ambient-a) 65%,transparent),transparent 43%),
+ radial-gradient(ellipse at 97% 38%,color-mix(in srgb,var(--crystal-ambient-b) 49%,transparent),transparent 44%),
+ radial-gradient(ellipse at 19% 83%,color-mix(in srgb,var(--crystal-ambient-c) 56%,transparent),transparent 45%),
+ linear-gradient(132deg,color-mix(in srgb,var(--crystal-ambient-a) 14%,var(--jn-paper)),var(--jn-paper) 52%,color-mix(in srgb,var(--crystal-ambient-b) 12%,var(--jn-paper)))!important;
+ background-attachment:fixed!important;
+}
+html:root[data-surface-style="crystal"] body :is(.page-shell,#dashboard){background:transparent!important}
+html:root[data-surface-style="crystal"] body :is(#dashboard,#familyRoomPage,#familySettingsPage) :is(.dashboard-family,.family-home-panel,.family-space-room,.family-home-feature,.family-setting-card,.my-family-profile,.room-panel){
+ background:
+ radial-gradient(ellipse 82% 8% at 20% 0%,var(--crystal-clear-reflection),transparent 85%),
+ linear-gradient(155deg,var(--crystal-clear-fill) 0%,transparent 43%,transparent 77%,var(--crystal-clear-shade) 100%)!important;
+ border:1px solid var(--crystal-clear-edge)!important;
+ border-top-color:var(--crystal-clear-rim)!important;
+ box-shadow:var(--crystal-clear-shadow)!important;
+ backdrop-filter:saturate(118%) brightness(1.035)!important;
+ -webkit-backdrop-filter:saturate(118%) brightness(1.035)!important;
+}
+html:root[data-surface-style="crystal"] body :is(.family-home-link,.family-identity-actions summary,.family-settings-open,.mnf-quiet-button){
+ background:linear-gradient(165deg,var(--crystal-clear-reflection),transparent 38%),var(--crystal-clear-fill)!important;
+ border:1px solid var(--crystal-clear-edge)!important;
+ box-shadow:none!important;
+}
+@media(hover:hover){html:root[data-surface-style="crystal"] body #dashboard .family-space-room:hover{
+ border-color:var(--crystal-clear-rim)!important;box-shadow:var(--crystal-clear-shadow)!important;
+}}
+@media(prefers-reduced-transparency:reduce){
+ html:root[data-surface-style="crystal"] body :is(#dashboard,#familyRoomPage,#familySettingsPage) :is(.dashboard-family,.family-home-panel,.family-space-room,.family-home-feature,.family-setting-card,.my-family-profile,.room-panel){
+  background:var(--jn-cream)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+}
