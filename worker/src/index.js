@@ -431,21 +431,13 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     thumbnailMimeType = String(response.headers.get("Content-Type") || "image/jpeg").split(";")[0];
     if (!thumbnailMimeType.startsWith("image/")) return json({ error: "Google Drive returned an unsupported video preview." }, 502);
   } else {
-    if (kind === "thumbnail") {
-      const thumbnailMetadataResponse = await googleApi(env,familyId,token, "/files/" + encodeURIComponent(driveFileId) + "?fields=mimeType");
-      const thumbnailMetadata = await thumbnailMetadataResponse.json().catch(() => ({}));
-      const storedThumbnailMime = String(thumbnailMetadata.mimeType || "").toLowerCase();
-      if (!thumbnailMetadataResponse.ok || !storedThumbnailMime.startsWith("image/")) {
-        return json({ error: "The stored memory thumbnail is not a supported image." }, 502);
-      }
-      thumbnailMimeType = storedThumbnailMime;
-    }
     if (range) driveHeaders.Range = range;
     response = await budgetedDriveFetch(env,familyId,"https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(driveFileId) + "?alt=media", {
       headers: driveHeaders
     });
   }
   if (!response.ok && response.status !== 206) {console.warn("Memory variant upstream failure",{mediaId,kind,status:response.status});return json({error:"The private media file could not be loaded.",upstreamStatus:response.status},response.status===429?429:502,response.status===429?{"Retry-After":response.headers.get("Retry-After")||"60"}:{});}
+  if(kind==="thumbnail"&&!isDriveGeneratedThumbnail){thumbnailMimeType=String(response.headers.get("Content-Type")||"").split(";")[0].toLowerCase();if(!thumbnailMimeType.startsWith("image/"))return json({error:"Invalid thumbnail content."},502);}
   const headers = new Headers({
     "Content-Type": kind === "thumbnail" ? thumbnailMimeType : kind === "viewer" && media.viewer_drive_file_id ? "image/jpeg" : media.mime_type,
     "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(kind === "thumbnail" ? "thumbnail" : kind === "viewer" ? "viewer.jpg" : media.file_name),
@@ -2667,20 +2659,12 @@ export default {
       }
       if(memoryThumbnailMatch && request.method==="GET"){
         const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
-        const cached=await readFamilyMediaCache(request,session.family_id,memoryThumbnailMatch[1],"thumbnail");
-        if(cached){const headers=new Headers(cached.headers);headers.set("Cache-Control","private, max-age=3600");return new Response(cached.body,{status:cached.status,headers});}
-        const media=await env.DB.prepare("SELECT album_id,thumbnail_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'").bind(memoryThumbnailMatch[1],session.family_id).first();
-        if(!media?.thumbnail_drive_file_id)return json({error:"Thumbnail not found."},404);
-        const token=await getDriveAccessToken(env,session.family_id,media.album_id);
-        const thumbMetaResponse=await googleApi(env,session.family_id,token,"/files/"+encodeURIComponent(media.thumbnail_drive_file_id)+"?fields=mimeType");
-        const thumbMeta=await thumbMetaResponse.json().catch(()=>({}));
-        const thumbnailMimeType=String(thumbMeta.mimeType||"").toLowerCase();
-        if(!thumbMetaResponse.ok||!thumbnailMimeType.startsWith("image/"))return json({error:"Thumbnail metadata unavailable."},502);
-        const response=await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(media.thumbnail_drive_file_id)+"?alt=media",{headers:{Authorization:"Bearer "+token}});
-        if(!response.ok)return json({error:"Thumbnail unavailable."},502);
-        const result=new Response(response.body,{headers:{"Content-Type":thumbnailMimeType,"Cache-Control":"private, max-age=3600","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
-        await writeFamilyMediaCache(request,session.family_id,memoryThumbnailMatch[1],"thumbnail",result);
-        return result;
+        if(session.role==="guest")return json({error:"Forbidden."},403);
+        const media=await env.DB.prepare("SELECT id FROM family_media WHERE id=? AND family_id=? AND moderation_status='approved'").bind(memoryThumbnailMatch[1],session.family_id).first();
+        if(!media)return json({error:"Memory not found."},404);
+        const expiry=Math.floor(Date.now()/1000)+300;
+        const signed=await signFamilyMediaPath(await getFamilyMediaSigningKey(env),session.family_id,media.id,"thumbnail",expiry);
+        return await handleServeSignedFamilyMedia(request,env,session.family_id,media.id,"thumbnail",expiry,signed.split("/").pop());
       }
       const originalStatusMatch=url.pathname.match(/^\/api\/memories\/([^/]+)\/original-status$/);
       if(originalStatusMatch&&request.method==="GET"){const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);return await handleOriginalStatus(env,session,originalStatusMatch[1]);}

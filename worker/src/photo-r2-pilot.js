@@ -14,10 +14,12 @@ async function sampleLookup(env,hit){
 export async function readPhoto(env,family,id,kind,driveId){
  if(!enabled(env)||!driveId||!["thumbnail","viewer"].includes(kind))return null;
  const key=photoKey(family,id,kind,driveId);
- const row=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE object_key=? AND state='ready' AND expires_at>?").bind(key,Date.now()).first();
+ const row=await env.DB.prepare("SELECT object_key,expires_at FROM photo_r2_pilot_objects WHERE object_key=? AND state='ready' AND expires_at>?").bind(key,Date.now()).first();
  if(!row){await sampleLookup(env,false);return null;}
- if(!await reserveR2Operation(env,"read",await storagePolicy(env))){await sampleLookup(env,false);return null;}
+ const policy=await storagePolicy(env);if(!await reserveR2Operation(env,"read",policy)){await sampleLookup(env,false);return null;}
  const obj=await env.PHOTOS.get(key);await sampleLookup(env,!!obj);if(!obj)return null;
+ const ttl=(kind==="thumbnail"?policy.thumbnailHours:policy.viewerHours)*3600000;
+ if(row.expires_at-Date.now()<ttl/2)await env.DB.prepare("UPDATE photo_r2_pilot_objects SET expires_at=? WHERE object_key=? AND state=\'ready\' AND expires_at>?").bind(Date.now()+ttl,key,Date.now()).run().catch(()=>{});
  return new Response(obj.body,{headers:{"Content-Type":obj.httpMetadata?.contentType||"image/jpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
 }
 export async function savePhoto(env,family,id,kind,file,driveId){
