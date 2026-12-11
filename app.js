@@ -3911,10 +3911,25 @@ if(archiveR2Button){archiveR2Button.onclick=async()=>{if(!confirm("Release dispo
  const shell=document.querySelector(".page-shell"),home=document.getElementById("dashboard"),content=document.getElementById("familyHomeContent"),header=document.getElementById("jnHomeHeaderGroup");
  if(!shell||!home||!content||!header)return;
  const mobile=matchMedia("(max-width:760px), (pointer:coarse) and (max-width:900px)");
- let last=0;
+ let last=0,atBottom=false,touchY=null,upIntent=false;
+ const bounds=()=>Math.max(0,shell.scrollHeight-shell.clientHeight);
+ const clamped=()=>Math.min(bounds(),Math.max(0,shell.scrollTop));
  function setAway(away){header.classList.toggle("jn-home-header-away",away);header.inert=away;}
- function reset(){last=shell.scrollTop;setAway(false);}
- shell.addEventListener("scroll",()=>{if(!mobile.matches||home.hidden||content.hidden){reset();return;}const y=Math.max(0,shell.scrollTop),delta=y-last;if(y<24||delta<-6)setAway(false);else if(delta>6&&y>60&&!header.contains(document.activeElement))setAway(true);if(Math.abs(delta)>6||y<24)last=y;},{passive:true});
+ function reset(){last=clamped();atBottom=false;upIntent=false;touchY=null;setAway(false);}
+ shell.addEventListener("touchstart",e=>{touchY=e.touches[0]?.clientY??null;upIntent=false;},{passive:true});
+ shell.addEventListener("touchmove",e=>{const y=e.touches[0]?.clientY;if(y==null||touchY==null)return;const delta=y-touchY;if(delta>8){upIntent=true;touchY=y;}else if(delta<-8){upIntent=false;touchY=y;}},{passive:true});
+ shell.addEventListener("wheel",e=>{if(e.deltaY<-2)upIntent=true;else if(e.deltaY>2)upIntent=false;},{passive:true});
+ shell.addEventListener("scroll",()=>{
+   if(!mobile.matches||home.hidden||content.hidden){reset();return;}
+   const max=bounds(),raw=shell.scrollTop,y=clamped(),delta=y-last;
+   // Safari's elastic overscroll must not count as a reverse scroll.
+   if(raw>max||y>=max-2&&max>24){atBottom=true;last=y;return;}
+   if(raw<0){last=y;return;}
+   if(atBottom){if(!upIntent){last=y;return;}if(y>max-10)return;atBottom=false;upIntent=false;}
+   if(y<24||delta<-10)setAway(false);
+   else if(delta>6&&y>60&&!header.contains(document.activeElement))setAway(true);
+   if(Math.abs(delta)>6||y<24)last=y;
+ },{passive:true});
  header.addEventListener("focusin",()=>setAway(false));
  const observer=new MutationObserver(reset);for(const el of [home,content])observer.observe(el,{attributes:true,attributeFilter:["hidden"]});mobile.addEventListener("change",reset);
 })();
