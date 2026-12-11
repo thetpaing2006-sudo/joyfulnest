@@ -158,8 +158,23 @@ document.getElementById("showPassword").addEventListener("click",()=>{
   const field=document.getElementById("password");
   field.type=field.type==="password"?"text":"password";
 });
+// App-like browser mode: only a deliberate sign-in gesture may request fullscreen.
+let jnAppFullscreenAttempted=false;
+function jnAppFullscreenSupported(){
+ return !navigator.standalone&&!matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches
+   &&document.fullscreenEnabled===true&&typeof document.documentElement.requestFullscreen==="function";
+}
+function jnRequestAppFullscreen(event){
+ if(jnAppFullscreenAttempted||!event.isTrusted||!jnAppFullscreenSupported()||document.fullscreenElement)return;
+ if(navigator.userActivation&&!navigator.userActivation.isActive)return;
+ jnAppFullscreenAttempted=true;
+ try{Promise.resolve(document.documentElement.requestFullscreen()).catch(()=>{});}catch{}
+}
+const jnAppModeNotice=document.getElementById("jnAppModeNotice");
+if(jnAppModeNotice)jnAppModeNotice.hidden=!jnAppFullscreenSupported();
 document.getElementById("loginForm").addEventListener("submit",async event=>{
   event.preventDefault();
+  jnRequestAppFullscreen(event);
   const form=event.currentTarget;
   const button=form.querySelector(".submit-button");
   const message=document.getElementById("formMessage");
@@ -3756,6 +3771,7 @@ document.getElementById("backFromFamilyRoom").addEventListener("click",()=>{if(w
 document.getElementById("homeAddMemory").addEventListener("click",async()=>{await showMemories();if(!document.getElementById("memoriesPage").hidden)showAlbumEditor(null);});
 document.getElementById("homeAddNote").addEventListener("click",()=>{showFamilyHub();document.getElementById("openPostComposer").click();});
 document.getElementById("logoutButton").addEventListener("click",async()=>{
+  if(jnAppFullscreenAttempted&&document.fullscreenElement===document.documentElement)document.exitFullscreen?.().catch(()=>{});
   const button=document.getElementById("logoutButton");button.disabled=true;
   try{await window.JoyfulnestAPI.logout();}finally{sendFamilyFinanceLogout();window.currentJoyfulnestUser=null;window.JoyfulnestSpace?.reset();window.location.reload();}
 });
