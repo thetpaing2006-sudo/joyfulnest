@@ -1768,7 +1768,7 @@ async function handleCreateMemoryAlbum(request, env, session) {
 
   const existing = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE family_id = ? AND name = ?")
     .bind(session.family_id, name).first();
-  if (existing) return json({ error: "An album with this name already exists. Open it to edit its story." }, 409);
+  if (existing) return json({ error: "An album with this name already exists.", code:"ALBUM_EXISTS", existingAlbum:{id:existing.id,name} }, 409);
 
   const target=await driveUploadTarget(env,session.family_id,name,0);if(target.error)return target.error;
   const {connection,token,accountId}=target;
@@ -1794,7 +1794,7 @@ async function handleCreateMemoryAlbum(request, env, session) {
     await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(folder.id), { method: "DELETE" }).catch(() => null);
     const winner = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE family_id = ? AND name = ?")
       .bind(session.family_id, name).first();
-    if (winner) return json({ error: "An album with this name already exists." }, 409);
+    if (winner) return json({ error: "An album with this name already exists.", code:"ALBUM_EXISTS", existingAlbum:{id:winner.id,name} }, 409);
     throw error;
   }
   if(cleanLocation(body.location))await writeMemoryMetadata(env,session.family_id,"album",id,{location:cleanLocation(body.location)});
