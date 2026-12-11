@@ -421,3 +421,8 @@ html:root body #memoriesPage [data-memory-panel][hidden],html:root body #memorie
 html:root body #memoriesPage:has([data-memory-panel="albums"]:not([hidden])) :is(.memory-album-book-card,.memory-uploaded-album-card:not(.manus-album-card)){display:none!important}
 html:root body #memoriesPage #memoryAlbumsGallery>.manus-album-card[hidden]{display:none!important}
 html:root body #memoriesPage #memoryAlbumsGallery>.manus-album-card:not([hidden]){display:grid!important}
+
+/* Explicit archive action override, including mobile press feedback. */
+html:root body #memoriesPage #manusAlbumControls #createMemoryAlbum.archive-new-album{border-radius:999px!important;background:color-mix(in srgb,var(--portal-accent,#9ac7e8) 8%,transparent)!important;color:var(--jn-ink)!important;border:1px solid color-mix(in srgb,var(--portal-accent,#9ac7e8) 40%,transparent)!important;box-shadow:none!important;font-weight:500!important;padding:8px 14px!important;min-height:40px!important}
+html:root body :is(button,[role="button"],summary).jn-press-glow:not(:disabled):not([aria-disabled="true"]),html:root body #memoriesPage #manusAlbumControls #createMemoryAlbum.archive-new-album.jn-press-glow{outline:1px solid var(--portal-accent,#9ac7e8)!important;outline-offset:1px;box-shadow:0 0 18px color-mix(in srgb,var(--portal-accent,#9ac7e8) 65%,transparent),inset 0 0 12px color-mix(in srgb,var(--portal-accent,#9ac7e8) 28%,transparent)!important}
+@media(hover:hover){html:root body #memoriesPage #manusAlbumControls #createMemoryAlbum.archive-new-album:hover{box-shadow:0 0 16px color-mix(in srgb,var(--portal-accent,#9ac7e8) 55%,transparent)!important;border-color:var(--portal-accent)!important}}
