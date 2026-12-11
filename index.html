@@ -598,5 +598,26 @@ html:root body #publicContent .hero-actions .jn-landing-join .jn-landing-icon{wi
 }
 @media(max-width:360px){html:root body #publicContent .topbar{gap:5px!important}html:root body #publicContent .brand img{width:82px!important;height:60px!important}html:root body #publicContent .top-actions .language-button{padding:5px 6px!important}html:root body #publicContent #themeToggle{width:72px!important;min-width:72px!important;max-width:72px!important;flex-basis:72px!important}}
 </style>
+<style id="jn-landing-clear-crystal">
+html:root body:has(#publicContent:not([hidden])){background:radial-gradient(ellipse at 12% 12%,color-mix(in srgb,var(--portal-accent) 16%,transparent),transparent 52%),radial-gradient(ellipse at 90% 72%,color-mix(in srgb,var(--portal-gold) 12%,transparent),transparent 55%),var(--jn-paper)!important}
+html:root body:has(#publicContent:not([hidden])) .page-shell,html:root body #publicContent{background:transparent!important}
+html:root body #publicContent{--landing-glass-edge:var(--crystal-clear-edge,rgba(255,255,255,.64));--landing-glass-rim:var(--crystal-clear-rim,rgba(255,255,255,.95));--landing-glass-reflection:var(--crystal-clear-reflection,rgba(255,255,255,.58));--landing-glass-fill:var(--crystal-clear-fill,rgba(255,255,255,.09));--landing-glass-shade:var(--crystal-clear-shade,rgba(36,52,77,.045));--landing-glass-shadow:var(--crystal-clear-shadow,0 9px 25px -16px rgba(31,49,70,.38))}
+html:root[data-theme="dark"] body #publicContent{--landing-glass-edge:var(--crystal-clear-edge,rgba(224,244,255,.25));--landing-glass-rim:var(--crystal-clear-rim,rgba(235,249,255,.70));--landing-glass-reflection:var(--crystal-clear-reflection,rgba(235,249,255,.27));--landing-glass-fill:var(--crystal-clear-fill,rgba(255,255,255,.025));--landing-glass-shade:var(--crystal-clear-shade,rgba(0,0,0,.045));--landing-glass-shadow:var(--crystal-clear-shadow,0 9px 26px -17px rgba(0,0,0,.7))}
+html:root body #publicContent :is(.public-hero,.feature-card,.about-section){background:radial-gradient(ellipse 82% 8% at 20% 0%,var(--landing-glass-reflection),transparent 85%),linear-gradient(155deg,var(--landing-glass-fill),transparent 43%,transparent 77%,var(--landing-glass-shade))!important;border:1px solid var(--landing-glass-edge)!important;border-top-color:var(--landing-glass-rim)!important;box-shadow:var(--landing-glass-shadow)!important;backdrop-filter:saturate(118%) brightness(1.035)!important;-webkit-backdrop-filter:saturate(118%) brightness(1.035)!important}
+html:root body #publicContent :is(.jn-landing-join,.jn-landing-login,.top-actions .language-switch,#themeToggle){background:linear-gradient(165deg,var(--landing-glass-reflection),transparent 38%),var(--landing-glass-fill)!important;border:1px solid var(--landing-glass-edge)!important;color:var(--jn-ink)!important;box-shadow:none!important}
+@media(max-width:650px){
+html:root body #publicContent.mobile-home-view .public-hero{margin-block-start:12px!important;margin-block-end:0!important}
+html:root body #publicContent.mobile-home-view>.public-nav{order:unset!important;flex:0 0 auto!important;display:flex!important;align-items:center;justify-content:center;gap:0!important;margin:10px 0 max(12px,env(safe-area-inset-bottom))!important;padding:0!important;min-height:44px!important}
+html:root body #publicContent.mobile-home-view>.public-nav a{min-height:44px!important;display:inline-flex;align-items:center;padding:8px 14px!important}
+html:root body #publicContent.mobile-home-view>.public-nav a+a:not(.nav-login)::before{content:"";width:1px;height:18px;background:var(--jn-line);margin-inline-end:14px}
+html:root body #publicContent.mobile-home-view>.public-nav .nav-login{display:none!important}
+}
+@media(prefers-reduced-transparency:reduce){html:root body #publicContent :is(.public-hero,.feature-card,.about-section,.jn-landing-join,.jn-landing-login){background:var(--jn-cream)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+</style>
+<script>
+(()=>{const host=document.getElementById("publicContent"),header=host.querySelector(".topbar"),nav=header.querySelector(".public-nav"),hero=host.querySelector(".public-hero"),controls=header.querySelector(".top-actions"),mq=matchMedia("(max-width:650px)");
+function sync(){if(mq.matches&&host.classList.contains("mobile-home-view")){if(nav.parentElement!==host)hero.after(nav);}else if(nav.parentElement!==header)header.insertBefore(nav,controls);}
+new MutationObserver(sync).observe(host,{attributes:true,attributeFilter:["class"]});mq.addEventListener("change",sync);sync();})();
+</script>
 </body>
 </html>
