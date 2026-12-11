@@ -673,9 +673,9 @@ function memoryMediaPreview(item,alt){
  };
  if(item.thumbnailUrl||item.thumbnailDriveFileId||item.mediaType!=="video"){
   const img=document.createElement("img");img.dataset.originalSrc=contentUrl;img.alt=alt||item.fileName||"Family memory";img.loading="lazy";img.decoding="async";img.fetchPriority="low";
-  const sources=[...new Set([thumbnailUrl,item.legacyThumbnailUrl,url+"/thumbnail",...(item.mediaType==="video"?[]:[item.viewerUrl,contentUrl,item.legacyContentUrl,url+"/content"])].filter(Boolean))];
+  const sources=[url+"/thumbnail",...(item.mediaType==="video"?[]:[url+"/viewer"])];
   let next=0;
-  img.onerror=()=>{if(next<sources.length){img.src=sources[next++];return;}if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}wrap.classList.add("is-missing");img.remove();wrap.append(storageText("small",storageT("Preview unavailable","ပုံကြိုကြည့်ရန် မရနိုင်သေးပါ"),"memory-preview-unavailable"));};
+  img.onerror=()=>{if(next<sources.length){img.src=sources[next++];return;}if(item.mediaType==="video"){img.remove();wrap.classList.add("is-missing");wrap.append(storageText("small","Video","memory-preview-unavailable"));return;}wrap.classList.add("is-missing");img.remove();wrap.append(storageText("small",storageT("Preview unavailable","ပုံကြိုကြည့်ရန် မရနိုင်သေးပါ"),"memory-preview-unavailable"));};
   img.src=sources[next++];
   wrap.append(img);
  }else{
