@@ -3749,7 +3749,7 @@ async function checkExistingSession(){
   const timeout=setTimeout(()=>controller.abort(),4500);
   try{
     const data=await window.JoyfulnestAPI.getCurrentUser({signal:controller.signal});
-    if(data.waiting){window.JoyfulnestRegistration?.waiting();return;}
+    if(data.waiting){window.JoyfulnestRegistration?.waiting(false,data);return;}
     if(data.authenticated){
       const appearanceReady=showDashboard(data.user,true);
       await Promise.race([Promise.resolve(appearanceReady),new Promise(resolve=>setTimeout(resolve,3500))]);
@@ -3777,7 +3777,7 @@ document.getElementById("logoutButton").addEventListener("click",async()=>{
 });
 document.getElementById("forgotLink").addEventListener("click",event=>event.preventDefault());
 document.getElementById("year").textContent=new Date().getFullYear();
-applyLanguage(language);applyTheme(theme);applyTypography();checkExistingSession();
+applyLanguage(language);applyTheme(theme);applyTypography();window.jnInitialSessionCheck=checkExistingSession();
 window.JoyfulnestAppearance?.refresh();
 window.JoyfulnestUploadSpacePhoto=async file=>{const [thumbnail,viewer]=await Promise.all([createMemoryThumbnail(file),createMemoryViewerImage(file)]);return uploadMemoryViaWorker(file,"Family Space Photos","",thumbnail,viewer)};
 window.JoyfulnestSpace?.init();
