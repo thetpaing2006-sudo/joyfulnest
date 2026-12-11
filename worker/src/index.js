@@ -735,7 +735,19 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   }
   const existing = await env.DB.prepare("SELECT id FROM family_media WHERE family_id = ? AND drive_file_id = ?")
     .bind(session.family_id, driveFileId).first();
-  if (existing) return json({ error: "This Drive file is already registered.", mediaId: existing.id }, 409);
+  if (existing) {
+    await env.DB.prepare("UPDATE memory_upload_sessions SET status = 'complete', media_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND user_id = ?")
+      .bind(existing.id, new Date().toISOString(), sessionId, session.family_id, session.user_id).run();
+    return json({ ok: true, mediaId: existing.id, alreadyCompleted: true });
+  }
+  const claim = await env.DB.prepare("UPDATE memory_upload_sessions SET status = 'finalizing', updated_at = ? WHERE id = ? AND family_id = ? AND user_id = ? AND (status = 'pending' OR (status = 'finalizing' AND updated_at < ?))")
+    .bind(new Date().toISOString(), sessionId, session.family_id, session.user_id, new Date(Date.now() - 15 * 60 * 1000).toISOString()).run();
+  if (!claim.meta?.changes) {
+    const current = await env.DB.prepare("SELECT status, media_id FROM memory_upload_sessions WHERE id = ? AND family_id = ? AND user_id = ?")
+      .bind(sessionId, session.family_id, session.user_id).first();
+    if (current?.status === "complete" && current.media_id) return json({ ok: true, mediaId: current.media_id, alreadyCompleted: true });
+    return json({ error: "Upload is already being finalized. Please retry shortly.", code: "UPLOAD_FINALIZING" }, 409);
+  }
   let thumbnailDriveFileId = null;
   let viewerDriveFileId = null;
   const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
