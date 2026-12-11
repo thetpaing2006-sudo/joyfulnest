@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="./assets/css/family-space-home.css?v=crystal-thin-3">
   <link rel="stylesheet" href="./assets/css/room-artwork.css?v=1">
   <link rel="stylesheet" href="./assets/css/family-rooms.css?v=20261210">
-  <link rel="stylesheet" href="./assets/css/portal-navigation.css?v=20261210-compact">
+  <link rel="stylesheet" href="./assets/css/portal-navigation.css?v=quiet-dock-1">
   <link rel="stylesheet" href="./assets/css/archive-story.css?v=glass-viewer-motion-3">
   <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=clear-crystal-canvas-5">
   <link rel="stylesheet" href="./assets/css/portal-typography.css?v=3">
@@ -164,14 +164,10 @@
  #familySettingsPage .invite-qr{width:min(230px,100%);height:auto;background:white;border-radius:10px;padding:8px;align-self:center}
  #settingsToast{position:fixed;z-index:2147483647;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100vw - 28px);padding:12px 18px;border-radius:16px;background:#1c3930;color:#fff;box-shadow:0 8px 30px #0005;text-align:center;line-height:1.7;overflow-wrap:anywhere;pointer-events:none}#settingsToast[data-type="error"]{background:#782f35}#settingsToast[data-type="busy"]{background:#33475b}#settingsToast[hidden]{display:none!important}#familySettingsPage button:disabled{opacity:.43!important;cursor:not-allowed!important;filter:none!important}#familySettingsPage button.is-dirty{outline:1px solid currentColor;outline-offset:2px}
  </style>
- <button id="floatingSettingsHome" type="button" hidden aria-label="Return to family home"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="hubBack">Home</span></button>
- <style>
- #floatingSettingsHome{position:fixed!important;inset:auto max(18px,env(safe-area-inset-right)) max(20px,calc(env(safe-area-inset-bottom) + 12px)) auto!important;z-index:1000;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;max-width:calc(100vw - 36px);padding:11px 17px;border-radius:999px;border:1px solid #ffffff36;background:linear-gradient(145deg,#ffffff20,#ffffff08),var(--surface,#263744);color:var(--ink,#f4f2ee);box-shadow:0 7px 22px #0003;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);font-size:14px;line-height:1.5;touch-action:manipulation;cursor:pointer}
- #floatingSettingsHome svg{flex:none}#floatingSettingsHome[hidden]{display:none!important}#floatingSettingsHome:focus-visible{outline:2px solid currentColor;outline-offset:3px}
- #familySettingsPage:not([hidden]){padding-bottom:92px!important;scroll-padding-bottom:92px}
- body:has(#floatingSettingsHome:not([hidden])) #settingsToast{bottom:max(84px,calc(env(safe-area-inset-bottom) + 76px))}
- @media(max-width:650px){#floatingSettingsHome{font-size:13px;padding:10px 14px;min-height:46px}}
- </style>
+ <nav id="familyFloatingNav" hidden aria-label="Family shortcuts">
+ <button id="floatingFamilyRoot" type="button" hidden aria-label="All albums"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span id="floatingFamilyRootLabel">Albums</span></button>
+ <button id="floatingSettingsHome" type="button" aria-label="Return to family home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="hubBack">Home</span></button>
+ </nav>
  <input id="spacePhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden>
           <section class="family-setting-card" id="familyNameSettings"><label for="familyNameInput" data-i18n="familyNameLabel">Family Name</label><input id="familyNameInput" type="text" maxlength="80" autocomplete="off" placeholder="Enter family name"><p class="family-setting-help" data-i18n="familyNameHelp">This name will appear across your Family Room and Family Hub.</p><div class="family-setting-actions"><span class="family-settings-message" id="familySettingsMessage" role="status" aria-live="polite"></span><button type="button" class="family-save-button" id="saveFamilySettings" data-i18n="saveChanges">Save Changes</button></div></section>
           <section class="family-setting-card family-card-photos"><div><strong data-i18n="cardPhotosTitle">Dashboard Card Photos</strong><p data-custom-en="Choose or reset each room photo." data-custom-my="အခန်းတစ်ခုချင်းစီအတွက် ပုံရွေးနိုင်ပါသည်။">Choose or reset each room photo.</p></div><div class="family-card-photo-list"><div><span>Family Hub</span><button type="button" data-photo-pick="roomPhoto0">Change</button><button type="button" data-photo-clear="roomPhoto0">Reset</button></div><div><span>Memories</span><button type="button" data-photo-pick="roomPhoto1">Change</button><button type="button" data-photo-clear="roomPhoto1">Reset</button></div><div><span>Family Finance</span><button type="button" data-photo-pick="roomPhoto2">Change</button><button type="button" data-photo-clear="roomPhoto2">Reset</button></div><div><span>Family Calendar</span><button type="button" data-photo-pick="roomPhoto3">Change</button><button type="button" data-photo-clear="roomPhoto3">Reset</button></div><div><span>Dining &amp; Kitchen</span><button type="button" data-photo-pick="roomPhoto4">Change</button><button type="button" data-photo-clear="roomPhoto4">Reset</button></div><div><span>Personal Spaces</span><button type="button" data-photo-pick="roomPhoto5">Change</button><button type="button" data-photo-clear="roomPhoto5">Reset</button></div><div><span>My Family</span><button type="button" data-photo-pick="roomPhoto6">Change</button><button type="button" data-photo-clear="roomPhoto6">Reset</button></div></div></section>
@@ -443,7 +439,7 @@
   <script src="./assets/js/space-customization.js?v=settings-save-3"></script>
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=biography-2"></script>
-  <script src="./app.js?v=settings-floating-home-1"></script>
+  <script src="./app.js?v=quiet-dock-1"></script>
 
   <script src="./assets/js/registration.js?v=settings-save-3"></script>
   <script src="./assets/js/mobile-viewport.js?v=1"></script>
