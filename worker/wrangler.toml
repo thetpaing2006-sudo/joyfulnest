@@ -47,3 +47,8 @@ run_worker_first = ["/api/*", "/media/family/*"]
 
 [ai]
 binding = "AI"
+
+# Private disposable photo cache; activation is intentionally separate.
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "joyfulnest-photo-cache"
