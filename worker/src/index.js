@@ -593,6 +593,11 @@ async function handleCreateMemoryUploadSession(request, env, session) {
   if (!fileName || !mediaType || !Number.isSafeInteger(size) || size <= 0 || size > maxSize) {
     return json({ error: "Photos may be up to 25 MB and videos up to 1 GB." }, 400);
   }
+  const clientHash=String(body.sha256||"").toLowerCase();
+  if(/^[a-f0-9]{64}$/.test(clientHash)){
+    const existingAlbum=await env.DB.prepare("SELECT id FROM family_memory_albums WHERE family_id=? AND name=?").bind(session.family_id,albumName).first();
+    if(existingAlbum){await ensureAlbumHashIndex(env);const existing=await albumHashExisting(env,session.family_id,existingAlbum.id,clientHash);if(existing)return json({error:"This photo already exists in this album.",code:"DUPLICATE_MEDIA",mediaId:existing.id},409);}
+  }
   const target=await driveUploadTarget(env,session.family_id,albumName,size);if(target.error)return target.error;
   const {token,connection,accountId}=target;
   const album = await findOrCreateAlbumFolder(env, token, session.family_id, connection.root_folder_id, albumName,accountId);
@@ -844,7 +849,7 @@ async function handleBackfillAlbumHashes(request,env,session) {
   const token=await getDriveAccessToken(env,session.family_id,albumId);
   const rows=(await env.DB.prepare("SELECT id,drive_file_id FROM family_media WHERE family_id=? AND album_id=? AND moderation_status='approved' AND drive_file_id IS NOT NULL AND id>? ORDER BY id LIMIT 11").bind(session.family_id,albumId,cursor).all()).results||[];
   let indexed=0,duplicates=0,failed=0,skipped=0,nextCursor=cursor;
-  const errors=[];
+  const errors=[],duplicatePairs=[];
   for(const row of rows.slice(0,10)){
     try {
       const response=await googleApi(env,session.family_id,token,"/files/"+encodeURIComponent(row.drive_file_id)+"?fields=id,trashed,sha256Checksum");
@@ -858,12 +863,12 @@ async function handleBackfillAlbumHashes(request,env,session) {
           env.DB.prepare("INSERT OR IGNORE INTO album_upload_hashes(family_id,album_id,sha256,media_id) SELECT family_id,album_id,?,id FROM family_media WHERE id=? AND family_id=? AND album_id=? AND moderation_status='approved'").bind(hash,row.id,session.family_id,albumId)
         ]);
         const winner=await albumHashExisting(env,session.family_id,albumId,hash);
-        if(winner?.id===row.id)indexed++;else if(winner)duplicates++;else skipped++;
+        if(winner?.id===row.id)indexed++;else if(winner){duplicates++;duplicatePairs.push({mediaId:row.id,keepId:winner.id});}else skipped++;
       }
     }catch(error){failed++;errors.push({mediaId:row.id,reason:"Checksum indexing failed"});}
     nextCursor=row.id;
   }
-  return json({ok:true,indexed,duplicates,failed,skipped,errors,nextCursor:rows.length>10?nextCursor:null,done:rows.length<=10});
+  return json({ok:true,indexed,duplicates,failed,skipped,errors,duplicatePairs,nextCursor:rows.length>10?nextCursor:null,done:rows.length<=10});
 }
 async function albumHashExisting(env, familyId, albumId, hash) {
   return env.DB.prepare("SELECT m.id FROM album_upload_hashes h JOIN family_media m ON m.id=h.media_id AND m.family_id=h.family_id AND m.album_id=h.album_id WHERE h.family_id=? AND h.album_id=? AND h.sha256=? AND m.moderation_status='approved'").bind(familyId,albumId,hash).first();

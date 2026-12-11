@@ -2642,14 +2642,16 @@ function renderAlbumHashControl(album){
    const status=document.createElement("p");status.setAttribute("role","status");
    const start=document.createElement("button");start.type="button";start.textContent=homeText("Start indexing","စတင်စစ်ဆေးမည်");
    const close=document.createElement("button");close.type="button";close.textContent=homeText("Close","ပိတ်မည်");
+   const matches=document.createElement("div");matches.style.cssText="max-height:45dvh;overflow:auto;display:grid;gap:12px";
    let cancelled=false;close.onclick=()=>dialog.close();dialog.addEventListener("close",()=>{cancelled=true;dialog.remove();});
    start.onclick=async()=>{
      if(albumHashRuns.has(key))return;
-     albumHashRuns.add(key);start.disabled=true;let cursor=null,indexed=0,duplicates=0,failed=0,skipped=0;
+     matches.replaceChildren();albumHashRuns.add(key);start.disabled=true;let cursor=null,indexed=0,duplicates=0,failed=0,skipped=0;
      const summary=()=>homeText("Indexed: ","စစ်ဆေးပြီး: ")+indexed+" · "+homeText("Duplicates: ","ပုံတူ: ")+duplicates+" · "+homeText("Failed: ","မအောင်မြင်: ")+failed+" · "+homeText("Skipped: ","ကျော်ခဲ့: ")+skipped;
      try{do{
        if(cancelled||window.currentJoyfulnestUser?.id!==userId)return;
        const result=await window.JoyfulnestAPI.request("/memory-albums/hash-backfill",{method:"POST",body:{albumId:album.id,cursor}});
+       for(const pair of result.duplicatePairs||[]){const card=document.createElement("section");const label=document.createElement("p");label.textContent=homeText("Original (left) · Duplicate (right)","မူရင်း (ဘယ်) · ပုံတူ (ညာ)");const row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";for(const id of [pair.keepId,pair.mediaId]){const img=document.createElement("img");img.src="/api/memories/"+encodeURIComponent(id)+"/thumbnail";img.loading="lazy";img.style.cssText="width:100%;height:110px;object-fit:contain;border-radius:10px";row.append(img);}const del=document.createElement("button");del.type="button";del.textContent=homeText("Delete duplicate","ပုံတူကို ဖျက်မည်");del.onclick=async()=>{if(!confirm(homeText("Delete only the duplicate? The original will remain.","ပုံတူကိုသာ ဖျက်မည်။ မူရင်းပုံ ကျန်ရှိပါမည်။")))return;del.disabled=true;try{const response=await fetch("/api/memories/"+encodeURIComponent(pair.mediaId),{method:"DELETE",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"Deletion failed");card.replaceChildren(document.createTextNode(homeText("Duplicate deletion requested","ပုံတူဖျက်ရန် တောင်းဆိုပြီး")));await loadApprovedMemories();if(activeMemoryAlbumId===album.id)openUploadedMemoryAlbum(album.id);}catch(error){del.disabled=false;alert(error.message);}};card.append(label,row,del);matches.append(card);}
        indexed+=result.indexed||0;duplicates+=result.duplicates||0;failed+=result.failed||0;skipped+=result.skipped||0;
        if(!result.done&&(!result.nextCursor||result.nextCursor===cursor))throw Error("Indexing cursor did not advance.");
        cursor=result.nextCursor;status.textContent=summary();
@@ -2658,7 +2660,7 @@ function renderAlbumHashControl(album){
      }catch(error){status.textContent=summary()+" · "+error.message;}
      finally{albumHashRuns.delete(key);start.disabled=false;start.textContent=homeText("Run again","ထပ်မံစစ်ဆေးမည်");}
    };
-   dialog.append(heading,note,status,start,close);document.body.append(dialog);dialog.showModal();
+   dialog.append(heading,note,status,matches,start,close);document.body.append(dialog);dialog.showModal();
  };
 }
 function openUploadedMemoryAlbum(albumId){
@@ -3185,8 +3187,10 @@ function memoryFileMime(file){
  return supplied;
 }
 async function createDriveUploadSession(file,albumName,caption){
- const response=await fetch("/api/memories/upload-sessions",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({fileName:file.name,mimeType:memoryFileMime(file),size:file.size,albumName,caption})});
+ const sha256=memoryFileMime(file).startsWith("image/")?Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await file.arrayBuffer())),v=>v.toString(16).padStart(2,"0")).join(""):null;
+ const response=await fetch("/api/memories/upload-sessions",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({fileName:file.name,mimeType:memoryFileMime(file),size:file.size,albumName,caption,sha256})});
  const result=await response.json().catch(()=>({}));
+ if(result.code==="DUPLICATE_MEDIA")throw Object.assign(new Error(homeText("This photo already exists in this album.","ဤပုံသည် အယ်လ်ဘမ်ထဲတွင် ရှိပြီးသားဖြစ်၍ ထပ်မတင်နိုင်ပါ။")),{code:"DUPLICATE_MEDIA"});
  if(!response.ok)throw new Error(result.error||"Could not start Drive upload.");
  return result;
 }
@@ -3292,6 +3296,7 @@ async function finalizeDriveUpload(sessionId,driveFileId,thumbnail,viewerImage,s
  if(viewerImage)form.append("viewerImage",viewerImage,viewerImage.name||"viewer.jpg");
  const response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(sessionId)+"/complete",{method:"POST",credentials:"same-origin",body:form});
  const result=await response.json().catch(()=>({}));
+ if(result.duplicate)throw Object.assign(new Error(homeText("This photo already exists in this album.","ဤပုံသည် အယ်လ်ဘမ်ထဲတွင် ရှိပြီးသားဖြစ်၍ ထပ်မတင်နိုင်ပါ။")),{code:"DUPLICATE_MEDIA"});
  if(!response.ok)throw new Error(result.error||"Drive upload could not be finalized.");
  return result;
 }
@@ -3301,6 +3306,7 @@ async function uploadMemoryViaWorker(file,albumName,caption,thumbnail,viewerImag
  if(viewerImage)form.append("viewerImage",viewerImage,viewerImage.name||"viewer.jpg");
  const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
  const result=await response.json().catch(()=>({}));
+ if(result.duplicate)throw Object.assign(new Error(homeText("This photo already exists in this album.","ဤပုံသည် အယ်လ်ဘမ်ထဲတွင် ရှိပြီးသားဖြစ်၍ ထပ်မတင်နိုင်ပါ။")),{code:"DUPLICATE_MEDIA"});
  if(!response.ok)throw new Error(result.error||"Upload failed.");
  return result;
 }
@@ -3388,6 +3394,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       try{
         uploadSession=await createDriveUploadSession(file,albumName,captions[index]);
       }catch(startError){
+        if(startError.code==="DUPLICATE_MEDIA")throw startError;
         if(file.size>16*1024*1024)throw new Error(startError.message||"Could not start a large-file Drive upload.");
         const thumbnail=await thumbnailPromise;
         const viewerImage=await viewerPromise;
@@ -3425,6 +3432,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
     meter.removeAttribute("value");
     if(errors.length)console.warn("Memory upload issues",errors);
     status.textContent=failed?homeText("Some memories could not be saved. Check your album before trying again.","အချို့အမှတ်တရများ မသိမ်းနိုင်ပါ။ ထပ်မတင်မီ အယ်လ်ဘမ်ကို စစ်ဆေးပါ။"):homeText("Memories saved successfully.","အမှတ်တရများ သိမ်းပြီးပါပြီ။");
+    if(errors.length){const info=document.createElement("dialog");info.className="album-cover-picker";const title=document.createElement("h3");title.textContent=homeText("Upload information","ပုံတင်ခြင်း အချက်အလက်");const list=document.createElement("div");list.style.cssText="max-height:45dvh;overflow:auto;overflow-wrap:anywhere";for(const error of errors){const p=document.createElement("p");p.textContent=error;list.append(p);}const close=document.createElement("button");close.type="button";close.textContent=homeText("Close","ပိတ်မည်");close.onclick=()=>info.close();info.onclose=()=>info.remove();info.append(title,list,close);document.body.append(info);info.showModal();}
     if(uploaded){
       await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
       const uploadedAlbum=(document.getElementById("approvedMemoryGallery")._memoryAlbums||[]).find(album=>album.name===albumName);
