@@ -118,7 +118,7 @@ html:root body .page-shell #memoriesPage .memories-top-actions{display:flex!impo
 html:root body .page-shell #memoriesPage .memories-family-chip{display:none!important}
 html:root body .page-shell #memoriesPage .memories-top-actions #openDriveSettings{min-height:38px!important;padding:6px 9px!important}
 html:root body .page-shell #memoriesPage .memories-heading{display:none!important}
-html:root body .page-shell #memoriesPage .jn-mobile-memory-bar:not([hidden]){display:flex!important;align-items:center;justify-content:space-between;gap:8px;margin:0 0 14px;min-width:0}
+html:root body .page-shell #memoriesPage .jn-mobile-memory-bar{display:none!important}
 html:root body .page-shell #memoriesPage:has(#memoryAlbumDetailInline:not([hidden])) .jn-mobile-memory-bar{display:none!important}
 .jn-mobile-memory-tabs{display:flex;flex:1;min-width:0;gap:2px;padding:4px;border-radius:16px;background:color-mix(in srgb,var(--jn-ink) 7%,var(--jn-paper));border:1px solid var(--jn-mobile-stroke)}
 .jn-mobile-memory-tabs button{flex:1;min-width:0;min-height:38px;border:0;border-radius:12px;background:transparent;color:var(--jn-muted-ink,var(--jn-ink));font-size:12px;font-weight:600;padding:5px 3px}
@@ -401,3 +401,15 @@ html:root body .page-shell #memoriesPage :is(#memoryHeroCoverControls .memory-he
 html:root body .page-shell #memoriesPage :is(#memoryHeroCoverControls,#memoryAlbumStory .album-hero-actions) details:not([open])>.memory-hero-cover-menu,
 html:root body .page-shell #memoriesPage #memoryAlbumStory .album-hero-actions:not([open])>.album-hero-menu{display:none!important}
 @media(prefers-reduced-transparency:reduce){html:root[data-surface-style="crystal"] body .page-shell #memoriesPage :is(#memoryHeroCoverControls .memory-hero-cover-menu,#memoryAlbumStory .album-hero-menu){background:var(--jn-paper)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+
+/* Cover-integrated album return; no separate toolbar row. */
+html:root body .page-shell #memoriesPage #memoryAlbumDetailInline #memoryAlbumStory #memoryAlbumDetailInlineBack{
+ position:absolute!important;top:16px!important;left:18px!important;right:auto!important;z-index:6;
+ width:42px!important;height:42px!important;min-height:42px!important;min-width:42px!important;padding:0!important;margin:0!important;
+ display:grid!important;place-items:center!important;border-radius:50%!important;border:1px solid #ffffff66!important;
+ background:#171a1acc!important;color:#fff!important;box-shadow:none!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+html:root body .page-shell #memoriesPage #memoryAlbumDetailInline #memoryAlbumStory #memoryAlbumDetailInlineBack svg{display:block;pointer-events:none}
+@media(max-width:760px),(pointer:coarse) and (max-width:900px){
+ html:root body .page-shell #memoriesPage #memoryAlbumDetailInline #memoryAlbumStory{padding-top:68px!important}
+}
