@@ -77,13 +77,23 @@ html:root body .page-shell #memoryAlbumDetailInline .archive-detail-actions{disp
 #familyFloatingNav button svg{width:19px;height:19px;flex:none;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
 #familyFloatingNav button:focus-visible{outline:2px solid currentColor;outline-offset:1px}#familyFloatingNav[hidden],#familyFloatingNav button[hidden]{display:none!important}
 body:has(.memory-lightbox) #familyFloatingNav,body:has(#memory-book-modal:not([hidden])) #familyFloatingNav,body:has(#driveConnectOverlay:not([hidden])) #familyFloatingNav,body:has(#memoryUploadNote:not([hidden])) #familyFloatingNav{visibility:hidden}
-html:root body .page-shell :is(#familySettingsPage,#memoriesPage,#familyHubPage,#familyRoomPage,#familyFinancePage):not([hidden]){padding-bottom:88px!important;scroll-padding-bottom:88px}
+/* Reserve space at the END of the scrollable content, never a fixed empty footer band. */
+html:root body .page-shell :is(#memoriesPage,#familyHubPage,#familyFinancePage):not([hidden]){padding-bottom:0!important;scroll-padding-bottom:0}
+html:root body .page-shell #memoriesPage .memories-content,html:root body .page-shell #familyHubPage .hub-feed{padding-bottom:max(58px,calc(env(safe-area-inset-bottom) + 48px))!important;scroll-padding-bottom:58px}
+html:root body .page-shell :is(#familySettingsPage,#familyRoomPage):not([hidden]){padding-bottom:max(58px,calc(env(safe-area-inset-bottom) + 48px))!important;scroll-padding-bottom:58px}
 body:has(#familyFloatingNav:not([hidden])) #settingsToast{bottom:max(82px,calc(env(safe-area-inset-bottom) + 74px))}
 @media(max-width:650px){#familyFloatingNav button{font-size:12px;padding:8px 10px}html:root body .page-shell #memoriesPage .memories-topbar{margin-bottom:10px!important}html:root body .page-shell #familyFinancePage .family-finance-heading{flex:1 1 100%!important}}
 
 /* Quiet privacy footer, not a separate card. It stays in document flow. */
-html:root body .page-shell #memoriesPage .memories-privacy{display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:wrap!important;gap:5px 7px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:24px 0 0!important;padding:10px 6px 0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;min-height:0!important;color:var(--jn-muted-ink)!important;text-align:center;font-size:12px!important;line-height:1.6!important}
+html:root body .page-shell #memoriesPage .memories-privacy{display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:wrap!important;gap:4px 6px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:12px 0 0!important;padding:4px 4px 0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;min-height:0!important;color:var(--jn-muted-ink)!important;text-align:center;font-size:12px!important;line-height:1.6!important}
 html:root body .page-shell #memoriesPage .memories-privacy::before,html:root body .page-shell #memoriesPage .memories-privacy::after{display:none!important}
 html:root body .page-shell #memoriesPage .memories-privacy svg{width:14px;height:14px;flex:0 0 14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 html:root body .page-shell #memoriesPage .memories-privacy>span{display:inline!important;width:auto!important;height:auto!important;min-width:0!important;padding:0!important;margin:0!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:inherit!important;font-size:inherit!important;font-weight:600!important}
-html:root body .page-shell #memoriesPage .memories-privacy>small{flex:0 1 100%;font-size:11px!important;line-height:1.65!important;color:inherit!important;margin:0!important}
+html:root body .page-shell #memoriesPage .memories-privacy>small{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap!important}
+
+/* Compact floating dock: no permanent bottom gutter. */
+#familyFloatingNav{bottom:max(10px,calc(env(safe-area-inset-bottom) + 4px));right:max(12px,env(safe-area-inset-right));padding:3px;gap:3px}
+#familyFloatingNav button{min-height:42px;padding:6px 11px}
+body:has(#familyFloatingNav:not([hidden])) #settingsToast{bottom:max(64px,calc(env(safe-area-inset-bottom) + 60px))}
+
+html:root body .page-shell #familySettingsPage .family-settings-grid{padding-bottom:0!important}
