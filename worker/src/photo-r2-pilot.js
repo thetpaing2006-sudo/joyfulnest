@@ -1,44 +1,53 @@
-// R2 photo delivery pilot. Drive remains the canonical backup until primary migration is verified.
-const MAX=2*1024*1024;
-export function photoKey(family,id,kind){return "families/"+encodeURIComponent(family)+"/"+encodeURIComponent(id)+"/"+kind;}
-export function enabled(env){return !!env.PHOTOS && env.PHOTO_R2_PILOT==="true";}
-export async function readPhoto(env,family,id,kind){
- if(!enabled(env)||!["thumbnail","viewer"].includes(kind))return null;
- const obj=await env.PHOTOS.get(photoKey(family,id,kind));
- if(!obj)return null;
- return new Response(obj.body,{headers:{"Content-Type":obj.httpMetadata?.contentType||"image/jpeg","Cache-Control":"private, max-age=300","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
+// Private, Drive-backed, byte-bounded cache. Never stores the only copy.
+const MAX=2*1024*1024, DAY=86400000;
+export const enabled=env=>!!env.PHOTOS&&env.PHOTO_R2_PILOT==="true";
+export function photoKey(family,id,kind,driveId){return ["families",family,id,kind,driveId].map(encodeURIComponent).join("/");}
+export async function readPhoto(env,family,id,kind,driveId){
+ if(!enabled(env)||!driveId||!["thumbnail","viewer"].includes(kind))return null;
+ const key=photoKey(family,id,kind,driveId);
+ const row=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE object_key=? AND state='ready' AND expires_at>?").bind(key,Date.now()).first();
+ if(!row)return null;
+ const obj=await env.PHOTOS.get(key);if(!obj)return null;
+ return new Response(obj.body,{headers:{"Content-Type":obj.httpMetadata?.contentType||"image/jpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
 }
 export async function savePhoto(env,family,id,kind,file,driveId){
- if(!enabled(env)||!driveId||!file||!["image/jpeg","image/webp"].includes(file.type)||file.size>MAX||!file.size)return false;
- // Explicit opt-in pilot budget: reserve bytes atomically before writing.
- const key=photoKey(family,id,kind);
- const reserve=await env.DB.prepare("INSERT INTO photo_r2_pilot_objects(object_key,family_id,media_id,kind,bytes,drive_file_id) SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM photo_r2_pilot_archives WHERE family_id=?) AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects)+?<=8000000000 AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE family_id=?)+?<=500000000 ON CONFLICT(object_key) DO NOTHING").bind(key,family,id,kind,file.size,driveId,family,file.size,family,file.size).run();
+ if(!enabled(env)||!driveId||!file||!["thumbnail","viewer"].includes(kind)||!["image/jpeg","image/webp"].includes(file.type)||file.size>MAX||!file.size)return false;
+ const key=photoKey(family,id,kind,driveId),now=Date.now(),familyCap=500000000,kindCap=kind==="thumbnail"?1000000000:7000000000;
+ const reserve=await env.DB.prepare("INSERT INTO photo_r2_pilot_objects(object_key,family_id,media_id,kind,bytes,drive_file_id,state,expires_at) SELECT ?,?,?,?,?,?,'pending',? WHERE NOT EXISTS (SELECT 1 FROM photo_r2_pilot_archives WHERE family_id=?) AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects)+?<=8000000000 AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE family_id=?)+?<=? AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE kind=?)+?<=? ON CONFLICT(object_key) DO NOTHING").bind(key,family,id,kind,file.size,driveId,now+(kind==="thumbnail"?7*DAY:DAY),family,file.size,family,file.size,familyCap,kind,file.size,kindCap).run();
  if(!reserve.meta?.changes)return false;
- try{await env.PHOTOS.put(key,file.stream(),{httpMetadata:{contentType:file.type}});return true;}
- catch(e){await env.DB.prepare("DELETE FROM photo_r2_pilot_objects WHERE object_key=?").bind(key).run();throw e;}
+ // On an ambiguous write failure keep the reservation; never undercount R2 bytes.
+ await env.PHOTOS.put(key,file.stream(),{httpMetadata:{contentType:file.type}});
+ await env.DB.prepare("UPDATE photo_r2_pilot_objects SET state='ready' WHERE object_key=? AND state='pending'").bind(key).run();return true;
 }
-export async function archivePilot(env,session,getToken,googleApi){
- if(session.role!=="owner")throw Error("Owner access required.");
- if(!enabled(env))throw Error("R2 photo pilot is not enabled.");
- const family=session.family_id,token=await getToken(env,family);
- await env.DB.prepare("INSERT OR IGNORE INTO photo_r2_pilot_archives(family_id,created_at) VALUES(?,?)").bind(family,new Date().toISOString()).run();
- const rows=await env.DB.prepare("SELECT object_key,drive_file_id,bytes FROM photo_r2_pilot_objects WHERE family_id=? LIMIT 20").bind(family).all();
- let released=0;
- for(const row of rows.results||[]){
-  const result=await googleApi(token,"/files/"+encodeURIComponent(row.drive_file_id)+"?fields=id,size,trashed");
-  const meta=await result.json().catch(()=>({}));
-  if(!result.ok||meta.trashed||Number(meta.size)!==row.bytes)continue;
-  const obj=await env.PHOTOS.get(row.object_key);
-  if(obj){
-   const source=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(row.drive_file_id)+"?alt=media",{headers:{Authorization:"Bearer "+token}});
-   if(!source.ok)continue;
-   const [x,y]=await Promise.all([obj.arrayBuffer(),source.arrayBuffer()]);
-   const [hx,hy]=await Promise.all([crypto.subtle.digest("SHA-256",x),crypto.subtle.digest("SHA-256",y)]);
-   if(new Uint8Array(hx).some((v,i)=>v!==new Uint8Array(hy)[i]))continue;
-   await env.PHOTOS.delete(row.object_key);
-  }
-  await env.DB.prepare("DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND family_id=?").bind(row.object_key,family).run();released++;
- }
+export async function cacheResponse(env,family,id,kind,driveId,response){
+ if(!enabled(env)||!driveId||response.status!==200||!["thumbnail","viewer"].includes(kind)){void response.body?.cancel();return;}
+ const type=(response.headers.get("Content-Type")||"").split(";")[0].toLowerCase();
+ const length=Number(response.headers.get("Content-Length"));if(!length||length>MAX||!["image/jpeg","image/webp"].includes(type)){void response.body?.cancel();return;}
+ const blob=await response.blob();if(blob.size!==length)return;
+ await savePhoto(env,family,id,kind,blob,driveId);
+}
+async function release(env,row){
+ const claimed=await env.DB.prepare("UPDATE photo_r2_pilot_objects SET state='deleting' WHERE object_key=? AND state='ready'").bind(row.object_key).run();
+ if(!claimed.meta?.changes)return false;
+ try{await env.PHOTOS.delete(row.object_key);await env.DB.prepare("DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND state='deleting'").bind(row.object_key).run();return true;}
+ catch{await env.DB.prepare("UPDATE photo_r2_pilot_objects SET state='ready' WHERE object_key=? AND state='deleting'").bind(row.object_key).run();return false;}
+}
+export async function expireCache(env){
+ if(!enabled(env))return;
+ const rows=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE state='ready' AND expires_at<=? LIMIT 100").bind(Date.now()).all();
+ for(const row of rows.results||[])await release(env,row);
+}
+export async function archivePilot(env,session){
+ if(session.role!=="owner"||!enabled(env))throw Error("Unavailable.");
+ const family=session.family_id;
+ // All admitted objects were already successfully written to Drive. Only disposable copies are released.
+ const rows=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE family_id=? AND state='ready' LIMIT 20").bind(family).all();
+ let released=0;for(const row of rows.results||[])if(await release(env,row))released++;
  const pending=await env.DB.prepare("SELECT COUNT(*) AS n FROM photo_r2_pilot_objects WHERE family_id=?").bind(family).first();
  return {released,remaining:Number(pending?.n||0),archived:Number(pending?.n||0)===0};
+}
+export async function cacheStatus(env,family){
+ if(!enabled(env))return {enabled:false};
+ const row=await env.DB.prepare("SELECT COALESCE(SUM(bytes),0) AS bytes, COUNT(*) AS objects FROM photo_r2_pilot_objects WHERE family_id=?").bind(family).first();
+ return {enabled:true,bytes:Number(row?.bytes||0),objects:Number(row?.objects||0),familyLimitBytes:500000000};
 }
