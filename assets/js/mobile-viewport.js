@@ -22,6 +22,9 @@
     for(const el of [document.body,document.querySelector(".page-shell"),...pages])if(el&&el.scrollLeft)el.scrollLeft=0;
    });
   }
+  // Recenter accidental layout overflow after resize or keyboard dismissal, but never undo user zoom.
+  const center=()=>{if(!mobile()||Math.abs((window.visualViewport?.scale||1)-1)>.05||document.querySelector(".memory-lightbox:not([hidden])"))return;for(const el of [document.scrollingElement,document.body,document.querySelector(".page-shell"),document.getElementById("memoriesPage"),document.getElementById("memoriesContent")])if(el&&el.scrollLeft)el.scrollLeft=0;};
+  window.addEventListener("resize",center,{passive:true});window.visualViewport?.addEventListener("resize",center,{passive:true});document.addEventListener("focusout",()=>requestAnimationFrame(center));
   const observer=new MutationObserver(update);
   pages.forEach(p=>observer.observe(p,{attributes:true,attributeFilter:["hidden"]}));
  }
