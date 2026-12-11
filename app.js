@@ -3684,12 +3684,13 @@ function renderDrivePool(data){
  add.disabled=accounts.length>=data.maxAccounts;
  add.onclick=async()=>{add.disabled=true;try{await connectFamilyDrive(null,accounts.length>0)}catch(e){settingsNotice(e.message,"error");add.disabled=false}};
  if(!accounts.length){list.append(storageText("p",storageT("Connect your Google Drive to save original memories.","မူရင်းအမှတ်တရများ သိမ်းရန် Google Drive ချိတ်ဆက်ပါ။")));return}
- for(const row of accounts){
+ for(const row of [...accounts].sort((a,b)=>Number(b.active)-Number(a.active)||Number(a.albumCount>0)-Number(b.albumCount>0))){
   const card=storageText("div","","drive-pool-account");
   card.append(storageText("strong",row.accountEmail||"Google Drive"));
   const badges=storageText("div","","drive-pool-badges");
   if(row.primary)badges.append(storageText("span",storageT("Original Drive","မူလ Drive"),"drive-pool-badge"));
-  badges.append(storageText("span",row.active?storageT("New albums","Album အသစ်များ"):storageT("Existing albums / standby","Album အဟောင်းများ / အရန်"),"drive-pool-badge"));
+  const role=row.active?"active":row.albumCount>0?"archive":"standby";
+  badges.append(storageText("span",role==="active"?storageT("Active Drive","လက်ရှိ Drive"):role==="archive"?storageT("Archive Drive","အမှတ်တရအဟောင်း Drive"):storageT("Standby Drive","အရန် Drive"),"drive-pool-badge drive-role-"+role));
   badges.append(storageText("span",row.albumCount+" "+storageT("albums","Album"),"drive-pool-badge"));card.append(badges);
   const q=row.storage;
   if(q?.known){card.append(storageMeter(storageT("Google account storage","Google သိုလှောင်မှု"),q.used/1e9,q.limit/1e9," GB"));card.append(storageText("small",(q.free/1e9).toFixed(1)+" GB "+storageT("available","ကျန်ရှိ")+(q.blocked?storageT(" · Nearly full"," · ပြည့်လုနီးပါး"):"")));}
