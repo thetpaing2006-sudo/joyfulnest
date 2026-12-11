@@ -416,8 +416,8 @@ let memoryIntelligenceAccess=false;
 async function showMemories(target={}){
   const user=window.currentJoyfulnestUser;
   if(!user||user.role==="guest")return;
-  window.JoyfulnestRooms.hide();window.JoyfulnestRooms.setURL("memories");
-  const selected="albums";
+  window.JoyfulnestRooms.hide();if(!target.restore)window.JoyfulnestRooms.setURL("memories");
+  const selected=["albums","all","videos"].includes(target.tab)?target.tab:"albums";
   manusAlbumSelectedYear=target.year||"all";manusAlbumSearchValue="";
   const search=document.getElementById("manusAlbumSearch");if(search)search.value="";
   document.getElementById("memorySearchResults").hidden=true;
@@ -462,6 +462,7 @@ document.getElementById("backFromMemories").addEventListener("click",()=>{
 document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
   tab.addEventListener("click",()=>{
     const selected=tab.dataset.memoryTab;
+    window.JoyfulnestRooms.setURL(selected==="albums"?"memories":"memories/"+selected);
     document.querySelectorAll("[data-memory-tab]").forEach(item=>{
       const active=item===tab;
       item.classList.toggle("is-active",active);
@@ -2054,7 +2055,8 @@ async function bindMemoryAlbumBook(albumId){
  let album=(gallery?gallery._memoryAlbums||[]:[]).find(item=>item.id===albumId);
  if(!album)return false;
  if(album.preparation?.activeManifest&&album.preparation?.status==="ready"&&!(album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion))){
-  activeMemoryAlbumId=albumId;activeMemoryAlbum=album;activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,gallery);
+  if(location.hash!=="#family/memories/album/"+encodeURIComponent(albumId))history.pushState(null,"","#family/memories/album/"+encodeURIComponent(albumId));
+ activeMemoryAlbumId=albumId;activeMemoryAlbum=album;activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,gallery);
   await exportMemoryAlbumPdf();
   return Boolean(album.preparation?.pdfExport&&Number(album.preparation.pdfExport.version)===Number(album.preparation.activeVersion));
  }
@@ -2720,6 +2722,7 @@ function openUploadedMemoryAlbum(albumId){
  document.getElementById("memoryAlbumDetailGallery").dataset.albumId=album.id;
 }
 document.getElementById("memoryAlbumDetailInlineBack").addEventListener("click",()=>{
+ window.JoyfulnestRooms.setURL("memories");
  document.getElementById("memoryAlbumDetailInline").hidden=true;
  document.getElementById("memory-book-modal").hidden=true;
  document.getElementById("memoryAlbumsOverview").hidden=false;
