@@ -299,3 +299,16 @@ html:root[data-surface-style="crystal"] body :is(.family-home-link,.family-ident
   background:var(--jn-cream)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
  }
 }
+
+/* Crystal uses one continuous canvas. Legacy room backgrounds are opaque
+   mobile-only rectangles and must not cover the shared illumination. */
+html:root[data-surface-style="crystal"] body :is(#memoriesPage,#familyHubPage,#familyFinancePage,#familyRoomPage,#loginPage,#familySettingsPage){
+ background:transparent!important;
+}
+html:root[data-surface-style="crystal"] body #memoriesPage :is(.memories-content,.memories-all-view,.memories-albums-view,.memories-videos,.memory-album-detail-inline,#memoryAlbumsOverview,#memoryAlbumDetailGallery){
+ background:transparent!important;box-shadow:none!important;
+}
+html:root[data-surface-style="crystal"] body #memoriesPage .memories-content::before{display:none!important}
+html:root[data-surface-style="crystal"] body #memoriesPage .memories-topbar{
+ background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
