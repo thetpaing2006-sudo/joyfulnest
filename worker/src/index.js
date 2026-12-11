@@ -115,6 +115,15 @@ async function createSession(db, userId, familyId) {
     .bind(crypto.randomUUID(), userId, familyId, tokenHash, expires, new Date().toISOString()).run();
   return token;
 }
+// Daily activity is recorded only for authenticated non-guest family members.
+const activityDays=new Map();
+async function recordFamilyActivity(env,family){
+ const day=new Date().toISOString().slice(0,10);
+ if(activityDays.get(family)===day)return;
+ if(activityDays.size>=1000)activityDays.delete(activityDays.keys().next().value);
+ activityDays.set(family,day);
+ try{await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_at) VALUES(?,?,'platform',NULL,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at WHERE scope='platform' AND family_id IS NULL AND updated_at<excluded.updated_at AND substr(updated_at,1,10)<>substr(excluded.updated_at,1,10)").bind("platform.storage.activity:"+family,JSON.stringify(day),new Date().toISOString()).run();}catch{activityDays.delete(family);}
+}
 async function getSession(request, env) {
   const token = cookieValue(request, SESSION_COOKIE);
   if (!token || token.length !== 64) return null;
@@ -130,6 +139,7 @@ async function getSession(request, env) {
     WHERE s.token_hash = ? AND s.expires_at > ? AND u.status = 'active' AND fm.status = 'active'
     LIMIT 1
   `).bind(tokenHash, now).first();
+  if(row&&row.role!=="guest")await recordFamilyActivity(env,row.family_id);
   return row || null;
 }
 async function handleBootstrap(request, env) {
@@ -2271,7 +2281,7 @@ async function handleLogout(request, env) {
   return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
 }
 export default {
-  async scheduled(controller, env, ctx) { await processMemoryDeleteJobs(env); await expireCache(env); await expireDriveBudget(env); },
+  async scheduled(controller, env, ctx) { await Promise.allSettled([processMemoryDeleteJobs(env),expireCache(env),expireDriveBudget(env)]); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Allow": "GET, POST, OPTIONS" } });
