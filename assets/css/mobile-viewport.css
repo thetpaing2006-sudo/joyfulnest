@@ -581,8 +581,6 @@ html:root body:has(dialog[open],.memory-lightbox:not([hidden]),#memoryUploadNote
  html:root body.jn-mobile-dock-active .page-shell:has(#dashboard:not([hidden]) #familyHomeContent:not([hidden])){height:100dvh!important;min-height:0!important;max-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;display:block!important;padding-top:max(8px,env(safe-area-inset-top))!important;padding-bottom:calc(100px + env(safe-area-inset-bottom))!important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
  html:root body.jn-mobile-dock-active .page-shell #dashboard:has(#familyHomeContent:not([hidden])):not([hidden]){height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;display:flex!important;flex-direction:column!important;flex:none!important}
  html:root body.jn-mobile-dock-active .page-shell #dashboard #familyHomeContent:not([hidden]){height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;flex:none!important;padding-bottom:0!important;gap:18px!important}
- html:root body.jn-mobile-dock-active .page-shell #dashboard:has(#familyHomeContent:not([hidden]))>.dashboard-top-controls{position:sticky!important;top:0!important;z-index:20!important;flex:none!important;min-height:44px!important;padding:5px 0!important;margin-bottom:8px!important;background:color-mix(in srgb,var(--jn-paper) 65%,transparent)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:transform .22s ease,opacity .22s ease}
- html:root body.jn-mobile-dock-active .page-shell #dashboard:has(#familyHomeContent:not([hidden]))>.dashboard-top-controls.jn-home-header-away{transform:translateY(-120%);opacity:0;pointer-events:none}
  html:root body.jn-mobile-dock-active .page-shell #dashboard .dashboard-heading{flex:none!important;margin-bottom:8px!important}
  html:root body.jn-mobile-dock-active .page-shell #dashboard .dashboard-heading h1{font-size:clamp(20px,5.8vw,25px)!important;line-height:1.35!important}
  html:root body.jn-mobile-dock-active .page-shell #dashboard .family-home-feature{height:auto!important;min-height:224px!important;align-items:flex-end!important}
@@ -592,3 +590,19 @@ html:root body:has(dialog[open],.memory-lightbox:not([hidden]),#memoryUploadNote
  html:root body.jn-mobile-dock-active .page-shell #dashboard .family-space-room:not([hidden]){height:auto!important;max-height:none!important}
 }
 @media(prefers-reduced-motion:reduce){.dashboard-top-controls{transition:none!important}}
+
+/* Keep the whole welcome area together; desktop/settings retain their former layout. */
+#jnHomeHeaderGroup{display:contents}
+@media(max-width:760px),(pointer:coarse) and (max-width:900px){
+ html:root body.jn-mobile-dock-active .page-shell #dashboard:has(#familyHomeContent:not([hidden]))>#jnHomeHeaderGroup{
+ display:flex!important;flex-direction:column!important;flex:none!important;position:sticky!important;top:0!important;z-index:20!important;
+ min-width:0!important;padding:0!important;margin:0!important;
+ transition:transform .25s ease,opacity .25s ease;isolation:isolate;
+ }
+ html:root body.jn-mobile-dock-active .page-shell #dashboard:has(#familyHomeContent:not([hidden]))>#jnHomeHeaderGroup::before{
+ content:"";position:absolute;inset:0 -4px;z-index:-1;border-radius:18px;background:color-mix(in srgb,var(--jn-paper) 72%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);pointer-events:none;
+ }
+ html:root body.jn-mobile-dock-active .page-shell #dashboard:has(#familyHomeContent:not([hidden]))>#jnHomeHeaderGroup.jn-home-header-away{transform:translateY(-110%);opacity:0;pointer-events:none}
+ html:root body.jn-mobile-dock-active .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls{position:static!important;min-height:44px!important;padding:5px 0!important;margin-bottom:8px!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+@media(prefers-reduced-motion:reduce){#jnHomeHeaderGroup{transition:none!important}}
