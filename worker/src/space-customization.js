@@ -41,11 +41,21 @@ export async function handlePortalCopy(request,env,s=null){
  const copy=normalizeCopy(value.copy);await saveSetting(env,COPY_KEY,copy,s);
  return response({copy,canPublish:true});
 }
+const profileAssetKey=(familyId,id)=>"family.profile.asset."+familyId+"."+id;
+export async function readProfileAsset(env,familyId,id){return readSetting(env,profileAssetKey(familyId,id),familyId)}
+export async function saveUploadedProfile(env,s,asset,crop){
+ const key=memberKey(s.family_id,s.user_id),current=await readSetting(env,key,s.family_id),now=new Date().toISOString();
+ const statement=(k,v)=>env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_by=excluded.updated_by,updated_at=excluded.updated_at").bind(k,JSON.stringify(v),"family",s.family_id,s.user_id,now);
+ await env.DB.batch([statement(profileAssetKey(s.family_id,asset.id),asset),statement(key,{...current,profilePhoto:{id:asset.id,crop}})]);
+ return getSpace(env,s);
+}
 async function approvedPhoto(env,familyId,reference){
  const id=typeof reference==="string"?reference:reference?.id;
  const crop=reference?.crop;
  if(typeof reference==="object"&&reference!==null&&!validCrop(crop))return null;
  if(typeof id!=="string"||!id||id.length>100)return null;
+ const asset=await readProfileAsset(env,familyId,id);
+ if(asset.driveFileId){const url="/api/family/appearance/photo/"+encodeURIComponent(id)+cropFragment(crop);return {id,url,coverUrl:url};}
  const row=await env.DB.prepare("SELECT id, thumbnail_drive_file_id AS thumbnail, viewer_drive_file_id AS viewer FROM family_media WHERE id=? AND family_id=? AND moderation_status='approved' AND media_type='image' AND mime_type IN ('image/jpeg','image/png','image/webp','image/gif','image/avif')").bind(id,familyId).first();
  return row?{id:row.id,url:"/api/memories/"+encodeURIComponent(row.id)+"/"+(crop?(row.viewer?"viewer":"content"):(row.thumbnail?"thumbnail":"content"))+cropFragment(crop),coverUrl:"/api/memories/"+encodeURIComponent(row.id)+"/"+(row.viewer?"viewer":"content")+cropFragment(crop)}:null;
 }
