@@ -428,7 +428,7 @@ async function showMemories(target={}){
   document.getElementById("memoriesPage").hidden=false;
   document.getElementById("memoriesFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
   refreshDriveConnectionStatus();
-  window.JoyfulnestAPI.request("/memories/photo-storage").then(v=>{const el=document.getElementById("archiveR2Photos");if(el){el.hidden=!(v.enabled&&v.owner);let status=document.getElementById("photoCacheStatus");if(!status){status=document.createElement("small");status.id="photoCacheStatus";status.style.display="block";el.after(status);}status.hidden=!v.enabled||!v.owner;status.textContent=v.enabled?"Photo cache: "+(Number(v.bytes||0)/1000000).toFixed(1)+" MB / "+(Number(v.familyLimitBytes||0)/1000000)+" MB":"";}}).catch(()=>{});
+  window.JoyfulnestAPI.request("/memories/photo-storage").then(v=>{const el=document.getElementById("archiveR2Photos");if(el){el.hidden=!(v.enabled&&v.owner);let status=document.getElementById("photoCacheStatus");if(!status){status=document.createElement("small");status.id="photoCacheStatus";status.style.display="block";el.after(status);}status.hidden=!v.enabled||!v.owner;status.textContent=v.enabled?"Photo cache: "+(Number(v.bytes||0)/1000000).toFixed(1)+" MB / "+(Number(v.familyLimitBytes||0)/1000000)+" MB":"";if(v.driveUsage)status.textContent+=" · Drive requests today: "+v.driveUsage.requestsToday+" / "+v.driveUsage.dailyLimit;}}).catch(()=>{});
   document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
     const active=tab.dataset.memoryTab===selected;
     tab.classList.toggle("is-active",active);
