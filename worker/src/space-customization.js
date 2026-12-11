@@ -57,7 +57,7 @@ async function approvedPhoto(env,familyId,reference){
  const asset=await readProfileAsset(env,familyId,id);
  if(asset.driveFileId){const url="/api/family/appearance/photo/"+encodeURIComponent(id)+cropFragment(crop);return {id,url,coverUrl:url};}
  const row=await env.DB.prepare("SELECT id, thumbnail_drive_file_id AS thumbnail, viewer_drive_file_id AS viewer FROM family_media WHERE id=? AND family_id=? AND moderation_status='approved' AND media_type='image' AND mime_type IN ('image/jpeg','image/png','image/webp','image/gif','image/avif')").bind(id,familyId).first();
- return row?{id:row.id,url:"/api/memories/"+encodeURIComponent(row.id)+"/"+(crop?(row.viewer?"viewer":"content"):(row.thumbnail?"thumbnail":"content"))+cropFragment(crop),coverUrl:"/api/memories/"+encodeURIComponent(row.id)+"/"+(row.viewer?"viewer":"content")+cropFragment(crop)}:null;
+ return row?{id:row.id,url:"/api/memories/"+encodeURIComponent(row.id)+"/"+(crop?"viewer":"thumbnail")+cropFragment(crop),coverUrl:"/api/memories/"+encodeURIComponent(row.id)+"/viewer"+cropFragment(crop)}:null;
 }
 function palettes(value){return {surfaceStyle:["standard","crystal"].includes(value.surfaceStyle)?value.surfaceStyle:null,lightPalette:LIGHT.has(value.lightPalette)?value.lightPalette:null,darkPalette:DARK.has(value.darkPalette)?value.darkPalette:null}}
 const cleanText=(v,max)=>typeof v==="string"?v.trim().slice(0,max):"";

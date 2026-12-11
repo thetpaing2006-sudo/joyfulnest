@@ -645,7 +645,8 @@ function memoryMediaPreview(item,alt){
      const poster=document.createElement("img");poster.alt=alt||item.fileName||"Family video";poster.loading="lazy";poster.decoding="async";poster.src=localUrl;
      const old=wrap.querySelector("img");if(old)old.replaceWith(poster);else{wrap.classList.remove("is-missing");wrap.replaceChildren(poster);}
      video.removeAttribute("src");video.load();video.remove();
-     if(!item.thumbnailDriveFileId){
+     if(!item.thumbnailDriveFileId&&!item.thumbnailCacheAttempted){
+      item.thumbnailCacheAttempted=true;
       const form=new FormData();form.append("thumbnail",blob,"thumbnail.jpg");
       try{
        const response=await fetch(url+"/thumbnail",{method:"POST",credentials:"same-origin",body:form});
@@ -2919,7 +2920,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
           }else{showMissing();return;}
         }
         if(viewer!==owner||viewer.dataset.mediaRequest!==requestId||viewer.classList.contains("is-editing-memory"))return;
-        if(!record?.viewerUrl)backfillMemoryViewerImage(record,nextImage,element);
+        if(!record?.viewerDriveFileId&&Math.max(nextImage.naturalWidth,nextImage.naturalHeight)>1920)backfillMemoryViewerImage(record,nextImage,element);
 
         // A cached image that is already on screen needs no transition.
         if(nextImage===current&&current?.isConnected){
@@ -3132,7 +3133,8 @@ async function createMemoryViewerImage(file){
 
 
 async function backfillMemoryViewerImage(record,image,element){
- if(!record?.id||record.viewerUrl||record.viewerImagePending||!image?.naturalWidth)return;
+ if(!record?.id||record.viewerDriveFileId||record.viewerImagePending||record.viewerCacheAttempted||!image?.naturalWidth)return;
+ record.viewerCacheAttempted=true;
  record.viewerImagePending=true;
  try{
   const width=image.naturalWidth,height=image.naturalHeight;

@@ -4,15 +4,8 @@ import {countKpis} from './drive-budget.js';
 const MAX=2*1024*1024, DAY=86400000;
 export const enabled=env=>!!env.PHOTOS&&env.PHOTO_R2_PILOT==="true";
 export function photoKey(family,id,kind,driveId){return ["families",family,id,kind,driveId].map(encodeURIComponent).join("/");}
-// Sample eligible cache lookups to avoid a telemetry write on every photo request.
-async function sampleLookup(env,hit){
- await countKpis(env,[hit?'r2:hit':'r2:miss']);
- if(Math.random()>=1/16)return;
- try{
-  const day=Math.floor(Date.now()/DAY)*DAY;
-  await env.DB.prepare("INSERT INTO drive_request_budget(scope,bucket,period,requests) VALUES(?,?,?,1) ON CONFLICT(scope,bucket,period) DO UPDATE SET requests=requests+1").bind(hit?"cache-sample:hit":"cache-sample:miss",day,DAY).run();
- }catch{/* Telemetry must not prevent photo access. */}
-}
+// Exact counters replaced the redundant 1-in-16 sample writes.
+async function sampleLookup(env,hit){await countKpis(env,[hit?'r2:hit':'r2:miss']);}
 export async function readPhoto(env,family,id,kind,driveId){
  if(!enabled(env)||!driveId||!["thumbnail","viewer"].includes(kind))return null;
  const key=photoKey(family,id,kind,driveId);
@@ -32,10 +25,10 @@ export async function savePhoto(env,family,id,kind,file,driveId){
  let reserve=await admit();
  if(!reserve.meta?.changes){
   if(file.size>familyCap||file.size>kindCap||await env.DB.prepare("SELECT family_id FROM photo_r2_pilot_archives WHERE family_id=?").bind(family).first())return false;
-  const exists=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE object_key=?").bind(key).first();if(exists)return false;
+  const exists=await env.DB.prepare("SELECT object_key,state,expires_at FROM photo_r2_pilot_objects WHERE object_key=?").bind(key).first();if(exists){if(exists.state!=="ready"||exists.expires_at>now||!await release(env,exists))return false;reserve=await admit();if(!reserve.meta?.changes)return false;}
   // Never evict another family's fresh cache for a per-family limit. Expired copies are always safe to release.
-  const rows=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE state='ready' AND (expires_at<=? OR (family_id=? AND kind=?)) ORDER BY CASE WHEN expires_at<=? THEN 0 ELSE 1 END,expires_at LIMIT 8").bind(now,family,kind,now).all();
-  for(const row of rows.results||[]){await release(env,row);reserve=await admit();if(reserve.meta?.changes)break;}
+  if(!reserve.meta?.changes){const rows=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE state='ready' AND (expires_at<=? OR (family_id=? AND kind=?)) ORDER BY CASE WHEN expires_at<=? THEN 0 ELSE 1 END,expires_at LIMIT 8").bind(now,family,kind,now).all();
+  for(const row of rows.results||[]){await release(env,row);reserve=await admit();if(reserve.meta?.changes)break;}}
  }
  if(!reserve.meta?.changes)return false;
  if(!await reserveR2Operation(env,"write",policy)){await env.DB.prepare("DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND state='pending'").bind(key).run();return false;}
@@ -46,9 +39,9 @@ export async function savePhoto(env,family,id,kind,file,driveId){
 export async function cacheResponse(env,family,id,kind,driveId,response){
  if(!enabled(env)||!driveId||response.status!==200||!["thumbnail","viewer"].includes(kind)){void response.body?.cancel();return;}
  const type=(response.headers.get("Content-Type")||"").split(";")[0].toLowerCase();
- const length=Number(response.headers.get("Content-Length"));if(!length||length>MAX||!["image/jpeg","image/webp"].includes(type)){void response.body?.cancel();return;}
- const blob=await response.blob();if(blob.size!==length)return;
- await savePhoto(env,family,id,kind,blob,driveId);
+ const length=Number(response.headers.get("Content-Length"));if(length>MAX||!["image/jpeg","image/webp"].includes(type)||!response.body){void response.body?.cancel();return;}
+ const reader=response.body.getReader(),parts=[];let size=0;try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>MAX){void reader.cancel().catch(()=>{});return;}parts.push(value);}}catch{void reader.cancel().catch(()=>{});return;}
+ if(!size||(length&&size!==length))return;await savePhoto(env,family,id,kind,new Blob(parts,{type}),driveId);
 }
 async function release(env,row){
  const claimed=await env.DB.prepare("UPDATE photo_r2_pilot_objects SET state='deleting' WHERE object_key=? AND state='ready'").bind(row.object_key).run();
@@ -70,7 +63,7 @@ export async function expireCache(env,includeInactive=true){
 export async function archivePilot(env,session){
  if(session.role!=="owner"||!enabled(env))throw Error("Unavailable.");
  const family=session.family_id;
- // All admitted objects were already successfully written to Drive. Only disposable copies are released.
+ // Every cache entry is disposable; the original remains in Drive (legacy derivative IDs may also exist).
  const rows=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE family_id=? AND state='ready' LIMIT 20").bind(family).all();
  let released=0;for(const row of rows.results||[])if(await release(env,row))released++;
  const pending=await env.DB.prepare("SELECT COUNT(*) AS n FROM photo_r2_pilot_objects WHERE family_id=?").bind(family).first();
