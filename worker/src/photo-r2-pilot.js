@@ -46,7 +46,7 @@ async function release(env,row){
 }
 export async function expireCache(env){
  if(!enabled(env))return;
- const rows=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE state='ready' AND expires_at<=? ORDER BY expires_at LIMIT 100").bind(Date.now()).all();
+ const rows=await env.DB.prepare("SELECT o.object_key FROM photo_r2_pilot_objects o WHERE o.state='ready' AND (o.expires_at<=? OR EXISTS(SELECT 1 FROM app_settings a WHERE a.key='platform.storage.activity:'||o.family_id AND a.scope='platform' AND a.family_id IS NULL AND a.updated_at<=?)) ORDER BY o.expires_at LIMIT 100").bind(Date.now(),new Date(Date.now()-90*DAY).toISOString()).all();
  for(const row of rows.results||[])await release(env,row);
 }
 export async function archivePilot(env,session){
