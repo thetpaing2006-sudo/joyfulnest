@@ -1,4 +1,4 @@
-import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot} from "./photo-r2-pilot.js";
+import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus} from "./photo-r2-pilot.js";
 import {registrationHandlers} from "./registration.js";
 import {validCrop} from "./photo-crop.js";
 import { handleFamilyRooms } from "./family-rooms.js";
@@ -384,12 +384,13 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
   `).bind(mediaId, familyId).first();
   if (!media || media.moderation_status !== "approved") return json({ error: "Memory not found or not available." }, 404);
   if (kind !== "thumbnail" && kind !== "viewer" && kind !== media.media_type) return json({ error: "Media type does not match this link." }, 404);
-  const pilot=await readPilotPhoto(env,familyId,mediaId,kind).catch(()=>null);if(pilot)return pilot;
   const isDriveGeneratedThumbnail = kind === "thumbnail" && !media.thumbnail_drive_file_id;
   const driveFileId = kind === "thumbnail"
     ? (media.thumbnail_drive_file_id || media.drive_file_id)
     : kind === "viewer" ? (media.viewer_drive_file_id || media.drive_file_id) : media.drive_file_id;
   if (!driveFileId) return json({ error: "Media file not found." }, 404);
+  const canonicalVariant=kind==="thumbnail"?media.thumbnail_drive_file_id:kind==="viewer"?media.viewer_drive_file_id:null;
+  if(!request.headers.get("Range")&&canonicalVariant){const pilot=await readPilotPhoto(env,familyId,mediaId,kind,canonicalVariant).catch(()=>null);if(pilot)return pilot;}
   const token = await getDriveAccessToken(env, familyId);
   const driveHeaders = { Authorization: "Bearer " + token };
   const range = request.headers.get("Range");
@@ -435,7 +436,9 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     if (value) headers.set(name, value);
   }
   headers.set("Cache-Control", "private, no-store");
-  return new Response(response.body, { status: response.status, headers });
+  const result=new Response(response.body,{status:response.status,headers});
+  if(photoPilotEnabled(env)&&canonicalVariant&&response.status===200&&!range)await cacheResponse(env,familyId,mediaId,kind,canonicalVariant,result.clone()).catch(()=>{});
+  return result;
 }
 
 function bytesToBase64(bytes) {
@@ -534,6 +537,7 @@ async function handleCreateMemoryUploadSession(request, env, session) {
     .bind(session.family_id).first();
   if (!connection) return json({ error: "Connect the Family Owner's Google Drive before uploading." }, 409);
   const token = await getDriveAccessToken(env, session.family_id);
+  const guard=await uploadStorageGuard(env,session.family_id,token,size+2*1024*1024);if(guard)return guard;
   const album = await findOrCreateAlbumFolder(env, token, session.family_id, connection.root_folder_id, albumName);
   const id = crypto.randomUUID();
   const initResponse = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,parents,videoMediaMetadata", {
@@ -775,6 +779,7 @@ async function handleMemoryUpload(request, env, session) {
     .bind(session.family_id).first();
   if (!connection) return json({ error: "Connect the Family Owner's Google Drive before uploading." }, 409);
   const accessToken = await getDriveAccessToken(env, session.family_id);
+  const guard=await uploadStorageGuard(env,session.family_id,accessToken,file.size+2*1024*1024);if(guard)return guard;
   const album = await findOrCreateAlbumFolder(env, accessToken, session.family_id, connection.root_folder_id, albumName);
   const originalUpload = async () => {
     const uploadForm = new FormData();
@@ -2089,10 +2094,28 @@ async function handleDriveCallback(request, env) {
   `).bind(pending.family_id, profile.email || null, encryptedRefreshToken, rootFolderId, now, now).run();
   return Response.redirect((env.APP_ORIGIN || "/") + "/?drive=connected#memories", 302);
 }
+async function driveStorageHealth(env, familyId, token) {
+ const response=await googleApi(token,"/about?fields=storageQuota");
+ if(!response.ok)throw Error("Drive capacity unavailable");
+ const {storageQuota:q}=await response.json();
+ const limit=Number(q?.limit),used=Number(q?.usage);
+ if(!Number.isFinite(limit)||limit<=0||!Number.isFinite(used)||used<0)return {known:false};
+ const free=Math.max(0,limit-used),ratio=used/limit;
+ return {known:true,limit,used,free,ratio,blocked:ratio>=0.95};
+}
+async function uploadStorageGuard(env,familyId,token,bytes){
+ if(env.PHOTO_R2_PILOT!=="true")return null;
+ try{
+ const health=await driveStorageHealth(env,familyId,token);
+ if(!health.known||health.blocked||health.free<bytes+Math.max(500000000,health.limit*0.05))return json({error:"Family storage is nearly full. Ask your family owner to free up Google storage."},409);
+ }catch{return json({error:"Family storage could not be checked. Please retry later."},503);}
+ return null;
+}
 async function handleDriveStatus(env, session) {
   const row = await env.DB.prepare("SELECT google_account_email, root_folder_id, connected_at FROM family_drive_connections WHERE family_id = ?")
     .bind(session.family_id).first();
-  return json({ connected: Boolean(row), accountEmail: row?.google_account_email || null, connectedAt: row?.connected_at || null });
+  let storage=null;if(row&&session.role==="owner"&&env.PHOTO_R2_PILOT==="true")try{storage=await driveStorageHealth(env,session.family_id,await getDriveAccessToken(env,session.family_id));}catch{storage={known:false};}
+  return json({ connected: Boolean(row), accountEmail: row?.google_account_email || null, connectedAt: row?.connected_at || null,storage });
 }
 async function handleDriveDisconnect(env, session, ctx) {
   if (session.role !== "owner") return json({ error: "Only the family owner can disconnect Google Drive." }, 403);
@@ -2109,7 +2132,7 @@ async function handleLogout(request, env) {
   return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
 }
 export default {
-  async scheduled(controller, env, ctx) { await processMemoryDeleteJobs(env); },
+  async scheduled(controller, env, ctx) { await processMemoryDeleteJobs(env); await expireCache(env); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Allow": "GET, POST, OPTIONS" } });
@@ -2237,7 +2260,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleCompleteMemoryUploadSession(request, env, session, uploadSessionMatch[1]);
       }
-      if(url.pathname==="/api/memories/photo-storage"&&request.method==="GET"){const session=await getSession(request,env);if(!session||session.role==="guest")return json({error:"Unauthorized."},403);return json({enabled:photoPilotEnabled(env),owner:session.role==="owner"});}
+      if(url.pathname==="/api/memories/photo-storage"&&request.method==="GET"){const session=await getSession(request,env);if(!session||session.role==="guest")return json({error:"Unauthorized."},403);return json({...await cacheStatus(env,session.family_id),owner:session.role==="owner"});}
       if(url.pathname==="/api/memories/archive-photos"&&request.method==="POST"){const session=await getSession(request,env);if(!session||session.role!=="owner"||request.headers.get("Origin")!==url.origin)return json({error:"Unauthorized."},403);try{return json(await archivePilot(env,session,getDriveAccessToken,googleApi));}catch(error){return json({error:"Archive could not be verified. Your memories are unchanged."},409);}}
       if (url.pathname === "/api/memories/upload" && request.method === "POST") {
         const session = await getSession(request, env);
