@@ -614,3 +614,27 @@ html:root body .memory-lightbox .jn-control-icon,html:root body #albumDetailActi
 html:root body .memory-lightbox :is(.memory-lightbox-close,.memory-lightbox-prev,.memory-lightbox-next,.memory-editorial-menu>summary),html:root body #albumDetailActions>summary{align-items:center!important;justify-content:center!important;place-items:center!important;line-height:1!important;text-indent:0!important}
 html:root body .memory-lightbox.jn-viewer-mobile-controls:not(.is-editing-memory):not(.is-photo-expanded)>.memory-editorial-nav :is(button,.memory-editorial-menu>summary){display:grid!important;place-items:center!important}
 html:root body .memory-lightbox .memory-editorial-menu>summary::-webkit-details-marker,html:root body #albumDetailActions>summary::-webkit-details-marker{display:none}
+
+/* Lightweight crystal surfaces for the mobile Home only, without stacked opaque fills. */
+@media(max-width:760px),(pointer:coarse) and (max-width:900px){
+ html:root[data-surface-style="crystal"] body.jn-mobile-dock-active .page-shell #dashboard{
+ --jn-home-glass-fill:color-mix(in srgb,var(--jn-paper) 30%,transparent);
+ --jn-home-glass-edge:color-mix(in srgb,var(--jn-ink) 18%,#ffffff40);
+ }
+ html:root[data-surface-style="crystal"][data-theme="dark"] body.jn-mobile-dock-active .page-shell #dashboard{
+ --jn-home-glass-fill:color-mix(in srgb,var(--jn-paper) 24%,transparent);
+ --jn-home-glass-edge:#ffffff30;
+ }
+ html:root[data-surface-style="crystal"] body.jn-mobile-dock-active .page-shell #dashboard :is(.dashboard-family.family-identity-header:not([hidden]),#jnHomeHeaderGroup>.dashboard-top-controls,#familyHomeContent .family-home-panel){
+ background:linear-gradient(145deg,color-mix(in srgb,var(--crystal-light,#ffffff30) 55%,transparent),transparent 55%),var(--jn-home-glass-fill)!important;
+ border:1px solid var(--jn-home-glass-edge)!important;
+ box-shadow:inset 0 1px 0 var(--crystal-glint,#ffffff40),inset 0 -1px 0 #00000012,0 6px 18px #00000012!important;
+ backdrop-filter:blur(16px) saturate(135%)!important;-webkit-backdrop-filter:blur(16px) saturate(135%)!important;
+ }
+ html:root[data-surface-style="crystal"] body.jn-mobile-dock-active .page-shell #dashboard:has(#familyHomeContent:not([hidden]))>#jnHomeHeaderGroup::before{
+ background:color-mix(in srgb,var(--jn-paper) 26%,transparent)!important;backdrop-filter:blur(12px) saturate(125%);-webkit-backdrop-filter:blur(12px) saturate(125%);inset:0;
+ }
+}
+@media(max-width:760px) and (prefers-reduced-transparency:reduce),(pointer:coarse) and (max-width:900px) and (prefers-reduced-transparency:reduce){
+ html:root[data-surface-style="crystal"] body.jn-mobile-dock-active .page-shell #dashboard :is(.dashboard-family.family-identity-header:not([hidden]),#jnHomeHeaderGroup>.dashboard-top-controls,#familyHomeContent .family-home-panel),html:root[data-surface-style="crystal"] body.jn-mobile-dock-active .page-shell #dashboard:has(#familyHomeContent:not([hidden]))>#jnHomeHeaderGroup::before{background:var(--jn-paper)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
