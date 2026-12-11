@@ -83,12 +83,14 @@ export async function resolvePhotoPlace(env,family,data,fetcher=fetch,report=()=
  if(!await memoryIntelligenceEnabled(env,family)){report("feature_off");return false}
  if(!placeLookupConfigured(env)){report("key_missing");return false}
  if(!await placeLookupEnabled(env,family)){report("lookup_off");return false}
- const lat=data.latitude.toFixed(5),lon=data.longitude.toFixed(5);
+ // Area-level labels only: reuse a roughly 100m grid, not each camera GPS point.
+ const lat=data.latitude.toFixed(3),lon=data.longitude.toFixed(3);
  const cacheKey=prefix("place",family)+lat+":"+lon;
  let cached=await getSetting(env,family,cacheKey);
+ if(cached?.noMatchUntil>Date.now()){report("no_match");return false;}
  if(!cached?.name){
   const result=await requestPlace(env,lat,lon,fetcher);
-  if(!result.place){report(result.status);return false}
+  if(!result.place){if(result.status==="no_match")await writeSetting(env,family,cacheKey,{noMatchUntil:Date.now()+86400000});report(result.status);return false}
   cached=result.place;await writeSetting(env,family,cacheKey,cached);
  }
  data.photoLocation=cached.area?cleanPlaceArea(String(cached.area).split(",")):cached.name;data.locationArea="";data.manualLocation=false;data.locationSource="geoapify";report("resolved");return true;
