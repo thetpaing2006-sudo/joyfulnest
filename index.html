@@ -640,5 +640,41 @@ html:root body #publicContent .jn-feature-copy strong{font-size:13px!important;l
 html:root body #publicContent .jn-feature-copy small{font-size:11px!important;line-height:1.7!important;margin-top:3px!important}
 }
 </style>
+<style id="jn-desktop-landing-chapters">
+@media(min-width:651px){
+html:root body #publicContent{--jn-landing-header-height:110px;overflow:visible!important}
+html:root body #publicContent>.topbar{position:sticky!important;top:0!important;z-index:30;margin:0!important;background:color-mix(in srgb,var(--jn-paper) 94%,transparent)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--jn-line)!important}
+html:root body #publicContent .jn-landing-chapter{box-sizing:border-box;min-height:calc(100dvh - var(--jn-landing-header-height));scroll-margin-top:var(--jn-landing-header-height);display:flex;flex-direction:column;justify-content:center;gap:0;min-width:0}
+html:root body #publicContent>.jn-home-chapter{padding:clamp(12px,2vh,26px) 0 20px}
+html:root body #publicContent .jn-home-chapter .public-hero{margin:0!important;padding:clamp(22px,3.2vw,52px)!important;gap:clamp(24px,3.5vw,58px)!important}
+html:root body #publicContent .jn-home-chapter .hero-visual{max-height:clamp(220px,52dvh,490px)!important;aspect-ratio:16/11!important}
+html:root body #publicContent .jn-home-chapter .welcome-strip{margin:16px 0 0!important}
+html:root body #publicContent #our-space{min-height:calc(100dvh - var(--jn-landing-header-height));box-sizing:border-box;scroll-margin-top:var(--jn-landing-header-height);display:flex!important;flex-direction:column;justify-content:center;gap:0;padding:clamp(24px,4vh,48px) 0!important;margin:0!important;border-top:1px solid var(--jn-line)}
+html:root body #publicContent #our-space .section-heading{margin:0 auto!important}
+html:root body #publicContent #our-space .feature-grid{margin:20px auto 0!important;max-width:min(1080px,100%)!important}
+html:root body #publicContent #our-space .jn-feature-photo{max-height:clamp(100px,18dvh,180px);aspect-ratio:16/9}
+html:root body #publicContent #our-space .jn-feature-copy{padding:12px 13px!important}
+html:root body #publicContent .jn-story-chapter{border-top:1px solid var(--jn-line);padding:clamp(24px,4vh,48px) 0 0}
+html:root body #publicContent .jn-story-chapter .about-section{margin:0!important;scroll-margin-top:var(--jn-landing-header-height);padding:clamp(26px,4vw,56px)!important}
+html:root body #publicContent .jn-story-chapter .about-image{max-height:52dvh;min-height:240px}
+html:root body #publicContent .jn-story-chapter .footer{margin-top:24px!important}
+html:root body #publicContent .public-nav a[aria-current="location"]{color:var(--portal-accent)!important;font-weight:700}
+}
+</style>
+<script>
+(()=>{const host=document.getElementById("publicContent"),header=host.querySelector(".topbar"),hero=host.querySelector(".public-hero"),strip=host.querySelector(".welcome-strip"),spaces=host.querySelector("#our-space"),about=host.querySelector("#about"),footer=host.querySelector(".footer"),mq=matchMedia("(min-width:651px)"),nav=header.querySelector(".public-nav")||host.querySelector(".public-nav");
+const home=document.createElement("section"),story=document.createElement("section");home.className="jn-landing-chapter jn-home-chapter";home.id="jn-landing-home";story.className="jn-landing-chapter jn-story-chapter";story.id="jn-landing-story";
+function sync(){if(mq.matches){if(!home.isConnected){hero.before(home);home.append(hero,strip);about.before(story);story.append(about,footer)}}else if(home.isConnected){home.before(hero,strip);home.remove();story.before(about,footer);story.remove()}measure()}
+function measure(){host.style.setProperty("--jn-landing-header-height",Math.ceil(header.getBoundingClientRect().height)+"px")}
+new ResizeObserver(measure).observe(header);mq.addEventListener("change",sync);sync();
+const links=[...nav.querySelectorAll('a[href="#our-space"],a[href="#about"]')];
+function activate(target){for(const a of links){if(a.getAttribute("href")===target)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current")}}
+function jump(target){const node=target==="#about"?story:spaces;measure();node.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});activate(target)}
+for(const a of links)a.addEventListener("click",e=>{if(!mq.matches)return;e.preventDefault();const hash=a.getAttribute("href");history.replaceState(null,"",hash);jump(hash)});
+header.querySelector(".brand").addEventListener("click",e=>{if(!mq.matches)return;e.preventDefault();history.replaceState(null,"",location.pathname+location.search);home.scrollIntoView({block:"start",behavior:"instant"});activate("")});
+let queued=false;function track(){if(!mq.matches||host.hidden||queued)return;queued=true;requestAnimationFrame(()=>{queued=false;const y=header.getBoundingClientRect().bottom+12;activate(story.getBoundingClientRect().top<=y?"#about":spaces.getBoundingClientRect().top<=y?"#our-space":"")})}window.addEventListener("scroll",track,{passive:true});document.querySelector(".page-shell").addEventListener("scroll",track,{passive:true});
+if(mq.matches&&["#our-space","#about"].includes(location.hash))window.addEventListener("load",()=>jump(location.hash),{once:true});
+})();
+</script>
 </body>
 </html>
