@@ -1,3 +1,4 @@
+import {storagePolicy} from "./storage-policy.js";
 import { isAppearanceAdmin } from "./platform-appearance.js";
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const prefix=(kind,family)=>"memory_metadata:"+kind+":"+family+":";
@@ -63,7 +64,7 @@ async function requestPlace(env,lat,lon,fetcher=fetch){
  if(!key)return {status:"key_missing"};
  if(!/^[a-zA-Z0-9_-]+$/.test(key))return {status:"key_invalid_format"};
  const day=new Date().toISOString().slice(0,10),now=new Date().toISOString();
- const quota=await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_at) VALUES (?,'1','platform',NULL,?) ON CONFLICT(key) DO UPDATE SET value_json=CAST(CAST(value_json AS INTEGER)+1 AS TEXT),updated_at=excluded.updated_at WHERE scope='platform' AND family_id IS NULL AND CAST(value_json AS INTEGER)<?").bind("platform.geoapify.daily:"+day,now,GEO_LIMIT).run();
+ const quota=await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_at) VALUES (?,'1','platform',NULL,?) ON CONFLICT(key) DO UPDATE SET value_json=CAST(CAST(value_json AS INTEGER)+1 AS TEXT),updated_at=excluded.updated_at WHERE scope='platform' AND family_id IS NULL AND CAST(value_json AS INTEGER)<?").bind("platform.geoapify.daily:"+day,now,(await storagePolicy(env)).geoDay).run();
  if(!quota.meta?.changes)return {status:"daily_limit"};
  const url=new URL("https://api.geoapify.com/v1/geocode/reverse");
  url.search=new URLSearchParams({lat:String(lat),lon:String(lon),format:"json",lang:"en",apiKey:key}).toString();
