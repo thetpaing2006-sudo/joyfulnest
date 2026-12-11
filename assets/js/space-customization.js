@@ -85,8 +85,8 @@
    const file=e.target.files?.[0];e.target.value="";if(!file||busy)return;const field=uploadField,key=userKey();
    if(!/^image\/(jpeg|png|webp|gif|avif)$/i.test(file.type)||file.size>16*1024*1024){status(translate("Choose a supported image under 16 MB.","16 MB အောက် ပုံဖိုင်တစ်ခု ရွေးပါ။"));return}
    const temporary=URL.createObjectURL(file);let crop;try{crop=await global.JoyfulnestCrop.edit(temporary,{round:!widePhoto(field),ratio:photoRatio(field)})}finally{URL.revokeObjectURL(temporary)}if(!crop||key!==userKey())return;
-   busy=true;status(translate("Uploading to Family Space Photos…","Family Space Photos ထဲ ပုံတင်နေသည်…"));
-   try{const result=await global.JoyfulnestUploadSpacePhoto(file);if(key!==userKey())return;busy=false;await save(photoScope(field),{[field]:{id:result.mediaId,crop}});}catch(err){status(err.message)}finally{busy=false}
+   busy=true;status(translate("Uploading photo…","ပုံတင်နေသည်…"));
+   try{if(field==="profilePhoto"){const form=new FormData();form.append("file",file);form.append("crop",JSON.stringify(crop));const response=await fetch("/api/family/appearance/profile-photo",{method:"POST",credentials:"same-origin",body:form});const data=await response.json();if(!response.ok)throw Error(data.error||"Profile photo upload failed.");if(key!==userKey())return;if(!data.member?.profilePhoto?.url)throw Error("Profile photo was not saved.");loadVersion++;identity=key;current=data;apply();status(translate("Profile photo saved.","ကိုယ်ရေးပုံ သိမ်းပြီးပါပြီ။"));return;}const result=await global.JoyfulnestUploadSpacePhoto(file);if(key!==userKey())return;busy=false;await save(photoScope(field),{[field]:{id:result.mediaId,crop}});}catch(err){status(err.message)}finally{busy=false}
   };
   refreshCopy();applyCopy();
  }
