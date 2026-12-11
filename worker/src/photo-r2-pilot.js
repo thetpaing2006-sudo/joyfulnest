@@ -1,4 +1,4 @@
-import {storagePolicy} from "./storage-policy.js";
+import {storagePolicy,reserveR2Operation} from "./storage-policy.js";
 // Private, Drive-backed, byte-bounded cache. Never stores the only copy.
 const MAX=2*1024*1024, DAY=86400000;
 export const enabled=env=>!!env.PHOTOS&&env.PHOTO_R2_PILOT==="true";
@@ -8,6 +8,7 @@ export async function readPhoto(env,family,id,kind,driveId){
  const key=photoKey(family,id,kind,driveId);
  const row=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE object_key=? AND state='ready' AND expires_at>?").bind(key,Date.now()).first();
  if(!row)return null;
+ if(!await reserveR2Operation(env,"read",await storagePolicy(env)))return null;
  const obj=await env.PHOTOS.get(key);if(!obj)return null;
  return new Response(obj.body,{headers:{"Content-Type":obj.httpMetadata?.contentType||"image/jpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
 }
@@ -15,8 +16,17 @@ export async function savePhoto(env,family,id,kind,file,driveId){
  if(!enabled(env)||!driveId||!file||!["thumbnail","viewer"].includes(kind)||!["image/jpeg","image/webp"].includes(file.type)||file.size>MAX||!file.size)return false;
  const policy=await storagePolicy(env);if(!policy.cacheWrites)return false;
  const key=photoKey(family,id,kind,driveId),now=Date.now(),familyCap=policy.familyMB*1000000,kindCap=(kind==="thumbnail"?policy.thumbnailMB:policy.r2MB-policy.thumbnailMB)*1000000;
- const reserve=await env.DB.prepare("INSERT INTO photo_r2_pilot_objects(object_key,family_id,media_id,kind,bytes,drive_file_id,state,expires_at) SELECT ?,?,?,?,?,?,'pending',? WHERE NOT EXISTS (SELECT 1 FROM photo_r2_pilot_archives WHERE family_id=?) AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects)+?<=? AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE family_id=?)+?<=? AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE kind=?)+?<=? ON CONFLICT(object_key) DO NOTHING").bind(key,family,id,kind,file.size,driveId,now+(kind==="thumbnail"?policy.thumbnailHours:policy.viewerHours)*3600000,family,file.size,policy.r2MB*1000000,family,file.size,familyCap,kind,file.size,kindCap).run();
+ const admit=()=>env.DB.prepare("INSERT INTO photo_r2_pilot_objects(object_key,family_id,media_id,kind,bytes,drive_file_id,state,expires_at) SELECT ?,?,?,?,?,?,'pending',? WHERE NOT EXISTS (SELECT 1 FROM photo_r2_pilot_archives WHERE family_id=?) AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects)+?<=? AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE family_id=?)+?<=? AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE kind=?)+?<=? ON CONFLICT(object_key) DO NOTHING").bind(key,family,id,kind,file.size,driveId,now+(kind==="thumbnail"?policy.thumbnailHours:policy.viewerHours)*3600000,family,file.size,policy.r2MB*1000000,family,file.size,familyCap,kind,file.size,kindCap).run();
+ let reserve=await admit();
+ if(!reserve.meta?.changes){
+  if(file.size>familyCap||file.size>kindCap||await env.DB.prepare("SELECT family_id FROM photo_r2_pilot_archives WHERE family_id=?").bind(family).first())return false;
+  const exists=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE object_key=?").bind(key).first();if(exists)return false;
+  // Never evict another family's fresh cache for a per-family limit. Expired copies are always safe to release.
+  const rows=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE state='ready' AND (expires_at<=? OR (family_id=? AND kind=?)) ORDER BY CASE WHEN expires_at<=? THEN 0 ELSE 1 END,expires_at LIMIT 8").bind(now,family,kind,now).all();
+  for(const row of rows.results||[]){await release(env,row);reserve=await admit();if(reserve.meta?.changes)break;}
+ }
  if(!reserve.meta?.changes)return false;
+ if(!await reserveR2Operation(env,"write",policy)){await env.DB.prepare("DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND state='pending'").bind(key).run();return false;}
  // On an ambiguous write failure keep the reservation; never undercount R2 bytes.
  await env.PHOTOS.put(key,file.stream(),{httpMetadata:{contentType:file.type}});
  await env.DB.prepare("UPDATE photo_r2_pilot_objects SET state='ready' WHERE object_key=? AND state='pending'").bind(key).run();return true;
@@ -36,7 +46,7 @@ async function release(env,row){
 }
 export async function expireCache(env){
  if(!enabled(env))return;
- const rows=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE state='ready' AND expires_at<=? LIMIT 100").bind(Date.now()).all();
+ const rows=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE state='ready' AND expires_at<=? ORDER BY expires_at LIMIT 100").bind(Date.now()).all();
  for(const row of rows.results||[])await release(env,row);
 }
 export async function archivePilot(env,session){
