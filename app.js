@@ -3675,6 +3675,14 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(the
   update();
 })();
 
-function renderOnThisDay(items,albums){const section=document.getElementById("onThisDayMemories"),grid=document.getElementById("onThisDayGrid");if(!section||!grid)return;const now=new Date(),mm=String(now.getMonth()+1).padStart(2,"0"),dd=String(now.getDate()).padStart(2,"0");const matches=items.filter(i=>i.mediaType==="image"&&/^\d{4}-\d{2}-\d{2}/.test(i.photoDate||"")&&i.photoDate.slice(5,10)===mm+"-"+dd&&Number(i.photoDate.slice(0,4))<now.getFullYear());grid.replaceChildren(...matches.map(i=>createMemoryMediaCard(i,albums)));section.hidden=!matches.length;}
+async function renderOnThisDay(items,albums){
+ const section=document.getElementById("onThisDayMemories"),grid=document.getElementById("onThisDayGrid");if(!section||!grid)return;
+ const user=window.currentJoyfulnestUser,now=new Date(),mm=String(now.getMonth()+1).padStart(2,"0"),dd=String(now.getDate()).padStart(2,"0"),date=now.getFullYear()+"-"+mm+"-"+dd;
+ let matches=items.filter(i=>i.mediaType==="image"&&/^\d{4}-\d{2}-\d{2}/.test(i.photoDate||"")&&i.photoDate.slice(5,10)===mm+"-"+dd&&Number(i.photoDate.slice(0,4))<now.getFullYear()).slice(0,12);
+ try{const result=await window.JoyfulnestAPI.request("/memories/on-this-day?date="+encodeURIComponent(date));if(Array.isArray(result.memories))matches=result.memories;}catch{}
+ if(window.currentJoyfulnestUser?.id!==user?.id)return;
+ grid.replaceChildren(...matches.map(i=>{const card=createMemoryMediaCard(i,albums),year=document.createElement("small");year.textContent=(now.getFullYear()-Number(i.photoDate.slice(0,4)))+" years ago";card.append(year);return card;}));section.hidden=!matches.length;
+}
+
 const archiveR2Button=document.getElementById("archiveR2Photos");
 if(archiveR2Button){archiveR2Button.onclick=async()=>{if(!confirm("Verify Google Drive backups and release R2 preview copies? Original memories remain in Drive."))return;archiveR2Button.disabled=true;try{let result;do{result=await window.JoyfulnestAPI.request("/memories/archive-photos",{method:"POST"});}while(result.remaining&&result.released);settingsNotice(result.archived?"Drive backups verified. R2 preview copies released.":"Some backups could not be verified; those copies were kept.");}catch(e){settingsNotice(e.message||"Archive unavailable","error");}finally{archiveR2Button.disabled=false;}};}
