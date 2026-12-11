@@ -359,3 +359,9 @@ html:root body #memoryUploadNote:not([hidden]){position:fixed!important;inset:0!
 html:root body #memoryUploadNote .memory-composer-dialog{position:relative!important;inset:auto!important;transform:none!important;margin:0!important;max-height:calc(100dvh - 24px)!important;border-radius:22px!important}
 html:root body dialog.memory-photo-info-dialog{position:fixed!important;inset:0!important;margin:auto!important;transform:none!important;max-width:calc(100vw - 32px)!important;max-height:calc(100dvh - 32px)!important;box-sizing:border-box!important;overflow:auto}
 html:root body #familyFloatingNav{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:max-content!important;max-width:calc(100vw - 24px)!important}
+
+/* Quiet gallery action: photographs remain the visual focus. */
+html:root body .album-gallery-add{border:1px dashed var(--jn-line)!important;background:color-mix(in srgb,var(--jn-paper) 75%,transparent)!important;color:var(--jn-muted-ink)!important;border-radius:12px!important;min-height:0!important;aspect-ratio:1;align-self:start;padding:12px!important;gap:6px!important;box-shadow:none!important}
+html:root body .album-gallery-add span{font-size:24px!important;font-weight:400!important;line-height:1!important}
+html:root body .album-gallery-add strong{font-size:12px!important;font-weight:500!important;text-align:center}
+html:root body .album-gallery-add:hover{background:var(--jn-paper-deep)!important;border-color:var(--jn-moss)!important;color:var(--jn-ink)!important}
