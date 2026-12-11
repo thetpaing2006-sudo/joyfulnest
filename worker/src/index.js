@@ -124,7 +124,17 @@ async function recordFamilyActivity(env,family){
  activityDays.set(family,day);
  try{await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_at) VALUES(?,?,'platform',NULL,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at WHERE scope='platform' AND family_id IS NULL AND updated_at<excluded.updated_at AND substr(updated_at,1,10)<>substr(excluded.updated_at,1,10)").bind("platform.storage.activity:"+family,JSON.stringify(day),new Date().toISOString()).run();}catch{activityDays.delete(family);}
 }
-async function getSession(request, env) {
+// Cache authentication only for the lifetime of the same Request object.
+const requestSessions = new WeakMap();
+function getSession(request, env) {
+  let pending = requestSessions.get(request);
+  if (!pending) {
+    pending = loadSession(request, env);
+    requestSessions.set(request, pending);
+  }
+  return pending;
+}
+async function loadSession(request, env) {
   const token = cookieValue(request, SESSION_COOKIE);
   if (!token || token.length !== 64) return null;
   const tokenHash = await sha256(token);
