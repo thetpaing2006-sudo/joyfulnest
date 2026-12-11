@@ -1892,7 +1892,7 @@ async function processMemoryDeleteJobs(env) {
   }
 }
 
-async function handleListApprovedMemories(request, env, session) {
+async function handleListApprovedMemories(request, env, session, anniversary=null) {
   // Listing must not change moderation decisions or expose pending items.
   const rawOffset=Number(new URL(request.url).searchParams.get("offset")||0);
   if(!Number.isSafeInteger(rawOffset)||rawOffset<0)return json({error:"Invalid archive offset."},400);
@@ -1904,9 +1904,10 @@ async function handleListApprovedMemories(request, env, session) {
            (SELECT display_name FROM users WHERE id=family_media.uploaded_by) AS contributorName
     FROM family_media
     WHERE family_id = ? AND moderation_status = 'approved'
-    ORDER BY created_at DESC, id DESC
-    LIMIT 200 OFFSET ?
-  `).bind(session.family_id,rawOffset).all();
+    ${anniversary?"AND media_type = 'image' AND substr(photo_date,6,5)=? AND substr(photo_date,1,4)<?":""}
+    ORDER BY ${anniversary?"photo_date DESC":"created_at DESC"}, id DESC
+    LIMIT ? OFFSET ?
+  `).bind(session.family_id,...(anniversary?[anniversary.slice(5),anniversary.slice(0,4)]:[]),anniversary?12:200,rawOffset).all();
   const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
   // Metadata is available independently from the optional signed-media optimization.
   // Fallback routes still require active, non-guest, same-family sessions.
@@ -2262,6 +2263,12 @@ export default {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleCompleteMemoryUploadSession(request, env, session, uploadSessionMatch[1]);
+      }
+      if(url.pathname==="/api/memories/on-this-day"&&request.method==="GET"){
+        const session=await getSession(request,env);if(!session||session.role==="guest")return json({error:"Unauthorized."},403);
+        const date=url.searchParams.get("date")||"";
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+"T00:00:00Z"))||new Date(date+"T00:00:00Z").toISOString().slice(0,10)!==date)return json({error:"Invalid date."},400);
+        return await handleListApprovedMemories(request,env,session,date);
       }
       if(url.pathname==="/api/memories/photo-storage"&&request.method==="GET"){const session=await getSession(request,env);if(!session||session.role==="guest")return json({error:"Unauthorized."},403);return json({...await cacheStatus(env,session.family_id),owner:session.role==="owner",driveUsage:photoPilotEnabled(env)?await driveUsage(env,session.family_id):null});}
       if(url.pathname==="/api/memories/archive-photos"&&request.method==="POST"){const session=await getSession(request,env);if(!session||session.role!=="owner"||request.headers.get("Origin")!==url.origin)return json({error:"Unauthorized."},403);try{return json(await archivePilot(env,session,getDriveAccessToken,googleApi));}catch(error){return json({error:"Archive could not be verified. Your memories are unchanged."},409);}}
