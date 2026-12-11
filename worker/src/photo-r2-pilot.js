@@ -1,3 +1,4 @@
+import {storagePolicy} from "./storage-policy.js";
 // Private, Drive-backed, byte-bounded cache. Never stores the only copy.
 const MAX=2*1024*1024, DAY=86400000;
 export const enabled=env=>!!env.PHOTOS&&env.PHOTO_R2_PILOT==="true";
@@ -12,8 +13,8 @@ export async function readPhoto(env,family,id,kind,driveId){
 }
 export async function savePhoto(env,family,id,kind,file,driveId){
  if(!enabled(env)||!driveId||!file||!["thumbnail","viewer"].includes(kind)||!["image/jpeg","image/webp"].includes(file.type)||file.size>MAX||!file.size)return false;
- const key=photoKey(family,id,kind,driveId),now=Date.now(),familyCap=500000000,kindCap=kind==="thumbnail"?1000000000:7000000000;
- const reserve=await env.DB.prepare("INSERT INTO photo_r2_pilot_objects(object_key,family_id,media_id,kind,bytes,drive_file_id,state,expires_at) SELECT ?,?,?,?,?,?,'pending',? WHERE NOT EXISTS (SELECT 1 FROM photo_r2_pilot_archives WHERE family_id=?) AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects)+?<=8000000000 AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE family_id=?)+?<=? AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE kind=?)+?<=? ON CONFLICT(object_key) DO NOTHING").bind(key,family,id,kind,file.size,driveId,now+(kind==="thumbnail"?7*DAY:DAY),family,file.size,family,file.size,familyCap,kind,file.size,kindCap).run();
+ const policy=await storagePolicy(env),key=photoKey(family,id,kind,driveId),now=Date.now(),familyCap=policy.familyMB*1000000,kindCap=(kind==="thumbnail"?policy.thumbnailMB:policy.r2MB-policy.thumbnailMB)*1000000;
+ const reserve=await env.DB.prepare("INSERT INTO photo_r2_pilot_objects(object_key,family_id,media_id,kind,bytes,drive_file_id,state,expires_at) SELECT ?,?,?,?,?,?,'pending',? WHERE NOT EXISTS (SELECT 1 FROM photo_r2_pilot_archives WHERE family_id=?) AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects)+?<=? AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE family_id=?)+?<=? AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE kind=?)+?<=? ON CONFLICT(object_key) DO NOTHING").bind(key,family,id,kind,file.size,driveId,now+(kind==="thumbnail"?policy.thumbnailHours:policy.viewerHours)*3600000,family,file.size,policy.r2MB*1000000,family,file.size,familyCap,kind,file.size,kindCap).run();
  if(!reserve.meta?.changes)return false;
  // On an ambiguous write failure keep the reservation; never undercount R2 bytes.
  await env.PHOTOS.put(key,file.stream(),{httpMetadata:{contentType:file.type}});
@@ -49,5 +50,5 @@ export async function archivePilot(env,session){
 export async function cacheStatus(env,family){
  if(!enabled(env))return {enabled:false};
  const row=await env.DB.prepare("SELECT COALESCE(SUM(bytes),0) AS bytes, COUNT(*) AS objects FROM photo_r2_pilot_objects WHERE family_id=?").bind(family).first();
- return {enabled:true,bytes:Number(row?.bytes||0),objects:Number(row?.objects||0),familyLimitBytes:500000000};
+ return {enabled:true,bytes:Number(row?.bytes||0),objects:Number(row?.objects||0),familyLimitBytes:(await storagePolicy(env)).familyMB*1000000};
 }
