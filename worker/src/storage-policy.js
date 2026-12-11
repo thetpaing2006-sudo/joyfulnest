@@ -1,0 +1,33 @@
+import {isAppearanceAdmin} from "./platform-appearance.js";
+const KEY="platform.storage.policy.v1";
+export const defaults=Object.freeze({r2MB:8000,familyMB:500,thumbnailMB:1000,thumbnailHours:168,viewerHours:24,familyMinute:120,globalMinute:1200,familyDay:2000,globalDay:100000,geoDay:500});
+const bounds={r2MB:[1,1000000],familyMB:[1,1000000],thumbnailMB:[1,1000000],thumbnailHours:[1,720],viewerHours:[1,720],familyMinute:[1,1500],globalMinute:[1,4000],familyDay:[1,100000],globalDay:[1,1000000],geoDay:[1,500]};
+export function validatePolicy(input){
+ if(!input||typeof input!=="object"||Array.isArray(input))throw Error("Invalid settings.");
+ const out={};for(const [k,[min,max]] of Object.entries(bounds)){const v=input[k];if(!Number.isSafeInteger(v)||v<min||v>max)throw Error("Invalid "+k);out[k]=v;}
+ if(out.familyMB>out.r2MB||out.thumbnailMB>=out.r2MB||out.familyMinute>out.globalMinute||out.familyDay>out.globalDay||out.familyMinute>out.familyDay||out.globalMinute>out.globalDay)throw Error("Family and partition limits must fit within global limits.");
+ return out;
+}
+export async function storagePolicy(env){
+ const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform' AND family_id IS NULL").bind(KEY).first();
+ return row?validatePolicy(JSON.parse(row.value_json)):{...defaults};
+}
+const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+export async function storageAdmin(request,env,session){
+ if(!await isAppearanceAdmin(env,session))return reply({error:"Global Admin only."},403);
+ if(request.method==="PUT"){
+  if(request.headers.get("Origin")!==new URL(request.url).origin)return reply({error:"Invalid origin."},403);
+  let policy;try{policy=validatePolicy(await request.json());}catch(e){return reply({error:e.message},400);}
+  await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_at) VALUES (?,?,'platform',NULL,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at WHERE scope='platform' AND family_id IS NULL").bind(KEY,JSON.stringify(policy),new Date().toISOString()).run();
+  return reply({policy});
+ }
+ if(request.method!=="GET")return reply({error:"Method not allowed."},405);
+ const policy=await storagePolicy(env),day=Math.floor(Date.now()/86400000)*86400000,date=new Date().toISOString().slice(0,10);
+ const geo=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform' AND family_id IS NULL").bind("platform.geoapify.daily:"+date).first();
+ let cache=null,drive=null;
+ if(env.PHOTO_R2_PILOT==="true"){
+  cache=await env.DB.prepare("SELECT COALESCE(SUM(bytes),0) AS bytes,COUNT(*) AS objects,SUM(CASE WHEN state!='ready' THEN bytes ELSE 0 END) AS reserved FROM photo_r2_pilot_objects").first();
+  drive=await env.DB.prepare("SELECT requests FROM drive_request_budget WHERE scope='global' AND bucket=? AND period=86400000").bind(day).first();
+ }
+ return reply({policy,enabled:env.PHOTO_R2_PILOT==="true"&&!!env.PHOTOS,cache,driveRequests:Number(drive?.requests||0),geoRequests:Number(geo?.value_json||0)});
+}
