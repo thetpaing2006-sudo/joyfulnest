@@ -2295,7 +2295,7 @@ export default {
     // Keep deletion retries responsive; disposable cache and old budget rows need less frequent maintenance.
     const minute = Math.floor(controller.scheduledTime / 60000);
     const jobs = [processMemoryDeleteJobs(env)];
-    if (minute % 15 === 0) jobs.push(expireCache(env));
+    if (minute % 15 === 0) jobs.push(expireCache(env,minute % 60 === 0));
     if (minute % 60 === 0) jobs.push(expireDriveBudget(env));
     const results = await Promise.allSettled(jobs);
     for (const result of results) if (result.status === "rejected") console.warn("Scheduled maintenance job failed");
