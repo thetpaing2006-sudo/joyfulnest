@@ -548,7 +548,6 @@ async function openAlbumMemoryComposer(album){
  const select=document.getElementById("memoryAlbumSelect");select.disabled=true;
  const status=document.getElementById("memoryUploadStatus");
  resetMemoryDrafts();
- memoryFileInput.click();
  status.textContent=album.name;
  await loadMemoryAlbums();
  if(memoryComposerAlbum!==album)return;
@@ -3321,23 +3320,23 @@ function renderMemoryDrafts(){
    Object.assign(img.style,{width:"100%",height:"100%",objectFit:"cover",margin:"0"});
    const url=URL.createObjectURL(draft.file);img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url;frame.append(img);
   }else{frame.textContent="▶";}
-  const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label",homeText("Remove item","ပုံဖယ်ရန်"));
+  const remove=document.createElement("button");remove.className="memory-draft-remove";remove.type="button";remove.textContent="×";remove.setAttribute("aria-label",homeText("Remove item","ပုံဖယ်ရန်"));
   Object.assign(remove.style,{position:"absolute",right:"4px",top:"4px",borderRadius:"50%",width:"30px",height:"30px",background:"#202b39",color:"white",border:"0"});
   remove.onclick=()=>{if(busy())return;memoryDrafts.splice(index,1);renderMemoryDrafts();};frame.append(remove);
-  const info=document.createElement("button");info.type="button";info.textContent=(draft.caption||draft.story?"✓ ":"✎ ")+homeText("Photo info","ပုံအချက်အလက်");
+  const info=document.createElement("button");info.className="memory-draft-info";info.type="button";info.textContent=(draft.caption||draft.story?"✓ ":"✎ ")+homeText("Photo info","ပုံအချက်အလက်");
   Object.assign(info.style,{fontSize:"12px",padding:"8px 2px",width:"100%"});
-  info.onclick=()=>{if(busy())return;const dialog=document.createElement("dialog");dialog.className="album-cover-picker";Object.assign(dialog.style,{width:"min(92vw,380px)",padding:"20px"});
+  info.onclick=()=>{if(busy())return;const dialog=document.createElement("dialog");dialog.className="album-cover-picker memory-photo-info-dialog";Object.assign(dialog.style,{width:"min(92vw,420px)",padding:"24px"});
    const title=document.createElement("h3");title.textContent=homeText("Photo information","ပုံအချက်အလက်");
    const caption=document.createElement("textarea");caption.value=draft.caption;caption.maxLength=500;caption.rows=2;caption.placeholder=homeText("Caption / Title (optional)","ခေါင်းစဉ် (မထည့်လည်းရသည်)");
    const story=document.createElement("textarea");story.value=draft.story;story.maxLength=5000;story.rows=4;story.placeholder=homeText("Story (optional)","အမှတ်တရစာ (မထည့်လည်းရသည်)");
    for(const field of [caption,story]){field.setAttribute("aria-label",field.placeholder);Object.assign(field.style,{width:"100%",boxSizing:"border-box",marginBottom:"10px",font:"inherit"});}
-   const save=document.createElement("button");save.type="button";save.textContent=homeText("Save info","သိမ်းမည်");save.onclick=()=>{draft.caption=caption.value;draft.story=story.value;dialog.close();renderMemoryDrafts();};
+   const save=document.createElement("button");save.className="memory-info-save";save.type="button";save.textContent=homeText("Save info","သိမ်းမည်");save.onclick=()=>{draft.caption=caption.value;draft.story=story.value;dialog.close();renderMemoryDrafts();};
    const cancel=document.createElement("button");cancel.type="button";cancel.textContent=homeText("Cancel","ပယ်ဖျက်မည်");cancel.onclick=()=>dialog.close();
-   dialog.addEventListener("keydown",e=>{if(e.key==="Escape")e.stopPropagation();});dialog.addEventListener("close",()=>dialog.remove());dialog.append(title,caption,story,cancel,save);document.body.append(dialog);dialog.showModal();
+   dialog.addEventListener("keydown",e=>{if(e.key==="Escape")e.stopPropagation();});dialog.addEventListener("close",()=>dialog.remove());const actions=document.createElement("div");actions.className="memory-info-actions";actions.append(cancel,save);dialog.append(title,caption,story,actions);document.body.append(dialog);dialog.showModal();
   };
   const size=document.createElement("small");size.textContent=formatMemoryFileSize(draft.file.size);item.append(frame,size,info);preview.append(item);
  });
- const add=document.createElement("button");add.type="button";add.textContent="+ "+homeText(memoryDrafts.length?"Add more":"Choose photos or videos",memoryDrafts.length?"ထပ်ထည့်ရန်":"ပုံနှင့်ဗီဒီယို ရွေးရန်");
+ const add=document.createElement("button");add.type="button";add.className="memory-draft-add";add.textContent="+ "+homeText(memoryDrafts.length?"Add more":"Choose photos or videos",memoryDrafts.length?"ထပ်ထည့်ရန်":"ပုံနှင့်ဗီဒီယို ရွေးရန်");
  Object.assign(add.style,{aspectRatio:"1",border:"2px dashed currentColor",borderRadius:"12px",background:"transparent",color:"inherit",padding:"12px",font:"inherit"});
  add.onclick=()=>{if(!busy())memoryFileInput.click();};preview.append(add);
 }
