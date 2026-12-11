@@ -485,12 +485,12 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
 <script src="./assets/js/portal-api.js?v=20261210-metadata"></script>
   <script src="./assets/js/rooms/room-client.js?v=mobile-nav-1"></script>
   <script src="./assets/js/portal-appearance.js?v=theme-first-paint-6"></script>
-  <script src="./assets/js/portal-copy-catalog.js?v=1"></script>
+  <script src="./assets/js/portal-copy-catalog.js?v=landing-copy-2"></script>
   <script src="./assets/js/photo-crop.js?v=1"></script>
   <script src="./assets/js/space-customization.js?v=theme-first-paint-3"></script>
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=biography-2"></script>
-  <script src="./app.js?v=invite-approval-19"></script>
+  <script src="./app.js?v=desktop-landing-2"></script>
 
   <script src="./assets/js/registration.js?v=waiting-lobby-5"></script>
   <script src="./assets/js/mobile-viewport.js?v=mobile-screen-fit-7"></script>
@@ -554,5 +554,31 @@ html:root body #publicContent .public-hero .brand-line{font-size:9px!important}
 <script>
 document.querySelectorAll("[data-landing-join]").forEach(button=>button.addEventListener("click",()=>document.getElementById("openRegistration")?.click()));
 </script>
+<style id="jn-desktop-landing-refinement">
+@media(min-width:651px){
+html:root body #publicContent .topbar{display:grid!important;grid-template-columns:1fr auto 1fr;gap:clamp(12px,2vw,32px);padding:18px 0 22px!important;min-height:100px!important;box-sizing:border-box}
+html:root body #publicContent .brand{justify-self:start;display:flex;align-items:center}
+html:root body #publicContent .brand img{width:154px!important;height:84px!important;max-height:none!important}
+html:root body #publicContent .top-actions{justify-self:end;display:flex;align-items:center;gap:10px}
+html:root body #publicContent .public-nav{gap:clamp(12px,2vw,26px)}
+html:root body #publicContent .public-nav a{font-size:14px!important;white-space:nowrap;line-height:1.8}
+html:root body #publicContent .public-hero{margin:14px 0 22px!important;gap:clamp(28px,4vw,64px)!important;padding:clamp(28px,4vw,60px)!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+html:root body #publicContent .public-hero .hero-copy{gap:18px}
+html:root body #publicContent .public-hero h1{max-width:100%;text-wrap:balance}
+html:root[lang="my"] body #publicContent .public-hero h1{font-size:clamp(25px,2.65vw,40px)!important;line-height:1.6!important;word-break:normal!important;letter-spacing:0!important}
+html:root body #publicContent .public-hero .intro{max-width:100%;font-size:16px!important;line-height:1.95!important}
+html:root body #publicContent .hero-actions{margin:8px 0 2px!important;gap:12px!important}
+html:root body #publicContent .public-hero .hero-visual{aspect-ratio:16/11!important}
+html:root body #publicContent .welcome-strip{margin:0!important;padding:18px 20px!important;min-height:0!important}
+html:root body #publicContent .welcome-strip p{font-size:14px!important;line-height:1.9!important;letter-spacing:0!important}
+html:root body #publicContent .spaces-section{padding-top:48px!important;padding-bottom:56px!important;margin-top:0!important}
+html:root body #publicContent .section-heading{max-width:780px;margin-inline:auto;text-align:center}
+html:root body #publicContent .section-heading h2{line-height:1.45!important;text-wrap:balance}
+html:root[lang="my"] body #publicContent :is(.section-heading,.about-copy) h2{font-size:clamp(25px,2.6vw,36px)!important;line-height:1.65!important;letter-spacing:0!important}
+html:root[lang="my"] body #publicContent :is(.intro,.welcome-strip p,.section-heading p,.about-copy p,.public-nav a,.feature-card strong,.feature-card small){font-family:var(--font-myanmar-body,"Noto Sans Myanmar"),"Noto Sans Myanmar",sans-serif!important;letter-spacing:0!important}
+html:root body #publicContent .section-heading p:not(.section-kicker){font-size:15px!important;line-height:1.9!important}
+}
+@media(min-width:651px) and (max-width:1000px){html:root body #publicContent .topbar{grid-template-columns:auto 1fr auto;gap:10px}html:root body #publicContent .brand img{width:112px!important;height:72px!important}html:root body #publicContent .public-nav{gap:8px}html:root body #publicContent .public-nav a{font-size:12px!important}}
+</style>
 </body>
 </html>
