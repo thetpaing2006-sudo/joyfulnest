@@ -346,3 +346,30 @@ html:root body .page-shell #familyRoomPage :is(.room-toolbar,.room-segments) but
   width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;
  }
 }
+
+
+/* Album detail navigation and duplicate review: explicit sizing and touch targets. */
+html:root body .page-shell #memoriesPage #memoryAlbumDetailInline:not([hidden])>.archive-detail-actions{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;margin:0 0 12px!important;padding:0!important;min-height:44px!important;
+}
+html:root body .page-shell #memoriesPage #memoryAlbumDetailInline #memoryAlbumDetailInlineBack{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:44px!important;padding:8px 14px!important;border:1px solid var(--jn-line)!important;border-radius:14px!important;background:var(--jn-cream)!important;color:var(--jn-ink)!important;font-size:13px!important;
+}
+html:root body dialog.jn-duplicate-review[open]{
+ box-sizing:border-box!important;width:min(480px,calc(100% - 28px))!important;max-width:100%!important;max-height:calc(100dvh - 40px)!important;
+ margin:auto!important;padding:20px!important;overflow:auto!important;overscroll-behavior:contain;display:flex!important;flex-direction:column!important;gap:14px!important;
+}
+html:root body dialog.jn-duplicate-review :is(h3,p){margin:0!important;overflow-wrap:anywhere;line-height:1.65}
+.jn-duplicate-review h3{font-size:20px!important}.jn-duplicate-review p{font-size:14px!important}
+.jn-duplicate-matches{display:grid;gap:12px;min-width:0}.jn-duplicate-matches:empty{display:none}
+.jn-duplicate-card{display:grid;gap:12px;padding:12px;border:1px solid var(--jn-line);border-radius:14px}
+.jn-duplicate-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.jn-duplicate-pair>div{min-width:0;display:grid;gap:6px;align-content:start;text-align:center}
+.jn-duplicate-pair img{display:block;width:100%;height:clamp(100px,35vw,180px);object-fit:contain;border-radius:9px;background:#0001}
+.jn-duplicate-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html:root body dialog.jn-duplicate-review button{box-sizing:border-box!important;width:100%!important;min-height:44px!important;padding:8px 10px!important;margin:0!important;white-space:normal!important;font-size:13px!important;line-height:1.55!important;border-radius:13px!important}
+.jn-duplicate-card>button{color:var(--jn-ink);border:1px solid #b66f65;background:#b66f6522}
+@media(max-width:760px),(pointer:coarse) and (max-width:900px){
+ html:root body #memoriesPage #memoryAlbumStory .album-hero-menu{width:min(230px,calc(100vw - 60px))!important;min-width:0!important;background:color-mix(in srgb,var(--jn-paper) 92%,transparent)!important;backdrop-filter:blur(20px);border:1px solid var(--jn-line)!important}
+ html:root body #memoriesPage #memoryAlbumStory .album-hero-menu button:not([hidden]){color:var(--jn-ink)!important;white-space:normal!important;min-height:44px!important;font-size:13px!important;line-height:1.5!important}
+}
