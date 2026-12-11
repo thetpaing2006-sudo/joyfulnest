@@ -1,7 +1,7 @@
 import {isAppearanceAdmin} from "./platform-appearance.js";
 const KEY="platform.storage.policy.v1";
-export const defaults=Object.freeze({r2MB:8000,familyMB:500,thumbnailMB:1000,thumbnailHours:168,viewerHours:24,familyMinute:120,globalMinute:1200,familyDay:2000,globalDay:100000,geoDay:500});
-const bounds={r2MB:[1,1000000],familyMB:[1,1000000],thumbnailMB:[1,1000000],thumbnailHours:[1,720],viewerHours:[1,720],familyMinute:[1,1500],globalMinute:[1,4000],familyDay:[1,100000],globalDay:[1,1000000],geoDay:[1,500]};
+export const defaults=Object.freeze({r2MB:8000,familyMB:500,thumbnailMB:1000,thumbnailHours:168,viewerHours:24,familyMinute:120,globalMinute:1200,familyDay:2000,globalDay:100000,geoDay:500,cacheWrites:1,geoEnabled:1,driveReserveMB:500,driveReservePercent:5});
+const bounds={r2MB:[1,1000000],familyMB:[1,1000000],thumbnailMB:[1,1000000],thumbnailHours:[1,720],viewerHours:[1,720],familyMinute:[1,1500],globalMinute:[1,4000],familyDay:[1,100000],globalDay:[1,1000000],geoDay:[1,100000],cacheWrites:[0,1],geoEnabled:[0,1],driveReserveMB:[0,100000],driveReservePercent:[1,50]};
 export function validatePolicy(input){
  if(!input||typeof input!=="object"||Array.isArray(input))throw Error("Invalid settings.");
  const out={};for(const [k,[min,max]] of Object.entries(bounds)){const v=input[k];if(!Number.isSafeInteger(v)||v<min||v>max)throw Error("Invalid "+k);out[k]=v;}
@@ -10,7 +10,7 @@ export function validatePolicy(input){
 }
 export async function storagePolicy(env){
  const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform' AND family_id IS NULL").bind(KEY).first();
- return row?validatePolicy(JSON.parse(row.value_json)):{...defaults};
+ return row?validatePolicy({...defaults,...JSON.parse(row.value_json)}):{...defaults};
 }
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 export async function storageAdmin(request,env,session){
