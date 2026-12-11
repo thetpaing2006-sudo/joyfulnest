@@ -493,8 +493,27 @@ async function driveUploadTarget(env,familyId,albumName,bytes){
   if(!connection)return {error:json({error:"Connect Google Drive in Family Settings first."},409)};
   const token=await getDriveAccessToken(env,familyId,null,accountId);
   const guard=await uploadStorageGuard(env,familyId,token,bytes);
-  if(guard)return {error:guard};
-  return {accountId,connection,token,existing};
+  if(!guard)return {accountId,connection,token,existing};
+  // Never change an existing album's storage or fail over on an unknown quota.
+  if(existing||guard.status!==409)return {error:guard};
+  const candidates=(await env.DB.prepare("SELECT d.id FROM family_drive_accounts d WHERE d.family_id=? AND d.is_active=0 AND NOT EXISTS (SELECT 1 FROM family_memory_albums a WHERE a.family_id=d.family_id AND a.drive_account_id=d.id) ORDER BY d.connected_at,d.id").bind(familyId).all()).results||[];
+  for(const candidate of candidates){
+    let next, nextToken;
+    try{
+      next=await getDriveConnection(env,familyId,candidate.id);
+      if(!next)continue;
+      nextToken=await getDriveAccessToken(env,familyId,null,candidate.id);
+      if(await uploadStorageGuard(env,familyId,nextToken,bytes))continue;
+    }catch{continue;}
+    // Recheck selection before changing it; update both flags in one D1 batch.
+    if(await activeDriveAccount(env,familyId)!==accountId)return {error:json({error:"Active Drive changed. Please retry."},409)};
+    await env.DB.batch([
+      env.DB.prepare("UPDATE family_drive_accounts SET is_active=0 WHERE family_id=?").bind(familyId),
+      env.DB.prepare("UPDATE family_drive_accounts SET is_active=1 WHERE family_id=? AND id=?").bind(familyId,candidate.id)
+    ]);
+    return {accountId:candidate.id,connection:next,token:nextToken,existing:null};
+  }
+  return {error:guard};
 }
 async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId, albumName,accountId=null) {
   const cleanName = String(albumName || "Everyday moments").trim().slice(0, 80) || "Everyday moments";
@@ -2158,10 +2177,10 @@ async function driveStorageHealth(env, familyId, token) {
  return {known:true,limit,used,free,ratio,blocked:free<=Math.max(policy.driveReserveMB*1000000,limit*policy.driveReservePercent/100)};
 }
 async function uploadStorageGuard(env,familyId,token,bytes){
- if(env.PHOTO_R2_PILOT!=="true")return null;
  try{
  const policy=await storagePolicy(env),health=await driveStorageHealth(env,familyId,token);
- if(!health.known||health.blocked||health.free<bytes+Math.max(policy.driveReserveMB*1000000,health.limit*policy.driveReservePercent/100))return json({error:"This album’s Google Drive is nearly full. Ask your family owner to free space or select another Drive for a new album."},409);
+ if(!health.known)return json({error:"Drive capacity unavailable. Please retry later."},503);
+ if(health.blocked||health.free<bytes+Math.max(policy.driveReserveMB*1000000,health.limit*policy.driveReservePercent/100))return json({error:"This album’s Google Drive is nearly full. Ask your family owner to free space or select another Drive for a new album."},409);
  }catch{return json({error:"Family storage could not be checked. Please retry later."},503);}
  return null;
 }
