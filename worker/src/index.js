@@ -863,7 +863,7 @@ async function ensureAlbumHashIndex(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS album_upload_hashes (family_id TEXT NOT NULL, album_id TEXT NOT NULL, sha256 TEXT NOT NULL, media_id TEXT NOT NULL, PRIMARY KEY(family_id, album_id, sha256))").run();
 }
 async function handleBackfillAlbumHashes(request,env,session) {
-  if (!session.family_id || !["owner","admin"].includes(session.role)) return json({error:"Owner or admin access required."},403);
+  if (!session.family_id || !["owner","family_admin","admin"].includes(session.role)) return json({error:"Owner or admin access required."},403);
   if (request.headers.get("Origin") !== new URL(request.url).origin) return json({error:"Invalid request origin."},403);
   const body=await readJson(request);
   const albumId=String(body.albumId||"").trim();
