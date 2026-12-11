@@ -143,7 +143,7 @@ function applyTheme(next){
   themeToggles.forEach(toggle=>{
     const icon=toggle.querySelector(".theme-icon");
     const label=toggle.querySelector(".theme-label");
-    if(icon)icon.textContent=resolved==="dark"?"☀":"☾";
+    if(icon){icon.innerHTML=resolved==="dark"?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M19.07 4.93l-1.42 1.42m-11.3 11.3-1.42 1.42"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/></svg>';}
     if(label)label.textContent=language==="my"?(resolved==="dark"?"အလင်း":"အမှောင်"):(resolved==="dark"?"Light mode":"Dark mode");
     toggle.setAttribute("aria-label",language==="my"?(resolved==="dark"?"အလင်းရောင်သို့ ပြောင်းရန်":"အမှောင်သို့ ပြောင်းရန်"):(resolved==="dark"?"Switch to light mode":"Switch to dark mode"));
   });
@@ -3412,8 +3412,16 @@ window.openFamilySettings=openFamilySettings;
 document.getElementById("openMyProfile").addEventListener("click",()=>openFamilySettings("general"));
 document.getElementById("openFamilySettings").addEventListener("click",()=>openFamilySettings("general"));
 document.getElementById("backFromFamilySettings").addEventListener("click",()=>{if(window.currentJoyfulnestUser){if(!settingsCanLeave())return;window.JoyfulnestSpace?.discardChanges?.();for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();if(history.state?.jnSettings){window.JoyfulnestSettingsLeaving=true;history.back();return;}history.replaceState(null,"","#family/home");showDashboard(window.currentJoyfulnestUser,true);window.scrollTo({top:0,behavior:"instant"});}});
-const floatingSettingsHome=document.getElementById("floatingSettingsHome");
-if(floatingSettingsHome){document.body.append(floatingSettingsHome);const page=document.getElementById("familySettingsPage"),dashboard=document.getElementById("dashboard");const sync=()=>{floatingSettingsHome.hidden=page.hidden||dashboard.hidden||!window.currentJoyfulnestUser};const observer=new MutationObserver(sync);observer.observe(page,{attributes:true,attributeFilter:["hidden"]});observer.observe(dashboard,{attributes:true,attributeFilter:["hidden"]});floatingSettingsHome.addEventListener("click",()=>document.getElementById("backFromFamilySettings").click());sync();}
+const familyDock=document.getElementById("familyFloatingNav");
+if(familyDock){
+ document.body.append(familyDock);const home=document.getElementById("floatingSettingsHome"),parent=document.getElementById("floatingFamilyRoot"),detail=document.getElementById("memoryAlbumDetailInline");
+ const pages=[["familySettingsPage","backFromFamilySettings"],["memoriesPage","backFromMemories"],["familyHubPage","backToDashboard"],["familyFinancePage","backFromFamilyFinance"],["familyRoomPage","backFromFamilyRoom"]];
+ const visible=()=>pages.find(([id])=>{const page=document.getElementById(id);return page&&!page.hidden&&(id!=="familySettingsPage"||!document.getElementById("dashboard").hidden)});
+ const sync=()=>{const current=visible();familyDock.hidden=!window.currentJoyfulnestUser||!current;parent.hidden=!(current?.[0]==="memoriesPage"&&!detail.hidden);document.getElementById("floatingFamilyRootLabel").textContent=document.documentElement.lang==="my"?"အယ်လ်ဘမ်များ":"Albums";parent.setAttribute("aria-label",document.documentElement.lang==="my"?"အယ်လ်ဘမ်များသို့ ပြန်ရန်":"Return to all albums");};
+ home.addEventListener("click",()=>{const current=visible();if(current)document.getElementById(current[1]).click()});
+ parent.addEventListener("click",()=>{if(!detail.hidden){document.getElementById("memoryAlbumDetailInlineBack").click();const page=document.getElementById("memoriesPage");page.scrollTop=0;window.scrollTo({top:0,behavior:"instant"})}});
+ const observer=new MutationObserver(sync);for(const id of [...pages.map(x=>x[0]),"dashboard","memoryAlbumDetailInline"])observer.observe(document.getElementById(id),{attributes:true,attributeFilter:["hidden"]});observer.observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});sync();
+}
 document.getElementById("familyNameInput").addEventListener("input",()=>{
   document.getElementById("familySettingsMessage").textContent="";
   document.getElementById("familySettingsMessage").className="family-settings-message";
