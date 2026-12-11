@@ -70,6 +70,7 @@ export async function storageAdmin(request,env,session){
   return reply({policy});
  }
  if(request.method!=="GET")return reply({error:"Method not allowed."},405);
+ if(new URL(request.url).searchParams.get("history")==="1")return reply(await providerHistory(env));
  const policy=await storagePolicy(env),day=Math.floor(Date.now()/86400000)*86400000,date=new Date().toISOString().slice(0,10);
  const geo=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform' AND family_id IS NULL").bind("platform.geoapify.daily:"+date).first();
  let cache=null,drive=null;const r2Operations={write:0,read:0};
@@ -82,6 +83,5 @@ export async function storageAdmin(request,env,session){
  const activity=await env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN a.updated_at IS NULL THEN 1 ELSE 0 END),0) AS unknown,COALESCE(SUM(CASE WHEN a.updated_at<=? THEN 1 ELSE 0 END),0) AS inactive,COALESCE(SUM(CASE WHEN a.updated_at>? THEN 1 ELSE 0 END),0) AS active FROM families f LEFT JOIN app_settings a ON a.key='platform.storage.activity:'||f.id AND a.scope='platform' AND a.family_id IS NULL").bind(new Date(Date.now()-90*86400000).toISOString(),new Date(Date.now()-90*86400000).toISOString()).first();
  const samples=await env.DB.prepare("SELECT scope,requests FROM drive_request_budget WHERE scope IN ('cache-sample:hit','cache-sample:miss') AND bucket=? AND period=86400000").bind(day).all();
  const cacheSamples={hit:0,miss:0};for(const row of samples.results||[])cacheSamples[row.scope.endsWith(":hit")?"hit":"miss"]=Number(row.requests||0);
- if(new URL(request.url).searchParams.get("history")==="1")return reply(await providerHistory(env));
  return reply({cacheSamples,provider:await providerMetrics(env),activity,policy,enabled:env.PHOTO_R2_PILOT==="true"&&!!env.PHOTOS,cache,r2Operations,driveRequests:Number(drive?.requests||0),geoRequests:Number(geo?.value_json||0)});
 }
