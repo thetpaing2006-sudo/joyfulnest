@@ -2633,7 +2633,7 @@ function renderAlbumMetadata(album){
 }
 const albumHashRuns=new Set();
 function renderAlbumHashControl(album){
- const menu=document.querySelector("#memoryAlbumStory .album-hero-actions");if(!menu)return;
+ const menu=document.getElementById("albumDetailActions");if(!menu)return;
  let button=document.getElementById("albumHashBackfill");
  if(!button){button=document.createElement("button");button.id="albumHashBackfill";button.type="button";const sibling=document.getElementById("memoryAlbumStoryEdit");if(sibling&&menu.contains(sibling))sibling.after(button);else menu.append(button);}
  button.hidden=!["owner","family_admin","admin"].includes(window.currentJoyfulnestUser?.role);
@@ -2700,7 +2700,7 @@ function openUploadedMemoryAlbum(albumId){
 
  document.getElementById("archiveYear").textContent = album.momentDate?.slice(0,4) || "—";
  document.getElementById("archiveYear").parentElement.hidden=!album.momentDate;
- const actionMenu=document.querySelector("#memoryAlbumStory .album-hero-actions");if(actionMenu){actionMenu.open=false;actionMenu.onclick=e=>{if(e.target.closest("button"))actionMenu.open=false;};}
+ const actionMenu=document.getElementById("albumDetailActions");if(actionMenu){actionMenu.open=false;actionMenu.onclick=e=>{if(e.target.closest("button"))actionMenu.open=false;};}
  document.getElementById("archivePhotos").textContent = liveItems.length - videos;
  document.getElementById("archiveVideos").textContent = videos;
  document.getElementById("memoryAlbumStoryTitle").textContent = album.name;
@@ -2750,6 +2750,25 @@ document.getElementById("memoryAlbumDetailInlineBack").addEventListener("click",
  const observer=new MutationObserver(update);for(const el of [page,detail])observer.observe(el,{attributes:true,attributeFilter:["hidden"]});
  if(typeof ResizeObserver!=="undefined"){const resizeObserver=new ResizeObserver(update);resizeObserver.observe(detail);}
  update();
+})();
+// Move the existing album actions, not a duplicate, outside the scrolling cover on mobile.
+(function(){
+ const menu=document.getElementById("albumDetailActions"),page=document.getElementById("memoriesPage"),detail=document.getElementById("memoryAlbumDetailInline"),back=document.getElementById("memoryAlbumDetailInlineBack");
+ if(!menu||!page||!detail||!back)return;
+ const mobile=matchMedia("(max-width:760px), (pointer:coarse) and (max-width:900px)");
+ function sync(){
+   const floating=mobile.matches&&!page.hidden&&!detail.hidden;
+   if(floating===menu.classList.contains("is-floating-album-actions"))return;
+   menu.open=false;
+   menu.classList.toggle("is-floating-album-actions",floating);
+   if(floating)document.body.append(menu);else back.after(menu);
+ }
+ mobile.addEventListener("change",sync);
+ const observer=new MutationObserver(sync);
+ for(const el of [page,detail])observer.observe(el,{attributes:true,attributeFilter:["hidden"]});
+ document.addEventListener("click",e=>{if(menu.classList.contains("is-floating-album-actions")&&menu.open&&!menu.contains(e.target))menu.open=false;});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&menu.classList.contains("is-floating-album-actions")&&menu.open){menu.open=false;menu.querySelector("summary").focus();}});
+ sync();
 })();
 document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>document.getElementById("memoryAlbumStory")?.scrollIntoView({behavior:"smooth",block:"start"}));
 
