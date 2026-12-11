@@ -465,7 +465,7 @@ async function getDriveConnection(env,familyId,accountId=null){
 async function getDriveAccessToken(env, familyId, albumId=null, explicitAccountId=null) {
   const accountId=explicitAccountId||await driveAccountForAlbum(env,familyId,albumId);
   const connection=await getDriveConnection(env,familyId,accountId);
-  if (!connection) throw new Error("Google Drive is not connected for this family.");
+  if (!connection) throw Object.assign(new Error("Google Drive is not connected for this family."),{code:"drive_reconnect_required"});
   const refreshToken = await decryptSecret(connection.refresh_token_encrypted, env);
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -478,7 +478,7 @@ async function getDriveAccessToken(env, familyId, albumId=null, explicitAccountI
     })
   });
   const data = await response.json();
-  if (!response.ok || !data.access_token) throw new Error("Google Drive authorization expired. Please reconnect the Owner's Drive.");
+  if (!response.ok || !data.access_token) throw Object.assign(new Error("Google Drive authorization unavailable."),{code:data.error==="invalid_grant"?"drive_reconnect_required":"drive_unavailable"});
   return data.access_token;
 }
 
@@ -1091,6 +1091,28 @@ async function handleSaveMemoryViewerImage(request, env, session, mediaId) {
   return json({ ok: true, viewerUrl: new URL(path, request.url).toString(), viewerDriveFileId: saved?.viewer_drive_file_id || result.id }, 201);
 }
 
+const originalStatusCache=new Map();
+async function handleOriginalStatus(env,session,mediaId){
+  if(session.role==="guest")return json({error:"Unauthorized."},403);
+  const media=await env.DB.prepare("SELECT album_id,drive_file_id FROM family_media WHERE id=? AND family_id=? AND moderation_status='approved'").bind(mediaId,session.family_id).first();
+  if(!media)return json({error:"Memory not found."},404);
+  const key=session.family_id+":"+mediaId;
+  const cached=originalStatusCache.get(key);
+  if(cached&&Date.now()-cached.at<60000)return json({status:cached.status},200,{"Cache-Control":"no-store"});
+  let status="temporarily_unavailable";
+  if(!media.drive_file_id)status="original_unavailable";
+  else try{
+    const token=await getDriveAccessToken(env,session.family_id,media.album_id);
+    const response=await googleApi(env,session.family_id,token,"/files/"+encodeURIComponent(media.drive_file_id)+"?fields=id,trashed");
+    if(response.ok){const file=await response.json();if(file.id)status=file.trashed?"trashed":"available";}
+    else if(response.status===404||response.status===410)status="original_unavailable";
+    else if(response.status===401)status="reconnect_required";
+    else if(response.status===403)status="access_unavailable";
+  }catch(error){if(error?.code==="drive_reconnect_required")status="reconnect_required";}
+  if(originalStatusCache.size>=300)originalStatusCache.delete(originalStatusCache.keys().next().value);
+  originalStatusCache.set(key,{at:Date.now(),status});
+  return json({status},200,{"Cache-Control":"no-store"});
+}
 async function handleServeApprovedMemory(request, env, session, mediaId) {
   const media = await env.DB.prepare("SELECT album_id, drive_file_id, mime_type, file_name, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
@@ -2133,10 +2155,11 @@ async function handleDriveCallback(request, env) {
   let refreshToken = tokens.refresh_token || null;
   let rootFolderId = null;
   if (existing && existing.google_account_email && email === String(existing.google_account_email).toLowerCase()) {
-    refreshToken = refreshToken || await decryptSecret(existing.refresh_token_encrypted, env);
+    if(!refreshToken){try{await getDriveAccessToken(env,pending.family_id,null,pending.drive_account_id||null);refreshToken=await decryptSecret(existing.refresh_token_encrypted,env);}catch{return fail("token_error");}}
     rootFolderId = existing.root_folder_id;
   }
   if (!refreshToken) return fail("token_error");
+  if(existing&&!rootFolderId)return fail("folder_error");
   if (!rootFolderId) {
     const folderResponse = await googleApi(env,pending.family_id,tokens.access_token, "/files", {
       method: "POST",
@@ -2149,6 +2172,8 @@ async function handleDriveCallback(request, env) {
   }
   const encryptedRefreshToken = await encryptSecret(refreshToken, env);
   const now = new Date().toISOString();
+  drivePoolQuotaCache.delete(pending.family_id+":"+(pending.drive_account_id||"primary"));
+  for(const key of originalStatusCache.keys())if(key.startsWith(pending.family_id+":"))originalStatusCache.delete(key);
   if(secondary){
     if(existing)await env.DB.prepare("UPDATE family_drive_accounts SET refresh_token_encrypted=?,updated_at=? WHERE family_id=? AND id=?").bind(encryptedRefreshToken,now,pending.family_id,existing.id).run();
     else await env.DB.prepare("INSERT INTO family_drive_accounts(id,family_id,google_account_email,refresh_token_encrypted,root_folder_id,connected_at,updated_at,is_active) VALUES(?,?,?,?,?,?,?,0)").bind(crypto.randomUUID(),pending.family_id,email,encryptedRefreshToken,rootFolderId,now,now).run();
@@ -2162,7 +2187,7 @@ async function handleDriveCallback(request, env) {
       google_account_email = excluded.google_account_email,
       refresh_token_encrypted = excluded.refresh_token_encrypted,
       root_folder_id = excluded.root_folder_id,
-      connected_at = excluded.connected_at,
+      connected_at = family_drive_connections.connected_at,
       updated_at = excluded.updated_at
   `).bind(pending.family_id, profile.email || null, encryptedRefreshToken, rootFolderId, now, now).run();
   return Response.redirect((env.APP_ORIGIN || "/") + "/?drive=connected#family/settings/general", 302);
@@ -2224,7 +2249,7 @@ async function handleDrivePool(request,env,session){
     try{
       storage=await drivePoolHealth(env,session.family_id,row.id);
       status=storage.known?"connected":"unavailable";
-    }catch{}
+    }catch(error){if(error?.code==="drive_reconnect_required")status="reconnect_required";}
     return {id:row.id,accountEmail:row.google_account_email,connectedAt:row.connected_at,primary:row.id===null,active:row.id===selected,albumCount:Number(count?.total||0),storage,status};
   }));
   return json({accounts,maxAccounts:5});
@@ -2517,6 +2542,8 @@ export default {
         await writeFamilyMediaCache(request,session.family_id,memoryThumbnailMatch[1],"thumbnail",result);
         return result;
       }
+      const originalStatusMatch=url.pathname.match(/^\/api\/memories\/([^/]+)\/original-status$/);
+      if(originalStatusMatch&&request.method==="GET"){const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);return await handleOriginalStatus(env,session,originalStatusMatch[1]);}
       const memoryContentMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/content$/);
       if (memoryContentMatch && request.method === "GET") {
         const session = await getSession(request, env);
