@@ -433,3 +433,5 @@ html:root body .manus-album-cover img:not(.is-cover-ready){opacity:0!important}
 
 /* Mobile shortcuts retain the current appearance palette. */
 @media(max-width:760px){html:root body #familyFloatingNav:not([hidden]){background:color-mix(in srgb,var(--jn-paper) 86%,transparent)!important;backdrop-filter:blur(16px);border:1px solid var(--jn-line);border-radius:999px!important}}
+
+html:root body #memoryAlbumPhotoGrid .memory-media-preview.is-missing{min-height:120px;aspect-ratio:4/3;display:grid;place-content:center;text-align:center}

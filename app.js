@@ -672,16 +672,11 @@ function memoryMediaPreview(item,alt){
   video.src=contentUrl;wrap.append(video);
  };
  if(item.thumbnailUrl||item.thumbnailDriveFileId||item.mediaType!=="video"){
-  const img=document.createElement("img");img.src=thumbnailUrl;img.dataset.originalSrc=contentUrl;img.alt=alt||item.fileName||"Family memory";img.loading="lazy";img.decoding="async";img.fetchPriority="low";
-  img.onerror=()=>{
-   // Signed URLs are intentionally short-lived. Fall back to the session-protected
-   // legacy thumbnail endpoint instead of leaving previously uploaded memories blank.
-   if(item.thumbnailUrl&&item.legacyThumbnailUrl&&!img.dataset.legacyFallback){
-    img.dataset.legacyFallback="1";img.src=item.legacyThumbnailUrl;return;
-   }
-   if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}
-   wrap.classList.add("is-missing");img.remove();wrap.append(storageText("small",storageT("Preview unavailable","ပုံကြိုကြည့်ရန် မရနိုင်သေးပါ"),"memory-preview-unavailable"));
-  };
+  const img=document.createElement("img");img.dataset.originalSrc=contentUrl;img.alt=alt||item.fileName||"Family memory";img.loading="lazy";img.decoding="async";img.fetchPriority="low";
+  const sources=[...new Set([thumbnailUrl,item.legacyThumbnailUrl,url+"/thumbnail",...(item.mediaType==="video"?[]:[item.viewerUrl,contentUrl,item.legacyContentUrl,url+"/content"])].filter(Boolean))];
+  let next=0;
+  img.onerror=()=>{if(next<sources.length){img.src=sources[next++];return;}if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}wrap.classList.add("is-missing");img.remove();wrap.append(storageText("small",storageT("Preview unavailable","ပုံကြိုကြည့်ရန် မရနိုင်သေးပါ"),"memory-preview-unavailable"));};
+  img.src=sources[next++];
   wrap.append(img);
  }else{
   wrap.classList.add("is-missing");wrap.innerHTML='<span class="memory-preview-symbol">▶</span><small>Video</small>';
@@ -2575,13 +2570,6 @@ function renderMemoryAlbumDetailPhotos(){
  }else{
   currentItems.forEach(item=>{
    const card=createMemoryMediaCard(item,sourceGallery._memoryAlbums||[]);
-   const img=card.querySelector("img");
-   if(img&&!isMemoryVideo(item)&&item.viewerUrl){
-    const thumbnail=img.src, previousError=img.onerror;
-    img.dataset.viewerSrc=item.viewerUrl;
-    img.onerror=()=>{img.onerror=previousError;img.src=thumbnail;};
-    img.src=item.viewerUrl;
-   }
    photoGrid.append(card);
   });
  }
@@ -2680,6 +2668,7 @@ function openUploadedMemoryAlbum(albumId){
  const albums=sourceGallery._memoryAlbums||[];
  const album=albums.find(entry=>entry.id===albumId);
  if(!album)return;
+ if(location.hash!=="#family/memories/album/"+encodeURIComponent(albumId))history.pushState(null,"","#family/memories/album/"+encodeURIComponent(albumId));
  activeMemoryAlbumId=albumId;activeMemoryAlbum=album;
  activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(album,sourceGallery);
  const liveItems = sourceGallery._memoryGroups?.get(album.id) || [];
@@ -2687,8 +2676,9 @@ function openUploadedMemoryAlbum(albumId){
  const hero=document.getElementById("memoryAlbumStory");
  const photos=liveItems.filter(p=>p.mediaType==="image");
  const cover=photos.find(p=>p.id===album.coverMediaId)||sortMemoryBookItems(photos)[0];
- const coverUrl=cover?.viewerUrl||cover?.contentUrl||cover?.thumbnailUrl;
- hero.style.setProperty("--album-cover",coverUrl?"url("+JSON.stringify(coverUrl)+")":"none");
+ hero.style.setProperty("--album-cover","none");
+ const coverToken=Symbol();hero._coverToken=coverToken;
+ if(cover){const base="/api/memories/"+encodeURIComponent(cover.id);const sources=[...new Set([cover.viewerUrl,cover.thumbnailUrl,cover.legacyThumbnailUrl,base+"/thumbnail",cover.contentUrl,cover.legacyContentUrl,base+"/content"].filter(Boolean))];const probe=new Image();let next=0;probe.onload=()=>{if(hero._coverToken===coverToken)hero.style.setProperty("--album-cover","url("+JSON.stringify(probe.src)+")");};probe.onerror=()=>{if(hero._coverToken===coverToken&&next<sources.length)probe.src=sources[next++];};probe.src=sources[next++];}
  window.JoyfulnestCrop.background(hero,cover?.id===album.coverMediaId?album.coverCrop:null);
  const change=document.getElementById("albumCoverChange");
  change.hidden=!photos.length;
