@@ -3412,6 +3412,8 @@ window.openFamilySettings=openFamilySettings;
 document.getElementById("openMyProfile").addEventListener("click",()=>openFamilySettings("general"));
 document.getElementById("openFamilySettings").addEventListener("click",()=>openFamilySettings("general"));
 document.getElementById("backFromFamilySettings").addEventListener("click",()=>{if(window.currentJoyfulnestUser){if(!settingsCanLeave())return;window.JoyfulnestSpace?.discardChanges?.();for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();if(history.state?.jnSettings){window.JoyfulnestSettingsLeaving=true;history.back();return;}history.replaceState(null,"","#family/home");showDashboard(window.currentJoyfulnestUser,true);window.scrollTo({top:0,behavior:"instant"});}});
+const floatingSettingsHome=document.getElementById("floatingSettingsHome");
+if(floatingSettingsHome){document.body.append(floatingSettingsHome);const page=document.getElementById("familySettingsPage"),dashboard=document.getElementById("dashboard");const sync=()=>{floatingSettingsHome.hidden=page.hidden||dashboard.hidden||!window.currentJoyfulnestUser};const observer=new MutationObserver(sync);observer.observe(page,{attributes:true,attributeFilter:["hidden"]});observer.observe(dashboard,{attributes:true,attributeFilter:["hidden"]});floatingSettingsHome.addEventListener("click",()=>document.getElementById("backFromFamilySettings").click());sync();}
 document.getElementById("familyNameInput").addEventListener("input",()=>{
   document.getElementById("familySettingsMessage").textContent="";
   document.getElementById("familySettingsMessage").className="family-settings-message";
