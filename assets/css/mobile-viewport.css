@@ -257,3 +257,36 @@ html:root body .page-shell #familyRoomPage :is(.room-toolbar,.room-segments) but
  html:root body .page-shell #memoriesPage .memories-top-actions .theme-button{box-sizing:border-box!important;height:44px!important;min-height:44px!important;max-height:44px!important;border-radius:15px!important}
  html:root body .page-shell #memoriesPage .memories-top-actions .theme-button{width:44px!important;min-width:44px!important;padding:0!important}
 }
+
+/* Home: flattened mobile sections must never shrink inside the scroll viewport.
+   display:contents promotes feature/Today to flex items without changing DOM
+   ancestry, so the legacy direct-child flex-shrink rule did not reach them. */
+@media(max-width:760px),(pointer:coarse) and (max-width:900px){
+ html:root body .page-shell #dashboard #familyHomeContent:not([hidden]){
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:max-content!important;
+  align-content:start!important;align-items:start!important;justify-content:stretch!important;gap:22px!important;
+  min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;padding-bottom:18px!important;
+ }
+ html:root body .page-shell #dashboard #familyHomeContent>:not([hidden]),
+ html:root body .page-shell #dashboard #familyHomeContent .family-space-top>:not([hidden]){
+  flex-shrink:0!important;min-width:0!important;box-sizing:border-box!important;
+ }
+ html:root body .page-shell #dashboard #familyHomeContent .family-space-top>.family-home-panel,
+ html:root body .page-shell #dashboard #familyHomeContent .family-space-bottom,
+ html:root body .page-shell #dashboard #familyHomeContent #familyHomeRooms{
+  height:auto!important;max-height:none!important;overflow:visible!important;align-self:start!important;
+ }
+ html:root body .page-shell #dashboard #familyHomeContent .family-home-panel{
+  height:auto!important;max-height:none!important;min-height:max-content!important;box-sizing:border-box!important;
+  flex:0 0 auto!important;overflow:visible!important;
+ }
+ html:root body .page-shell #dashboard #familyHomeContent .family-home-panel>*{flex-shrink:0!important;max-width:100%!important}
+ html:root body .page-shell #dashboard #familyHomeContent .family-space-room-grid{
+  grid-auto-rows:minmax(151px,auto)!important;align-content:start!important;align-items:stretch!important;
+  height:auto!important;max-height:none!important;overflow:visible!important;
+ }
+ html:root body .page-shell #dashboard #familyHomeContent .family-space-room:not([hidden]){
+  height:auto!important;min-height:151px!important;max-height:none!important;box-sizing:border-box!important;
+ }
+ html:root body .page-shell #dashboard #familyHomeContent .family-space-room :is(strong,small,.card-kicker){flex-shrink:0!important}
+}
