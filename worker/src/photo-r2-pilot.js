@@ -1,10 +1,12 @@
 import {storagePolicy,reserveR2Operation} from "./storage-policy.js";
+import {countKpis} from './drive-budget.js';
 // Private, Drive-backed, byte-bounded cache. Never stores the only copy.
 const MAX=2*1024*1024, DAY=86400000;
 export const enabled=env=>!!env.PHOTOS&&env.PHOTO_R2_PILOT==="true";
 export function photoKey(family,id,kind,driveId){return ["families",family,id,kind,driveId].map(encodeURIComponent).join("/");}
 // Sample eligible cache lookups to avoid a telemetry write on every photo request.
 async function sampleLookup(env,hit){
+ await countKpis(env,[hit?'r2:hit':'r2:miss']);
  if(Math.random()>=1/16)return;
  try{
   const day=Math.floor(Date.now()/DAY)*DAY;
