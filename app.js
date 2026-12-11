@@ -428,6 +428,7 @@ async function showMemories(target={}){
   document.getElementById("memoriesPage").hidden=false;
   document.getElementById("memoriesFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
   refreshDriveConnectionStatus();
+  window.JoyfulnestAPI.request("/memories/photo-storage").then(v=>{const el=document.getElementById("archiveR2Photos");if(el)el.hidden=!(v.enabled&&v.owner);}).catch(()=>{});
   document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
     const active=tab.dataset.memoryTab===selected;
     tab.classList.toggle("is-active",active);
@@ -1348,6 +1349,7 @@ async function loadApprovedMemories(){
   gallery._memoryAlbums=albums;gallery._memoryGroups=grouped;gallery._memoryItemsById=new Map(memories.map(item=>[item.id,item]));gallery.replaceChildren();gallery.dataset.view="feed";
   memories.forEach(item=>gallery.append(createMemoryMediaCard(item,albums)));
   gallery.hidden=!gallery.children.length;
+  renderOnThisDay(memories,albums);
   const count=document.getElementById("memoryAlbumCount");if(count)count.textContent=memories.length+" memories";
   const ag=document.getElementById("memoryAlbumsGallery");
   if(ag){
@@ -2914,11 +2916,11 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     }
     showItem();
   }
-  for(const host of [gallery,document.getElementById("memoryAlbumDetailGallery"),document.getElementById("memoryVideosGallery"),document.getElementById("memorySearchGrid")])host?.addEventListener("keydown",event=>{if(event.target.matches(".memory-photo-card")&&["Enter"," "].includes(event.key)){event.preventDefault();handleMemoryGalleryClick(event);}});
+  for(const host of [gallery,document.getElementById("memoryAlbumDetailGallery"),document.getElementById("memoryVideosGallery"),document.getElementById("memorySearchGrid"),document.getElementById("onThisDayGrid")])host?.addEventListener("keydown",event=>{if(event.target.matches(".memory-photo-card")&&["Enter"," "].includes(event.key)){event.preventDefault();handleMemoryGalleryClick(event);}});
   gallery.addEventListener("click",handleMemoryGalleryClick);
   document.getElementById("memoryAlbumDetailGallery")?.addEventListener("click",handleMemoryGalleryClick);
   document.getElementById("memoryVideosGallery")?.addEventListener("click",handleMemoryGalleryClick);
-  document.getElementById("memorySearchGrid")?.addEventListener("click",handleMemoryGalleryClick);
+  document.getElementById("memorySearchGrid")?.addEventListener("click",handleMemoryGalleryClick);document.getElementById("onThisDayGrid")?.addEventListener("click",handleMemoryGalleryClick);
 })();
 
 function waitForMediaEvent(element,successEvent,failureEvent,timeoutMs=8000){
@@ -3007,14 +3009,14 @@ async function createMemoryViewerImage(file){
   await ready;
   const width=image.naturalWidth,height=image.naturalHeight;
   if(!width||!height)return null;
-  const scale=Math.min(1,1920/Math.max(width,height));
+  const scale=Math.min(1,2560/Math.max(width,height));
   const canvas=document.createElement("canvas");
   canvas.width=Math.max(1,Math.round(width*scale));
   canvas.height=Math.max(1,Math.round(height*scale));
   const context=canvas.getContext("2d",{alpha:false});
   if(!context)return null;
   context.drawImage(image,0,0,canvas.width,canvas.height);
-  for(const quality of [.88,.84,.8,.76]){
+  for(const quality of [.92,.88,.84,.8]){
    const blob=await new Promise(resolve=>{
     let settled=false;
     const timer=setTimeout(()=>{settled=true;resolve(null);},6000);
@@ -3651,3 +3653,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(the
   window.addEventListener("resize",update);
   update();
 })();
+
+function renderOnThisDay(items,albums){const section=document.getElementById("onThisDayMemories"),grid=document.getElementById("onThisDayGrid");if(!section||!grid)return;const now=new Date(),mm=String(now.getMonth()+1).padStart(2,"0"),dd=String(now.getDate()).padStart(2,"0");const matches=items.filter(i=>i.mediaType==="image"&&/^\d{4}-\d{2}-\d{2}/.test(i.photoDate||"")&&i.photoDate.slice(5,10)===mm+"-"+dd&&Number(i.photoDate.slice(0,4))<now.getFullYear());grid.replaceChildren(...matches.map(i=>createMemoryMediaCard(i,albums)));section.hidden=!matches.length;}
+const archiveR2Button=document.getElementById("archiveR2Photos");
+if(archiveR2Button){archiveR2Button.onclick=async()=>{if(!confirm("Verify Google Drive backups and release R2 preview copies? Original memories remain in Drive."))return;archiveR2Button.disabled=true;try{let result;do{result=await window.JoyfulnestAPI.request("/memories/archive-photos",{method:"POST"});}while(result.remaining&&result.released);settingsNotice(result.archived?"Drive backups verified. R2 preview copies released.":"Some backups could not be verified; those copies were kept.");}catch(e){settingsNotice(e.message||"Archive unavailable","error");}finally{archiveR2Button.disabled=false;}};}
