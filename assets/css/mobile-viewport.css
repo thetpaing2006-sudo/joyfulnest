@@ -463,3 +463,40 @@ html:root body #albumScrollReturn.is-visible{opacity:1;visibility:visible;pointe
 html:root body #albumScrollReturn[hidden],html:root body:has(dialog[open],.memory-lightbox:not([hidden]),#memoryUploadNote:not([hidden]),#memory-book-modal:not([hidden]),#memoryAlbumEditor:not([hidden]),#driveConnectOverlay:not([hidden])) #albumScrollReturn{display:none!important}
 @media(max-width:760px),(pointer:coarse) and (max-width:900px){html:root body.jn-mobile-dock-active #albumScrollReturn{bottom:calc(86px + env(safe-area-inset-bottom))!important}}
 @media(prefers-reduced-motion:reduce){html:root body #albumScrollReturn{transition:none!important;transform:none!important}}
+
+
+/* Mobile photo viewer: four equal, thumb-reachable controls below the photo. */
+html:root body .memory-lightbox .jn-viewer-bottom-close{display:none!important}
+html:root body .memory-lightbox.jn-viewer-mobile-controls:not(.is-editing-memory):not(.is-photo-expanded)>.memory-lightbox-content>.memory-lightbox-close{display:none!important}
+html:root body .memory-lightbox.jn-viewer-mobile-controls:not(.is-editing-memory):not(.is-photo-expanded)>.memory-editorial-nav{
+ position:fixed!important;left:50%!important;right:auto!important;bottom:calc(24px + env(safe-area-inset-bottom))!important;
+ transform:translateX(-50%)!important;display:flex!important;align-items:center!important;justify-content:space-between!important;
+ width:min(320px,calc(100% - 40px))!important;gap:12px!important;margin:0!important;z-index:25!important;
+}
+html:root body .memory-lightbox.jn-viewer-mobile-controls.has-location-credit:not(.is-editing-memory):not(.is-photo-expanded)>.memory-editorial-nav{bottom:calc(36px + env(safe-area-inset-bottom))!important}
+html:root body .memory-lightbox.jn-viewer-mobile-controls:not(.is-editing-memory):not(.is-photo-expanded)>.memory-editorial-nav>:is(button,.memory-editorial-menu),
+html:root body .memory-lightbox.jn-viewer-mobile-controls:not(.is-editing-memory):not(.is-photo-expanded)>.memory-editorial-nav>.memory-editorial-menu>summary{
+ box-sizing:border-box!important;flex:0 0 46px!important;width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;
+ margin:0!important;padding:0!important;display:grid!important;place-items:center!important;border-radius:50%!important;
+}
+html:root body .memory-lightbox.jn-viewer-mobile-controls:not(.is-editing-memory):not(.is-photo-expanded)>.memory-editorial-nav>:is(button),
+html:root body .memory-lightbox.jn-viewer-mobile-controls:not(.is-editing-memory):not(.is-photo-expanded)>.memory-editorial-nav>.memory-editorial-menu>summary{
+ background:rgba(255,255,255,.13)!important;border:1px solid rgba(255,255,255,.38)!important;color:#fff!important;
+ backdrop-filter:blur(14px) saturate(135%)!important;-webkit-backdrop-filter:blur(14px) saturate(135%)!important;
+ box-shadow:none!important;font:400 27px/1 sans-serif!important;
+}
+html:root body .memory-lightbox.jn-viewer-mobile-controls:not(.is-editing-memory):not(.is-photo-expanded)>.memory-editorial-nav>.memory-editorial-menu{
+ position:relative!important;inset:auto!important;opacity:1!important;border:0!important;background:none!important;
+}
+html:root body .memory-lightbox.jn-viewer-mobile-controls>.memory-editorial-nav>.memory-editorial-menu>.memory-editorial-menu-list{
+ position:absolute!important;top:auto!important;bottom:calc(100% + 10px)!important;right:0!important;left:auto!important;
+ width:min(205px,calc(100vw - 40px))!important;min-width:0!important;padding:7px!important;box-sizing:border-box!important;
+ background:rgba(35,43,39,.55)!important;backdrop-filter:blur(20px) saturate(140%)!important;-webkit-backdrop-filter:blur(20px) saturate(140%)!important;
+ border:1px solid #ffffff50!important;border-radius:16px!important;color:white!important;
+}
+html:root body .memory-lightbox.jn-viewer-mobile-controls>.memory-editorial-nav>.memory-editorial-menu>.memory-editorial-menu-list>button{
+ width:100%!important;height:auto!important;min-width:0!important;min-height:44px!important;display:flex!important;align-items:center!important;gap:8px!important;
+ padding:8px 10px!important;margin:0!important;border-radius:10px!important;font:500 13px/1.5 var(--jn-type-ui,var(--portal-ui))!important;text-align:left!important;background:transparent!important;
+}
+html:root body .memory-lightbox.jn-viewer-mobile-controls.is-editing-memory>.memory-editorial-nav,
+html:root body .memory-lightbox.jn-viewer-mobile-controls.is-photo-expanded>.memory-editorial-nav{display:none!important}
