@@ -1,7 +1,7 @@
 import {isAppearanceAdmin} from "./platform-appearance.js";
 const KEY="platform.storage.policy.v1";
-export const defaults=Object.freeze({r2MB:8000,familyMB:500,thumbnailMB:1000,thumbnailHours:720,viewerHours:168,familyMinute:300,globalMinute:2000,familyDay:20000,globalDay:500000,geoDay:500,cacheWrites:1,geoEnabled:1,driveReserveMB:500,driveReservePercent:5,r2WriteMonth:100000,r2ReadMonth:500000});
-const bounds={r2MB:[1,1000000],familyMB:[1,1000000],thumbnailMB:[1,1000000],thumbnailHours:[1,720],viewerHours:[1,720],familyMinute:[1,1500],globalMinute:[1,4000],familyDay:[1,100000],globalDay:[1,1000000],geoDay:[1,100000],cacheWrites:[0,1],geoEnabled:[0,1],driveReserveMB:[0,100000],driveReservePercent:[1,50],r2WriteMonth:[1,100000000],r2ReadMonth:[1,1000000000]};
+export const defaults=Object.freeze({driveEnforced:0,r2MB:8000,familyMB:500,thumbnailMB:1000,thumbnailHours:720,viewerHours:168,familyMinute:300,globalMinute:2000,familyDay:20000,globalDay:500000,geoDay:500,cacheWrites:1,geoEnabled:1,driveReserveMB:500,driveReservePercent:5,r2WriteMonth:100000,r2ReadMonth:500000});
+const bounds={driveEnforced:[0,1],r2MB:[1,1000000],familyMB:[1,1000000],thumbnailMB:[1,1000000],thumbnailHours:[1,720],viewerHours:[1,720],familyMinute:[1,1500],globalMinute:[1,4000],familyDay:[1,100000],globalDay:[1,1000000],geoDay:[1,100000],cacheWrites:[0,1],geoEnabled:[0,1],driveReserveMB:[0,100000],driveReservePercent:[1,50],r2WriteMonth:[1,100000000],r2ReadMonth:[1,1000000000]};
 export function validatePolicy(input){
  if(!input||typeof input!=="object"||Array.isArray(input))throw Error("Invalid settings.");
  const out={};for(const [k,[min,max]] of Object.entries(bounds)){const v=input[k];if(!Number.isSafeInteger(v)||v<min||v>max)throw Error("Invalid "+k);out[k]=v;}
@@ -87,5 +87,7 @@ export async function storageAdmin(request,env,session){
  const activity=await env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN a.updated_at IS NULL THEN 1 ELSE 0 END),0) AS unknown,COALESCE(SUM(CASE WHEN a.updated_at<=? THEN 1 ELSE 0 END),0) AS inactive,COALESCE(SUM(CASE WHEN a.updated_at>? THEN 1 ELSE 0 END),0) AS active FROM families f LEFT JOIN app_settings a ON a.key='platform.storage.activity:'||f.id AND a.scope='platform' AND a.family_id IS NULL").bind(new Date(Date.now()-90*86400000).toISOString(),new Date(Date.now()-90*86400000).toISOString()).first();
  const samples=await env.DB.prepare("SELECT scope,requests FROM drive_request_budget WHERE scope IN ('cache-sample:hit','cache-sample:miss') AND bucket=? AND period=86400000").bind(day).all();
  const cacheSamples={hit:0,miss:0};for(const row of samples.results||[])cacheSamples[row.scope.endsWith(":hit")?"hit":"miss"]=Number(row.requests||0);
- return reply({cacheSamples,provider:await providerMetrics(env),activity,policy,enabled:env.PHOTO_R2_PILOT==="true"&&!!env.PHOTOS,cache,r2Operations,driveRequests:Number(drive?.requests||0),geoRequests:Number(geo?.value_json||0)});
+ const kpiRows=(await env.DB.prepare("SELECT scope,bucket,requests FROM drive_request_budget WHERE scope LIKE 'kpi:%' AND period=86400000 AND bucket>=? ORDER BY bucket DESC").bind(day-29*86400000).all()).results||[];
+ const kpiDays={};for(const row of kpiRows){const date=new Date(row.bucket).toISOString().slice(0,10);const d=kpiDays[date]??={};const key=row.scope.slice(4);if(key.startsWith('family:')){d.driveActiveFamilies=(d.driveActiveFamilies||0)+1;continue;}d[key]=(d[key]||0)+Number(row.requests||0);}
+ return reply({kpiDays,cacheSamples,provider:await providerMetrics(env),activity,policy,enabled:env.PHOTO_R2_PILOT==="true"&&!!env.PHOTOS,cache,r2Operations,driveRequests:Number(drive?.requests||0),geoRequests:Number(geo?.value_json||0)});
 }
