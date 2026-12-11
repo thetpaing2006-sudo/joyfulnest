@@ -2113,6 +2113,12 @@ export default {
     const mutating = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
     if (mutating && !validOrigin(request, env)) return json({ error: "Invalid request origin." }, 403);
     try {
+      // Member-specific restrictions only subtract access; they never grant a role new privileges.
+      if(!["GET","HEAD","OPTIONS"].includes(request.method)){
+        const p=url.pathname;
+        const permission=p.startsWith("/api/family/rooms/calendar")?"calendarWrite":p.startsWith("/api/family/rooms/kitchen")?"kitchenWrite":p.startsWith("/api/family/hub/posts")?"hubPost":p==="/api/memories/upload"||p.startsWith("/api/memories/upload-sessions")?"memoryUpload":null;
+        if(permission){const member=await getSession(request,env);if(member&&["parent","child"].includes(member.role)){const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform'").bind("auth.permissions."+member.family_id+"."+member.user_id).first();let denied=[];try{denied=JSON.parse(row?.value_json||"{}").denied||[]}catch{}if(Array.isArray(denied)&&denied.includes(permission))return json({error:"Your family owner has restricted this action."},403);}}
+      }
       if (url.pathname === "/api/platform/appearance") return await handlePlatformAppearance(request,env);
       if (url.pathname === "/api/admin/appearance") return await handlePlatformAppearance(request,env,await getSession(request,env));
       if (url.pathname === "/api/admin/memory-intelligence") return await getAdminMemoryAccess(request,env,await getSession(request,env));
