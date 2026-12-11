@@ -2606,6 +2606,40 @@ function renderAlbumMetadata(album){
      }catch(error){importStatus.textContent=error.message;}finally{importBtn.disabled=false;}
    };
 }
+const albumHashRuns=new Set();
+function renderAlbumHashControl(album){
+ const menu=document.querySelector("#memoryAlbumStory .album-hero-actions");if(!menu)return;
+ let button=document.getElementById("albumHashBackfill");
+ if(!button){button=document.createElement("button");button.id="albumHashBackfill";button.type="button";const sibling=document.getElementById("memoryAlbumStoryEdit");if(sibling&&menu.contains(sibling))sibling.after(button);else menu.append(button);}
+ button.hidden=!["owner","family_admin","admin"].includes(window.currentJoyfulnestUser?.role);
+ button.textContent=homeText("Index existing photos","ပုံဟောင်းများ စစ်ဆေးရန်");
+ button.onclick=()=>{
+   const userId=window.currentJoyfulnestUser?.id,key=userId+":"+album.id;if(albumHashRuns.has(key))return;
+   const dialog=document.createElement("dialog");dialog.className="album-cover-picker";
+   const heading=document.createElement("h3");heading.textContent=homeText("Index existing photos","ပုံဟောင်းများ စစ်ဆေးခြင်း");
+   const note=document.createElement("p");note.textContent=homeText("Check original file hashes to prevent future duplicates. Existing photos will not be deleted.","နောက်ထပ် ပုံတူများ မဝင်လာစေရန် မူရင်းဖိုင်များကို စစ်ဆေးပါမည်။ ပုံဟောင်းများကို မဖျက်ပါ။");
+   const status=document.createElement("p");status.setAttribute("role","status");
+   const start=document.createElement("button");start.type="button";start.textContent=homeText("Start indexing","စတင်စစ်ဆေးမည်");
+   const close=document.createElement("button");close.type="button";close.textContent=homeText("Close","ပိတ်မည်");
+   let cancelled=false;close.onclick=()=>dialog.close();dialog.addEventListener("close",()=>{cancelled=true;dialog.remove();});
+   start.onclick=async()=>{
+     if(albumHashRuns.has(key))return;
+     albumHashRuns.add(key);start.disabled=true;let cursor=null,indexed=0,duplicates=0,failed=0,skipped=0;
+     const summary=()=>homeText("Indexed: ","စစ်ဆေးပြီး: ")+indexed+" · "+homeText("Duplicates: ","ပုံတူ: ")+duplicates+" · "+homeText("Failed: ","မအောင်မြင်: ")+failed+" · "+homeText("Skipped: ","ကျော်ခဲ့: ")+skipped;
+     try{do{
+       if(cancelled||window.currentJoyfulnestUser?.id!==userId)return;
+       const result=await window.JoyfulnestAPI.request("/memory-albums/hash-backfill",{method:"POST",body:{albumId:album.id,cursor}});
+       indexed+=result.indexed||0;duplicates+=result.duplicates||0;failed+=result.failed||0;skipped+=result.skipped||0;
+       if(!result.done&&(!result.nextCursor||result.nextCursor===cursor))throw Error("Indexing cursor did not advance.");
+       cursor=result.nextCursor;status.textContent=summary();
+     }while(cursor!==null);
+     if(!cancelled)status.textContent=homeText(failed||skipped?"Completed with exceptions. ":"Completed. ",failed||skipped?"အချို့ မအောင်မြင်ပါ။ ":"ပြီးပါပြီ။ ")+summary();
+     }catch(error){status.textContent=summary()+" · "+error.message;}
+     finally{albumHashRuns.delete(key);start.disabled=false;start.textContent=homeText("Run again","ထပ်မံစစ်ဆေးမည်");}
+   };
+   dialog.append(heading,note,status,start,close);document.body.append(dialog);dialog.showModal();
+ };
+}
 function openUploadedMemoryAlbum(albumId){
  const sourceGallery=document.getElementById("approvedMemoryGallery");
  const detail=document.getElementById("memoryAlbumDetailInline");
@@ -2644,6 +2678,7 @@ function openUploadedMemoryAlbum(albumId){
  document.getElementById("memoryAlbumStoryNotes").textContent = album.aboutNotes || album.story || album.description || "";
  document.getElementById("memoryAlbumStoryDate").textContent = album.momentDate ? formatAlbumDate(album.momentDate) : "";
  renderAlbumMetadata(album);
+ renderAlbumHashControl(album);
  document.getElementById("memoryAlbumStoryEdit").onclick = () => showAlbumEditor(album);
  document.getElementById("memoryAlbumsOverview").hidden=true;
  document.getElementById("memoryAlbumsHeading").hidden=true;
