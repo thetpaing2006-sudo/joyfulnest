@@ -23,5 +23,7 @@ export async function driveUsage(env,family,now=Date.now()){
 }
 export async function expireDriveBudget(env){
  if(env.PHOTO_R2_PILOT!=="true")return;
- await env.DB.prepare("DELETE FROM drive_request_budget WHERE bucket+period<?").bind(Date.now()-2*DAY).run();
+ const cutoff=Date.now()-2*DAY;
+ // Use the existing bucket index; preserve monthly and any other budget periods.
+ await env.DB.prepare("DELETE FROM drive_request_budget WHERE bucket<? AND bucket+period<?").bind(cutoff,cutoff).run();
 }
