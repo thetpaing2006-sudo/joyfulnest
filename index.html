@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="./assets/css/archive-story.css?v=collection-action-left-7">
   <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=cover-no-flash-2">
   <link rel="stylesheet" href="./assets/css/portal-typography.css?v=3">
-  <link rel="stylesheet" href="./assets/css/mobile-viewport.css?v=full-dock-3">
+  <link rel="stylesheet" href="./assets/css/mobile-viewport.css?v=mobile-native-4">
 <style>.memory-original-status{padding:10px 12px;border:1px solid rgba(211,153,73,.4);border-radius:10px;color:inherit;background:rgba(211,153,73,.12);font-size:.85rem;line-height:1.75;overflow-wrap:anywhere}.memory-original-status[hidden]{display:none!important}.drive-reconnect-warning{color:inherit!important;background:rgba(211,153,73,.18)!important;border-color:rgba(211,153,73,.5)!important}.memory-preview-unavailable{padding:12px;text-align:center;max-width:100%;overflow-wrap:anywhere}</style>
 </head>
 <body class="app-auth-pending">
@@ -254,6 +254,14 @@
         <div><p class="card-kicker">A COLLECTION OF YOUR FAMILY'S MOMENTS</p><h1>Our Memories<span>.</span></h1><p>Beautiful moments, thoughtfully kept together.</p></div>
         <div class="memories-heading-mark" aria-hidden="true">✳</div>
       </header>
+      <div class="jn-mobile-memory-bar" aria-label="Memory navigation">
+ <div class="jn-mobile-memory-tabs" role="tablist" aria-label="Memory categories">
+  <button type="button" role="tab" aria-selected="false" data-jn-mobile-memory-tab="all" data-custom-en="All" data-custom-my="အားလုံး">All</button>
+  <button type="button" role="tab" aria-selected="true" data-jn-mobile-memory-tab="albums" data-custom-en="Albums" data-custom-my="အယ်လ်ဘမ်">Albums</button>
+  <button type="button" role="tab" aria-selected="false" data-jn-mobile-memory-tab="videos" data-custom-en="Videos" data-custom-my="ဗီဒီယို">Videos</button>
+ </div>
+ <button id="jnMobileAddMemory" type="button" aria-label="Add memory" data-custom-en="+ Memory" data-custom-my="+ မှတ်တမ်း">+ Memory</button>
+</div>
       <div class="memories-toolbar memory-navigation" hidden style="display:none!important">
         <div class="memories-tabs" role="tablist" aria-label="Memory categories">
           <button class="memories-tab is-active" type="button" data-memory-tab="all" role="tab" aria-selected="true">All</button>
@@ -446,7 +454,7 @@
   <script src="./app.js?v=original-only-drive-1"></script>
 
   <script src="./assets/js/registration.js?v=settings-save-3"></script>
-  <script src="./assets/js/mobile-viewport.js?v=full-dock-3"></script>
+  <script src="./assets/js/mobile-viewport.js?v=mobile-native-4"></script>
 <style id="family-settings-layout-fix">
 html:root body #familySettingsPage #familySettingsTabs{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch;justify-content:flex-start;gap:4px;width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:5px 0 8px;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);margin:0 0 22px;box-sizing:border-box}
 html:root body #familySettingsPage #familySettingsTabs>button{flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:none!important;min-height:44px;padding:9px 18px!important;white-space:nowrap!important;overflow-wrap:normal!important;border:0!important;border-radius:10px!important;background:transparent!important;color:inherit!important;box-shadow:none!important;position:relative;line-height:1.8}
