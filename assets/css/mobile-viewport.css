@@ -566,3 +566,12 @@ html:root body #albumDetailActions.is-floating-album-actions>.album-hero-menu{to
 html:root body #albumDetailActions.is-floating-album-actions:not([open])>.album-hero-menu,
 html:root body:has(dialog[open],.memory-lightbox:not([hidden]),#memoryUploadNote:not([hidden]),#memory-book-modal:not([hidden]),#memoryAlbumEditor:not([hidden]),#driveConnectOverlay:not([hidden])) #albumDetailActions.is-floating-album-actions{display:none!important}
 @media(prefers-reduced-transparency:reduce){html:root[data-surface-style="crystal"] body #albumDetailActions.is-floating-album-actions>.album-hero-menu{background:var(--jn-paper)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+
+/* A centered pair of equal-height thumb controls, aligned immediately above the dock. */
+@media(max-width:760px),(pointer:coarse) and (max-width:900px){
+ html:root body #memoryAlbumDetailInline:not([hidden]) .jn-album-return-footer{display:none!important}
+ html:root body #albumScrollReturn{left:calc(50% - min(140px, 42vw))!important;min-height:46px!important;height:46px!important;width:calc(min(280px, 84vw) - 58px)!important;max-width:calc(min(280px, 84vw) - 58px)!important;bottom:calc(24px + env(safe-area-inset-bottom))!important}
+ html:root body #albumDetailActions.is-floating-album-actions{right:calc(50% - min(140px, 42vw))!important;bottom:calc(24px + env(safe-area-inset-bottom))!important}
+ html:root body.jn-mobile-dock-active #albumScrollReturn,html:root body.jn-mobile-dock-active #albumDetailActions.is-floating-album-actions{bottom:calc(86px + env(safe-area-inset-bottom))!important}
+ html:root body #albumDetailActions.is-floating-album-actions>summary{background:color-mix(in srgb,var(--jn-paper) 45%,transparent)!important;border:1px solid var(--crystal-edge,var(--jn-line))!important;box-shadow:0 4px 16px #0002!important}
+}
