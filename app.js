@@ -125,6 +125,8 @@ let theme=localStorage.getItem("joyfulnest-theme")||"system";
 function applyLanguage(next){
   language=next;localStorage.setItem("joyfulnest-language",next);
   root.lang=next;
+  document.querySelectorAll("[data-jn-en]").forEach(el=>el.textContent=next==="my"?el.dataset.jnMy:el.dataset.jnEn);
+  const search=document.getElementById("manusAlbumSearch");if(search){search.placeholder=next==="my"?"အမှတ်တရ ရှာရန်":"Search memories";search.setAttribute("aria-label",search.placeholder);}
   document.querySelectorAll("[data-room-en]").forEach(el=>el.textContent=next==="my"?el.dataset.roomMy:el.dataset.roomEn);
   document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{const key=el.dataset.i18nPlaceholder;if(Object.prototype.hasOwnProperty.call(translations[next],key))el.placeholder=translations[next][key];});
   document.querySelectorAll("[data-i18n]").forEach(el=>{
@@ -183,6 +185,7 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
   }
 });
 function homeText(en,my){return language==="my"?my:en;}
+function albumLocalized(el,en,my){if(el){el.dataset.jnEn=en;el.dataset.jnMy=my;el.textContent=homeText(en,my);}}
 function homeElement(id){return document.getElementById(id);}
 function homeCanFinance(user){return ["owner","family_admin","parent","adult","admin"].includes(user?.role);}
 let familyHomeLoad=0;
@@ -712,7 +715,7 @@ function formatMemoryCaptureTime(value){
  return String(h%12||12).padStart(2,"0")+":"+match[2]+" "+(h<12?"AM":"PM");
 }
 function formatAlbumDate(value){
- if(!value)return "Date not set";
+ if(!value)return homeText("Date not set","ရက်စွဲမရှိ");
  const raw=String(value);
  const date=new Date(raw.length===10?raw+"T00:00:00":raw);
  if(Number.isNaN(date.getTime()))return raw.slice(0,10);
@@ -1160,7 +1163,7 @@ function showAlbumEditor(album,options={}){
  overlay.querySelector(".memory-album-editor-status").textContent="";
  if(!bindFlow&&!previewAfterSave){
   overlay.querySelector("#memoryAlbumEditorEyebrow").textContent="YOUR FAMILY ARCHIVE";
-  overlay.querySelector("#memoryAlbumEditorTitle").textContent=isEdit?"Update Album":"Add Album";
+  overlay.querySelector("#memoryAlbumEditorTitle").textContent=isEdit?homeText("Update Album","အယ်လ်ဘမ် ပြင်ရန်"):homeText("Add Album","အယ်လ်ဘမ်အသစ်");
  }
  overlay.hidden=false;overlay.querySelector("#memoryAlbumEditorName").focus();
 }
@@ -1402,7 +1405,7 @@ async function loadApprovedMemories(){
   memories.forEach(item=>gallery.append(createMemoryMediaCard(item,albums)));
   gallery.hidden=!gallery.children.length;
   renderOnThisDay(memories,albums);
-  const count=document.getElementById("memoryAlbumCount");if(count)count.textContent=memories.length+" memories";
+  const count=document.getElementById("memoryAlbumCount");albumLocalized(count,memories.length+" memories","အမှတ်တရ "+memories.length+" ခု");
   const ag=document.getElementById("memoryAlbumsGallery");
   if(ag){
    ag.replaceChildren();
@@ -1440,24 +1443,24 @@ async function loadApprovedMemories(){
    }
    const coverCount=document.createElement("span");
    coverCount.className="manus-album-cover-count";
-   coverCount.textContent=items.length+" "+(items.length===1?"memory":"memories");
+   albumLocalized(coverCount,items.length+" "+(items.length===1?"memory":"memories"),"အမှတ်တရ "+items.length+" ခု");
    cover.append(coverCount);
    const info=document.createElement("div");
    info.className="manus-album-info";
    const meta=document.createElement("div");
    meta.className="manus-album-meta";
    const date=document.createElement("span");
-   date.textContent=[formatAlbumDate(album.momentDate),album.location].filter(Boolean).join(" · ");
+   date.textContent=[formatAlbumDate(album.momentDate),album.location].filter(Boolean).join(" · ");if(!album.momentDate)albumLocalized(date,["Date not set",album.location].filter(Boolean).join(" · "),["ရက်စွဲမရှိ",album.location].filter(Boolean).join(" · "));
    const dot=document.createElement("span");
    dot.className="manus-album-dot";
    const count=document.createElement("span");
-   count.textContent=items.length+" "+(items.length===1?"photograph":"photographs");
+   albumLocalized(count,items.length+" "+(items.length===1?"photograph":"photographs"),"ဓာတ်ပုံ "+items.length+" ပုံ");
    meta.append(date,dot,count);
    const title=document.createElement("h3");
    fitMemoryTitle(title,album.name,18,25);
    const story=document.createElement("p");
    story.className="manus-album-story-copy";
-   story.textContent=album.aboutNotes||album.story||"A collection of moments, kept together.";
+   if(album.aboutNotes||album.story)story.textContent=album.aboutNotes||album.story;else albumLocalized(story,"A collection of moments, kept together.","အမှတ်တရများကို အတူတကွ သိမ်းထားသည့်နေရာ။");
    info.append(meta,title,story);
    const open=document.createElement("span");
    open.className="manus-album-open";
@@ -1472,11 +1475,11 @@ async function loadApprovedMemories(){
     empty.innerHTML='<span aria-hidden="true">✦</span><strong>Your family story starts here</strong><p>Add an album to start your collection.</p><button type="button" class="memory-album-empty-create">Create your first album</button>';
     empty.querySelector("button").addEventListener("click",()=>showAlbumEditor(null));ag.append(empty);
    }
-   const tc=document.getElementById("memoryAlbumTabCount");if(tc)tc.textContent=albums.length+" albums";
-   const heroCount=document.getElementById("manusAlbumHeroCount");if(heroCount)heroCount.textContent=memories.length+" memories";
+   const tc=document.getElementById("memoryAlbumTabCount");albumLocalized(tc,albums.length+" albums","အယ်လ်ဘမ် "+albums.length+" ခု");
+   const heroCount=document.getElementById("manusAlbumHeroCount");albumLocalized(heroCount,memories.length+" memories","အမှတ်တရ "+memories.length+" ခု");
   }
   const vg=document.getElementById("memoryVideosGallery");
-  if(vg){vg.replaceChildren();const videos=memories.filter(isMemoryVideo);videos.forEach(item=>vg.append(createMemoryMediaCard(item,albums)));if(!videos.length){const p=document.createElement("p");p.className="memory-empty-state";p.textContent="No videos uploaded yet.";vg.append(p);}const vc=document.getElementById("memoryVideoCount");if(vc)vc.textContent=videos.length+" videos";}
+  if(vg){vg.replaceChildren();const videos=memories.filter(isMemoryVideo);videos.forEach(item=>vg.append(createMemoryMediaCard(item,albums)));if(!videos.length){const p=document.createElement("p");p.className="memory-empty-state";p.textContent="No videos uploaded yet.";vg.append(p);}const vc=document.getElementById("memoryVideoCount");albumLocalized(vc,videos.length+" videos","ဗီဒီယို "+videos.length+" ခု");}
   if(activeMemoryAlbumId){
    const currentAlbum=albums.find(album=>album.id===activeMemoryAlbumId);
    if(currentAlbum){
