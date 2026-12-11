@@ -2758,10 +2758,12 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
   if(!gallery)return;
   let items=[],activeIndex=0,viewer=null,activeGallery=gallery;
   const viewerImagePreloads=new Map();
+  let viewerWarmTimer=0,viewerBackfillTimer=0;
   function preloadViewerImage(src,priority="low"){
     if(!src)return Promise.reject(new Error("Missing viewer image URL"));
     const cached=viewerImagePreloads.get(src);
     if(cached){
+      viewerImagePreloads.delete(src);viewerImagePreloads.set(src,cached);
       if(priority==="high"&&cached.image)cached.image.fetchPriority="high";
       return cached.promise;
     }
@@ -2816,7 +2818,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
   function closeViewer(){
     if(viewer?.classList.contains("is-editing-memory"))return;
     if(viewer?.classList.contains("is-photo-expanded")){collapseExpandedPhoto();return;}
-    if(viewer){resetViewerCardSize();viewer.remove();viewer=null;document.removeEventListener("keydown",onKey);}
+    if(viewer){clearTimeout(viewerWarmTimer);clearTimeout(viewerBackfillTimer);viewerImagePreloads.clear();resetViewerCardSize();viewer.remove();viewer=null;document.removeEventListener("keydown",onKey);}
   }
   function closeUpdateForm(){const panel=viewer?.querySelector(".memory-update-panel");if(panel)panel.hidden=true;viewer?.classList.remove("is-editing-memory");}
   function openUpdateForm(record){
@@ -2884,6 +2886,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
   }
   function showItem(){
     if(viewer?.classList.contains("is-editing-memory"))return;
+    clearTimeout(viewerWarmTimer);clearTimeout(viewerBackfillTimer);
     const owner=viewer;
     const item=items[activeIndex];if(!item)return;
     closeUpdateForm();
@@ -2898,8 +2901,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     viewer.dataset.mediaRequest=requestId;
     const statusNode=viewer.querySelector(".memory-original-status");statusNode.hidden=true;statusNode.textContent="";
     const checkOriginal=async()=>{if(!record?.id)return;try{const response=await fetch("/api/memories/"+encodeURIComponent(record.id)+"/original-status",{credentials:"same-origin",cache:"no-store"});if(!response.ok)return;const result=await response.json();if(viewer!==owner||viewer?.dataset.mediaRequest!==requestId)return;const message=originalMemoryMessage(result.status);resizeViewerCard(()=>{statusNode.textContent=message;statusNode.hidden=!message;});}catch{}};
-    void checkOriginal();
-    const showMissing=()=>{if(viewer!==owner||viewer?.dataset.mediaRequest!==requestId)return;resizeViewerCard(()=>{media.replaceChildren(storageText("p",storageT("Preview unavailable","ပုံကြိုကြည့်ရန် မရနိုင်သေးပါ"),"memory-preview-unavailable"));updateDetails();});};
+    const showMissing=()=>{void checkOriginal();if(viewer!==owner||viewer?.dataset.mediaRequest!==requestId)return;resizeViewerCard(()=>{media.replaceChildren(storageText("p",storageT("Preview unavailable","ပုံကြိုကြည့်ရန် မရနိုင်သေးပါ"),"memory-preview-unavailable"));updateDetails();});};
     const updateDetails=()=>{
     viewer.querySelector(".memory-lightbox-count").textContent="MEMORY "+String(activeIndex+1).padStart(2,"0")+" / "+String(items.length).padStart(2,"0");
     viewer.querySelector(".memory-lightbox-privacy").textContent=homeText("Shared privately with your family","မိသားစုအတွင်း သီးသန့်မျှဝေထားပါသည်");
@@ -2950,7 +2952,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
           }else{showMissing();return;}
         }
         if(viewer!==owner||viewer.dataset.mediaRequest!==requestId||viewer.classList.contains("is-editing-memory"))return;
-        if(!record?.viewerDriveFileId&&Math.max(nextImage.naturalWidth,nextImage.naturalHeight)>1920)backfillMemoryViewerImage(record,nextImage,element);
+        if(!record?.viewerDriveFileId&&Math.max(nextImage.naturalWidth,nextImage.naturalHeight)>1920){viewerBackfillTimer=setTimeout(()=>{if(viewer===owner&&viewer.dataset.mediaRequest===requestId&&!viewer.classList.contains("is-editing-memory"))backfillMemoryViewerImage(record,nextImage,element);},1800);}
 
         // A cached image that is already on screen needs no transition.
         if(nextImage===current&&current?.isConnected){
@@ -2960,38 +2962,33 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
           return;
         }
 
-        // Fade the old photo away, then swap in the already-decoded image.
-        // There is never a second visible image layer or an intrinsic-size reflow.
-        if(current&&current.isConnected){
-          current.className="memory-viewer-frame memory-viewer-switching";
-          await new Promise(resolve=>window.setTimeout(resolve,135));
-          if(viewer.dataset.mediaRequest!==requestId)return;
-        }
+        // Keep the old photo visible until the decoded replacement is ready.
+        // Swap in the same frame without an artificial delay or blank fade.
         resizeViewerCard(()=>{
         viewer.style.setProperty("--memory-photo-ratio",String(nextImage.naturalWidth/nextImage.naturalHeight||1.5));
         nextImage.alt="Family memory "+(activeIndex+1);
-        nextImage.className="memory-viewer-frame memory-viewer-revealing";
+        nextImage.className="memory-viewer-frame";
         media.replaceChildren(nextImage);updateDetails();
-        });
-        void nextImage.offsetWidth;
-        requestAnimationFrame(()=>{
-          if(viewer===owner&&viewer?.dataset.mediaRequest===requestId&&nextImage.isConnected){
-            nextImage.classList.remove("memory-viewer-revealing");
-          }
         });
         viewer.dataset.hasShownMedia="1";
       };
-      displayNextImage();
-
-      // Warm adjacent full-size images in the background at low priority.
-      for(const offset of [-1,1]){
-        const adjacent=items[(activeIndex+offset+items.length)%items.length];
-        if(!adjacent||adjacent.classList.contains("memory-video-item"))continue;
-        const adjacentMedia=adjacent.querySelector("img");
-        const adjacentRecord=adjacent._memoryItem;
-        const adjacentSource=adjacentMedia?.dataset.viewerSrc||adjacentRecord?.viewerUrl||adjacentMedia?.dataset.originalSrc||adjacentMedia?.src;
-        if(adjacentSource)preloadViewerImage(adjacentSource,"low").catch(()=>{});
-      }
+      displayNextImage().then(()=>{
+        if(viewer!==owner||viewer.dataset.mediaRequest!==requestId)return;
+        const connection=navigator.connection;
+        if(connection?.saveData||/^(slow-2g|2g)$/.test(connection?.effectiveType||""))return;
+        viewerWarmTimer=setTimeout(()=>{
+          if(viewer!==owner||viewer.dataset.mediaRequest!==requestId||viewer.classList.contains("is-editing-memory"))return;
+          const seen=new Set([viewerSource]);
+          const offsets=viewer.dataset.navigationDirection==="prev"?[-1,1]:[1,-1];
+          for(const offset of offsets){
+            const adjacent=items[(activeIndex+offset+items.length)%items.length];
+            if(!adjacent||adjacent===item||adjacent.classList.contains("memory-video-item")||adjacent._memoryItem?.mediaType==="video")continue;
+            const adjacentMedia=adjacent.querySelector("img"),adjacentRecord=adjacent._memoryItem;
+            const adjacentSource=adjacentMedia?.dataset.viewerSrc||adjacentRecord?.viewerUrl;
+            if(adjacentSource&&!seen.has(adjacentSource)){seen.add(adjacentSource);preloadViewerImage(adjacentSource,"low").catch(()=>{});}
+          }
+        },100);
+      }).catch(()=>{});
     }
   }
   function onKey(event){
