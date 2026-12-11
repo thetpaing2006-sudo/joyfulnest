@@ -1,5 +1,5 @@
 import {storageAdmin,storagePolicy} from "./storage-policy.js";
-import {budgetedDriveFetch,driveUsage,expireDriveBudget} from "./drive-budget.js";
+import {budgetedDriveFetch,driveUsage,expireDriveBudget,countKpis} from "./drive-budget.js";
 import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus} from "./photo-r2-pilot.js";
 import {registrationHandlers} from "./registration.js";
 import {validCrop} from "./photo-crop.js";
@@ -412,7 +412,8 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     : kind === "viewer" ? (media.viewer_drive_file_id || media.drive_file_id) : media.drive_file_id;
   if (!driveFileId) return json({ error: "Media file not found." }, 404);
   const canonicalVariant=kind==="thumbnail"?media.thumbnail_drive_file_id:kind==="viewer"?media.viewer_drive_file_id:null;
-  if(!request.headers.get("Range")&&canonicalVariant){const pilot=await readPilotPhoto(env,familyId,mediaId,kind,canonicalVariant).catch(()=>null);if(pilot)return pilot;}
+  if(!request.headers.get("Range")&&canonicalVariant&&photoPilotEnabled(env)){const pilot=await readPilotPhoto(env,familyId,mediaId,kind,canonicalVariant).catch(()=>null);if(pilot)return pilot;}else await countKpis(env,['media:r2-bypass']);
+  await countKpis(env,['media:upstream-path']);
   const token = await getDriveAccessToken(env, familyId,media.album_id);
   const driveHeaders = { Authorization: "Bearer " + token };
   const range = request.headers.get("Range");
@@ -422,19 +423,19 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     // Drive can generate a preview for videos even when the browser cannot decode their codec.
     const metadataResponse = await budgetedDriveFetch(env,familyId,
       "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(driveFileId) + "?fields=thumbnailLink",
-      { headers: driveHeaders }
+      { headers: driveHeaders },'media-thumbnail'
     );
     const metadata = await metadataResponse.json().catch(() => ({}));
     if (!metadataResponse.ok) return json({ error: "Google Drive could not retrieve the video preview." }, 502);
     if (!metadata.thumbnailLink) return json({ error: "Google Drive has not generated a video preview yet." }, 404);
-    response = await budgetedDriveFetch(env,familyId,metadata.thumbnailLink, { headers: driveHeaders });
+    response = await budgetedDriveFetch(env,familyId,metadata.thumbnailLink, { headers: driveHeaders },'media-thumbnail');
     thumbnailMimeType = String(response.headers.get("Content-Type") || "image/jpeg").split(";")[0];
     if (!thumbnailMimeType.startsWith("image/")) return json({ error: "Google Drive returned an unsupported video preview." }, 502);
   } else {
     if (range) driveHeaders.Range = range;
     response = await budgetedDriveFetch(env,familyId,"https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(driveFileId) + "?alt=media", {
       headers: driveHeaders
-    });
+    },'media-'+kind);
   }
   if (!response.ok && response.status !== 206) {console.warn("Memory variant upstream failure",{mediaId,kind,status:response.status});return json({error:"The private media file could not be loaded.",upstreamStatus:response.status},response.status===429?429:502,response.status===429?{"Retry-After":response.headers.get("Retry-After")||"60"}:{});}
   if(kind==="thumbnail"&&!isDriveGeneratedThumbnail){thumbnailMimeType=String(response.headers.get("Content-Type")||"").split(";")[0].toLowerCase();if(!thumbnailMimeType.startsWith("image/"))return json({error:"Invalid thumbnail content."},502);}
@@ -850,9 +851,10 @@ async function handleProfilePhotoContent(request,env,session,id){
   if(!asset.driveFileId||!/^image\/(jpeg|png|webp|gif|avif)$/i.test(asset.mimeType))return json({error:"Photo not found."},404);
   const cacheId="appearance:"+id+":"+asset.driveFileId;
   const cached=await readFamilyMediaCache(request,session.family_id,cacheId,"photo");
+  await countKpis(env,[cached?'edge:profile-hit':'edge:profile-miss']);
   if(cached){const headers=new Headers(cached.headers);headers.set("Cache-Control","private, max-age=300");return new Response(cached.body,{headers});}
   const token=await getDriveAccessToken(env,session.family_id);
-  const response=await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(asset.driveFileId)+"?alt=media",{headers:{Authorization:"Bearer "+token}});
+  const response=await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(asset.driveFileId)+"?alt=media",{headers:{Authorization:"Bearer "+token}},'profile-photo');
   if(!response.ok)return json({error:"Profile photo could not be loaded.",upstreamStatus:response.status},response.status===429?429:502);
   const result=new Response(response.body,{headers:{"Content-Type":asset.mimeType,"Cache-Control":"private, max-age=300","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
   await writeFamilyMediaCache(request,session.family_id,cacheId,"photo",result,3600);
@@ -1215,7 +1217,7 @@ async function handleOriginalStatus(env,session,mediaId){
   if(!media.drive_file_id)status="original_unavailable";
   else try{
     const token=await getDriveAccessToken(env,session.family_id,media.album_id);
-    const response=await googleApi(env,session.family_id,token,"/files/"+encodeURIComponent(media.drive_file_id)+"?fields=id,trashed");
+    const response=await googleApi(env,session.family_id,token,"/files/"+encodeURIComponent(media.drive_file_id)+"?fields=id,trashed",{},"original-status");
     if(response.ok){const file=await response.json();if(file.id)status=file.trashed?"trashed":"available";}
     else if(response.status===404||response.status===410)status="original_unavailable";
     else if(response.status===401)status="reconnect_required";
@@ -1233,6 +1235,7 @@ async function handleServeApprovedMemory(request, env, session, mediaId) {
     return json({ error: "Memory not found or not available." }, 404);
   }
   const cached = await readFamilyMediaCache(request, session.family_id, mediaId, "content");
+  await countKpis(env,[cached&&media.moderation_status==='approved'?'edge:original-hit':'edge:original-miss']);
   if (cached && media.moderation_status === "approved") {
     const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=3600");
     return new Response(cached.body, { status: cached.status, headers });
@@ -1240,7 +1243,7 @@ async function handleServeApprovedMemory(request, env, session, mediaId) {
   const accessToken = await getDriveAccessToken(env, session.family_id,media.album_id);
   const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?alt=media", {
     headers: { Authorization: "Bearer " + accessToken }
-  });
+  },'media-original');
   if (!response.ok) {console.warn("Memory original upstream failure",{mediaId,status:response.status});return json({error:"The private media file could not be loaded.",upstreamStatus:response.status},response.status===429?429:502,response.status===429?{"Retry-After":response.headers.get("Retry-After")||"60"}:{});}
   const result = new Response(response.body, {
     status: 200,
@@ -2041,7 +2044,7 @@ async function processMemoryDeleteJobs(env) {
             const referenced = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media_references WHERE family_id = ? AND drive_file_id = ?")
               .bind(job.family_id, fileId).first();
             if (Number(duplicate?.total || 0) > 0 || Number(referenced?.total || 0) > 0) continue;
-            const del = await googleApi(env,job.family_id,token, "/files/" + encodeURIComponent(fileId), { method: "DELETE" });
+            const del = await googleApi(env,job.family_id,token, "/files/" + encodeURIComponent(fileId), { method: "DELETE" },'background-delete');
             if (!del.ok && del.status !== 404) throw new Error("Google Drive permanent deletion failed (" + del.status + ").");
           }
           await env.DB.prepare("DELETE FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'")
@@ -2057,7 +2060,7 @@ async function processMemoryDeleteJobs(env) {
           .bind(job.album_id, job.family_id).first();
         if (album?.drive_folder_id) {
           const token=await getDriveAccessToken(env,job.family_id,job.album_id);
-          const del = await googleApi(env,job.family_id,token, "/files/" + encodeURIComponent(album.drive_folder_id), { method: "DELETE" });
+          const del = await googleApi(env,job.family_id,token, "/files/" + encodeURIComponent(album.drive_folder_id), { method: "DELETE" },'background-delete');
           if (!del.ok && del.status !== 404) throw new Error("Google Drive album folder deletion failed (" + del.status + ").");
         }
         await env.DB.prepare("DELETE FROM family_memory_albums WHERE id = ? AND family_id = ?").bind(job.album_id, job.family_id).run();
@@ -2211,11 +2214,11 @@ async function handleDriveConnect(request, env, session) {
   });
   return json({ ok: true, authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth?" + params.toString() });
 }
-async function googleApi(env,familyId,accessToken, path, options = {}) {
+async function googleApi(env,familyId,accessToken, path, options = {}, source='drive-management') {
   return budgetedDriveFetch(env,familyId,"https://www.googleapis.com/drive/v3" + path, {
     ...options,
     headers: { Authorization: "Bearer " + accessToken, ...(options.headers || {}) }
-  });
+  },source);
 }
 async function handleDriveCallback(request, env) {
   const url = new URL(request.url);
@@ -2305,7 +2308,7 @@ async function handleDriveCallback(request, env) {
   return Response.redirect((env.APP_ORIGIN || "/") + "/?drive=connected#family/settings/general", 302);
 }
 async function driveStorageHealth(env, familyId, token) {
- const response=await googleApi(env,familyId,token,"/about?fields=storageQuota");
+ const response=await googleApi(env,familyId,token,"/about?fields=storageQuota",{},"storage-quota");
  if(!response.ok)throw Error("Drive capacity unavailable");
  const {storageQuota:q}=await response.json();
  const limit=Number(q?.limit),used=Number(q?.usage);
