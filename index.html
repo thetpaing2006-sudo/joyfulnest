@@ -538,6 +538,8 @@ html:root body #publicContent .public-nav{order:3;flex:0 0 100%;justify-content:
 html:root body #publicContent .public-nav a{flex:0 1 auto;min-height:36px;padding:6px 8px!important;font-size:12px!important}
 html:root body #publicContent.mobile-home-view .nav-login{display:none!important}
 html:root body #publicContent .public-hero{flex:0 0 auto!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:16px!important;padding:13px!important;margin:0 0 10px!important;overflow:visible!important}
+/* Balance the landing card within the space below the header; auto margins collapse on short screens. */
+html:root body #publicContent.mobile-home-view .public-hero{margin-block-start:auto!important;margin-block-end:auto!important}
 html:root body #publicContent.mobile-space-view .public-hero,html:root body #publicContent.mobile-story-view .public-hero{display:none!important}
 html:root body #publicContent .public-hero .hero-visual{grid-row:1;aspect-ratio:16/9!important;max-height:28svh!important}
 html:root body #publicContent .public-hero .hero-copy{grid-row:2;text-align:center!important;align-items:center!important;gap:9px}
