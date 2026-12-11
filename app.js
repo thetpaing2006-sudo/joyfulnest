@@ -3352,6 +3352,7 @@ document.getElementById("uploadMemoryNow").addEventListener("click",()=>uploadAl
 /* Google Drive connection UI preview — OAuth is intentionally not enabled yet. */
 const driveOverlay=document.getElementById("driveConnectOverlay");
 document.getElementById("openDriveSettings").addEventListener("click",()=>{
+  if(window.currentJoyfulnestUser?.role==="owner"){openFamilySettings("general");requestAnimationFrame(()=>document.getElementById("familyStorageCard")?.scrollIntoView({block:"start",behavior:"smooth"}));return;}
   driveOverlay.hidden=false;
   refreshDriveConnectionStatus();
   document.getElementById("closeDriveSettings").focus({preventScroll:true});
@@ -3666,15 +3667,52 @@ async function renderOnThisDay(items,albums){
  grid.replaceChildren(...matches.map(i=>{const card=createMemoryMediaCard(i,albums),year=document.createElement("small");year.textContent=(now.getFullYear()-Number(i.photoDate.slice(0,4)))+" years ago";card.append(year);return card;}));section.hidden=!matches.length;
 }
 
+function storageT(en,my){return language==="my"?my:en}
+function storageText(tag,value,cls){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n}
+async function connectFamilyDrive(accountId=null,add=false){
+ const query=add?"?mode=add":accountId?"?account="+encodeURIComponent(accountId):"";
+ const result=await window.JoyfulnestAPI.request("/drive/connect"+query);
+ if(!result.authorizationUrl)throw Error("Drive connection unavailable");
+ location.href=result.authorizationUrl;
+}
+function renderDrivePool(data){
+ const list=document.getElementById("familyDrivePool"),add=document.getElementById("addFamilyDrive");
+ if(!list||!add)return;
+ list.replaceChildren();
+ const accounts=data.accounts||[];
+ add.textContent=accounts.length?storageT("+ Add Drive","+ Drive ထည့်ရန်"):storageT("Connect Google Drive","Google Drive ချိတ်ရန်");
+ add.disabled=accounts.length>=data.maxAccounts;
+ add.onclick=async()=>{add.disabled=true;try{await connectFamilyDrive(null,accounts.length>0)}catch(e){settingsNotice(e.message,"error");add.disabled=false}};
+ if(!accounts.length){list.append(storageText("p",storageT("Connect your Google Drive to save original memories.","မူရင်းအမှတ်တရများ သိမ်းရန် Google Drive ချိတ်ဆက်ပါ။")));return}
+ for(const row of accounts){
+  const card=storageText("div","","drive-pool-account");
+  card.append(storageText("strong",row.accountEmail||"Google Drive"));
+  const badges=storageText("div","","drive-pool-badges");
+  if(row.primary)badges.append(storageText("span",storageT("Original Drive","မူလ Drive"),"drive-pool-badge"));
+  badges.append(storageText("span",row.active?storageT("New albums","Album အသစ်များ"):storageT("Existing albums / standby","Album အဟောင်းများ / အရန်"),"drive-pool-badge"));
+  badges.append(storageText("span",row.albumCount+" "+storageT("albums","Album"),"drive-pool-badge"));card.append(badges);
+  const q=row.storage;
+  if(q?.known){card.append(storageMeter(storageT("Google account storage","Google သိုလှောင်မှု"),q.used/1e9,q.limit/1e9," GB"));card.append(storageText("small",(q.free/1e9).toFixed(1)+" GB "+storageT("available","ကျန်ရှိ")+(q.blocked?storageT(" · Nearly full"," · ပြည့်လုနီးပါး"):"")));}
+  else card.append(storageText("small",storageT("Capacity unavailable · reconnect or retry","သိုလှောင်မှုပမာဏ မရရှိသေးပါ · ပြန်ချိတ်ပါ")));
+  const actions=storageText("div","","drive-pool-actions");
+  const reconnect=storageText("button",storageT("Reconnect","ပြန်ချိတ်ရန်"),"drive-pool-button");reconnect.type="button";reconnect.onclick=async()=>{reconnect.disabled=true;try{await connectFamilyDrive(row.id)}catch(e){settingsNotice(e.message,"error");reconnect.disabled=false}};actions.append(reconnect);
+  if(!row.active){const select=storageText("button",storageT("Use for new albums","Album အသစ်များအတွက် သုံးရန်"),"drive-pool-button is-primary");select.type="button";select.disabled=!q?.known||q.blocked;select.onclick=async()=>{select.disabled=true;try{await window.JoyfulnestAPI.request("/drive/pool",{method:"POST",body:{accountId:row.id}});settingsNotice(storageT("New album Drive updated. Existing albums are unchanged.","Album အသစ်သိမ်းမည့် Drive ပြောင်းပြီးပါပြီ။ Album အဟောင်းများ မပြောင်းပါ။"));await refreshFamilyStorage()}catch(e){settingsNotice(e.message,"error");select.disabled=false}};actions.append(select)}
+  card.append(actions);list.append(card);
+ }
+}
+let familyStorageVersion=0;
 async function refreshFamilyStorage(user=window.currentJoyfulnestUser){
- const card=document.getElementById("familyStorageCard"), status=document.getElementById("photoCacheStatus"),btn=document.getElementById("archiveR2Photos");
- if(!card||!status||!btn)return;
- card.hidden=true;btn.disabled=true;
+ const card=document.getElementById("familyStorageCard"),status=document.getElementById("photoCacheStatus"),btn=document.getElementById("archiveR2Photos"),pool=document.getElementById("familyDrivePool"),add=document.getElementById("addFamilyDrive");
+ if(!card||!status||!btn||!pool||!add)return;
+ const version=++familyStorageVersion;
+ card.hidden=true;btn.disabled=true;add.disabled=true;
  if(user?.role!=="owner")return;
- card.hidden=false;status.textContent="Checking storage…";
- try{const [v,drive]=await Promise.all([window.JoyfulnestAPI.request("/memories/photo-storage"),window.JoyfulnestAPI.request("/drive/status").catch(()=>null)]);if(window.currentJoyfulnestUser?.id!==user.id)return;
- card.hidden=!v.owner;status.replaceChildren();const info=document.createElement("p");info.textContent=drive?.connected?"Google Drive · "+(drive.accountEmail||"Connected"):"Google Drive · "+(drive?"Not connected":"Status unavailable");status.append(info);const q=drive?.storage;if(q?.known){status.append(storageMeter("Google Drive storage",q.used/1e9,q.limit/1e9," GB"));const free=document.createElement("small");free.textContent=(q.free/1e9).toFixed(1)+" GB available"+(q.blocked?" · Storage nearly full":"");status.append(free);}else if(drive?.connected){const t=document.createElement("small");t.textContent="Storage capacity unavailable";status.append(t);}status.append(storageMeter("Smart Cache · "+(v.enabled?"Active":"Inactive"),v.enabled?Number(v.bytes||0)/1e6:NaN,Number(v.familyLimitBytes||0)/1e6," MB"));const n=document.createElement("small");n.textContent=Number(v.objects||0)+" cached objects";status.append(n);if(v.driveUsage)status.append(storageMeter("Drive API requests today",Number(v.driveUsage.requestsToday),Number(v.driveUsage.dailyLimit)));btn.disabled=!v.enabled||!v.objects;
- }catch{status.textContent="Storage status unavailable. Please reopen Settings to retry.";}
+ card.hidden=false;status.textContent=storageT("Checking cache…","Cache စစ်ဆေးနေပါသည်…");pool.textContent=storageT("Checking Drive accounts…","Drive အကောင့်များ စစ်ဆေးနေပါသည်…");
+ const [cache,drives]=await Promise.allSettled([window.JoyfulnestAPI.request("/memories/photo-storage"),window.JoyfulnestAPI.request("/drive/pool")]);
+ if(version!==familyStorageVersion||window.currentJoyfulnestUser?.id!==user.id)return;
+ if(drives.status==="fulfilled")renderDrivePool(drives.value);else{pool.textContent=storageT("Drive status unavailable. Reopen Settings to retry.","Drive status မရရှိသေးပါ။ Settings ပြန်ဖွင့်ပါ။");}
+ if(cache.status==="fulfilled"){const v=cache.value;status.replaceChildren();status.append(storageMeter("Smart Cache · "+(v.enabled?"Active":"Inactive"),v.enabled?Number(v.bytes||0)/1e6:NaN,Number(v.familyLimitBytes||0)/1e6," MB"));status.append(storageText("small",Number(v.objects||0)+" cached objects"));if(v.driveUsage)status.append(storageMeter("Drive API requests today",Number(v.driveUsage.requestsToday),Number(v.driveUsage.dailyLimit)));btn.disabled=!v.enabled||!v.objects;}else status.textContent=storageT("Cache status unavailable.","Cache status မရရှိသေးပါ။");
+ const callback=window.joyfulnestDriveCallback;if(callback){window.joyfulnestDriveCallback=null;settingsNotice(callback==="connected"?storageT("Google Drive connected successfully.","Google Drive ချိတ်ဆက်ပြီးပါပြီ။"):callback==="different_account"?storageT("Please reconnect using the original Google account.","မူလ Google အကောင့်ဖြင့် ပြန်ချိတ်ပါ။"):callback==="already_connected"?storageT("This account is already connected.","ဤအကောင့် ချိတ်ဆက်ထားပြီးဖြစ်ပါသည်။"):storageT("Drive connection was not completed. Please try again.","Drive ချိတ်ဆက်မှု မပြီးသေးပါ။ ပြန်စမ်းပါ။"),callback==="connected"?"success":"error");}
 }
 const archiveR2Button=document.getElementById("archiveR2Photos");
 if(archiveR2Button){archiveR2Button.onclick=async()=>{if(!confirm("Release disposable R2 preview copies? Original memories remain in Google Drive. This does not verify or copy Drive files."))return;archiveR2Button.disabled=true;try{let result;do{result=await window.JoyfulnestAPI.request("/memories/archive-photos",{method:"POST"});}while(result.remaining&&result.released);settingsNotice(result.archived?"R2 preview copies released.":"Some cache copies remain; please try again later.");}catch(e){settingsNotice(e.message||"Archive unavailable","error");}finally{await refreshFamilyStorage();}};}
