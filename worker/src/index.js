@@ -1,4 +1,4 @@
-import {storageAdmin} from "./storage-policy.js";
+import {storageAdmin,storagePolicy} from "./storage-policy.js";
 import {budgetedDriveFetch,driveUsage,expireDriveBudget} from "./drive-budget.js";
 import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus} from "./photo-r2-pilot.js";
 import {registrationHandlers} from "./registration.js";
@@ -2103,14 +2103,14 @@ async function driveStorageHealth(env, familyId, token) {
  const {storageQuota:q}=await response.json();
  const limit=Number(q?.limit),used=Number(q?.usage);
  if(!Number.isFinite(limit)||limit<=0||!Number.isFinite(used)||used<0)return {known:false};
- const free=Math.max(0,limit-used),ratio=used/limit;
- return {known:true,limit,used,free,ratio,blocked:ratio>=0.95};
+ const policy=await storagePolicy(env),free=Math.max(0,limit-used),ratio=used/limit;
+ return {known:true,limit,used,free,ratio,blocked:ratio>=1-policy.driveReservePercent/100};
 }
 async function uploadStorageGuard(env,familyId,token,bytes){
  if(env.PHOTO_R2_PILOT!=="true")return null;
  try{
- const health=await driveStorageHealth(env,familyId,token);
- if(!health.known||health.blocked||health.free<bytes+Math.max(500000000,health.limit*0.05))return json({error:"Family storage is nearly full. Ask your family owner to free up Google storage."},409);
+ const policy=await storagePolicy(env),health=await driveStorageHealth(env,familyId,token);
+ if(!health.known||health.blocked||health.free<bytes+Math.max(policy.driveReserveMB*1000000,health.limit*policy.driveReservePercent/100))return json({error:"Family storage is nearly full. Ask your family owner to free up Google storage."},409);
  }catch{return json({error:"Family storage could not be checked. Please retry later."},503);}
  return null;
 }
