@@ -449,7 +449,7 @@ async function showMemories(target={}){
   document.getElementById("memoriesPage").hidden=false;
   document.getElementById("memoriesFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
   refreshDriveConnectionStatus();
-  window.JoyfulnestAPI.request("/memories/photo-storage").then(v=>{const el=document.getElementById("archiveR2Photos");if(el){el.hidden=!(v.enabled&&v.owner);let status=document.getElementById("photoCacheStatus");if(!status){status=document.createElement("small");status.id="photoCacheStatus";status.style.display="block";el.after(status);}status.hidden=!v.enabled||!v.owner;status.textContent=v.enabled?"Photo cache: "+(Number(v.bytes||0)/1000000).toFixed(1)+" MB / "+(Number(v.familyLimitBytes||0)/1000000)+" MB":"";if(v.driveUsage)status.textContent+=" · Drive requests today: "+v.driveUsage.requestsToday+" / "+v.driveUsage.dailyLimit;}}).catch(()=>{});
+
   document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
     const active=tab.dataset.memoryTab===selected;
     tab.classList.toggle("is-active",active);
@@ -3453,6 +3453,7 @@ function openFamilySettings(tab="general",restore=false){
   const page=document.getElementById("familySettingsPage"),wasOpen=!page.hidden;page.hidden=false;
   if(!restore&&location.hash!=="#family/settings/"+tab){if(wasOpen)history.replaceState(history.state,"","#family/settings/"+tab);else history.pushState({jnSettings:true},"","#family/settings/"+tab);}
   window.JoyfulnestRegistration?.selectSettingsTab(tab);
+  refreshFamilyStorage(user);
   if(wasOpen){page.scrollTop=0;return true;}
   window.JoyfulnestSpace?.load();
   const adminCard=document.getElementById("globalAdminAppearanceCard");
@@ -3684,5 +3685,15 @@ async function renderOnThisDay(items,albums){
  grid.replaceChildren(...matches.map(i=>{const card=createMemoryMediaCard(i,albums),year=document.createElement("small");year.textContent=(now.getFullYear()-Number(i.photoDate.slice(0,4)))+" years ago";card.append(year);return card;}));section.hidden=!matches.length;
 }
 
+async function refreshFamilyStorage(user=window.currentJoyfulnestUser){
+ const card=document.getElementById("familyStorageCard"), status=document.getElementById("photoCacheStatus"),btn=document.getElementById("archiveR2Photos");
+ if(!card||!status||!btn)return;
+ card.hidden=true;btn.disabled=true;
+ if(user?.role!=="owner")return;
+ card.hidden=false;status.textContent="Checking storage…";
+ try{const v=await window.JoyfulnestAPI.request("/memories/photo-storage");if(window.currentJoyfulnestUser?.id!==user.id)return;
+ card.hidden=!v.owner;status.textContent=v.enabled?"Smart Cache active · "+(Number(v.bytes||0)/1000000).toFixed(1)+" MB / "+(Number(v.familyLimitBytes||0)/1000000)+" MB · "+Number(v.objects||0)+" cached objects"+(v.driveUsage?" · Drive requests today: "+v.driveUsage.requestsToday+" / "+v.driveUsage.dailyLimit:""):"Smart Cache is not active.";btn.disabled=!v.enabled||!v.objects;
+ }catch{status.textContent="Storage status unavailable. Please reopen Settings to retry.";}
+}
 const archiveR2Button=document.getElementById("archiveR2Photos");
-if(archiveR2Button){archiveR2Button.onclick=async()=>{if(!confirm("Release disposable R2 preview copies? Original memories remain in Google Drive. This does not verify or copy Drive files."))return;archiveR2Button.disabled=true;try{let result;do{result=await window.JoyfulnestAPI.request("/memories/archive-photos",{method:"POST"});}while(result.remaining&&result.released);settingsNotice(result.archived?"R2 preview copies released.":"Some cache copies remain; please try again later.");}catch(e){settingsNotice(e.message||"Archive unavailable","error");}finally{archiveR2Button.disabled=false;}};}
+if(archiveR2Button){archiveR2Button.onclick=async()=>{if(!confirm("Release disposable R2 preview copies? Original memories remain in Google Drive. This does not verify or copy Drive files."))return;archiveR2Button.disabled=true;try{let result;do{result=await window.JoyfulnestAPI.request("/memories/archive-photos",{method:"POST"});}while(result.remaining&&result.released);settingsNotice(result.archived?"R2 preview copies released.":"Some cache copies remain; please try again later.");}catch(e){settingsNotice(e.message||"Archive unavailable","error");}finally{await refreshFamilyStorage();}};}
