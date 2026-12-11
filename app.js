@@ -264,6 +264,7 @@ function renderDashboard(user){
   window.JoyfulnestSpace?.applyCopy();window.JoyfulnestSpace?.apply();
 }
 function showDashboard(user,restoreRoute=false){
+  if(!document.getElementById("familySettingsPage").hidden){for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();}
   window.JoyfulnestRooms.hide();
   window.currentJoyfulnestUser=user;
   if(!restoreRoute)window.JoyfulnestRooms.setURL("home");
@@ -274,7 +275,7 @@ function showDashboard(user,restoreRoute=false){
   document.getElementById("dashboard").hidden=false;
   document.getElementById("familyFinancePage").hidden=true;
   document.getElementById("familySettingsPage").hidden=true;
-  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.family-home-content").forEach(el=>el.hidden=false);
+  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=false);
   renderDashboard(user);
   window.JoyfulnestSpace?.load();
   loadFamilyHome(user);
@@ -3383,34 +3384,27 @@ function updateFamilySaveState(){
   button.disabled=!changed;
   button.classList.toggle("is-dirty",changed);
 }
-document.getElementById("openMyProfile").addEventListener("click",()=>{if(window.currentJoyfulnestUser?.role==="guest")return;document.getElementById("openFamilySettings").click();document.getElementById("spaceMemberSettings")?.scrollIntoView({block:"start",behavior:"smooth"});});
-document.getElementById("openFamilySettings").addEventListener("click",()=>{
-  document.getElementById("familyIdentityActions").open=false;
+function openFamilySettings(tab="general",restore=false){
+  const user=window.currentJoyfulnestUser;if(!user||user.role==="guest")return false;
+  window.JoyfulnestRooms.hide();document.getElementById("familyIdentityActions").open=false;
+  for(const id of ["publicContent","loginPage","familyHubPage","memoriesPage","familyFinancePage"])document.getElementById(id).hidden=true;
+  document.getElementById("dashboard").hidden=false;
   document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=true);
-  const page=document.getElementById("familySettingsPage");
-  page.hidden=false;
+  const page=document.getElementById("familySettingsPage"),wasOpen=!page.hidden;page.hidden=false;
+  if(!restore&&location.hash!=="#family/settings/"+tab){if(wasOpen)history.replaceState(history.state,"","#family/settings/"+tab);else history.pushState({jnSettings:true},"","#family/settings/"+tab);}
+  window.JoyfulnestRegistration?.selectSettingsTab(tab);
+  if(wasOpen){page.scrollTop=0;return true;}
   window.JoyfulnestSpace?.load();
   const adminCard=document.getElementById("globalAdminAppearanceCard");
-  if(adminCard){
-    adminCard.hidden=true;
-    const userId=window.currentJoyfulnestUser?.id;
-    fetch("/api/admin/appearance",{cache:"no-store",credentials:"same-origin"}).then(async r=>{
-      if(r.ok&&window.currentJoyfulnestUser?.id===userId){const data=await r.json();adminCard.hidden=data.canPublish!==true;}
-    }).catch(()=>{});
-  }
-  const input=document.getElementById("familyNameInput");
-  input.value=window.currentJoyfulnestUser?.familyName||"";
-  savedFamilyName=input.value.trim();
-  const message=document.getElementById("familySettingsMessage");
-  message.textContent="";
-  message.className="family-settings-message";
-  updateFamilySaveState();
-  page.scrollTop=0;
-});
-document.getElementById("backFromFamilySettings").addEventListener("click",()=>{
-  document.getElementById("familySettingsPage").hidden=true;
-  document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=false);
-});
+  if(adminCard){adminCard.hidden=true;fetch("/api/admin/appearance",{cache:"no-store",credentials:"same-origin"}).then(async r=>{if(r.ok&&!page.hidden&&window.currentJoyfulnestUser?.id===user.id){const data=await r.json();adminCard.hidden=data.canPublish!==true;}}).catch(()=>{});}
+  const input=document.getElementById("familyNameInput");input.value=user.familyName||"";savedFamilyName=input.value.trim();
+  const message=document.getElementById("familySettingsMessage");message.textContent="";message.className="family-settings-message";updateFamilySaveState();
+  page.scrollTop=0;window.scrollTo({top:0,behavior:"instant"});return true;
+}
+window.openFamilySettings=openFamilySettings;
+document.getElementById("openMyProfile").addEventListener("click",()=>openFamilySettings("general"));
+document.getElementById("openFamilySettings").addEventListener("click",()=>openFamilySettings("general"));
+document.getElementById("backFromFamilySettings").addEventListener("click",()=>{if(window.currentJoyfulnestUser){for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();if(history.state?.jnSettings){history.back();return;}history.replaceState(null,"","#family/home");showDashboard(window.currentJoyfulnestUser,true);window.scrollTo({top:0,behavior:"instant"});}});
 document.getElementById("familyNameInput").addEventListener("input",()=>{
   document.getElementById("familySettingsMessage").textContent="";
   document.getElementById("familySettingsMessage").className="family-settings-message";
@@ -3483,6 +3477,7 @@ document.getElementById("backToDashboard").addEventListener("click",()=>{
 });
 
 function showLoginPage(){
+  document.getElementById("familySettingsPage").hidden=true;
   window.JoyfulnestRooms.hide();
   sendFamilyFinanceLogout();
   document.getElementById("publicContent").hidden=true;
@@ -3498,6 +3493,7 @@ function showLoginPage(){
   }
 }
 function showLandingPage(){
+  document.getElementById("familySettingsPage").hidden=true;
   window.JoyfulnestRooms.hide();
   document.getElementById("familyFinancePage").hidden=true;
   document.getElementById("loginPage").hidden=true;
