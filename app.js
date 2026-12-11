@@ -3926,8 +3926,9 @@ if(archiveR2Button){archiveR2Button.onclick=async()=>{if(!confirm("Release dispo
    if(raw>max||y>=max-2&&max>24){atBottom=true;last=y;return;}
    if(raw<0){last=y;return;}
    if(atBottom){if(!upIntent){last=y;return;}if(y>max-10)return;atBottom=false;upIntent=false;}
-   if(y<24||delta<-10)setAway(false);
-   else if(delta>6&&y>60&&!header.contains(document.activeElement))setAway(true);
+   // Reveal only when approaching the top, not on a reverse scroll deep in the feed.
+   if(y<=24||(y<=120&&delta<-10))setAway(false);
+   else if(delta>6&&y>120&&!header.contains(document.activeElement))setAway(true);
    if(Math.abs(delta)>6||y<24)last=y;
  },{passive:true});
  header.addEventListener("focusin",()=>setAway(false));
