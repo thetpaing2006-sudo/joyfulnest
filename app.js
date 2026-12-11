@@ -427,6 +427,8 @@ async function showMemories(target={}){
   document.getElementById("dashboard").hidden=true;
   document.getElementById("familyHubPage").hidden=true;
   document.getElementById("familyFinancePage").hidden=true;
+  document.getElementById("memoryAlbumsGallery")?.classList.add("is-collection-loading");
+  document.getElementById("memoryAlbumDetailInline").hidden=true;
   document.getElementById("memoriesPage").hidden=false;
   document.getElementById("memoriesFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
   refreshDriveConnectionStatus();
@@ -1376,7 +1378,7 @@ async function loadApprovedMemories(){
    window.JoyfulnestAPI.listMemories(),
    window.JoyfulnestAPI.request("/memory-albums")
   ]);
-  if(window.currentJoyfulnestUser?.id!==user.id)return;
+  if(window.currentJoyfulnestUser?.id!==user.id||collectionVersion!==albumCollectionLoadVersion)return;
   if(mr.status!=="fulfilled"){
    const status=mr.reason?.status||"network error";
    showMemoryLoadError("Family memories could not be loaded (Memories API: "+status+"). Refresh the page. Your uploaded files have not been deleted by this display error.");
@@ -1422,7 +1424,13 @@ async function loadApprovedMemories(){
    const coverPhoto=items.find(item=>item.id===album.coverMediaId&&item.mediaType==="image")||sortMemoryBookItems(items.filter(item=>item.mediaType==="image"))[0];
    if(coverPhoto){
     const image=document.createElement("img");
-    image.src=(album.coverCrop&&coverPhoto.id===album.coverMediaId?coverPhoto.viewerUrl||coverPhoto.contentUrl:coverPhoto.thumbnailUrl)||coverPhoto.contentUrl||"";
+    const base="/api/memories/"+encodeURIComponent(coverPhoto.id);
+    const cropped=album.coverCrop&&coverPhoto.id===album.coverMediaId;
+    const sources=[...new Set([...(cropped?[coverPhoto.viewerUrl,coverPhoto.contentUrl]:[coverPhoto.thumbnailUrl,coverPhoto.legacyThumbnailUrl]),coverPhoto.viewerUrl,coverPhoto.contentUrl,coverPhoto.legacyContentUrl,base+"/thumbnail",base+"/content"].filter(Boolean))];
+    let next=0;
+    image.onerror=()=>{if(next<sources.length){image.src=sources[next++];return;}image.remove();const placeholder=document.createElement("span");placeholder.className="manus-album-cover-empty";placeholder.setAttribute("aria-hidden","true");cover.prepend(placeholder);};
+    image.onload=()=>{image.classList.add("is-cover-ready");};
+    image.src=sources[next++];
     image.alt=coverPhoto.caption||album.name;
     image.loading="lazy";
     window.JoyfulnestCrop.image(image,coverPhoto.id===album.coverMediaId?album.coverCrop:null);
@@ -2704,8 +2712,9 @@ function openUploadedMemoryAlbum(albumId){
  document.getElementById("memoryAlbumStoryEdit").onclick = () => showAlbumEditor(album);
  document.getElementById("memoryAlbumsOverview").hidden=true;
  document.getElementById("memoryAlbumsHeading").hidden=true;
- detail.hidden=false;book.hidden=true;
+ book.hidden=true;
  renderMemoryAlbumDetailPhotos();
+ detail.hidden=false;
  document.getElementById("memoryAlbumStoryTitle").focus({preventScroll:true});
  detail.scrollIntoView({block:"start"});
  document.getElementById("memoryAlbumDetailGallery").dataset.albumId=album.id;
