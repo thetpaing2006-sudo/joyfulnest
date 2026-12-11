@@ -103,11 +103,11 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
       <section class="spaces-section" id="our-space">
         <div class="section-heading"><p class="section-kicker" data-i18n="spacesKicker" data-portal-copy="spacesKicker">MADE FOR EVERYDAY TOGETHERNESS</p><h2 data-i18n="spacesTitle" data-portal-copy="spacesTitle">Everything your family needs,<br><em>in one lovely place.</em></h2><p data-i18n="spacesIntro" data-portal-copy="spacesIntro">Bring family life, plans and memories together in one place.</p></div>
         <div class="feature-grid">
-          <article class="feature-card"><span class="feature-icon">♡</span><div><strong data-i18n="feature1">မိသားစုအမှတ်တရများ</strong><small data-i18n="feature1Desc">ဓာတ်ပုံ၊ ဗီဒီယိုနှင့် မျှဝေမှုများ</small></div></article>
-          <article class="feature-card"><span class="feature-icon">▦</span><div><strong data-i18n="feature2">နေ့စဉ်အစီအစဉ်များ</strong><small data-i18n="feature2Desc">Calendar နှင့် လုပ်စရာများ</small></div></article>
-          <article class="feature-card"><span class="feature-icon">✿</span><div><strong data-i18n="feature3">စားသောက်ရေး</strong><small data-i18n="feature3Desc">Menu၊ Recipe နှင့် Grocery List</small></div></article>
-          <article class="feature-card"><span class="feature-icon">⌂</span><div><strong data-i18n="feature4">မိသားစုငွေကြေး</strong><small data-i18n="feature4Desc">ဝင်ငွေ၊ ထွက်ငွေနှင့် Saving</small></div></article>
-          <article class="feature-card feature-card-wide"><span class="feature-icon">♧</span><div><strong data-i18n="feature5">တစ်ဦးချင်းကိုယ်ပိုင်နေရာများ</strong><small data-i18n="feature5Desc">မိသားစုဝင်တိုင်းအတွက် ကိုယ်ပိုင်အခန်းနှင့် လုပ်ဆောင်စရာများ</small></div></article>
+          <article class="feature-card"><span class="jn-feature-photo editorial-art-1" aria-hidden="true"></span><div class="jn-feature-copy"><strong data-i18n="feature1">မိသားစုအမှတ်တရများ</strong><small data-i18n="feature1Desc">ဓာတ်ပုံ၊ ဗီဒီယိုနှင့် မျှဝေမှုများ</small></div></article>
+          <article class="feature-card"><span class="jn-feature-photo editorial-art-3" aria-hidden="true"></span><div class="jn-feature-copy"><strong data-i18n="feature2">နေ့စဉ်အစီအစဉ်များ</strong><small data-i18n="feature2Desc">Calendar နှင့် လုပ်စရာများ</small></div></article>
+          <article class="feature-card"><span class="jn-feature-photo editorial-art-4" aria-hidden="true"></span><div class="jn-feature-copy"><strong data-i18n="feature3">စားသောက်ရေး</strong><small data-i18n="feature3Desc">Menu၊ Recipe နှင့် Grocery List</small></div></article>
+          <article class="feature-card"><span class="jn-feature-photo editorial-art-2" aria-hidden="true"></span><div class="jn-feature-copy"><strong data-i18n="feature4">မိသားစုငွေကြေး</strong><small data-i18n="feature4Desc">ဝင်ငွေ၊ ထွက်ငွေနှင့် Saving</small></div></article>
+          <article class="feature-card feature-card-wide"><span class="jn-feature-photo editorial-art-5" aria-hidden="true"></span><div class="jn-feature-copy"><strong data-i18n="feature5">တစ်ဦးချင်းကိုယ်ပိုင်နေရာများ</strong><small data-i18n="feature5Desc">မိသားစုဝင်တိုင်းအတွက် ကိုယ်ပိုင်အခန်းနှင့် လုပ်ဆောင်စရာများ</small></div></article>
         </div>
       </section>
 
@@ -619,5 +619,26 @@ html:root body #publicContent.mobile-home-view>.public-nav .nav-login{display:no
 function sync(){if(mq.matches&&host.classList.contains("mobile-home-view")){if(nav.parentElement!==host)hero.after(nav);}else if(nav.parentElement!==header)header.insertBefore(nav,controls);}
 new MutationObserver(sync).observe(host,{attributes:true,attributeFilter:["class"]});mq.addEventListener("change",sync);sync();})();
 </script>
+<style id="jn-landing-feature-gallery">
+html:root body #publicContent .spaces-section .feature-grid{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-template-rows:auto!important;gap:16px!important;width:100%!important;max-width:1080px!important;margin:24px auto 0!important;align-items:stretch!important;flex:none!important}
+html:root body #publicContent .spaces-section .feature-card{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;grid-column:span 2!important;align-items:start!important;gap:0!important;padding:6px!important;min-height:0!important;height:auto!important;max-height:none!important;aspect-ratio:auto!important;border-radius:20px!important;overflow:hidden!important}
+html:root body #publicContent .spaces-section .feature-card:nth-child(n+4){grid-column:span 3!important;grid-template-columns:minmax(0, .95fr) minmax(0,1fr);grid-template-rows:auto;align-items:center!important}
+html:root body #publicContent .jn-feature-photo{display:block!important;width:100%;aspect-ratio:16/10;background-position:center;background-size:cover;background-repeat:no-repeat;border-radius:15px;overflow:hidden}
+html:root body #publicContent .jn-feature-copy{padding:16px 13px 14px;min-width:0;align-self:center}
+html:root body #publicContent .jn-feature-copy strong{font-size:16px!important;line-height:1.65!important;font-weight:650!important;color:var(--jn-ink)!important;letter-spacing:0!important}
+html:root body #publicContent .jn-feature-copy small{font-size:13px!important;line-height:1.75!important;margin-top:5px!important;color:var(--jn-muted-ink)!important;letter-spacing:0!important}
+@media(max-width:650px){
+html:root body #publicContent.mobile-space-view .spaces-section{display:flex!important;flex:0 0 auto!important;overflow:visible!important;min-height:0!important;padding:12px 0 20px!important}
+html:root body #publicContent.mobile-space-view .section-heading{margin:0 auto 12px!important}
+html:root body #publicContent.mobile-space-view .section-heading h2{text-wrap:balance}
+html:root body #publicContent.mobile-space-view .spaces-section .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:none!important;grid-auto-rows:auto!important;gap:10px!important;margin:0 auto!important}
+html:root body #publicContent.mobile-space-view .spaces-section .feature-card{grid-column:auto!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto 1fr!important;padding:5px!important;border-radius:15px!important}
+html:root body #publicContent.mobile-space-view .spaces-section .feature-card-wide{grid-column:1/-1!important;grid-template-columns:minmax(0,.85fr) minmax(0,1fr)!important;grid-template-rows:auto!important;align-items:center!important}
+html:root body #publicContent .jn-feature-photo{aspect-ratio:16/10;border-radius:11px}
+html:root body #publicContent .jn-feature-copy{padding:9px 7px 10px}
+html:root body #publicContent .jn-feature-copy strong{font-size:13px!important;line-height:1.65!important}
+html:root body #publicContent .jn-feature-copy small{font-size:11px!important;line-height:1.7!important;margin-top:3px!important}
+}
+</style>
 </body>
 </html>
