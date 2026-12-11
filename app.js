@@ -1,3 +1,24 @@
+function loadStorageAdminPanel(host,user){
+ let panel=document.getElementById("globalStoragePolicyPanel");if(!panel){panel=document.createElement("section");panel.id="globalStoragePolicyPanel";panel.hidden=true;host.after(panel);}
+ panel.hidden=true;panel.replaceChildren();
+ const labels={r2MB:"Global R2 limit (MB)",familyMB:"Family cache limit (MB)",thumbnailMB:"Thumbnail pool (MB)",thumbnailHours:"Thumbnail cache hours",viewerHours:"Viewer cache hours",familyMinute:"Drive requests / family / minute",globalMinute:"Drive requests / platform / minute",familyDay:"Drive requests / family / day",globalDay:"Drive requests / platform / day",geoDay:"Geoapify requests / day"};
+ const request=async(options={})=>{const r=await fetch("/api/admin/storage",{credentials:"same-origin",cache:"no-store",...options});const data=await r.json();if(!r.ok)throw Error(data.error||"Storage settings unavailable.");return data;};
+ request().then(data=>{
+ if(window.currentJoyfulnestUser?.id!==user.id)return;
+ panel.hidden=false;panel.className="family-settings-card";
+ const heading=document.createElement("h3");heading.textContent="Storage & API Management";
+ const stats=document.createElement("p");stats.textContent=(data.enabled?"R2 enabled":"R2 not enabled")+" · Cache "+(data.cache?(Number(data.cache.bytes)/1000000).toFixed(1)+" MB":"unavailable")+" · Drive requests today "+data.driveRequests+" · Geoapify "+data.geoRequests;
+ const form=document.createElement("form");form.style.display="grid";form.style.gridTemplateColumns="repeat(auto-fit,minmax(min(100%, 220px),1fr))";form.style.gap="12px";
+ const fields={};let saved={...data.policy};
+ const button=document.createElement("button");button.type="submit";button.textContent="Save storage limits";button.disabled=true;
+ const msg=document.createElement("p");msg.setAttribute("role","status");
+ const changed=()=>Object.keys(fields).some(k=>Number(fields[k].value)!==saved[k]);
+ for(const [k,label] of Object.entries(labels)){const wrap=document.createElement("label");wrap.textContent=label;const input=document.createElement("input");input.type="number";input.min="1";input.step="1";input.required=true;input.value=saved[k];input.style.width="100%";input.addEventListener("input",()=>{button.disabled=!changed();msg.textContent="";});fields[k]=input;wrap.append(input);form.append(wrap);}
+ form.append(button,msg);panel.append(heading,stats,form);
+ form.addEventListener("submit",async e=>{e.preventDefault();if(!changed())return;button.disabled=true;try{const policy=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,Number(v.value)]));if(policy.r2MB>saved.r2MB&&!confirm("Increasing the storage limit may increase your Cloudflare bill. Continue?"))return;const result=await request({method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(policy)});saved=result.policy;msg.textContent="Storage limits saved successfully.";}catch(err){msg.textContent=err.message;}finally{button.disabled=!changed();}});
+ }).catch(()=>{panel.hidden=true;});
+}
+
 
 // Display-only Myanmar word boundaries and bounded two-line title fitting.
 function fitMemoryTitle(node,value,min,max,clampTitle=true){
@@ -3435,7 +3456,7 @@ function openFamilySettings(tab="general",restore=false){
   if(wasOpen){page.scrollTop=0;return true;}
   window.JoyfulnestSpace?.load();
   const adminCard=document.getElementById("globalAdminAppearanceCard");
-  if(adminCard){adminCard.hidden=true;fetch("/api/admin/appearance",{cache:"no-store",credentials:"same-origin"}).then(async r=>{if(r.ok&&!page.hidden&&window.currentJoyfulnestUser?.id===user.id){const data=await r.json();adminCard.hidden=data.canPublish!==true;}}).catch(()=>{});}
+  if(adminCard){loadStorageAdminPanel(adminCard,user);adminCard.hidden=true;fetch("/api/admin/appearance",{cache:"no-store",credentials:"same-origin"}).then(async r=>{if(r.ok&&!page.hidden&&window.currentJoyfulnestUser?.id===user.id){const data=await r.json();adminCard.hidden=data.canPublish!==true;}}).catch(()=>{});}
   const input=document.getElementById("familyNameInput");input.value=user.familyName||"";savedFamilyName=input.value.trim();
   const message=document.getElementById("familySettingsMessage");message.textContent="";message.className="family-settings-message";updateFamilySaveState();
   page.scrollTop=0;window.scrollTo({top:0,behavior:"instant"});return true;
