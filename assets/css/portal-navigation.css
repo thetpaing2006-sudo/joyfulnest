@@ -134,3 +134,14 @@ html:root body #memoriesPage #memorySearchGrid .memory-photo-card{display:block!
 html:root body #memoriesPage #memorySearchGrid .memory-media-preview{display:block!important;position:relative;padding:0!important;width:100%;height:100%;min-height:0;aspect-ratio:auto!important}
 html:root body #memoriesPage #memorySearchGrid .memory-media-preview img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
 @media(max-width:600px){html:root body #memoriesPage #memorySearchGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+
+/* One collection toolbar: filters, search and creation share a baseline. */
+html:root body .page-shell #memoriesPage #manusAlbumControls{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px 20px!important;margin:0 0 20px!important;flex-wrap:wrap!important;min-width:0!important}
+html:root body .page-shell #memoriesPage .archive-toolbar-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:0 1 420px;min-width:0;max-width:100%;margin-inline-start:auto}
+html:root body .page-shell #memoriesPage .archive-toolbar-tools .manus-album-search{box-sizing:border-box;flex:1 1 220px!important;min-width:0!important;max-width:none!important;width:auto!important;height:44px!important;min-height:44px!important;margin:0!important;padding:0 13px!important;border-radius:12px!important;gap:8px!important}
+html:root body .page-shell #memoriesPage .archive-toolbar-tools .manus-album-search svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+html:root body .page-shell #memoriesPage .archive-toolbar-tools .manus-album-search input{min-width:0!important;width:100%!important;line-height:1.6!important;padding:0!important}
+html:root body .page-shell #memoriesPage .archive-toolbar-tools #createMemoryAlbum{height:44px!important;min-height:44px!important;padding:0 14px!important;border-radius:12px!important;gap:7px!important}
+html:root body .page-shell #memoriesPage .archive-toolbar-tools .archive-collection-actions{flex:none!important}
+html:root body .page-shell #memoriesPage .mnf-section-heading{margin-bottom:14px!important}
+@media(max-width:720px){html:root body .page-shell #memoriesPage .archive-toolbar-tools{flex:1 1 100%;width:100%;margin:0;gap:8px}html:root body .page-shell #memoriesPage .archive-toolbar-tools #createMemoryAlbum{padding:0 11px!important}html:root body .page-shell #memoriesPage #manusAlbumControls{gap:10px!important}}
