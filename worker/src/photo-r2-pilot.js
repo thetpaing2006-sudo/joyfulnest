@@ -44,10 +44,16 @@ async function release(env,row){
  try{await env.PHOTOS.delete(row.object_key);await env.DB.prepare("DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND state='deleting'").bind(row.object_key).run();return true;}
  catch{await env.DB.prepare("UPDATE photo_r2_pilot_objects SET state='ready' WHERE object_key=? AND state='deleting'").bind(row.object_key).run();return false;}
 }
-export async function expireCache(env){
+export async function expireCache(env,includeInactive=true){
  if(!enabled(env))return;
- const rows=await env.DB.prepare("SELECT o.object_key FROM photo_r2_pilot_objects o WHERE o.state='ready' AND (o.expires_at<=? OR EXISTS(SELECT 1 FROM app_settings a WHERE a.key='platform.storage.activity:'||o.family_id AND a.scope='platform' AND a.family_id IS NULL AND a.updated_at<=?)) ORDER BY o.expires_at LIMIT 100").bind(Date.now(),new Date(Date.now()-90*DAY).toISOString()).all();
+ const now=Date.now();
+ const rows=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE state='ready' AND expires_at<=? ORDER BY expires_at LIMIT 100").bind(now).all();
  for(const row of rows.results||[])await release(env,row);
+ const remaining=100-(rows.results||[]).length;
+ if(includeInactive&&remaining>0){
+  const inactive=await env.DB.prepare("SELECT o.object_key FROM photo_r2_pilot_objects o WHERE o.state='ready' AND o.expires_at>? AND EXISTS(SELECT 1 FROM app_settings a WHERE a.key='platform.storage.activity:'||o.family_id AND a.scope='platform' AND a.family_id IS NULL AND a.updated_at<=?) ORDER BY o.expires_at LIMIT ?").bind(now,new Date(now-90*DAY).toISOString(),remaining).all();
+  for(const row of inactive.results||[])await release(env,row);
+ }
 }
 export async function archivePilot(env,session){
  if(session.role!=="owner"||!enabled(env))throw Error("Unavailable.");
