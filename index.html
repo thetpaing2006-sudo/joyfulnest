@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="./assets/css/portal-navigation.css?v=collection-action-left-7">
   <link rel="stylesheet" href="./assets/css/archive-story.css?v=collection-action-left-7">
   <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=cover-no-flash-2">
-  <link rel="stylesheet" href="./assets/css/portal-typography.css?v=3">
+  <link rel="stylesheet" href="./assets/css/portal-typography.css?v=album-language-4">
   <link rel="stylesheet" href="./assets/css/mobile-viewport.css?v=album-navigation-review-9">
 <style>.memory-original-status{padding:10px 12px;border:1px solid rgba(211,153,73,.4);border-radius:10px;color:inherit;background:rgba(211,153,73,.12);font-size:.85rem;line-height:1.75;overflow-wrap:anywhere}.memory-original-status[hidden]{display:none!important}.drive-reconnect-warning{color:inherit!important;background:rgba(211,153,73,.18)!important;border-color:rgba(211,153,73,.5)!important}.memory-preview-unavailable{padding:12px;text-align:center;max-width:100%;overflow-wrap:anywhere}</style>
 <style>
@@ -34,11 +34,11 @@ body.app-auth-pending .app-startup{gap:18px}
 .app-startup .app-startup-loader{width:32px;height:32px;border-width:2px}
 .jn-loading-label{font-size:12px;letter-spacing:.06em;color:inherit;opacity:.7}
 html:root body .portal-wordmark{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;flex:0 1 auto}
-html:root body .portal-wordmark .jn-space-brand-logo{display:block!important;width:138px;max-width:100%;height:44px;object-fit:contain;object-position:left center}
+html:root body .portal-wordmark .jn-space-brand-logo{display:block!important;width:150px;max-width:100%;height:64px;object-fit:contain;object-position:left center}
 html:root body .portal-wordmark .portal-wordmark-text{display:block;line-height:1}
 html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-size:8px;letter-spacing:.12em}
 .jn-login-brand{margin:0 0 12px}.jn-login-brand img{display:block;width:128px;height:42px;object-fit:contain;object-position:left center}
-@media(max-width:760px){html:root body .portal-wordmark .jn-space-brand-logo{width:108px;height:35px}html:root body .portal-wordmark .portal-wordmark-text small{font-size:7px}}
+@media(max-width:760px){html:root body .portal-wordmark .jn-space-brand-logo{width:118px;height:55px}html:root body .portal-wordmark .portal-wordmark-text small{font-size:7px}}
 </style>
 </head>
 <body class="app-auth-pending">
@@ -115,8 +115,8 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
     </section>
 
     <section class="dashboard" id="dashboard" hidden>
-      <div class="dashboard-top-controls"><div class="portal-wordmark" aria-label="Joyfulnest Family Space"><img class="jn-space-brand-logo" src="./assets/brand/joyfulnest-logo.png?v=20261207-2" alt="" aria-hidden="true"><span class="portal-wordmark-text"><small>FAMILY SPACE</small></span></div><button class="theme-button dashboard-theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">အမှောင်</span></button><div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div></div>
-      <div class="dashboard-heading"><div><p class="card-kicker">YOUR FAMILY SPACE</p><h1 id="dashboardTitle">မင်္ဂလာပါ</h1><p class="intro" id="dashboardSubtitle" data-portal-copy="dashboardSubtitle">Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။</p></div><button class="logout-button" id="logoutButton" type="button">ထွက်မည်</button></div>
+      <div class="dashboard-top-controls"><div class="portal-wordmark" aria-label="Joyfulnest Family Space"><img class="jn-space-brand-logo" src="./assets/brand/joyfulnest-logo.png?v=20261207-2" alt="" aria-hidden="true"></div><button class="theme-button dashboard-theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">အမှောင်</span></button><div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div></div>
+      <div class="dashboard-heading"><div><p class="card-kicker" data-jn-en="YOUR FAMILY SPACE" data-jn-my="သင့်မိသားစုအိမ်">YOUR FAMILY SPACE</p><h1 id="dashboardTitle">မင်္ဂလာပါ</h1><p class="intro" id="dashboardSubtitle" data-portal-copy="dashboardSubtitle">Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။</p></div><button class="logout-button" id="logoutButton" type="button">ထွက်မည်</button></div>
       <div class="dashboard-family family-identity-header">
         <button type="button" class="family-identity-group" data-my-family aria-label="My Family">
           <span id="familySpaceAvatar" class="family-symbol">✿</span>
@@ -253,7 +253,7 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
       </div>
     </section>
 
-    <section id="familyRoomPage" hidden aria-label="Family room"><div class="room-top"><nav class="portal-breadcrumb" aria-label="Family navigation"><button class="hub-back-button portal-home-link" id="backFromFamilyRoom" type="button" aria-label="Go to family home"><svg class="portal-home-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="portal-home-text" data-i18n="hubBack">Home</span></button><span class="portal-crumb-divider" aria-hidden="true">/</span><span class="portal-current-room" aria-current="page" id="portalCurrentRoom"></span></nav><div class="portal-wordmark"><span class="portal-wordmark-mark">✿</span><span class="portal-wordmark-text"><strong>Joyfulnest</strong><small id="familyRoomIdentity"></small></span></div><button class="theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon">☾</span><span class="theme-label">Dark mode</span></button><div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div></div><header class="room-title"><p class="card-kicker">YOUR FAMILY SPACE</p><h1 id="familyRoomTitle"></h1></header><div id="familyRoomBody"></div></section><dialog id="roomDialog" aria-label="Room details"></dialog>
+    <section id="familyRoomPage" hidden aria-label="Family room"><div class="room-top"><nav class="portal-breadcrumb" aria-label="Family navigation"><button class="hub-back-button portal-home-link" id="backFromFamilyRoom" type="button" aria-label="Go to family home"><svg class="portal-home-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="portal-home-text" data-i18n="hubBack">Home</span></button><span class="portal-crumb-divider" aria-hidden="true">/</span><span class="portal-current-room" aria-current="page" id="portalCurrentRoom"></span></nav><div class="portal-wordmark"><span class="portal-wordmark-mark">✿</span><span class="portal-wordmark-text"><strong>Joyfulnest</strong><small id="familyRoomIdentity"></small></span></div><button class="theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon">☾</span><span class="theme-label">Dark mode</span></button><div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div></div><header class="room-title"><p class="card-kicker" data-jn-en="YOUR FAMILY SPACE" data-jn-my="သင့်မိသားစုအိမ်">YOUR FAMILY SPACE</p><h1 id="familyRoomTitle"></h1></header><div id="familyRoomBody"></div></section><dialog id="roomDialog" aria-label="Room details"></dialog>
     <section class="memories-page" id="memoriesPage" hidden aria-label="Family Memories">
       <div class="memories-topbar">
         <nav class="portal-breadcrumb" aria-label="Family navigation"><button class="hub-back-button portal-home-link" id="backFromMemories" type="button" aria-label="Go to family home"><svg class="portal-home-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="portal-home-text" data-i18n="hubBack">Home</span></button><span class="portal-crumb-divider" aria-hidden="true">/</span><span class="portal-current-room" aria-current="page" data-room-en="Memories" data-room-my="အမှတ်တရများ">Memories</span></nav>
@@ -270,7 +270,7 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
  <div class="jn-mobile-memory-tabs" role="tablist" aria-label="Memory categories">
   <button type="button" role="tab" aria-selected="false" data-jn-mobile-memory-tab="all" data-custom-en="All" data-custom-my="အားလုံး">All</button>
   <button type="button" role="tab" aria-selected="true" data-jn-mobile-memory-tab="albums" data-custom-en="Albums" data-custom-my="အယ်လ်ဘမ်">Albums</button>
-  <button type="button" role="tab" aria-selected="false" data-jn-mobile-memory-tab="videos" data-custom-en="Videos" data-custom-my="ဗီဒီယို">Videos</button>
+  <button type="button" role="tab" aria-selected="false" data-jn-mobile-memory-tab="videos" data-custom-en="Videos" data-custom-my="ဗီဒီယို" data-jn-en="Videos" data-jn-my="ဗီဒီယို">Videos</button>
  </div>
  <button id="jnMobileAddMemory" type="button" aria-label="Add memory" data-custom-en="+ Memory" data-custom-my="+ မှတ်တမ်း">+ Memory</button>
 </div>
@@ -278,7 +278,7 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
         <div class="memories-tabs" role="tablist" aria-label="Memory categories">
           <button class="memories-tab is-active" type="button" data-memory-tab="all" role="tab" aria-selected="true">All</button>
           <button class="memories-tab" type="button" data-memory-tab="albums" role="tab" aria-selected="false">Albums</button>
-          <button class="memories-tab" type="button" data-memory-tab="videos" role="tab" aria-selected="false">Videos</button>
+          <button class="memories-tab" type="button" data-memory-tab="videos" role="tab" aria-selected="false" data-jn-en="Videos" data-jn-my="ဗီဒီယို">Videos</button>
         </div>
         <button class="memories-add-button" id="openMemoryUpload" type="button"><span class="memory-add-icon" aria-hidden="true">+</span><span class="memory-add-label">Add memories</span></button>
       </div>
@@ -310,7 +310,7 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
       </section>
       <div class="memories-content" id="memoriesContent">
         <section class="memories-all-view" data-memory-panel="all" aria-label="All memories">
-          <div class="memories-section-title memories-all-heading"><div><p class="card-kicker">EVERY MOMENT, IN ORDER</p><h2>All memories</h2></div><div class="memory-grid-tools"><span id="memoryAlbumCount">0 memories</span><div class="memory-grid-switch" role="group" aria-label="Photo grid layout"><button type="button" data-memory-grid="1" aria-label="One column" aria-pressed="false">▤</button><button type="button" data-memory-grid="2" aria-label="Two columns" aria-pressed="false">▥</button><button type="button" data-memory-grid="3" aria-label="Three columns" aria-pressed="false">▦</button></div></div></div>
+          <div class="memories-section-title memories-all-heading"><div><p class="card-kicker">EVERY MOMENT, IN ORDER</p><h2 data-jn-en="All memories" data-jn-my="အမှတ်တရအားလုံး">All memories</h2></div><div class="memory-grid-tools"><span id="memoryAlbumCount">0 memories</span><div class="memory-grid-switch" role="group" aria-label="Photo grid layout"><button type="button" data-memory-grid="1" aria-label="One column" aria-pressed="false">▤</button><button type="button" data-memory-grid="2" aria-label="Two columns" aria-pressed="false">▥</button><button type="button" data-memory-grid="3" aria-label="Three columns" aria-pressed="false">▦</button></div></div></div>
           <div class="memories-gallery" id="approvedMemoryGallery" hidden></div>
 
         </section>
@@ -336,28 +336,28 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
           </div>
           <div id="memoryAlbumsOverview" class="mnf-content-shell">
             <div class="mnf-section-heading">
-              <div class="archive-collection-title"><div class="archive-collection-kicker"><div class="mnf-kicker">THE COLLECTION</div><span id="memoryAlbumTabCount" class="archive-collection-count">0 albums</span></div><h2 data-portal-copy="memoriesCollectionTitle">Open a memory</h2></div>
+              <div class="archive-collection-title"><div class="archive-collection-kicker"><div class="mnf-kicker" data-jn-en="THE COLLECTION" data-jn-my="အမှတ်တရစုစည်းမှု">THE COLLECTION</div><span id="memoryAlbumTabCount" class="archive-collection-count">0 albums</span></div><h2 data-portal-copy="memoriesCollectionTitle">Open a memory</h2></div>
               
             </div>
             <p id="familyChapterSummary" class="archive-visually-hidden" role="status" aria-live="polite"></p><div class="manus-album-controls" id="manusAlbumControls">
-              <div class="archive-filter-group"><div class="archive-collection-actions"><button type="button" id="createMemoryAlbum" class="archive-new-album"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M12 9v6M9 12h6"/></svg><span data-custom-en="Add album" data-custom-my="Album အသစ်">Add album</span></button></div><div class="archive-filter-divider" aria-hidden="true"></div><div class="manus-album-year-filters" id="manusAlbumYearFilters" role="group" aria-label="Filter albums by year"><button type="button" class="manus-year-filter is-active" data-year="all">All years</button></div>
+              <div class="archive-filter-group"><div class="archive-collection-actions"><button type="button" id="createMemoryAlbum" class="archive-new-album"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M12 9v6M9 12h6"/></svg><span data-custom-en="Add album" data-custom-my="အယ်လ်ဘမ်အသစ်">Add album</span></button></div><div class="archive-filter-divider" aria-hidden="true"></div><div class="manus-album-year-filters" id="manusAlbumYearFilters" role="group" aria-label="Filter albums by year"><button type="button" class="manus-year-filter is-active" data-year="all">All years</button></div>
               </div><div class="archive-toolbar-tools"><label class="manus-album-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="manusAlbumSearch" type="search" aria-label="Search memories" placeholder="Search memories" autocomplete="off"></label></div>
             </div>
-            <section id="onThisDayMemories" hidden><h3>On this day · အမှတ်တရများ</h3><div id="onThisDayGrid" class="archive-search-grid"></div></section><section id="memorySearchResults" class="archive-search-results" hidden><h3 id="memorySearchCount" role="status" aria-live="polite"></h3><p id="memorySearchEmpty" hidden data-custom-en="No matching memories. Try a different word or year." data-custom-my="မတွေ့ပါ။ အခြားစာလုံး သို့မဟုတ် နှစ်ကို ရွေးပါ။">No matching memories. Try a different word or year.</p><div id="memorySearchGrid" class="archive-search-grid"></div></section><div class="manus-album-layout">
+            <section id="onThisDayMemories" hidden><h3 data-jn-en="On this day · အမှတ်တရများ" data-jn-my="ယနေ့ရက်စွဲမှ အမှတ်တရများ">On this day · အမှတ်တရများ</h3><div id="onThisDayGrid" class="archive-search-grid"></div></section><section id="memorySearchResults" class="archive-search-results" hidden><h3 id="memorySearchCount" role="status" aria-live="polite"></h3><p id="memorySearchEmpty" hidden data-custom-en="No matching memories. Try a different word or year." data-custom-my="မတွေ့ပါ။ အခြားစာလုံး သို့မဟုတ် နှစ်ကို ရွေးပါ။">No matching memories. Try a different word or year.</p><div id="memorySearchGrid" class="archive-search-grid"></div></section><div class="manus-album-layout">
               <div class="memory-album-library" id="memoryAlbumsGallery"></div>
               <aside class="manus-family-aside" aria-label="Family members">
-                <h3>Shared with family</h3>
+                <h3 data-jn-en="Shared with family" data-jn-my="မိသားစုနှင့် မျှဝေထားသည်">Shared with family</h3>
                 <p>Active family members with memory access can revisit these albums.</p>
                 <div class="manus-family-member-list" id="manusFamilyMembers"><p class="manus-family-loading">Loading family members…</p></div>
-                <div class="manus-family-note"><strong>Private by default</strong><span>Your albums stay inside this family space. Photos and videos remain in the connected family Google Drive.</span></div>
+                <div class="manus-family-note"><strong data-jn-en="Private by default" data-jn-my="မိသားစုအတွက်သာ">Private by default</strong><span>Your albums stay inside this family space. Photos and videos remain in the connected family Google Drive.</span></div>
               </aside>
             </div>
           </div>
           <section class="memory-album-detail-inline" id="memoryAlbumDetailInline" hidden aria-label="About this moment">
             <div class="archive-detail-actions"><button type="button" id="memoryAlbumDetailInlineBack" class="archive-back">← All albums</button></div>
-            <header id="memoryAlbumStory" class="archive-detail-header"><details class="album-hero-actions"><summary aria-label="Album actions">⋯</summary><div class="album-hero-menu"><button id="memoryAlbumStoryEdit" type="button" class="memory-album-create-button">✎ Update Album</button><button type="button" id="albumCoverChange" hidden>Change cover photo</button><button type="button" id="importAlbumMetadata" class="memory-album-create-button" hidden>Import date &amp; GPS</button></div></details>
+            <header id="memoryAlbumStory" class="archive-detail-header"><details class="album-hero-actions"><summary aria-label="Album actions">⋯</summary><div class="album-hero-menu"><button id="memoryAlbumStoryEdit" type="button" class="memory-album-create-button" data-jn-en="✎ Update Album" data-jn-my="✎ အယ်လ်ဘမ် ပြင်ရန်">✎ Update Album</button><button type="button" id="albumCoverChange" hidden data-jn-en="Change cover photo" data-jn-my="မျက်နှာဖုံးပုံ ပြောင်းရန်">Change cover photo</button><button type="button" id="importAlbumMetadata" class="memory-album-create-button" hidden data-jn-en="Import date &amp; GPS" data-jn-my="ရက်စွဲနှင့် တည်နေရာ ရယူရန်">Import date &amp; GPS</button></div></details>
               <div class="archive-story-intro"><time id="memoryAlbumStoryDate"></time><span id="memoryAlbumStoryLocation" class="archive-location" hidden></span><h1 id="memoryAlbumStoryTitle" tabindex="-1"></h1><p id="memoryAlbumStoryNotes"></p></div>
-              <div class="archive-facts" aria-label="Album details"><div><strong id="archiveYear"></strong><span>Year</span></div><div><strong id="archivePhotos"></strong><span>Photos</span></div><div><strong id="archiveVideos"></strong><span>Videos</span></div>
+              <div class="archive-facts" aria-label="Album details"><div><strong id="archiveYear"></strong><span data-jn-en="Year" data-jn-my="နှစ်">Year</span></div><div><strong id="archivePhotos"></strong><span data-jn-en="Photos" data-jn-my="ဓာတ်ပုံ">Photos</span></div><div><strong id="archiveVideos"></strong><span data-jn-en="Videos" data-jn-my="ဗီဒီယို">Videos</span></div>
               </div>
             </header>
             <div class="memory-album-bind-panel" id="memoryAlbumBindPanel" hidden role="status" aria-live="polite">
@@ -378,14 +378,14 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
             </div>
             <div id="memoryAlbumDetailGallery" class="memory-album-photo-view" hidden>
               <div class="memory-album-photo-view-heading">
-                <h2>From the album</h2>
+                <h2 data-jn-en="From the album" data-jn-my="အယ်လ်ဘမ်မှ ပုံများ">From the album</h2>
               </div>
               <p id="importAlbumMetadataStatus" class="archive-metadata-status" role="status"></p><div class="memory-album-photo-grid" id="memoryAlbumPhotoGrid"></div>
             </div>
           </section>
                   </section>
         <section class="memories-videos" data-memory-panel="videos" hidden aria-label="Family videos">
-          <div class="memories-section-title"><div><p class="card-kicker">MOVING MOMENTS</p><h2>Family videos</h2></div><span id="memoryVideoCount">0 videos</span></div>
+          <div class="memories-section-title"><div><p class="card-kicker">MOVING MOMENTS</p><h2 data-jn-en="Family videos" data-jn-my="မိသားစုဗီဒီယိုများ">Family videos</h2></div><span id="memoryVideoCount">0 videos</span></div>
           <div class="memory-video-library" id="memoryVideosGallery"></div>
         </section>
       <footer class="memories-privacy" aria-label="Family privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span data-custom-en="Private to your family" data-custom-my="မိသားစုအတွက် သီးသန့်">Private to your family</span><small data-custom-en="Only invited family members can view these memories." data-custom-my="ဖိတ်ကြားထားသော မိသားစုဝင်များသာ ကြည့်နိုင်ပါသည်။">Only invited family members can view these memories.</small></footer>
@@ -463,7 +463,7 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
   <script src="./assets/js/space-customization.js?v=cover-no-flash-2"></script>
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=biography-2"></script>
-  <script src="./app.js?v=album-navigation-review-3"></script>
+  <script src="./app.js?v=album-language-4"></script>
 
   <script src="./assets/js/registration.js?v=settings-save-3"></script>
   <script src="./assets/js/mobile-viewport.js?v=mobile-screen-fit-7"></script>
