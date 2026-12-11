@@ -1,6 +1,6 @@
 import {isAppearanceAdmin} from "./platform-appearance.js";
 const KEY="platform.storage.policy.v1";
-export const defaults=Object.freeze({r2MB:8000,familyMB:500,thumbnailMB:1000,thumbnailHours:720,viewerHours:168,familyMinute:120,globalMinute:1200,familyDay:2000,globalDay:100000,geoDay:500,cacheWrites:1,geoEnabled:1,driveReserveMB:500,driveReservePercent:5,r2WriteMonth:100000,r2ReadMonth:500000});
+export const defaults=Object.freeze({r2MB:8000,familyMB:500,thumbnailMB:1000,thumbnailHours:720,viewerHours:168,familyMinute:300,globalMinute:2000,familyDay:20000,globalDay:500000,geoDay:500,cacheWrites:1,geoEnabled:1,driveReserveMB:500,driveReservePercent:5,r2WriteMonth:100000,r2ReadMonth:500000});
 const bounds={r2MB:[1,1000000],familyMB:[1,1000000],thumbnailMB:[1,1000000],thumbnailHours:[1,720],viewerHours:[1,720],familyMinute:[1,1500],globalMinute:[1,4000],familyDay:[1,100000],globalDay:[1,1000000],geoDay:[1,100000],cacheWrites:[0,1],geoEnabled:[0,1],driveReserveMB:[0,100000],driveReservePercent:[1,50],r2WriteMonth:[1,100000000],r2ReadMonth:[1,1000000000]};
 export function validatePolicy(input){
  if(!input||typeof input!=="object"||Array.isArray(input))throw Error("Invalid settings.");
@@ -10,7 +10,11 @@ export function validatePolicy(input){
 }
 export async function storagePolicy(env){
  const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform' AND family_id IS NULL").bind(KEY).first();
- return row?validatePolicy({...defaults,...JSON.parse(row.value_json)}):{...defaults};
+ if(!row)return {...defaults};
+ const saved=JSON.parse(row.value_json);
+ // Upgrade only the exact former default budget, preserving customized policies.
+ if(saved.familyMinute===120&&saved.globalMinute===1200&&saved.familyDay===2000&&saved.globalDay===100000){Object.assign(saved,{familyMinute:300,globalMinute:2000,familyDay:20000,globalDay:500000});}
+ return validatePolicy({...defaults,...saved});
 }
 // UTC calendar-month counters, conservative attempted operations; no provider billing claims.
 export function r2MonthBucket(now=Date.now()){const d=new Date(now);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1);}

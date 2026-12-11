@@ -848,10 +848,15 @@ async function handleProfilePhotoContent(request,env,session,id){
   if(!session||session.role==="guest"||!session.family_id)return json({error:"Family member access required."},403);
   const asset=await readProfileAsset(env,session.family_id,id);
   if(!asset.driveFileId||!/^image\/(jpeg|png|webp|gif|avif)$/i.test(asset.mimeType))return json({error:"Photo not found."},404);
+  const cacheId="appearance:"+id+":"+asset.driveFileId;
+  const cached=await readFamilyMediaCache(request,session.family_id,cacheId,"photo");
+  if(cached){const headers=new Headers(cached.headers);headers.set("Cache-Control","private, max-age=300");return new Response(cached.body,{headers});}
   const token=await getDriveAccessToken(env,session.family_id);
   const response=await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(asset.driveFileId)+"?alt=media",{headers:{Authorization:"Bearer "+token}});
-  if(!response.ok)return json({error:"Profile photo could not be loaded."},502);
-  return new Response(response.body,{headers:{"Content-Type":asset.mimeType,"Cache-Control":"private, max-age=3600","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
+  if(!response.ok)return json({error:"Profile photo could not be loaded.",upstreamStatus:response.status},response.status===429?429:502);
+  const result=new Response(response.body,{headers:{"Content-Type":asset.mimeType,"Cache-Control":"private, max-age=300","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
+  await writeFamilyMediaCache(request,session.family_id,cacheId,"photo",result,3600);
+  return result;
 }
 
 async function ensureAlbumHashIndex(env) {

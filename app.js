@@ -1422,7 +1422,7 @@ async function loadApprovedMemories(){
     const image=document.createElement("img");
     const base="/api/memories/"+encodeURIComponent(coverPhoto.id);
     const cropped=album.coverCrop&&coverPhoto.id===album.coverMediaId;
-    const sources=[...new Set([...(cropped?[coverPhoto.viewerUrl,coverPhoto.contentUrl]:[coverPhoto.thumbnailUrl,coverPhoto.legacyThumbnailUrl]),coverPhoto.viewerUrl,coverPhoto.contentUrl,coverPhoto.legacyContentUrl,base+"/thumbnail",base+"/content"].filter(Boolean))];
+    const sources=cropped?[base+"/viewer",base+"/thumbnail"]:[base+"/thumbnail",base+"/viewer"];
     let next=0;
     image.onerror=()=>{if(next<sources.length){image.src=sources[next++];return;}image.remove();const placeholder=document.createElement("span");placeholder.className="manus-album-cover-empty";placeholder.setAttribute("aria-hidden","true");cover.prepend(placeholder);};
     image.onload=()=>{image.classList.add("is-cover-ready");};
@@ -2678,7 +2678,7 @@ function openUploadedMemoryAlbum(albumId){
  const cover=photos.find(p=>p.id===album.coverMediaId)||sortMemoryBookItems(photos)[0];
  hero.style.setProperty("--album-cover","none");
  const coverToken=Symbol();hero._coverToken=coverToken;
- if(cover){const base="/api/memories/"+encodeURIComponent(cover.id);const sources=[...new Set([cover.viewerUrl,cover.thumbnailUrl,cover.legacyThumbnailUrl,base+"/thumbnail",cover.contentUrl,cover.legacyContentUrl,base+"/content"].filter(Boolean))];const probe=new Image();let next=0;probe.onload=()=>{if(hero._coverToken===coverToken)hero.style.setProperty("--album-cover","url("+JSON.stringify(probe.src)+")");};probe.onerror=()=>{if(hero._coverToken===coverToken&&next<sources.length)probe.src=sources[next++];};probe.src=sources[next++];}
+ if(cover){const base="/api/memories/"+encodeURIComponent(cover.id);const sources=[base+"/viewer",base+"/thumbnail"];const probe=new Image();let next=0;probe.onload=()=>{if(hero._coverToken===coverToken)hero.style.setProperty("--album-cover","url("+JSON.stringify(probe.src)+")");};probe.onerror=()=>{if(hero._coverToken===coverToken&&next<sources.length)probe.src=sources[next++];};probe.src=sources[next++];}
  window.JoyfulnestCrop.background(hero,cover?.id===album.coverMediaId?album.coverCrop:null);
  const change=document.getElementById("albumCoverChange");
  change.hidden=!photos.length;
@@ -3802,10 +3802,10 @@ async function refreshFamilyStorage(user=window.currentJoyfulnestUser){
  card.hidden=true;btn.disabled=true;add.disabled=true;
  if(user?.role!=="owner")return;
  card.hidden=false;status.textContent=storageT("Checking cache…","Cache စစ်ဆေးနေပါသည်…");pool.textContent=storageT("Checking Drive accounts…","Drive အကောင့်များ စစ်ဆေးနေပါသည်…");
- const [cache,drives]=await Promise.allSettled([window.JoyfulnestAPI.request("/memories/photo-storage"),window.JoyfulnestAPI.request("/drive/pool")]);
+ const [drives]=await Promise.allSettled([window.JoyfulnestAPI.request("/drive/pool")]);
  if(version!==familyStorageVersion||window.currentJoyfulnestUser?.id!==user.id)return;
  if(drives.status==="fulfilled")renderDrivePool(drives.value);else{pool.textContent=storageT("Drive status unavailable. Reopen Settings to retry.","Drive status မရရှိသေးပါ။ Settings ပြန်ဖွင့်ပါ။");}
- if(cache.status==="fulfilled"){const v=cache.value;status.replaceChildren();status.append(storageMeter("Smart Cache · "+(v.enabled?"Active":"Inactive"),v.enabled?Number(v.bytes||0)/1e6:NaN,Number(v.familyLimitBytes||0)/1e6," MB"));status.append(storageText("small",Number(v.objects||0)+" cached objects"));if(v.driveUsage)status.append(storageMeter("Drive API requests today",Number(v.driveUsage.requestsToday),Number(v.driveUsage.dailyLimit)));btn.disabled=!v.enabled||!v.objects;}else status.textContent=storageT("Cache status unavailable.","Cache status မရရှိသေးပါ။");
+
  const callback=window.joyfulnestDriveCallback;if(callback){window.joyfulnestDriveCallback=null;settingsNotice(callback==="connected"?storageT("Google Drive connected successfully.","Google Drive ချိတ်ဆက်ပြီးပါပြီ။"):callback==="different_account"?storageT("Please reconnect using the original Google account.","မူလ Google အကောင့်ဖြင့် ပြန်ချိတ်ပါ။"):callback==="already_connected"?storageT("This account is already connected.","ဤအကောင့် ချိတ်ဆက်ထားပြီးဖြစ်ပါသည်။"):storageT("Drive connection was not completed. Please try again.","Drive ချိတ်ဆက်မှု မပြီးသေးပါ။ ပြန်စမ်းပါ။"),callback==="connected"?"success":"error");}
 }
 const archiveR2Button=document.getElementById("archiveR2Photos");
