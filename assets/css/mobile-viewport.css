@@ -7,7 +7,7 @@
     box-sizing: border-box !important; min-width: 0 !important; max-width: 100% !important;
   }
   html:root body .page-shell > :is(#publicContent,#loginPage,#dashboard,#familyHubPage,#familyFinancePage,#familyRoomPage,#memoriesPage),
-  html:root body #familySettingsPage {
+  html:root body .page-shell #familySettingsPage {
     box-sizing: border-box !important; min-width: 0 !important; max-width: 100% !important;
   }
   html:root body :is(.dashboard-grid,.family-home-content,.family-space-top,.family-space-room-grid,.family-settings-grid,.room-layout,.room-main,.room-side,.manus-album-layout,.memory-album-library,.memory-album-photo-grid,.family-finance-page,.finance-frame-wrap,.hub-feed-column,.hub-sidebar,.hub-layout,.registration-form) {
@@ -24,7 +24,7 @@
   /* iOS Safari magnifies the entire viewport when focusing controls below 16px.
      Use a minimum of 16px even when a family selects smaller typography. */
   html:root body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]),textarea,select),
-  html:root body #memoriesPage #memoryAlbumsOverview .manus-album-search input,
+  html:root body .page-shell #memoriesPage #memoryAlbumsOverview .manus-album-search input,
   html:root body .memory-lightbox.is-editing-memory .memory-update-form :is(textarea,input,select) {
     font-size: max(16px, calc(16px * var(--jn-type-body-scale,1))) !important;
     box-sizing: border-box; min-width: 0; max-width: 100%;
@@ -43,4 +43,174 @@
  body.jn-mobile-dock-active #familyFinancePage{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
  body.jn-mobile-dock-active #settingsToast{bottom:calc(86px + env(safe-area-inset-bottom))}
  body:has(dialog[open]) #familyMobileNav,body:has(.memory-lightbox:not([hidden])) #familyMobileNav{visibility:hidden}
+}
+
+/* Joyfulnest mobile experience — deliberately independent of desktop composition.
+   All component colors resolve from the selected family palette. */
+.jn-mobile-memory-bar{display:none}
+@media(max-width:760px),(pointer:coarse) and (max-width:900px){
+html:root body{--jn-mobile-gutter:16px;--jn-mobile-radius:22px;--jn-mobile-glass:color-mix(in srgb,var(--jn-paper,#f7f5ef) 83%,transparent);--jn-mobile-stroke:color-mix(in srgb,var(--jn-ink,#24372e) 12%,transparent)}
+html:root body.jn-mobile-dock-active .page-shell{width:100%!important;max-width:100%!important;margin:0!important;padding:0 var(--jn-mobile-gutter) calc(83px + env(safe-area-inset-bottom))!important;min-height:100dvh!important;box-sizing:border-box}
+html:root body.jn-mobile-dock-active .page-shell :is(#dashboard,#familyHubPage,#memoriesPage,#familyFinancePage,#familyRoomPage):not([hidden]){width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;min-width:0!important}
+html:root body.jn-mobile-dock-active .page-shell :is(.dashboard-top-controls,.hub-topbar,.memories-topbar,.family-finance-topbar,.room-top){min-height:54px!important;padding:8px 0!important;margin:0 0 12px!important;gap:8px!important;align-items:center!important;flex-wrap:wrap!important;border-bottom:1px solid var(--jn-mobile-stroke)!important}
+html:root body.jn-mobile-dock-active .page-shell :is(.portal-wordmark-mark,.theme-button,.language-switch){border-radius:99px!important}
+html:root body.jn-mobile-dock-active .page-shell .theme-button{min-width:42px!important;min-height:42px!important;padding:8px!important;justify-content:center!important}
+html:root body.jn-mobile-dock-active .page-shell .theme-button .theme-label{display:none!important}
+html:root body.jn-mobile-dock-active .page-shell .language-switch{padding:2px!important;gap:1px!important}
+html:root body.jn-mobile-dock-active .page-shell .language-button{font-size:10px!important;padding:7px 8px!important;min-height:32px!important}
+html:root body.jn-mobile-dock-active .page-shell .portal-breadcrumb{gap:6px!important;min-width:0!important}
+html:root body.jn-mobile-dock-active .page-shell .portal-home-link{min-height:40px!important;min-width:40px!important;padding:8px!important;border-radius:14px!important}
+html:root body.jn-mobile-dock-active .page-shell .portal-home-text{display:none!important}
+html:root body.jn-mobile-dock-active .page-shell .portal-current-room{font-size:12px!important;white-space:nowrap}
+html:root body.jn-mobile-dock-active .page-shell .card-kicker{letter-spacing:.10em!important;font-size:10px!important}
+html:root body.jn-mobile-dock-active .page-shell :is(input,textarea,select){max-width:100%!important}
+html:root body.jn-mobile-dock-active .page-shell :is(button,a):focus-visible{outline:2px solid var(--portal-accent,var(--jn-ink));outline-offset:2px}
+html:root body.jn-mobile-dock-active #familyMobileNav:not([hidden]){left:12px!important;right:12px!important;bottom:max(10px,env(safe-area-inset-bottom))!important;border-radius:23px!important;padding:6px!important;background:color-mix(in srgb,var(--jn-paper) 81%,transparent)!important;box-shadow:0 12px 35px #0003, inset 0 1px 0 #ffffff40!important}
+#familyMobileNav button{min-height:49px!important;border-radius:17px!important;font-size:10px!important;gap:3px!important}
+#familyMobileNav button.is-active{background:color-mix(in srgb,var(--portal-accent,var(--jn-ink)) 20%,transparent)!important}
+body:has(#memoryUploadNote:not([hidden])) #familyMobileNav,body:has(#memory-book-modal:not([hidden])) #familyMobileNav,body:has(#driveConnectOverlay:not([hidden])) #familyMobileNav,body:has(#memoryAlbumEditor:not([hidden])) #familyMobileNav{visibility:hidden!important}
+
+/* HOME: personal identity, featured memory, room cards, then today's agenda. */
+html:root body .page-shell #dashboard .dashboard-heading:not([hidden]){display:flex!important;align-items:center!important;gap:8px!important;margin:0 0 9px!important;padding:0!important}
+html:root body .page-shell #dashboard .dashboard-heading h1{font-size:25px!important;line-height:1.18!important;margin:0!important}
+html:root body .page-shell #dashboard .dashboard-heading p{font-size:12px!important;margin:3px 0 0!important}
+html:root body .page-shell #dashboard .dashboard-family.family-identity-header:not([hidden]){padding:10px 12px!important;margin:0 0 15px!important;gap:8px!important;border-radius:19px!important;background:var(--jn-mobile-glass)!important;border:1px solid var(--jn-mobile-stroke)!important;box-shadow:0 5px 18px #00000008!important}
+html:root body .page-shell #dashboard .family-home-content:not([hidden]){display:flex!important;flex-direction:column!important;gap:22px!important;padding:0!important;margin:0!important}
+html:root body .page-shell #dashboard .family-home-intro{display:grid!important;grid-template-columns:1fr auto!important;align-items:end!important;gap:3px 8px!important;margin:0!important;padding:0!important}
+html:root body .page-shell #dashboard .family-home-intro .card-kicker{grid-column:1/-1!important;margin:0!important}
+html:root body .page-shell #dashboard .family-home-intro h2{font-size:27px!important;line-height:1.12!important;margin:0!important}
+html:root body .page-shell #dashboard .family-home-intro>p:not(.card-kicker){grid-column:1/-1;font-size:12px!important;margin:3px 0 0!important}
+html:root body .page-shell #dashboard #familyHomeDate{grid-column:2;grid-row:2;font-size:10px!important;text-align:right;max-width:110px}
+html:root body .page-shell #dashboard #familyHomePrivate:not([hidden]){display:contents!important}
+html:root body .page-shell #dashboard .family-space-top{display:contents!important}
+html:root body .page-shell #dashboard .family-home-feature{order:0;isolation:isolate;position:relative!important;display:flex!important;min-height:224px!important;height:clamp(224px,60vw,310px)!important;border-radius:24px!important;overflow:hidden!important;margin:0!important;border:0!important;background:var(--portal-hero)!important;box-shadow:0 12px 30px #0002!important}
+html:root body .page-shell #dashboard .family-home-feature .family-home-art{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border-radius:0!important;margin:0!important;z-index:-2!important}
+html:root body .page-shell #dashboard .family-home-feature .family-home-art img{width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important}
+html:root body .page-shell #dashboard .family-home-feature::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#121b19e8 2%,#121b1970 55%,transparent 100%);z-index:-1;pointer-events:none}
+html:root body .page-shell #dashboard .family-home-feature .family-home-feature-copy{position:relative!important;align-self:flex-end!important;width:100%!important;padding:18px!important;background:none!important;color:white!important;margin:0!important;text-align:left!important}
+html:root body .page-shell #dashboard .family-home-feature .family-home-feature-copy :is(h3,p,.card-kicker){color:white!important;text-shadow:0 1px 10px #0005!important}
+html:root body .page-shell #dashboard .family-home-feature h3{font-size:27px!important;line-height:1.1!important;margin:5px 0!important}
+html:root body .page-shell #dashboard #familyHomeFeatureStory{font-size:12px!important;line-height:1.5!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html:root body .page-shell #dashboard #familyHomeFeatureOpen{background:#ffffff26!important;color:#fff!important;border:1px solid #ffffff50!important;backdrop-filter:blur(15px);border-radius:99px!important;font-size:12px!important;min-height:38px!important}
+html:root body .page-shell #dashboard #familyHomeRooms{order:1;margin:0!important;padding:0!important}
+html:root body .page-shell #dashboard #familyHomeRooms h2{font-size:24px!important;margin:4px 0 12px!important}
+html:root body .page-shell #dashboard .family-space-room-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+html:root body .page-shell #dashboard .family-space-room:not([hidden]){display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:flex-start!important;position:relative!important;isolation:isolate;min-height:151px!important;padding:12px!important;gap:4px!important;border-radius:19px!important;overflow:hidden!important;text-align:left!important;background:var(--portal-hero)!important;border:0!important;box-shadow:0 6px 15px #00000010!important}
+html:root body .page-shell #dashboard .family-space-room .family-space-room-art{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border-radius:0!important;z-index:-2!important;font-size:46px!important;align-items:center!important;justify-content:center!important;padding-bottom:30px!important}
+html:root body .page-shell #dashboard .family-space-room .family-space-room-art img{width:100%!important;height:100%!important;object-fit:cover!important}
+html:root body .page-shell #dashboard .family-space-room::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#151d1af2 0%,#151d1a65 54%,transparent 100%);z-index:-1;pointer-events:none}
+html:root body .page-shell #dashboard .family-space-room :is(strong,small,.card-kicker){color:white!important;text-shadow:0 1px 6px #0008!important;max-width:100%!important}
+html:root body .page-shell #dashboard .family-space-room strong{font-size:16px!important;line-height:1.2!important}
+html:root body .page-shell #dashboard .family-space-room small{font-size:11px!important;line-height:1.3!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html:root body .page-shell #dashboard .family-space-room .card-kicker{font-size:8px!important;margin:0!important}
+html:root body .page-shell #dashboard .family-space-room .family-space-room-link{display:none!important}
+html:root body .page-shell #dashboard .family-space-top>.family-home-panel{order:2;min-height:0!important}
+html:root body .page-shell #dashboard .family-space-bottom{order:3;display:flex!important;flex-direction:column!important;gap:12px!important;margin:0!important}
+html:root body .page-shell #dashboard .family-home-side{display:grid!important;grid-template-columns:1fr!important;gap:12px!important}
+html:root body .page-shell #dashboard .family-home-panel{padding:15px!important;border-radius:20px!important;background:var(--jn-mobile-glass)!important;border:1px solid var(--jn-mobile-stroke)!important;min-height:0!important;box-shadow:none!important}
+html:root body .page-shell #dashboard .family-home-panel h3{font-size:21px!important;margin:3px 0 8px!important}
+html:root body .page-shell #dashboard #homeWeekStrip{overflow-x:auto;min-width:0;scrollbar-width:none}
+html:root body .page-shell #dashboard #familyHomeFinanceSummary:not([hidden]){display:none!important}
+
+/* MEMORIES: compact archive cover, real category controls, visual album cards. */
+html:root body .page-shell #memoriesPage .memories-topbar{display:flex!important;justify-content:space-between!important}
+html:root body .page-shell #memoriesPage .memories-top-actions{display:flex!important;gap:6px!important;align-items:center!important;flex-wrap:wrap!important}
+html:root body .page-shell #memoriesPage .memories-family-chip{display:none!important}
+html:root body .page-shell #memoriesPage .memories-top-actions #openDriveSettings{min-height:38px!important;padding:6px 9px!important}
+html:root body .page-shell #memoriesPage .memories-heading{display:none!important}
+html:root body .page-shell #memoriesPage .jn-mobile-memory-bar:not([hidden]){display:flex!important;align-items:center;justify-content:space-between;gap:8px;margin:0 0 14px;min-width:0}
+html:root body .page-shell #memoriesPage:has(#memoryAlbumDetailInline:not([hidden])) .jn-mobile-memory-bar{display:none!important}
+.jn-mobile-memory-tabs{display:flex;flex:1;min-width:0;gap:2px;padding:4px;border-radius:16px;background:color-mix(in srgb,var(--jn-ink) 7%,var(--jn-paper));border:1px solid var(--jn-mobile-stroke)}
+.jn-mobile-memory-tabs button{flex:1;min-width:0;min-height:38px;border:0;border-radius:12px;background:transparent;color:var(--jn-muted-ink,var(--jn-ink));font-size:12px;font-weight:600;padding:5px 3px}
+.jn-mobile-memory-tabs button[aria-selected="true"]{background:var(--jn-cream,var(--jn-paper));color:var(--jn-ink);box-shadow:0 2px 8px #0001}
+#jnMobileAddMemory{min-height:46px;min-width:46px;padding:0 12px;border-radius:15px;background:var(--portal-accent,var(--jn-ink));color:var(--portal-accent-ink,#fff);border:0;font-size:12px;font-weight:700;white-space:nowrap}
+html:root body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero-wrap{margin:0!important;padding:0!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero{min-height:220px!important;height:clamp(220px,58vw,300px)!important;padding:16px!important;border-radius:22px!important;display:flex!important;align-items:flex-end!important;overflow:hidden!important;margin:0 0 16px!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero-copy{width:100%!important;max-width:100%!important;padding:0!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero-copy h2{font-size:25px!important;line-height:1.12!important;margin:5px 0!important;max-width:95%!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero-copy p{font-size:12px!important;line-height:1.4!important;max-width:95%!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html:root body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero-actions{display:none!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview{padding:0!important;margin:0!important;width:100%!important;max-width:none!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview .mnf-section-heading{margin:0 0 10px!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview .mnf-section-heading h2{font-size:24px!important;line-height:1.1!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview #manusAlbumControls{display:flex!important;flex-direction:column!important;gap:9px!important;margin:0 0 15px!important;padding:0!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview .archive-filter-group{display:flex!important;flex-wrap:nowrap!important;width:100%!important;gap:7px!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview .archive-collection-actions{flex:0 0 auto!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview #manusAlbumYearFilters{display:flex!important;flex-wrap:nowrap!important;min-width:0!important;overflow-x:auto!important;scrollbar-width:none;gap:5px!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview #manusAlbumYearFilters button{white-space:nowrap!important;flex:0 0 auto!important;min-height:40px!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview .archive-toolbar-tools{width:100%!important;flex:auto!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview .manus-album-search{width:100%!important;max-width:none!important;border-radius:15px!important;min-height:44px!important}
+html:root body .page-shell #memoriesPage .manus-album-layout{display:block!important}
+html:root body .page-shell #memoriesPage .manus-family-aside{display:none!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsGallery:not(.is-collection-loading){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+html:root body .page-shell #memoriesPage .memory-album-library .manus-album-card:not([hidden]){display:flex!important;flex-direction:column!important;align-items:stretch!important;position:relative!important;min-width:0!important;min-height:0!important;height:auto!important;padding:0!important;gap:0!important;border-radius:19px!important;overflow:hidden!important;background:var(--jn-mobile-glass,var(--jn-cream))!important;border:1px solid var(--jn-mobile-stroke)!important;box-shadow:0 5px 14px #0000000b!important}
+html:root body .page-shell #memoriesPage .memory-album-library .manus-album-cover{height:auto!important;min-height:0!important;aspect-ratio:1.12!important;width:100%!important;border-radius:0!important;flex:none!important}
+html:root body .page-shell #memoriesPage .manus-album-cover-count{font-size:10px!important;line-height:1.2!important;padding:5px 7px!important}
+html:root body .page-shell #memoriesPage .memory-album-library .manus-album-info{padding:11px 10px 13px!important;width:100%!important;max-width:100%!important;box-sizing:border-box}
+html:root body .page-shell #memoriesPage .memory-album-library .manus-album-info h3{font-size:17px!important;line-height:1.26!important;letter-spacing:-.02em!important;margin:5px 0!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html:root body .page-shell #memoriesPage .memory-album-library .manus-album-meta{font-size:10px!important;line-height:1.4!important;white-space:normal!important;gap:3px!important}
+html:root body .page-shell #memoriesPage .memory-album-library .manus-album-story-copy{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px!important;line-height:1.4!important;margin:4px 0 0!important}
+html:root body .page-shell #memoriesPage .memory-album-library .manus-album-open{display:none!important}
+html:root body .page-shell #memoriesPage .memory-albums-empty{grid-column:1/-1!important}
+html:root body .page-shell #memoriesPage #memoryAlbumStory{min-height:270px!important;padding:42px 15px 18px!important;border-radius:22px!important;gap:12px!important}
+html:root body .page-shell #memoriesPage #memoryAlbumStory .archive-story-intro h1{font-size:clamp(27px,7.5vw,38px)!important;line-height:1.12!important}
+html:root body .page-shell #memoriesPage #memoryAlbumStory .archive-story-intro p{font-size:13px!important;line-height:1.5!important}
+html:root body .page-shell #memoriesPage #memoryAlbumStory .archive-facts{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;width:100%!important;padding:0!important}
+html:root body .page-shell #memoriesPage #memoryAlbumStory .archive-facts>div{padding:7px!important;background:#ffffff18!important;border-radius:12px!important;backdrop-filter:blur(12px)}
+html:root body .page-shell #memoriesPage #memoryAlbumPhotoGrid{columns:2 120px!important;column-gap:8px!important}
+html:root body .page-shell #memoriesPage .memory-album-bind-panel{padding:12px!important;border-radius:16px!important}
+html:root body .page-shell #memoriesPage #memoryVideosGallery{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+html:root body .page-shell #memoriesPage .memory-composer-dialog{width:100%!important;max-width:100%!important;max-height:calc(100dvh - 20px)!important;border-radius:24px 24px 0 0!important;margin:auto 0 0!important;padding:16px!important}
+
+/* FAMILY: a conversation-first feed, not a desktop sidebar. */
+html:root body .page-shell #familyHubPage .hub-heading{display:block!important;padding:8px 0 14px!important;margin:0!important}
+html:root body .page-shell #familyHubPage .hub-heading h1{font-size:34px!important;line-height:1.1!important;margin:4px 0!important}
+html:root body .page-shell #familyHubPage .hub-heading p{font-size:13px!important;line-height:1.5!important}
+html:root body .page-shell #familyHubPage .hub-family-chip{display:inline-flex!important;margin:6px 0 0!important}
+html:root body .page-shell #familyHubPage .hub-layout{display:block!important;max-width:none!important}
+html:root body .page-shell #familyHubPage .hub-sidebar{display:none!important}
+html:root body .page-shell #familyHubPage .hub-feed-column{width:100%!important;max-width:none!important;padding:0!important}
+html:root body .page-shell #familyHubPage .hub-composer-wrap{padding:12px!important;border-radius:20px!important;background:var(--jn-mobile-glass)!important;border:1px solid var(--jn-mobile-stroke)!important;margin:0 0 20px!important}
+html:root body .page-shell #familyHubPage .hub-composer{display:grid!important;grid-template-columns:42px minmax(0,1fr) auto!important;gap:9px!important;align-items:center!important;padding:0!important}
+html:root body .page-shell #familyHubPage .hub-avatar{width:42px!important;height:42px!important;border-radius:14px!important}
+html:root body .page-shell #familyHubPage .hub-composer-copy{min-width:0!important;overflow-wrap:anywhere}
+html:root body .page-shell #familyHubPage .hub-composer-copy span{font-size:11px!important}
+html:root body .page-shell #familyHubPage .hub-compose-button{font-size:12px!important;min-height:42px!important;padding:7px 11px!important;border-radius:14px!important}
+html:root body .page-shell #familyHubPage .hub-feed-heading{margin:0 0 10px!important}
+html:root body .page-shell #familyHubPage .hub-feed-heading h2{font-size:24px!important}
+html:root body .page-shell #familyHubPage .hub-post{width:100%!important;padding:15px!important;border-radius:20px!important;background:var(--jn-mobile-glass)!important;border:1px solid var(--jn-mobile-stroke)!important;box-shadow:none!important}
+html:root body .page-shell #familyHubPage .hub-post-text{font-size:14px!important;line-height:1.65!important}
+
+/* FINANCE: let the real ledger own the screen; hide unsynced placeholder cards. */
+html:root body .page-shell #familyFinancePage .family-finance-topbar{display:flex!important;flex-wrap:wrap!important}
+html:root body .page-shell #familyFinancePage .family-finance-heading{order:3!important;width:100%!important;flex:1 1 100%!important;padding:2px 0!important}
+html:root body .page-shell #familyFinancePage .family-finance-heading h1{font-size:30px!important;margin:3px 0!important}
+html:root body .page-shell #familyFinancePage .family-finance-open-link{margin-left:auto!important;font-size:11px!important}
+html:root body .page-shell #familyFinancePage .finance-editorial-summary{display:none!important}
+html:root body .page-shell #familyFinancePage .family-finance-embed-shell{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;border-radius:17px!important;overflow:hidden!important;border:1px solid var(--jn-mobile-stroke)!important}
+html:root body .page-shell #familyFinancePage #familyFinanceFrame{display:block!important;width:100%!important;min-height:calc(100dvh - 210px)!important;max-width:100%!important}
+
+/* SETTINGS and rooms: one-column native-feeling panels, scrollable controls. */
+html:root body .page-shell #familySettingsPage:not([hidden]){width:100%!important;max-width:100%!important;padding:0!important;margin:0!important}
+html:root body .page-shell #familySettingsPage .family-settings-top{padding:3px 0 12px!important;margin:0!important}
+html:root body .page-shell #familySettingsPage .family-settings-top h2{font-size:29px!important;line-height:1.15!important;margin:6px 0!important}
+html:root body .page-shell #familySettingsPage #familySettingsTabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;gap:6px!important;padding:5px 0 11px!important;margin:0 0 10px!important}
+html:root body .page-shell #familySettingsPage #familySettingsTabs button{flex:0 0 auto!important;white-space:nowrap!important;min-height:42px!important;border-radius:13px!important;padding:8px 12px!important;font-size:12px!important}
+html:root body .page-shell #familySettingsPage .family-settings-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;padding:0!important}
+html:root body .page-shell #familySettingsPage .family-setting-card{width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:16px!important;border-radius:20px!important;background:var(--jn-mobile-glass)!important;border:1px solid var(--jn-mobile-stroke)!important;box-shadow:none!important;overflow:hidden!important}
+html:root body .page-shell #familySettingsPage .family-profile-preview{display:grid!important;grid-template-columns:58px minmax(0,1fr)!important;gap:10px!important;align-items:center!important}
+html:root body .page-shell #familySettingsPage .family-profile-placeholder{width:58px!important;height:58px!important;max-width:58px!important;overflow:hidden!important;border-radius:17px!important}
+html:root body .page-shell #familySettingsPage .family-profile-placeholder img{width:100%!important;height:100%!important;object-fit:cover!important}
+html:root body .page-shell #familySettingsPage .space-photo-actions{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+html:root body .page-shell #familySettingsPage .space-photo-actions button{flex:1 1 130px!important;min-height:44px!important;font-size:12px!important}
+html:root body .page-shell #familySettingsPage .space-theme-controls{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+html:root body .page-shell #familyRoomPage .room-title{margin:8px 0 15px!important;padding:0!important}
+html:root body .page-shell #familyRoomPage .room-title h1{font-size:32px!important;line-height:1.13!important;margin:4px 0!important}
+html:root body .page-shell #familyRoomPage .room-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+html:root body .page-shell #familyRoomPage .room-panel{padding:14px!important;border-radius:19px!important;background:var(--jn-mobile-glass)!important;border:1px solid var(--jn-mobile-stroke)!important}
+html:root body .page-shell #familyRoomPage .room-panel h2{font-size:23px!important}
+html:root body .page-shell #familyRoomPage .room-side{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+html:root body .page-shell #familyRoomPage .room-toolbar{gap:7px!important}
+html:root body .page-shell #familyRoomPage :is(.room-toolbar,.room-segments) button{min-height:42px!important;border-radius:13px!important}
+@media(max-width:360px){html:root body.jn-mobile-dock-active{--jn-mobile-gutter:12px}#familyMobileNav button{font-size:9px!important}html:root body .page-shell #dashboard .family-space-room:not([hidden]){min-height:139px!important}html:root body .page-shell #memoriesPage .memory-album-library .manus-album-info h3{font-size:15px!important}}
 }
