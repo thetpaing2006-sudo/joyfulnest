@@ -21,7 +21,7 @@ database_id = "8573369a-b980-4b08-b68f-b1b5d726324e"
 enabled = true
 
 [vars]
-PHOTO_R2_PILOT = "false"
+PHOTO_R2_PILOT = "true"
 APP_ORIGIN = "https://joyfulnest.thetpaing2006.workers.dev"
 
 [observability]
