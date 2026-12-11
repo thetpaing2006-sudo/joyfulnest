@@ -1003,6 +1003,33 @@ function showAlbumEditor(album,options={}){
      body:JSON.stringify(bindAfterSave || previewAfterSave ? {name,momentDate,location,aboutNotes,bookStyle,bookConfig} : {name,momentDate,location,aboutNotes})
     });
     const result=await response.json().catch(()=>({}));
+    if(!albumId&&response.status===409&&result.code==="ALBUM_EXISTS"&&result.existingAlbum?.id){
+     if(previewWindow&&!previewWindow.closed)previewWindow.close();
+     const my=document.documentElement.lang==="my";
+     const message=document.createElement("span");message.textContent=my?"ဒီနာမည်နဲ့ Album ရှိပြီးသားပါ။ ":"An album with this name already exists. ";
+     const open=document.createElement("button");open.type="button";open.textContent=my?"ရှိပြီးသား Album ဖွင့်ရန်":"Open existing album";
+     const rename=document.createElement("button");rename.type="button";rename.textContent=my?"နာမည်ပြောင်းရန်":"Use a different name";
+     status.replaceChildren(message,open,rename);
+     rename.onclick=()=>{status.textContent="";};
+     open.onclick=async()=>{
+      open.disabled=true;rename.disabled=true;save.disabled=true;
+      try{
+       await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
+       const existingId=result.existingAlbum.id,existingName=result.existingAlbum.name;
+       const hasMedia=Boolean(overlay.querySelector(".album-editor-media")&&document.getElementById("memoryFileInput").files.length);
+       if(hasMedia){
+        const select=document.getElementById("memoryAlbumSelect");select.value=existingName;
+        if(select.value!==existingName)throw Error("Existing album could not be selected.");
+        document.getElementById("newMemoryAlbumName").hidden=true;
+        overlay.dataset.uploading="1";
+        try{await uploadAlbumMedia(status,existingName);}finally{overlay.dataset.uploading="0";}
+       }
+       close();openUploadedMemoryAlbum(existingId);
+      }catch(error){status.textContent=error.message||"Could not open existing album.";}
+      finally{save.disabled=false;}
+     };
+     return;
+    }
     if(!response.ok)throw new Error(result.error||"Could not save this album.");
     const hasMedia=Boolean(overlay.querySelector(".album-editor-media")&&document.getElementById("memoryFileInput").files.length);
     if(!hasMedia)close();
