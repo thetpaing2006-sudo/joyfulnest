@@ -381,7 +381,7 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     return json({ error: "Invalid private media link." }, 403);
   }
   const media = await env.DB.prepare(`
-    SELECT drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, mime_type, file_name, moderation_status, media_type
+    SELECT album_id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, mime_type, file_name, moderation_status, media_type
     FROM family_media WHERE id = ? AND family_id = ?
   `).bind(mediaId, familyId).first();
   if (!media || media.moderation_status !== "approved") return json({ error: "Memory not found or not available." }, 404);
@@ -393,7 +393,7 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
   if (!driveFileId) return json({ error: "Media file not found." }, 404);
   const canonicalVariant=kind==="thumbnail"?media.thumbnail_drive_file_id:kind==="viewer"?media.viewer_drive_file_id:null;
   if(!request.headers.get("Range")&&canonicalVariant){const pilot=await readPilotPhoto(env,familyId,mediaId,kind,canonicalVariant).catch(()=>null);if(pilot)return pilot;}
-  const token = await getDriveAccessToken(env, familyId);
+  const token = await getDriveAccessToken(env, familyId,media.album_id);
   const driveHeaders = { Authorization: "Bearer " + token };
   const range = request.headers.get("Range");
   let response;
@@ -451,9 +451,20 @@ function bytesToBase64(bytes) {
   }
   return btoa(binary);
 }
-async function getDriveAccessToken(env, familyId) {
-  const connection = await env.DB.prepare("SELECT refresh_token_encrypted FROM family_drive_connections WHERE family_id = ?")
-    .bind(familyId).first();
+async function driveAccountForAlbum(env,familyId,albumId){
+  if(!albumId)return null;
+  const row=await env.DB.prepare("SELECT drive_account_id FROM family_memory_albums WHERE family_id=? AND id=?").bind(familyId,albumId).first();
+  if(!row)throw Error("Album storage mapping not found.");
+  return row.drive_account_id||null;
+}
+async function getDriveConnection(env,familyId,accountId=null){
+  return accountId
+    ? env.DB.prepare("SELECT * FROM family_drive_accounts WHERE family_id=? AND id=?").bind(familyId,accountId).first()
+    : env.DB.prepare("SELECT * FROM family_drive_connections WHERE family_id=?").bind(familyId).first();
+}
+async function getDriveAccessToken(env, familyId, albumId=null, explicitAccountId=null) {
+  const accountId=explicitAccountId||await driveAccountForAlbum(env,familyId,albumId);
+  const connection=await getDriveConnection(env,familyId,accountId);
   if (!connection) throw new Error("Google Drive is not connected for this family.");
   const refreshToken = await decryptSecret(connection.refresh_token_encrypted, env);
   const response = await fetch("https://oauth2.googleapis.com/token", {
@@ -471,7 +482,21 @@ async function getDriveAccessToken(env, familyId) {
   return data.access_token;
 }
 
-async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId, albumName) {
+async function activeDriveAccount(env,familyId){
+  const row=await env.DB.prepare("SELECT id FROM family_drive_accounts WHERE family_id=? AND is_active=1").bind(familyId).first();
+  return row?.id||null;
+}
+async function driveUploadTarget(env,familyId,albumName,bytes){
+  const existing=await env.DB.prepare("SELECT id,drive_folder_id,drive_account_id FROM family_memory_albums WHERE family_id=? AND name=?").bind(familyId,albumName).first();
+  const accountId=existing?existing.drive_account_id:await activeDriveAccount(env,familyId);
+  const connection=await getDriveConnection(env,familyId,accountId);
+  if(!connection)return {error:json({error:"Connect Google Drive in Family Settings first."},409)};
+  const token=await getDriveAccessToken(env,familyId,null,accountId);
+  const guard=await uploadStorageGuard(env,familyId,token,bytes);
+  if(guard)return {error:guard};
+  return {accountId,connection,token,existing};
+}
+async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId, albumName,accountId=null) {
   const cleanName = String(albumName || "Everyday moments").trim().slice(0, 80) || "Everyday moments";
   const found = await env.DB.prepare("SELECT id, drive_folder_id FROM family_memory_albums WHERE family_id = ? AND name = ?")
     .bind(familyId, cleanName).first();
@@ -490,8 +515,8 @@ async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId,
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   try {
-    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(id, familyId, cleanName, folder.id, now, now).run();
+    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, created_at, updated_at, drive_account_id) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, familyId, cleanName, folder.id, now, now,accountId).run();
     return { albumId: id, folderId: folder.id };
   } catch (error) {
     // Concurrent uploads can race to create the same album. Keep the winning
@@ -535,12 +560,10 @@ async function handleCreateMemoryUploadSession(request, env, session) {
   if (!fileName || !mediaType || !Number.isSafeInteger(size) || size <= 0 || size > maxSize) {
     return json({ error: "Photos may be up to 25 MB and videos up to 1 GB." }, 400);
   }
-  const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?")
-    .bind(session.family_id).first();
-  if (!connection) return json({ error: "Connect the Family Owner's Google Drive before uploading." }, 409);
-  const token = await getDriveAccessToken(env, session.family_id);
-  const guard=await uploadStorageGuard(env,session.family_id,token,size+2*1024*1024);if(guard)return guard;
-  const album = await findOrCreateAlbumFolder(env, token, session.family_id, connection.root_folder_id, albumName);
+  const target=await driveUploadTarget(env,session.family_id,albumName,size+2*1024*1024);if(target.error)return target.error;
+  const {token,connection,accountId}=target;
+  const album = await findOrCreateAlbumFolder(env, token, session.family_id, connection.root_folder_id, albumName,accountId);
+  if((await driveAccountForAlbum(env,session.family_id,album.albumId))!==accountId)return json({error:"Album storage changed. Please retry the upload."},409);
   const id = crypto.randomUUID();
   const initResponse = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,parents,videoMediaMetadata", {
     method: "POST",
@@ -661,7 +684,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   if (!uploadSession) return json({ error: "Upload session not found." }, 404);
   if (uploadSession.status === "complete" && uploadSession.media_id) return json({ ok: true, mediaId: uploadSession.media_id, alreadyCompleted: true });
   if (uploadSession.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired." }, 410);
-  const token = await getDriveAccessToken(env, session.family_id);
+  const token = await getDriveAccessToken(env, session.family_id,uploadSession.album_id);
   const metadataResponse = await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(driveFileId) + "?fields=id,name,mimeType,size,parents,trashed,appProperties,imageMediaMetadata(time,location)");
   const metadata = await metadataResponse.json().catch(() => ({}));
   if (!metadataResponse.ok || metadata.trashed || !Array.isArray(metadata.parents) ||
@@ -777,12 +800,10 @@ async function handleMemoryUpload(request, env, session) {
   if (!mediaType) {
     return json({ error: "Choose a supported photo or video file." }, 400);
   }
-  const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?")
-    .bind(session.family_id).first();
-  if (!connection) return json({ error: "Connect the Family Owner's Google Drive before uploading." }, 409);
-  const accessToken = await getDriveAccessToken(env, session.family_id);
-  const guard=await uploadStorageGuard(env,session.family_id,accessToken,file.size+2*1024*1024);if(guard)return guard;
-  const album = await findOrCreateAlbumFolder(env, accessToken, session.family_id, connection.root_folder_id, albumName);
+  const target=await driveUploadTarget(env,session.family_id,albumName.slice(0,80)||"Everyday moments",file.size+2*1024*1024);if(target.error)return target.error;
+  const {token:accessToken,connection,accountId}=target;
+  const album = await findOrCreateAlbumFolder(env, accessToken, session.family_id, connection.root_folder_id, albumName,accountId);
+  if((await driveAccountForAlbum(env,session.family_id,album.albumId))!==accountId)return json({error:"Album storage changed. Please retry the upload."},409);
   const originalUpload = async () => {
     const uploadForm = new FormData();
     uploadForm.append("metadata", new Blob([JSON.stringify({
@@ -870,7 +891,7 @@ async function handleMemoryUpload(request, env, session) {
 
 async function handleModerateMemory(request, env, session, mediaId) {
   const media = await env.DB.prepare(`
-    SELECT id, drive_file_id, file_name, mime_type, media_type, moderation_status
+    SELECT id, album_id, drive_file_id, file_name, mime_type, media_type, moderation_status
     FROM family_media WHERE id = ? AND family_id = ?
   `).bind(mediaId, session.family_id).first();
   if (!media) return json({ error: "Memory not found." }, 404);
@@ -881,7 +902,7 @@ async function handleModerateMemory(request, env, session, mediaId) {
     return json({ error: "AI moderation or Google Drive is not configured. The file remains hidden.", moderationStatus: media.moderation_status }, 503);
   }
   try {
-    const accessToken = await getDriveAccessToken(env, session.family_id);
+    const accessToken = await getDriveAccessToken(env, session.family_id,media.album_id);
     const metadataResponse = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?fields=id,name,mimeType,size", {
       headers: { Authorization: "Bearer " + accessToken }
     });
@@ -973,7 +994,7 @@ async function handleSaveMemoryThumbnail(request, env, session, mediaId) {
     parentId = connection?.root_folder_id;
   }
   if (!parentId) return json({ error: "Family Drive folder not found." }, 409);
-  const token = await getDriveAccessToken(env, session.family_id);
+  const token = await getDriveAccessToken(env, session.family_id,media.album_id);
   const upload = new FormData();
   upload.append("metadata", new Blob([JSON.stringify({
     name: "thumb-" + String(media.file_name || "family-video").slice(0, 140) + thumbnailExtension,
@@ -1024,7 +1045,7 @@ async function handleSaveMemoryViewerImage(request, env, session, mediaId) {
     parentId = connection?.root_folder_id;
   }
   if (!parentId) return json({ error: "Family Drive folder not found." }, 409);
-  const token = await getDriveAccessToken(env, session.family_id);
+  const token = await getDriveAccessToken(env, session.family_id,media.album_id);
   const upload = new FormData();
   upload.append("metadata", new Blob([JSON.stringify({
     name: "viewer-" + String(media.file_name || "family-photo").slice(0, 140) + ".jpg",
@@ -1052,7 +1073,7 @@ async function handleSaveMemoryViewerImage(request, env, session, mediaId) {
 }
 
 async function handleServeApprovedMemory(request, env, session, mediaId) {
-  const media = await env.DB.prepare("SELECT drive_file_id, mime_type, file_name, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
+  const media = await env.DB.prepare("SELECT album_id, drive_file_id, mime_type, file_name, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
   const canPreviewPending = session.role === "owner" && ["pending_review", "manual_review"].includes(media?.moderation_status);
   if (!media || (media.moderation_status !== "approved" && !canPreviewPending)) {
@@ -1063,7 +1084,7 @@ async function handleServeApprovedMemory(request, env, session, mediaId) {
     const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=3600");
     return new Response(cached.body, { status: cached.status, headers });
   }
-  const accessToken = await getDriveAccessToken(env, session.family_id);
+  const accessToken = await getDriveAccessToken(env, session.family_id,media.album_id);
   const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?alt=media", {
     headers: { Authorization: "Bearer " + accessToken }
   });
@@ -1088,6 +1109,11 @@ async function handleUpdateMemory(request, env, session, mediaId) {
   const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, caption, story, photo_date FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'")
     .bind(mediaId, session.family_id).first();
   if (!media) return json({ error: "Memory not found." }, 404);
+  if(body.albumId&&body.albumId!==media.album_id){
+    const dest=await env.DB.prepare("SELECT id,drive_account_id FROM family_memory_albums WHERE family_id=? AND id=?").bind(session.family_id,String(body.albumId)).first();
+    if(!dest)return json({error:"Destination album not found."},404);
+    if((dest.drive_account_id||null)!==await driveAccountForAlbum(env,session.family_id,media.album_id))return json({error:"Cross-Drive moves are not supported. Your original photo remains safe."},409);
+  }
   if (Object.prototype.hasOwnProperty.call(body,"photoTime")&&body.photoTime&&(!validTime(body.photoTime)||!(Object.prototype.hasOwnProperty.call(body,"photoDate")?body.photoDate:media.photo_date)))return json({error:"Choose a valid capture date and time."},400);
   const now = new Date().toISOString();
   let contentChanged = false;
@@ -1126,7 +1152,9 @@ async function handleUpdateMemory(request, env, session, mediaId) {
       .bind(albumId, session.family_id).first();
     if (!destination) return json({ error: "Destination album not found." }, 404);
     if (albumId !== media.album_id) {
-      const token = await getDriveAccessToken(env, session.family_id);
+      const sourceAccount=await driveAccountForAlbum(env,session.family_id,media.album_id),destinationAccount=await driveAccountForAlbum(env,session.family_id,albumId);
+      if(sourceAccount!==destinationAccount)return json({error:"These albums are stored in different Drive accounts. Cross-Drive moves are not supported."},409);
+      const token = await getDriveAccessToken(env, session.family_id,media.album_id);
       for (const fileId of [media.drive_file_id, media.thumbnail_drive_file_id, media.viewer_drive_file_id].filter(Boolean)) {
         const metaResponse = await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(fileId) + "?fields=id,parents");
         const meta = await metaResponse.json();
@@ -1601,7 +1629,7 @@ async function handleReadMemoryAlbumBookPdf(env, session, albumId) {
   // Serve the last successfully saved PDF even while a newer album version is being prepared.
   // The upload handler replaces this reference only after the new PDF has been saved successfully.
   if (!pdf?.fileId) return json({ error: "A saved PDF export is not available yet. Finish the book first." }, 404);
-  const token = await getDriveAccessToken(env, session.family_id);
+  const token = await getDriveAccessToken(env, session.family_id,albumId);
   const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(pdf.fileId) + "?alt=media", {
     headers: { Authorization: "Bearer " + token }
   });
@@ -1633,7 +1661,8 @@ async function handleUploadMemoryAlbumBookPdf(request, env, session, albumId) {
   }
   const safeBase = String(album.name || "Family Memories").replace(/[\\/:*?"<>|]+/g, "-").trim().slice(0, 90) || "Family Memories";
   const fileName = safeBase + " - Memory Book v" + version + ".pdf";
-  const token = await getDriveAccessToken(env, session.family_id);
+  const token = await getDriveAccessToken(env, session.family_id,albumId);
+  const guard=await uploadStorageGuard(env,session.family_id,token,file.size);if(guard)return guard;
   const init = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,webViewLink,parents", {
     method: "POST",
     headers: { Authorization: "Bearer " + token, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "application/pdf", "X-Upload-Content-Length": String(file.size) },
@@ -1680,10 +1709,8 @@ async function handleCreateMemoryAlbum(request, env, session) {
     .bind(session.family_id, name).first();
   if (existing) return json({ error: "An album with this name already exists. Open it to edit its story." }, 409);
 
-  const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?")
-    .bind(session.family_id).first();
-  if (!connection) return json({ error: "Connect the Family Owner's Google Drive before creating an album." }, 409);
-  const token = await getDriveAccessToken(env, session.family_id);
+  const target=await driveUploadTarget(env,session.family_id,name,0);if(target.error)return target.error;
+  const {connection,token,accountId}=target;
   const folderResponse = await googleApi(env,session.family_id,token, "/files", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -1701,8 +1728,7 @@ async function handleCreateMemoryAlbum(request, env, session) {
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   try {
-    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, about_notes, moment_date, book_style, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(id, session.family_id, name, folder.id, aboutNotes, momentDate, bookStyle, now, now).run();
+    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, about_notes, moment_date, book_style, created_at, updated_at,drive_account_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,?)").bind(id, session.family_id, name, folder.id, aboutNotes, momentDate, bookStyle, now, now,accountId).run();
   } catch (error) {
     await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(folder.id), { method: "DELETE" }).catch(() => null);
     const winner = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE family_id = ? AND name = ?")
@@ -1763,7 +1789,7 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
     const duplicate = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE family_id = ? AND name = ? AND id <> ?")
       .bind(session.family_id, name, albumId).first();
     if (duplicate) return json({ error: "An album with this name already exists." }, 409);
-    const token = await getDriveAccessToken(env, session.family_id);
+    const token = await getDriveAccessToken(env, session.family_id,albumId);
     const driveRename = await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(album.drive_folder_id), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -1851,11 +1877,11 @@ async function processMemoryDeleteJobs(env) {
     .bind(now).all();
   for (const job of jobs.results || []) {
     try {
-      const token = await getDriveAccessToken(env, job.family_id);
       if (job.job_type === "media") {
-        const media = await env.DB.prepare("SELECT drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'")
+        const media = await env.DB.prepare("SELECT album_id,drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'")
           .bind(job.media_id, job.family_id).first();
         if (media) {
+          const token=await getDriveAccessToken(env,job.family_id,media.album_id);
           for (const fileId of [media.drive_file_id, media.thumbnail_drive_file_id, media.viewer_drive_file_id].filter(Boolean)) {
             const duplicate = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND id <> ? AND (drive_file_id = ? OR thumbnail_drive_file_id = ?) AND moderation_status <> 'deleting'")
               .bind(job.family_id, job.media_id, fileId, fileId).first();
@@ -1877,6 +1903,7 @@ async function processMemoryDeleteJobs(env) {
         const album = await env.DB.prepare("SELECT drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ?")
           .bind(job.album_id, job.family_id).first();
         if (album?.drive_folder_id) {
+          const token=await getDriveAccessToken(env,job.family_id,job.album_id);
           const del = await googleApi(env,job.family_id,token, "/files/" + encodeURIComponent(album.drive_folder_id), { method: "DELETE" });
           if (!del.ok && del.status !== 404) throw new Error("Google Drive album folder deletion failed (" + del.status + ").");
         }
@@ -2010,18 +2037,22 @@ async function handleDriveConnect(request, env, session) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
     return json({ error: "Google Drive is not configured yet. Add GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and TOKEN_ENCRYPTION_KEY as Worker secrets." }, 503);
   }
+  const paramsIn=new URL(request.url).searchParams;
+  const mode=paramsIn.get("mode")==="add"?"add":"reconnect";
+  const accountId=paramsIn.get("account")||null;
+  if(accountId&&!(await getDriveConnection(env,session.family_id,accountId)))return json({error:"Drive account not found."},404);
   const state = toHex(randomBytes(32));
   const now = new Date();
   await env.DB.prepare("DELETE FROM google_oauth_states WHERE expires_at <= ?").bind(now.toISOString()).run();
-  await env.DB.prepare("INSERT INTO google_oauth_states (state_hash, family_id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?, ?)")
-    .bind(await sha256(state), session.family_id, session.user_id, new Date(now.getTime() + 10 * 60 * 1000).toISOString(), now.toISOString()).run();
+  await env.DB.prepare("INSERT INTO google_oauth_states (state_hash, family_id, user_id, expires_at, created_at, drive_mode, drive_account_id) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .bind(await sha256(state), session.family_id, session.user_id, new Date(now.getTime() + 10 * 60 * 1000).toISOString(), now.toISOString(),mode,accountId).run();
   const params = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID,
     redirect_uri: driveRedirectUri(env),
     response_type: "code",
     scope: "openid email https://www.googleapis.com/auth/drive.file",
     access_type: "offline",
-    prompt: "consent",
+    prompt: "consent select_account",
     include_granted_scopes: "true",
     state
   });
@@ -2037,10 +2068,10 @@ async function handleDriveCallback(request, env) {
   const url = new URL(request.url);
   const state = url.searchParams.get("state") || "";
   const code = url.searchParams.get("code") || "";
-  const fail = (reason) => Response.redirect((env.APP_ORIGIN || "/") + "/?drive=" + encodeURIComponent(reason) + "#memories", 302);
+  const fail = (reason) => Response.redirect((env.APP_ORIGIN || "/") + "/?drive=" + encodeURIComponent(reason) + "#family/settings/general", 302);
   if (!state || !code || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) return fail("setup_error");
   const stateHash = await sha256(state);
-  const pending = await env.DB.prepare("SELECT family_id, user_id FROM google_oauth_states WHERE state_hash = ? AND expires_at > ?")
+  const pending = await env.DB.prepare("SELECT family_id, user_id,drive_mode,drive_account_id FROM google_oauth_states WHERE state_hash = ? AND expires_at > ?")
     .bind(stateHash, new Date().toISOString()).first();
   if (!pending) return fail("invalid_state");
   const owner = await env.DB.prepare("SELECT user_id FROM family_members WHERE family_id=? AND user_id=? AND role='owner' AND status='active'").bind(pending.family_id,pending.user_id).first();
@@ -2063,12 +2094,26 @@ async function handleDriveCallback(request, env) {
     headers: { Authorization: "Bearer " + tokens.access_token }
   });
   const profile = profileResponse.ok ? await profileResponse.json() : {};
-  const existing = await env.DB.prepare("SELECT google_account_email, refresh_token_encrypted, root_folder_id FROM family_drive_connections WHERE family_id = ?")
-    .bind(pending.family_id).first();
-  if(existing&&(!profile.email||!existing.google_account_email||profile.email.toLowerCase()!==existing.google_account_email.toLowerCase()))return fail("different_account");
+  const primary=await getDriveConnection(env,pending.family_id);
+  const email=String(profile.email||"").toLowerCase();
+  if(!email||profile.verified_email!==true)return fail("token_error");
+  let existing=primary,secondary=false;
+  if(pending.drive_account_id){
+    existing=await getDriveConnection(env,pending.family_id,pending.drive_account_id);
+    if(!existing)return fail("different_account");
+    secondary=true;
+  }else if(primary&&pending.drive_mode==="add"){
+    if(email===String(primary.google_account_email||"").toLowerCase())return fail("already_connected");
+    existing=await env.DB.prepare("SELECT * FROM family_drive_accounts WHERE family_id=? AND lower(google_account_email)=?").bind(pending.family_id,email).first();
+    if(existing)return fail("already_connected");
+    const number=await env.DB.prepare("SELECT COUNT(*) AS total FROM family_drive_accounts WHERE family_id=?").bind(pending.family_id).first();
+    if(Number(number?.total)>=4)return fail("account_limit");
+    secondary=true;
+  }
+  if(existing&&email!==String(existing.google_account_email||"").toLowerCase())return fail("different_account");
   let refreshToken = tokens.refresh_token || null;
   let rootFolderId = null;
-  if (existing && existing.google_account_email && profile.email === existing.google_account_email) {
+  if (existing && existing.google_account_email && email === String(existing.google_account_email).toLowerCase()) {
     refreshToken = refreshToken || await decryptSecret(existing.refresh_token_encrypted, env);
     rootFolderId = existing.root_folder_id;
   }
@@ -2085,6 +2130,11 @@ async function handleDriveCallback(request, env) {
   }
   const encryptedRefreshToken = await encryptSecret(refreshToken, env);
   const now = new Date().toISOString();
+  if(secondary){
+    if(existing)await env.DB.prepare("UPDATE family_drive_accounts SET refresh_token_encrypted=?,updated_at=? WHERE family_id=? AND id=?").bind(encryptedRefreshToken,now,pending.family_id,existing.id).run();
+    else await env.DB.prepare("INSERT INTO family_drive_accounts(id,family_id,google_account_email,refresh_token_encrypted,root_folder_id,connected_at,updated_at,is_active) VALUES(?,?,?,?,?,?,?,0)").bind(crypto.randomUUID(),pending.family_id,email,encryptedRefreshToken,rootFolderId,now,now).run();
+    return Response.redirect((env.APP_ORIGIN||"/")+"/?drive=connected#family/settings/general",302);
+  }
   await env.DB.prepare(`
     INSERT INTO family_drive_connections
       (family_id, google_account_email, refresh_token_encrypted, root_folder_id, connected_at, updated_at)
@@ -2096,7 +2146,7 @@ async function handleDriveCallback(request, env) {
       connected_at = excluded.connected_at,
       updated_at = excluded.updated_at
   `).bind(pending.family_id, profile.email || null, encryptedRefreshToken, rootFolderId, now, now).run();
-  return Response.redirect((env.APP_ORIGIN || "/") + "/?drive=connected#memories", 302);
+  return Response.redirect((env.APP_ORIGIN || "/") + "/?drive=connected#family/settings/general", 302);
 }
 async function driveStorageHealth(env, familyId, token) {
  const response=await googleApi(env,familyId,token,"/about?fields=storageQuota");
@@ -2105,26 +2155,65 @@ async function driveStorageHealth(env, familyId, token) {
  const limit=Number(q?.limit),used=Number(q?.usage);
  if(!Number.isFinite(limit)||limit<=0||!Number.isFinite(used)||used<0)return {known:false};
  const policy=await storagePolicy(env),free=Math.max(0,limit-used),ratio=used/limit;
- return {known:true,limit,used,free,ratio,blocked:ratio>=1-policy.driveReservePercent/100};
+ return {known:true,limit,used,free,ratio,blocked:free<=Math.max(policy.driveReserveMB*1000000,limit*policy.driveReservePercent/100)};
 }
 async function uploadStorageGuard(env,familyId,token,bytes){
  if(env.PHOTO_R2_PILOT!=="true")return null;
  try{
  const policy=await storagePolicy(env),health=await driveStorageHealth(env,familyId,token);
- if(!health.known||health.blocked||health.free<bytes+Math.max(policy.driveReserveMB*1000000,health.limit*policy.driveReservePercent/100))return json({error:"Family storage is nearly full. Ask your family owner to free up Google storage."},409);
+ if(!health.known||health.blocked||health.free<bytes+Math.max(policy.driveReserveMB*1000000,health.limit*policy.driveReservePercent/100))return json({error:"This album’s Google Drive is nearly full. Ask your family owner to free space or select another Drive for a new album."},409);
  }catch{return json({error:"Family storage could not be checked. Please retry later."},503);}
  return null;
 }
 async function handleDriveStatus(env, session) {
   const row = await env.DB.prepare("SELECT google_account_email, root_folder_id, connected_at FROM family_drive_connections WHERE family_id = ?")
     .bind(session.family_id).first();
-  let storage=null;if(row&&session.role==="owner"&&env.PHOTO_R2_PILOT==="true")try{storage=await driveStorageHealth(env,session.family_id,await getDriveAccessToken(env,session.family_id));}catch{storage={known:false};}
+  let storage=null;
   return json({ connected: Boolean(row), accountEmail: row?.google_account_email || null, connectedAt: row?.connected_at || null,storage });
+}
+const drivePoolQuotaCache=new Map();
+async function drivePoolHealth(env,familyId,accountId){
+  const key=familyId+":"+(accountId||"primary"),entry=drivePoolQuotaCache.get(key);
+  if(entry&&Date.now()-entry.at<60000)return entry.storage;
+  const storage=await driveStorageHealth(env,familyId,await getDriveAccessToken(env,familyId,null,accountId));
+  if(drivePoolQuotaCache.size>=200)drivePoolQuotaCache.delete(drivePoolQuotaCache.keys().next().value);
+  drivePoolQuotaCache.set(key,{at:Date.now(),storage});
+  return storage;
+}
+async function handleDrivePool(request,env,session){
+  if(session.role!=="owner")return json({error:"Only the family owner can manage storage."},403);
+  if(request.method==="POST"){
+    const body=await readJson(request),id=body.accountId||null;
+    const connection=await getDriveConnection(env,session.family_id,id);
+    if(!connection)return json({error:"Drive account not found."},404);
+    let health;try{health=await driveStorageHealth(env,session.family_id,await getDriveAccessToken(env,session.family_id,null,id));}catch{return json({error:"Reconnect this Drive before selecting it."},409);}
+    const policy=await storagePolicy(env);
+    if(!health.known||health.free<=Math.max(policy.driveReserveMB*1000000,health.limit*policy.driveReservePercent/100))return json({error:"This Drive does not have enough available space."},409);
+    const statements=[env.DB.prepare("UPDATE family_drive_accounts SET is_active=0 WHERE family_id=?").bind(session.family_id)];
+    if(id)statements.push(env.DB.prepare("UPDATE family_drive_accounts SET is_active=1 WHERE family_id=? AND id=?").bind(session.family_id,id));
+    await env.DB.batch(statements);
+    return json({ok:true});
+  }
+  if(request.method!=="GET")return json({error:"Method not allowed."},405);
+  const primary=await getDriveConnection(env,session.family_id);
+  const secondary=(await env.DB.prepare("SELECT id,google_account_email,connected_at,is_active FROM family_drive_accounts WHERE family_id=? ORDER BY connected_at").bind(session.family_id).all()).results||[];
+  const selected=secondary.find(r=>r.is_active)?.id||null;
+  const rows=[...(primary?[{id:null,google_account_email:primary.google_account_email,connected_at:primary.connected_at}]:[]),...secondary];
+  const accounts=await Promise.all(rows.map(async row=>{
+    let storage={known:false},status="unavailable";
+    const count=await env.DB.prepare("SELECT COUNT(*) AS total FROM family_memory_albums WHERE family_id=? AND drive_account_id IS ?").bind(session.family_id,row.id).first();
+    try{
+      storage=await drivePoolHealth(env,session.family_id,row.id);
+      status=storage.known?"connected":"unavailable";
+    }catch{}
+    return {id:row.id,accountEmail:row.google_account_email,connectedAt:row.connected_at,primary:row.id===null,active:row.id===selected,albumCount:Number(count?.total||0),storage,status};
+  }));
+  return json({accounts,maxAccounts:5});
 }
 async function handleDriveDisconnect(env, session, ctx) {
   if (session.role !== "owner") return json({ error: "Only the family owner can disconnect Google Drive." }, 403);
-  const media=await env.DB.prepare("SELECT id FROM family_media WHERE family_id=? LIMIT 1").bind(session.family_id).first();
-  if(media)return json({error:"Existing memories depend on this Drive. Reconnect the same account instead; additional Drive support is not yet available."},409);
+  const primary=await getDriveConnection(env,session.family_id);
+  if(primary)return json({error:"Drive connections are retained to protect existing memories. Reconnect the same account or select another Drive for new albums."},409);
   await env.DB.prepare("DELETE FROM family_drive_connections WHERE family_id = ?").bind(session.family_id).run();
   await purgeFamilyMediaWorkerCache(ctx, session.family_id);
   return json({ ok: true, connected: false, note: "Files remain in Google Drive; Joyfulnest access has been disconnected." });
@@ -2206,6 +2295,10 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleDriveConnect(request, env, session);
       }
+      if(url.pathname==="/api/drive/pool"){
+        const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
+        return await handleDrivePool(request,env,session);
+      }
       if (url.pathname === "/api/drive/status" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
@@ -2236,7 +2329,7 @@ export default {
         const album=await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id=? AND family_id=?").bind(albumId,session.family_id).first();
         if(!album)return json({error:"Album not found."},404);
         const rows=await env.DB.prepare("SELECT id,drive_file_id,photo_date FROM family_media WHERE album_id=? AND family_id=? AND moderation_status='approved' AND media_type='image' ORDER BY id LIMIT 5 OFFSET ?").bind(albumId,session.family_id,offset).all();
-        let token=null;try{token=await getDriveAccessToken(env,session.family_id)}catch{/* Saved GPS can still be resolved without Drive access. */}
+        let token=null;try{token=await getDriveAccessToken(env,session.family_id,albumId)}catch{/* Saved GPS can still be resolved without Drive access. */}
         let updated=0,failed=0;const placeStats={};
         for(const item of rows.results||[]){
           let data={};try{if(!token)failed++;else{const response=await googleApi(env,session.family_id,token,"/files/"+encodeURIComponent(item.drive_file_id)+"?fields=imageMediaMetadata(time,location)");if(response.ok)data=await response.json();else failed++;}}catch{failed++;}
@@ -2392,9 +2485,9 @@ export default {
         const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
         const cached=await readFamilyMediaCache(request,session.family_id,memoryThumbnailMatch[1],"thumbnail");
         if(cached){const headers=new Headers(cached.headers);headers.set("Cache-Control","private, max-age=3600");return new Response(cached.body,{status:cached.status,headers});}
-        const media=await env.DB.prepare("SELECT thumbnail_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'").bind(memoryThumbnailMatch[1],session.family_id).first();
+        const media=await env.DB.prepare("SELECT album_id,thumbnail_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'").bind(memoryThumbnailMatch[1],session.family_id).first();
         if(!media?.thumbnail_drive_file_id)return json({error:"Thumbnail not found."},404);
-        const token=await getDriveAccessToken(env,session.family_id);
+        const token=await getDriveAccessToken(env,session.family_id,media.album_id);
         const thumbMetaResponse=await googleApi(env,session.family_id,token,"/files/"+encodeURIComponent(media.thumbnail_drive_file_id)+"?fields=mimeType");
         const thumbMeta=await thumbMetaResponse.json().catch(()=>({}));
         const thumbnailMimeType=String(thumbMeta.mimeType||"").toLowerCase();
