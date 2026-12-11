@@ -3808,3 +3808,6 @@ async function refreshFamilyStorage(user=window.currentJoyfulnestUser){
 }
 const archiveR2Button=document.getElementById("archiveR2Photos");
 if(archiveR2Button){archiveR2Button.onclick=async()=>{if(!confirm("Release disposable R2 preview copies? Original memories remain in Google Drive. This does not verify or copy Drive files."))return;archiveR2Button.disabled=true;try{let result;do{result=await window.JoyfulnestAPI.request("/memories/archive-photos",{method:"POST"});}while(result.remaining&&result.released);settingsNotice(result.archived?"R2 preview copies released.":"Some cache copies remain; please try again later.");}catch(e){settingsNotice(e.message||"Archive unavailable","error");}finally{await refreshFamilyStorage();}};}
+
+// Delegated press feedback for mouse, touch and keyboard; never delays actions.
+(()=>{const timers=new WeakMap();function glow(e){const el=e.target instanceof Element?e.target.closest('button,[role="button"],summary'):null;if(!el||el.matches(':disabled,[aria-disabled="true"]'))return;clearTimeout(timers.get(el));el.classList.add('jn-press-glow');timers.set(el,setTimeout(()=>el.classList.remove('jn-press-glow'),420));}document.addEventListener('pointerdown',glow,{capture:true,passive:true});document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')glow(e);},true);})();
