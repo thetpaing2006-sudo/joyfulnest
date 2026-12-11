@@ -445,9 +445,9 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
       headers: driveHeaders
     });
   }
-  if (!response.ok && response.status !== 206) return json({ error: "The private media file could not be loaded." }, 502);
+  if (!response.ok && response.status !== 206) {console.warn("Memory variant upstream failure",{mediaId,kind,status:response.status});return json({error:"The private media file could not be loaded.",upstreamStatus:response.status},response.status===429?429:502,response.status===429?{"Retry-After":response.headers.get("Retry-After")||"60"}:{});}
   const headers = new Headers({
-    "Content-Type": kind === "thumbnail" ? thumbnailMimeType : kind === "viewer" ? "image/jpeg" : media.mime_type,
+    "Content-Type": kind === "thumbnail" ? thumbnailMimeType : kind === "viewer" && media.viewer_drive_file_id ? "image/jpeg" : media.mime_type,
     "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(kind === "thumbnail" ? "thumbnail" : kind === "viewer" ? "viewer.jpg" : media.file_name),
     "X-Content-Type-Options": "nosniff",
     "Cross-Origin-Resource-Policy": "same-origin",
@@ -1244,7 +1244,7 @@ async function handleServeApprovedMemory(request, env, session, mediaId) {
   const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?alt=media", {
     headers: { Authorization: "Bearer " + accessToken }
   });
-  if (!response.ok) return json({ error: "The private media file could not be loaded." }, 502);
+  if (!response.ok) {console.warn("Memory original upstream failure",{mediaId,status:response.status});return json({error:"The private media file could not be loaded.",upstreamStatus:response.status},response.status===429?429:502,response.status===429?{"Retry-After":response.headers.get("Retry-After")||"60"}:{});}
   const result = new Response(response.body, {
     status: 200,
     headers: {
@@ -2552,6 +2552,18 @@ export default {
       }
 
       const viewerImageMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/viewer$/);
+      if (viewerImageMatch && request.method === "GET") {
+        const session = await getSession(request, env);
+        if (!session) return json({error:"Unauthorized."},401);
+        if (session.role === "guest") return json({error:"Forbidden."},403);
+        const media = await env.DB.prepare("SELECT id FROM family_media WHERE id=? AND family_id=? AND moderation_status='approved' AND media_type='image'").bind(viewerImageMatch[1],session.family_id).first();
+        if (!media) return json({error:"Memory not found."},404);
+        const expiry=Math.floor(Date.now()/1000)+300;
+        const key=await getFamilyMediaSigningKey(env);
+        const signed=await signFamilyMediaPath(key,session.family_id,media.id,"viewer",expiry);
+        const signature=signed.split("/").pop();
+        return await handleServeSignedFamilyMedia(request,env,session.family_id,media.id,"viewer",expiry,signature);
+      }
       if (viewerImageMatch && request.method === "POST") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
