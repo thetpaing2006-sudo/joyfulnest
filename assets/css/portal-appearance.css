@@ -396,3 +396,15 @@ html:root body :is(button,a[role="button"],a.global-appearance-link):not(:disabl
 /* Full viewport modal, independent of room layout and legacy width constraints. */
 html:root body>#memoryUploadNote:not([hidden]){position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;margin:0!important;box-sizing:border-box!important;display:grid!important;place-items:center!important;overflow:auto!important;z-index:10000!important;background:rgba(12,18,24,.58)!important;transform:none!important}
 html:root body>#memoryUploadNote .memory-composer-dialog{width:min(620px,100%)!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;max-height:calc(100dvh - 24px)!important;overflow:auto!important;margin:0!important}
+
+/* Album archive: readable member identities and natural mobile document flow. */
+html:root body #memoriesPage .manus-family-person-details strong{color:var(--jn-ink)!important}
+html:root body #memoriesPage .manus-family-person-details small{color:var(--jn-muted-ink)!important}
+html:root body #memoriesPage .manus-family-aside{border-color:var(--jn-line)!important}
+@media(max-width:760px){
+html:root body #memoriesPage:not([hidden]),html:root body #memoriesPage .memories-albums-view:not([hidden]),html:root body #memoriesPage .manus-album-layout,html:root body #memoriesPage #memoryAlbumsGallery:not(.is-collection-loading){height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important}
+html:root body #memoriesPage .manus-album-layout{display:flex!important;flex-direction:column!important;gap:24px!important;align-items:stretch!important}
+html:root body #memoriesPage .manus-family-aside{position:static!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;padding:20px 0 24px!important;margin:0 0 20px!important}
+html:root body #memoriesPage .manus-family-member-list{height:auto!important;max-height:none!important;overflow:visible!important;gap:16px!important}
+html:root body #memoriesPage:not([hidden]){padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+}
