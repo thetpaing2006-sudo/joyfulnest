@@ -1,25 +1,6 @@
-function loadStorageAdminPanel(host,user){
- let panel=document.getElementById("globalStoragePolicyPanel");if(!panel){panel=document.createElement("section");panel.id="globalStoragePolicyPanel";panel.hidden=true;host.after(panel);}
- panel.hidden=true;panel.replaceChildren();
- const labels={r2MB:"Global R2 limit (MB)",familyMB:"Family cache limit (MB)",thumbnailMB:"Thumbnail pool (MB)",thumbnailHours:"Thumbnail cache hours",viewerHours:"Viewer cache hours",familyMinute:"Drive requests / family / minute",globalMinute:"Drive requests / platform / minute",familyDay:"Drive requests / family / day",globalDay:"Drive requests / platform / day",geoDay:"Geoapify requests / day",cacheWrites:"Cache writes (1 on / 0 paused)",geoEnabled:"Geoapify lookups (1 on / 0 paused)",driveReserveMB:"Drive minimum reserve (MB)",driveReservePercent:"Drive reserve (%)"};
- const request=async(options={})=>{const r=await fetch("/api/admin/storage",{credentials:"same-origin",cache:"no-store",...options});const data=await r.json();if(!r.ok)throw Error(data.error||"Storage settings unavailable.");return data;};
- request().then(data=>{
- if(window.currentJoyfulnestUser?.id!==user.id)return;
- panel.hidden=false;panel.className="family-settings-card";
- const heading=document.createElement("h3");heading.textContent="Storage & API Management";
- const stats=document.createElement("p");stats.textContent=(data.enabled?"R2 enabled":"R2 not enabled")+" · Cache "+(data.cache?(Number(data.cache.bytes)/1000000).toFixed(1)+" MB":"unavailable")+" · Drive requests today "+data.driveRequests+" · Geoapify "+data.geoRequests;
- const form=document.createElement("form");form.style.display="grid";form.style.gridTemplateColumns="repeat(auto-fit,minmax(min(100%, 220px),1fr))";form.style.gap="12px";
- const fields={};let saved={...data.policy};
- const button=document.createElement("button");button.type="submit";button.textContent="Save storage limits";button.disabled=true;
- const msg=document.createElement("p");msg.setAttribute("role","status");
- const changed=()=>Object.keys(fields).some(k=>Number(fields[k].value)!==saved[k]);
- for(const [k,label] of Object.entries(labels)){const wrap=document.createElement("label");wrap.textContent=label;const input=document.createElement("input");input.type="number";input.min=["cacheWrites","geoEnabled","driveReserveMB"].includes(k)?"0":"1";if(["cacheWrites","geoEnabled"].includes(k))input.max="1";input.step="1";input.required=true;input.value=saved[k];input.style.width="100%";input.addEventListener("input",()=>{button.disabled=!changed();msg.textContent="";});fields[k]=input;wrap.append(input);form.append(wrap);}
- form.append(button,msg);panel.append(heading,stats,form);
- form.addEventListener("submit",async e=>{e.preventDefault();if(!changed())return;button.disabled=true;try{const policy=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,Number(v.value)]));if(["r2MB","familyMB","thumbnailMB","familyMinute","globalMinute","familyDay","globalDay","geoDay"].some(k=>policy[k]>saved[k])&&!confirm("Increasing usage limits may increase provider charges. This does not upgrade your provider plan. Continue?"))return;const result=await request({method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(policy)});saved=result.policy;msg.textContent="Storage limits saved successfully.";}catch(err){msg.textContent=err.message;}finally{button.disabled=!changed();}});
- }).catch(()=>{panel.hidden=true;});
+function storageMeter(label,used,limit,unit=""){
+ const row=document.createElement("div");row.style.cssText="display:grid;gap:6px;margin:14px 0;min-width:0";const head=document.createElement("div");head.style.cssText="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px";const name=document.createElement("strong");name.textContent=label;const val=document.createElement("span");const known=Number.isFinite(used)&&Number.isFinite(limit)&&limit>0;val.textContent=known?used.toLocaleString(undefined,{maximumFractionDigits:1})+" / "+limit.toLocaleString(undefined,{maximumFractionDigits:1})+unit:"Unavailable";head.append(name,val);row.append(head);if(known){const p=document.createElement("progress");p.max=limit;p.value=Math.min(used,limit);p.setAttribute("aria-label",label);p.style.cssText="width:100%;height:9px;accent-color:"+(used/limit>=.9?"#d99b65":"#77bdaa");row.append(p);}return row;
 }
-
-
 // Display-only Myanmar word boundaries and bounded two-line title fitting.
 function fitMemoryTitle(node,value,min,max,clampTitle=true){
  const raw=String(value||"");
@@ -3457,7 +3438,7 @@ function openFamilySettings(tab="general",restore=false){
   if(wasOpen){page.scrollTop=0;return true;}
   window.JoyfulnestSpace?.load();
   const adminCard=document.getElementById("globalAdminAppearanceCard");
-  if(adminCard){loadStorageAdminPanel(adminCard,user);adminCard.hidden=true;fetch("/api/admin/appearance",{cache:"no-store",credentials:"same-origin"}).then(async r=>{if(r.ok&&!page.hidden&&window.currentJoyfulnestUser?.id===user.id){const data=await r.json();adminCard.hidden=data.canPublish!==true;}}).catch(()=>{});}
+  if(adminCard){adminCard.hidden=true;fetch("/api/admin/appearance",{cache:"no-store",credentials:"same-origin"}).then(async r=>{if(r.ok&&!page.hidden&&window.currentJoyfulnestUser?.id===user.id){const data=await r.json();adminCard.hidden=data.canPublish!==true;}}).catch(()=>{});}
   const input=document.getElementById("familyNameInput");input.value=user.familyName||"";savedFamilyName=input.value.trim();
   const message=document.getElementById("familySettingsMessage");message.textContent="";message.className="family-settings-message";updateFamilySaveState();
   page.scrollTop=0;window.scrollTo({top:0,behavior:"instant"});return true;
@@ -3691,8 +3672,8 @@ async function refreshFamilyStorage(user=window.currentJoyfulnestUser){
  card.hidden=true;btn.disabled=true;
  if(user?.role!=="owner")return;
  card.hidden=false;status.textContent="Checking storage…";
- try{const v=await window.JoyfulnestAPI.request("/memories/photo-storage");if(window.currentJoyfulnestUser?.id!==user.id)return;
- card.hidden=!v.owner;status.textContent=v.enabled?"Smart Cache active · "+(Number(v.bytes||0)/1000000).toFixed(1)+" MB / "+(Number(v.familyLimitBytes||0)/1000000)+" MB · "+Number(v.objects||0)+" cached objects"+(v.driveUsage?" · Drive requests today: "+v.driveUsage.requestsToday+" / "+v.driveUsage.dailyLimit:""):"Smart Cache is not active.";btn.disabled=!v.enabled||!v.objects;
+ try{const [v,drive]=await Promise.all([window.JoyfulnestAPI.request("/memories/photo-storage"),window.JoyfulnestAPI.request("/drive/status").catch(()=>null)]);if(window.currentJoyfulnestUser?.id!==user.id)return;
+ card.hidden=!v.owner;status.replaceChildren();const info=document.createElement("p");info.textContent=drive?.connected?"Google Drive · "+(drive.accountEmail||"Connected"):"Google Drive · "+(drive?"Not connected":"Status unavailable");status.append(info);const q=drive?.storage;if(q?.known){status.append(storageMeter("Google Drive storage",q.used/1e9,q.limit/1e9," GB"));const free=document.createElement("small");free.textContent=(q.free/1e9).toFixed(1)+" GB available"+(q.blocked?" · Storage nearly full":"");status.append(free);}else if(drive?.connected){const t=document.createElement("small");t.textContent="Storage capacity unavailable";status.append(t);}status.append(storageMeter("Smart Cache · "+(v.enabled?"Active":"Inactive"),v.enabled?Number(v.bytes||0)/1e6:NaN,Number(v.familyLimitBytes||0)/1e6," MB"));const n=document.createElement("small");n.textContent=Number(v.objects||0)+" cached objects";status.append(n);if(v.driveUsage)status.append(storageMeter("Drive API requests today",Number(v.driveUsage.requestsToday),Number(v.driveUsage.dailyLimit)));btn.disabled=!v.enabled||!v.objects;
  }catch{status.textContent="Storage status unavailable. Please reopen Settings to retry.";}
 }
 const archiveR2Button=document.getElementById("archiveR2Photos");
