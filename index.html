@@ -9,6 +9,17 @@
   <link rel="manifest" href="/site.webmanifest">
   <link rel="icon" type="image/svg+xml" href="/assets/brand/joyfulnest-app-icon.svg">
   <meta name="theme-color" content="#f7f3e9">
+  <script>
+  (()=>{const root=document.documentElement;try{
+    const mode=localStorage.getItem("joyfulnest-theme")||"system";
+    root.dataset.theme=mode==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):(mode==="dark"?"dark":"light");
+    const saved=JSON.parse(localStorage.getItem("jn-theme-startup-v1")||"null");
+    if(!saved||typeof saved!=="object")return;
+    if(["standard","crystal"].includes(saved.surface))root.dataset.surfaceStyle=saved.surface;
+    for(const mode of ["light","dark"])for(const key of ["paper","surface","raised","ink","muted","line","accent","on-accent","gold","moss"]){const value=saved.colors?.[mode+"-"+key];if(typeof value==="string"&&/^#[0-9a-f]{6}$/i.test(value))root.style.setProperty("--"+mode+"-"+key,value);}
+    const paper=saved.colors?.[root.dataset.theme+"-paper"];if(/^#[0-9a-f]{6}$/i.test(paper||""))document.querySelector('meta[name="theme-color"]').content=paper;
+  }catch{}})();
+  </script>
   <meta name="description" content="Joyfulnest — a warm, private space for your family to share memories and everyday life.">
   <title>Joyfulnest — Your Family, Together</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -459,13 +470,13 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
           </section>
 <script src="./assets/js/portal-api.js?v=20261210-metadata"></script>
   <script src="./assets/js/rooms/room-client.js?v=mobile-nav-1"></script>
-  <script src="./assets/js/portal-appearance.js?v=5"></script>
+  <script src="./assets/js/portal-appearance.js?v=theme-first-paint-6"></script>
   <script src="./assets/js/portal-copy-catalog.js?v=1"></script>
   <script src="./assets/js/photo-crop.js?v=1"></script>
-  <script src="./assets/js/space-customization.js?v=cover-no-flash-2"></script>
+  <script src="./assets/js/space-customization.js?v=theme-first-paint-3"></script>
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=biography-2"></script>
-  <script src="./app.js?v=viewer-bottom-controls-8"></script>
+  <script src="./app.js?v=theme-first-paint-9"></script>
 
   <script src="./assets/js/registration.js?v=settings-save-3"></script>
   <script src="./assets/js/mobile-viewport.js?v=mobile-screen-fit-7"></script>

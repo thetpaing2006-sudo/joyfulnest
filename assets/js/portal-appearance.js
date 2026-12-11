@@ -105,14 +105,18 @@
  function applyLight(id,target=document.documentElement){const p=getLight(id);target.dataset.lightPalette=p.id;return applyPalette(p,target,"light")}
  function previewPalette(id,mode,target){return applyPalette(mode==="light"?getLight(id):get(id),target,"dark")}
  let pending=null,platformLight="warm-premium",platformDark="forest",familyLight=null,familyDark=null;
+ let startup=null;try{startup=JSON.parse(localStorage.getItem("jn-theme-startup-v1")||"null");}catch{}
+ if(startup){platformLight=getLight(startup.platformLight).id;platformDark=get(startup.platformDark).id;familyLight=lightPresets.some(p=>p.id===startup.light)?startup.light:null;familyDark=presets.some(p=>p.id===startup.dark)?startup.dark:null;setFamilyPalettes(familyLight,familyDark);}
+ function rememberTheme(key,surface){if(!key)return;try{const colors={};for(const mode of ["light","dark"])for(const k of keys){const name=k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase());colors[mode+"-"+name]=document.documentElement.style.getPropertyValue("--"+mode+"-"+name).trim();}localStorage.setItem("jn-theme-startup-v1",JSON.stringify({key,light:familyLight,dark:familyDark,platformLight,platformDark,surface,colors}));}catch{}}
+ function restoreTheme(key){try{const saved=JSON.parse(localStorage.getItem("jn-theme-startup-v1")||"null");if(saved?.key!==key)return false;setFamilyPalettes(saved.light,saved.dark);document.documentElement.dataset.surfaceStyle=saved.surface==="crystal"?"crystal":"standard";return true;}catch{return false;}}
  function setFamilyPalettes(light,dark){familyLight=lightPresets.some(p=>p.id===light)?light:null;familyDark=presets.some(p=>p.id===dark)?dark:null;applyLight(familyLight||platformLight);apply(familyDark||platformDark)}
  function refresh(){
   if(pending)return pending;
   pending=fetch("/api/platform/appearance",{cache:"no-store",credentials:"same-origin"})
    .then(r=>{if(!r.ok)throw Error("Appearance unavailable");return r.json()})
-   .then(data=>{platformDark=get(data.darkPalette).id;platformLight=getLight(data.lightPalette).id;setFamilyPalettes(familyLight,familyDark);if(data.typography)applyTypography(data.typography);return data})
+   .then(data=>{platformDark=get(data.darkPalette).id;platformLight=getLight(data.lightPalette).id;setFamilyPalettes(familyLight,familyDark);if(data.typography)applyTypography(data.typography);const u=global.currentJoyfulnestUser;if(u?.familyId&&u?.id&&u.role!=="guest")rememberTheme(u.familyId+"."+u.id,document.documentElement.dataset.surfaceStyle||"standard");return data})
    .catch(()=>null).finally(()=>{pending=null});
   return pending;
  }
- global.JoyfulnestAppearance=Object.freeze({presets,lightPresets,get,getLight,apply,applyLight,previewPalette,setFamilyPalettes,refresh,typeDefaults,myanmarFonts,headingChoices,bodyChoices,normalizeTypography,applyTypography});
+ global.JoyfulnestAppearance=Object.freeze({presets,lightPresets,get,getLight,apply,applyLight,previewPalette,setFamilyPalettes,rememberTheme,restoreTheme,refresh,typeDefaults,myanmarFonts,headingChoices,bodyChoices,normalizeTypography,applyTypography});
 })(window);
