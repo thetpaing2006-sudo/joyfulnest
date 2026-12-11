@@ -3377,11 +3377,18 @@ document.querySelectorAll("[data-open-family-hub]").forEach(card=>{
   card.addEventListener("keydown",event=>{if(card.tagName!=="BUTTON"&&(event.key==="Enter"||event.key===" ")){event.preventDefault();showFamilyHub();}});
 });
 let savedFamilyName="";
+let familyNameSaving=false;
+function settingsNotice(message,type="success"){let box=document.getElementById("settingsToast");if(!box){box=document.createElement("div");box.id="settingsToast";box.setAttribute("role","status");box.setAttribute("aria-live","polite");document.body.append(box)}box.textContent=message;box.dataset.type=type;box.hidden=false;clearTimeout(box.hideTimer);box.hideTimer=setTimeout(()=>box.hidden=true,type==="error"?6500:3600)}
+window.JoyfulnestSettingsNotice=settingsNotice;
+function settingsDirty(){return (!document.getElementById("familyNameSettings").hidden&&document.getElementById("familyNameInput").value.trim()!==savedFamilyName)||!!window.JoyfulnestSpace?.hasChanges?.()||!!document.getElementById("jnInvitationPanel")?.hasChanges?.()}
+function settingsCanLeave(){if(familyNameSaving||window.JoyfulnestSpace?.isSaving?.()||document.getElementById("jnInvitationPanel")?.isSaving?.()){settingsNotice(language==="my"?"သိမ်းဆည်းနေပါသည်။ ခဏစောင့်ပါ။":"Please wait for saving to finish.","busy");return false}return !settingsDirty()||confirm(language==="my"?"မသိမ်းရသေးသော ပြောင်းလဲမှုများကို စွန့်လွှတ်မည်လား။":"Discard unsaved changes?")}
+window.JoyfulnestSettingsCanLeave=settingsCanLeave;window.JoyfulnestSettingsHasChanges=settingsDirty;
+window.addEventListener("beforeunload",e=>{if(!document.getElementById("familySettingsPage").hidden&&(settingsDirty()||familyNameSaving||window.JoyfulnestSpace?.isSaving?.()||document.getElementById("jnInvitationPanel")?.isSaving?.())){e.preventDefault();e.returnValue=""}});
 function updateFamilySaveState(){
   const input=document.getElementById("familyNameInput");
   const button=document.getElementById("saveFamilySettings");
   const changed=input.value.trim()!==savedFamilyName;
-  button.disabled=!changed;
+  button.disabled=familyNameSaving||!changed||input.value.trim().length<2||input.value.trim().length>80;
   button.classList.toggle("is-dirty",changed);
 }
 function openFamilySettings(tab="general",restore=false){
@@ -3404,7 +3411,7 @@ function openFamilySettings(tab="general",restore=false){
 window.openFamilySettings=openFamilySettings;
 document.getElementById("openMyProfile").addEventListener("click",()=>openFamilySettings("general"));
 document.getElementById("openFamilySettings").addEventListener("click",()=>openFamilySettings("general"));
-document.getElementById("backFromFamilySettings").addEventListener("click",()=>{if(window.currentJoyfulnestUser){for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();if(history.state?.jnSettings){history.back();return;}history.replaceState(null,"","#family/home");showDashboard(window.currentJoyfulnestUser,true);window.scrollTo({top:0,behavior:"instant"});}});
+document.getElementById("backFromFamilySettings").addEventListener("click",()=>{if(window.currentJoyfulnestUser){if(!settingsCanLeave())return;window.JoyfulnestSpace?.discardChanges?.();for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();if(history.state?.jnSettings){window.JoyfulnestSettingsLeaving=true;history.back();return;}history.replaceState(null,"","#family/home");showDashboard(window.currentJoyfulnestUser,true);window.scrollTo({top:0,behavior:"instant"});}});
 document.getElementById("familyNameInput").addEventListener("input",()=>{
   document.getElementById("familySettingsMessage").textContent="";
   document.getElementById("familySettingsMessage").className="family-settings-message";
@@ -3414,7 +3421,7 @@ document.getElementById("saveFamilySettings").addEventListener("click",async()=>
   const input=document.getElementById("familyNameInput"),message=document.getElementById("familySettingsMessage"),button=document.getElementById("saveFamilySettings"),familyName=input.value.trim();
   if(familyName.length<2||familyName.length>80){message.textContent=language==="my"?"Family Name ကို ၂ လုံးမှ ၈၀ လုံးအတွင်း ထည့်ပါ။":"Enter a family name between 2 and 80 characters.";message.className="family-settings-message is-error";return;}
   if(familyName===savedFamilyName){updateFamilySaveState();return;}
-  button.disabled=true;message.textContent=language==="my"?"သိမ်းဆည်းနေပါသည်...":"Saving...";
+  familyNameSaving=true;input.disabled=true;button.disabled=true;message.textContent=language==="my"?"သိမ်းဆည်းနေပါသည်...":"Saving...";
   message.className="family-settings-message is-saving";
   try{
     const response=await fetch("/api/family/profile",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({familyName})});
@@ -3425,13 +3432,11 @@ document.getElementById("saveFamilySettings").addEventListener("click",async()=>
     document.getElementById("familyName").textContent=result.familyName;
     document.getElementById("hubFamilyName").textContent=result.familyName;
     message.textContent=language==="my"?"✓ Family Name ပြောင်းလဲမှုကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ။":"✓ Family name changes saved successfully.";
-    message.className="family-settings-message is-success";
-    updateFamilySaveState();
+    message.className="family-settings-message is-success";settingsNotice(message.textContent);
   }catch(error){
     message.textContent=language==="my"?"သိမ်းဆည်း၍မရပါ။ အင်တာနက်နှင့် ခွင့်ပြုချက်ကို စစ်ဆေးပြီး ပြန်ကြိုးစားပါ။":"Could not save your changes. Check your connection and permissions, then try again.";
-    message.className="family-settings-message is-error";
-    updateFamilySaveState();
-  }
+    message.className="family-settings-message is-error";settingsNotice(message.textContent,"error");
+  }finally{familyNameSaving=false;input.disabled=false;updateFamilySaveState()}
 });
 document.getElementById("openPostComposer").addEventListener("click",()=>{
   const editor=document.getElementById("hubComposeEditor");
