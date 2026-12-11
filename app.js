@@ -2727,6 +2727,29 @@ document.getElementById("memoryAlbumDetailInlineBack").addEventListener("click",
  activeMemoryAlbumId=null;activeMemoryAlbum=null;activeMemoryAlbumItems=[];
  document.getElementById("memoriesPage").scrollTop=0;document.querySelector("#memoriesPage .memories-content")?.scrollTo({top:0});window.scrollTo({top:0});
 });
+(()=>{
+ const page=document.getElementById("memoriesPage"),detail=document.getElementById("memoryAlbumDetailInline"),back=document.getElementById("memoryAlbumDetailInlineBack"),footer=document.getElementById("albumReturnFooter"),floating=document.getElementById("albumScrollReturn");
+ if(!page||!detail||!back||!footer||!floating)return;
+ document.body.append(floating);
+ let scheduled=false;
+ function sync(){
+   scheduled=false;
+   const active=!page.hidden&&!detail.hidden&&!!activeMemoryAlbumId;
+   floating.hidden=!active;
+   const viewHeight=window.visualViewport?.height||window.innerHeight;
+   const footerRect=footer.getBoundingClientRect();
+   const footerVisible=footerRect.top<viewHeight-80&&footerRect.bottom>0;
+   const show=active&&back.getBoundingClientRect().bottom<72&&!footerVisible;
+   floating.classList.toggle("is-visible",show);floating.setAttribute("aria-hidden",String(!show));floating.tabIndex=show?0:-1;
+ }
+ function update(){if(!scheduled){scheduled=true;requestAnimationFrame(sync);}}
+ footer.addEventListener("click",()=>back.click());floating.addEventListener("click",()=>back.click());
+ window.addEventListener("scroll",update,{capture:true,passive:true});window.addEventListener("resize",update,{passive:true});
+ window.visualViewport?.addEventListener("resize",update,{passive:true});
+ const observer=new MutationObserver(update);for(const el of [page,detail])observer.observe(el,{attributes:true,attributeFilter:["hidden"]});
+ if(typeof ResizeObserver!=="undefined"){const resizeObserver=new ResizeObserver(update);resizeObserver.observe(detail);}
+ update();
+})();
 document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>document.getElementById("memoryAlbumStory")?.scrollIntoView({behavior:"smooth",block:"start"}));
 
 // Accessible full-screen memory viewer. Clicking a gallery photo opens it.
