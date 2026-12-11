@@ -1,3 +1,4 @@
+import {budgetedDriveFetch,driveUsage,expireDriveBudget} from "./drive-budget.js";
 import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus} from "./photo-r2-pilot.js";
 import {registrationHandlers} from "./registration.js";
 import {validCrop} from "./photo-crop.js";
@@ -398,19 +399,19 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
   let thumbnailMimeType = "image/webp";
   if (isDriveGeneratedThumbnail) {
     // Drive can generate a preview for videos even when the browser cannot decode their codec.
-    const metadataResponse = await fetch(
+    const metadataResponse = await budgetedDriveFetch(env,familyId,
       "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(driveFileId) + "?fields=thumbnailLink",
       { headers: driveHeaders }
     );
     const metadata = await metadataResponse.json().catch(() => ({}));
     if (!metadataResponse.ok) return json({ error: "Google Drive could not retrieve the video preview." }, 502);
     if (!metadata.thumbnailLink) return json({ error: "Google Drive has not generated a video preview yet." }, 404);
-    response = await fetch(metadata.thumbnailLink, { headers: driveHeaders });
+    response = await budgetedDriveFetch(env,familyId,metadata.thumbnailLink, { headers: driveHeaders });
     thumbnailMimeType = String(response.headers.get("Content-Type") || "image/jpeg").split(";")[0];
     if (!thumbnailMimeType.startsWith("image/")) return json({ error: "Google Drive returned an unsupported video preview." }, 502);
   } else {
     if (kind === "thumbnail") {
-      const thumbnailMetadataResponse = await googleApi(token, "/files/" + encodeURIComponent(driveFileId) + "?fields=mimeType");
+      const thumbnailMetadataResponse = await googleApi(env,familyId,token, "/files/" + encodeURIComponent(driveFileId) + "?fields=mimeType");
       const thumbnailMetadata = await thumbnailMetadataResponse.json().catch(() => ({}));
       const storedThumbnailMime = String(thumbnailMetadata.mimeType || "").toLowerCase();
       if (!thumbnailMetadataResponse.ok || !storedThumbnailMime.startsWith("image/")) {
@@ -419,7 +420,7 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
       thumbnailMimeType = storedThumbnailMime;
     }
     if (range) driveHeaders.Range = range;
-    response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(driveFileId) + "?alt=media", {
+    response = await budgetedDriveFetch(env,familyId,"https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(driveFileId) + "?alt=media", {
       headers: driveHeaders
     });
   }
@@ -474,7 +475,7 @@ async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId,
   const found = await env.DB.prepare("SELECT id, drive_folder_id FROM family_memory_albums WHERE family_id = ? AND name = ?")
     .bind(familyId, cleanName).first();
   if (found) return { albumId: found.id, folderId: found.drive_folder_id };
-  const response = await googleApi(accessToken, "/files", {
+  const response = await googleApi(env,familyId,accessToken, "/files", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -497,7 +498,7 @@ async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId,
     const winner = await env.DB.prepare("SELECT id, drive_folder_id FROM family_memory_albums WHERE family_id = ? AND name = ?")
       .bind(familyId, cleanName).first();
     if (!winner) throw error;
-    await googleApi(accessToken, "/files/" + encodeURIComponent(folder.id), { method: "DELETE" }).catch(() => null);
+    await googleApi(env,familyId,accessToken, "/files/" + encodeURIComponent(folder.id), { method: "DELETE" }).catch(() => null);
     return { albumId: winner.id, folderId: winner.drive_folder_id };
   }
 }
@@ -540,7 +541,7 @@ async function handleCreateMemoryUploadSession(request, env, session) {
   const guard=await uploadStorageGuard(env,session.family_id,token,size+2*1024*1024);if(guard)return guard;
   const album = await findOrCreateAlbumFolder(env, token, session.family_id, connection.root_folder_id, albumName);
   const id = crypto.randomUUID();
-  const initResponse = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,parents,videoMediaMetadata", {
+  const initResponse = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,parents,videoMediaMetadata", {
     method: "POST",
     headers: {
       Authorization: "Bearer " + token,
@@ -587,7 +588,7 @@ async function handleMemoryUploadSessionStatus(env, session, sessionId) {
   }
   if (row.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired. Please start again." }, 410);
   const uploadUrl = await decryptSecret(row.upload_url_encrypted, env);
-  const response = await fetch(uploadUrl, {
+  const response = await budgetedDriveFetch(env,session.family_id,uploadUrl, {
     method: "PUT",
     headers: { "Content-Range": "bytes */" + row.file_size }
   });
@@ -629,7 +630,7 @@ async function handleMemoryUploadSessionChunk(request, env, session, sessionId) 
   const bytes = await request.arrayBuffer();
   if (bytes.byteLength !== end - start + 1) return json({ error: "Upload chunk size does not match its range." }, 400);
   const uploadUrl = await decryptSecret(row.upload_url_encrypted, env);
-  const response = await fetch(uploadUrl, {
+  const response = await budgetedDriveFetch(env,session.family_id,uploadUrl, {
     method: "PUT",
     headers: { "Content-Range": contentRange },
     body: bytes
@@ -660,7 +661,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   if (uploadSession.status === "complete" && uploadSession.media_id) return json({ ok: true, mediaId: uploadSession.media_id, alreadyCompleted: true });
   if (uploadSession.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired." }, 410);
   const token = await getDriveAccessToken(env, session.family_id);
-  const metadataResponse = await googleApi(token, "/files/" + encodeURIComponent(driveFileId) + "?fields=id,name,mimeType,size,parents,trashed,appProperties,imageMediaMetadata(time,location)");
+  const metadataResponse = await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(driveFileId) + "?fields=id,name,mimeType,size,parents,trashed,appProperties,imageMediaMetadata(time,location)");
   const metadata = await metadataResponse.json().catch(() => ({}));
   if (!metadataResponse.ok || metadata.trashed || !Array.isArray(metadata.parents) ||
       !metadata.parents.includes(uploadSession.drive_folder_id) ||
@@ -686,7 +687,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
         parents: [uploadSession.drive_folder_id]
       })], { type: "application/json" }));
       thumbnailForm.append("file", thumbnail, thumbnail.name || ("thumbnail" + thumbnailExtension));
-      const thumbnailResponse = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+      const thumbnailResponse = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
         method: "POST",
         headers: { Authorization: "Bearer " + token },
         body: thumbnailForm
@@ -703,7 +704,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
       const vf = new FormData();
       vf.append("metadata", new Blob([JSON.stringify({ name: "viewer-" + uploadSession.file_name.slice(0, 140) + ".jpg", mimeType: "image/jpeg", parents: [uploadSession.drive_folder_id] })], { type: "application/json" }));
       vf.append("file", viewerImage, viewerImage.name || "viewer.jpg");
-      const vr = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { Authorization: "Bearer " + token }, body: vf });
+      const vr = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { Authorization: "Bearer " + token }, body: vf });
       const vd = await vr.json().catch(() => ({}));
       if (vr.ok && vd.id) viewerDriveFileId = vd.id;
     } catch (error) { console.warn("Memory viewer image upload skipped", { errorName: error?.name || "Error" }); }
@@ -742,7 +743,7 @@ async function handleProfilePhotoUpload(request,env,session){
   const upload=new FormData();
   upload.append("metadata",new Blob([JSON.stringify({name:"profile-"+id+"-"+file.name.slice(0,100),mimeType:file.type,parents:[connection.root_folder_id],appProperties:{joyfulnestPurpose:"profile"}})],{type:"application/json"}));
   upload.append("file",file,file.name);
-  const response=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+token},body:upload});
+  const response=await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+token},body:upload});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.id)return json({error:"Google Drive could not save the profile photo."},502);
   return json(await saveUploadedProfile(env,session,{id,driveFileId:result.id,mimeType:file.type},crop),201);
@@ -752,7 +753,7 @@ async function handleProfilePhotoContent(request,env,session,id){
   const asset=await readProfileAsset(env,session.family_id,id);
   if(!asset.driveFileId||!/^image\/(jpeg|png|webp|gif|avif)$/i.test(asset.mimeType))return json({error:"Photo not found."},404);
   const token=await getDriveAccessToken(env,session.family_id);
-  const response=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(asset.driveFileId)+"?alt=media",{headers:{Authorization:"Bearer "+token}});
+  const response=await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(asset.driveFileId)+"?alt=media",{headers:{Authorization:"Bearer "+token}});
   if(!response.ok)return json({error:"Profile photo could not be loaded."},502);
   return new Response(response.body,{headers:{"Content-Type":asset.mimeType,"Cache-Control":"private, max-age=3600","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
 }
@@ -789,7 +790,7 @@ async function handleMemoryUpload(request, env, session) {
       parents: [album.folderId]
     })], { type: "application/json" }));
     uploadForm.append("file", file, String(file.name || "family-memory"));
-    const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,videoMediaMetadata,imageMediaMetadata(time,location)", {
+    const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,videoMediaMetadata,imageMediaMetadata(time,location)", {
       method: "POST",
       headers: { Authorization: "Bearer " + accessToken },
       body: uploadForm
@@ -811,7 +812,7 @@ async function handleMemoryUpload(request, env, session) {
         parents: [album.folderId]
       })], { type: "application/json" }));
       tf.append("file", thumbnail, thumbnail.name || ("thumbnail" + thumbnailExtension));
-      const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+      const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
         method: "POST",
         headers: { Authorization: "Bearer " + accessToken },
         body: tf
@@ -833,7 +834,7 @@ async function handleMemoryUpload(request, env, session) {
         mimeType: "image/jpeg", parents: [album.folderId]
       })], { type: "application/json" }));
       vf.append("file", viewerImage, viewerImage.name || "viewer.jpg");
-      const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+      const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
         method: "POST", headers: { Authorization: "Bearer " + accessToken }, body: vf
       });
       const data = await response.json();
@@ -880,7 +881,7 @@ async function handleModerateMemory(request, env, session, mediaId) {
   }
   try {
     const accessToken = await getDriveAccessToken(env, session.family_id);
-    const metadataResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?fields=id,name,mimeType,size", {
+    const metadataResponse = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?fields=id,name,mimeType,size", {
       headers: { Authorization: "Bearer " + accessToken }
     });
     if (!metadataResponse.ok) throw new Error("Could not read the file from the connected Drive.");
@@ -891,7 +892,7 @@ async function handleModerateMemory(request, env, session, mediaId) {
         .bind("File exceeds the automated moderation size limit.", new Date().toISOString(), mediaId, session.family_id).run();
       return json({ ok: true, moderationStatus: "manual_review", reason: "File exceeds automated moderation size limit." }, 202);
     }
-    const downloadResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?alt=media", {
+    const downloadResponse = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?alt=media", {
       headers: { Authorization: "Bearer " + accessToken }
     });
     if (!downloadResponse.ok) throw new Error("Could not download the file for moderation.");
@@ -979,7 +980,7 @@ async function handleSaveMemoryThumbnail(request, env, session, mediaId) {
     parents: [parentId]
   })], { type: "application/json" }));
   upload.append("file", thumbnail, thumbnail.name || ("thumbnail" + thumbnailExtension));
-  const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+  const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
     method: "POST",
     headers: { Authorization: "Bearer " + token },
     body: upload
@@ -1029,7 +1030,7 @@ async function handleSaveMemoryViewerImage(request, env, session, mediaId) {
     mimeType: "image/jpeg", parents: [parentId]
   })], { type: "application/json" }));
   upload.append("file", viewerImage, viewerImage.name || "viewer.jpg");
-  const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+  const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
     method: "POST", headers: { Authorization: "Bearer " + token }, body: upload
   });
   const result = await response.json().catch(() => ({}));
@@ -1062,7 +1063,7 @@ async function handleServeApprovedMemory(request, env, session, mediaId) {
     return new Response(cached.body, { status: cached.status, headers });
   }
   const accessToken = await getDriveAccessToken(env, session.family_id);
-  const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?alt=media", {
+  const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(media.drive_file_id) + "?alt=media", {
     headers: { Authorization: "Bearer " + accessToken }
   });
   if (!response.ok) return json({ error: "The private media file could not be loaded." }, 502);
@@ -1126,11 +1127,11 @@ async function handleUpdateMemory(request, env, session, mediaId) {
     if (albumId !== media.album_id) {
       const token = await getDriveAccessToken(env, session.family_id);
       for (const fileId of [media.drive_file_id, media.thumbnail_drive_file_id, media.viewer_drive_file_id].filter(Boolean)) {
-        const metaResponse = await googleApi(token, "/files/" + encodeURIComponent(fileId) + "?fields=id,parents");
+        const metaResponse = await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(fileId) + "?fields=id,parents");
         const meta = await metaResponse.json();
         if (!metaResponse.ok) throw new Error("Could not read Drive file location.");
         const oldParents = (meta.parents || []).join(",");
-        const moveResponse = await googleApi(token, "/files/" + encodeURIComponent(fileId) + "?addParents=" + encodeURIComponent(destination.drive_folder_id) + (oldParents ? "&removeParents=" + encodeURIComponent(oldParents) : ""), { method: "PATCH" });
+        const moveResponse = await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(fileId) + "?addParents=" + encodeURIComponent(destination.drive_folder_id) + (oldParents ? "&removeParents=" + encodeURIComponent(oldParents) : ""), { method: "PATCH" });
         if (!moveResponse.ok) throw new Error("Could not move media into the selected Drive album.");
       }
       await env.DB.prepare("UPDATE family_media SET album_id = ?, updated_at = ? WHERE id = ? AND family_id = ?")
@@ -1600,7 +1601,7 @@ async function handleReadMemoryAlbumBookPdf(env, session, albumId) {
   // The upload handler replaces this reference only after the new PDF has been saved successfully.
   if (!pdf?.fileId) return json({ error: "A saved PDF export is not available yet. Finish the book first." }, 404);
   const token = await getDriveAccessToken(env, session.family_id);
-  const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(pdf.fileId) + "?alt=media", {
+  const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(pdf.fileId) + "?alt=media", {
     headers: { Authorization: "Bearer " + token }
   });
   if (!response.ok) return json({ error: "Google Drive could not open this memory book PDF." }, 502);
@@ -1632,7 +1633,7 @@ async function handleUploadMemoryAlbumBookPdf(request, env, session, albumId) {
   const safeBase = String(album.name || "Family Memories").replace(/[\\/:*?"<>|]+/g, "-").trim().slice(0, 90) || "Family Memories";
   const fileName = safeBase + " - Memory Book v" + version + ".pdf";
   const token = await getDriveAccessToken(env, session.family_id);
-  const init = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,webViewLink,parents", {
+  const init = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,webViewLink,parents", {
     method: "POST",
     headers: { Authorization: "Bearer " + token, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "application/pdf", "X-Upload-Content-Length": String(file.size) },
     body: JSON.stringify({ name: fileName, mimeType: "application/pdf", parents: [album.drive_folder_id], appProperties: { joyfulnestAlbumId: albumId, joyfulnestBookVersion: String(version), joyfulnestExport: "memory-book" } })
@@ -1642,7 +1643,7 @@ async function handleUploadMemoryAlbumBookPdf(request, env, session, albumId) {
     console.error("Memory book PDF upload session failed", { status: init.status });
     return json({ error: "Google Drive could not start the PDF upload." }, 502);
   }
-  const uploaded = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: await file.arrayBuffer() });
+  const uploaded = await budgetedDriveFetch(env,session.family_id,uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: await file.arrayBuffer() });
   const driveFile = await uploaded.json().catch(() => ({}));
   if (!uploaded.ok || !driveFile.id) {
     console.error("Memory book PDF upload failed", { status: uploaded.status });
@@ -1650,13 +1651,13 @@ async function handleUploadMemoryAlbumBookPdf(request, env, session, albumId) {
   }
   const latestPreparation = await readMemoryAlbumPreparation(env, session.family_id, albumId);
   if (Number(latestPreparation?.activeVersion) !== version || Number(latestPreparation?.activeManifest?.version) !== version) {
-    await googleApi(token, "/files/" + encodeURIComponent(driveFile.id), { method: "DELETE" }).catch(() => null);
+    await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(driveFile.id), { method: "DELETE" }).catch(() => null);
     return json({ error: "The album changed while the PDF was uploading. Bind the latest book and export again." }, 409);
   }
   const previousFileId = latestPreparation.pdfExport?.fileId;
   const next = { ...latestPreparation, pdfExport: { fileId: driveFile.id, name: driveFile.name || fileName, version, size: Number(driveFile.size) || file.size, mimeType: "application/pdf", webViewLink: driveFile.webViewLink || null, createdAt: new Date().toISOString() }, updatedAt: new Date().toISOString() };
   await writeMemoryAlbumPreparation(env, session.family_id, albumId, next);
-  if (previousFileId && previousFileId !== driveFile.id) await googleApi(token, "/files/" + encodeURIComponent(previousFileId), { method: "DELETE" }).catch(() => null);
+  if (previousFileId && previousFileId !== driveFile.id) await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(previousFileId), { method: "DELETE" }).catch(() => null);
   await clearFamilyMemoryListCaches(request, session.family_id);
   return json({ ok: true, pdfExport: next.pdfExport }, 201);
 }
@@ -1682,7 +1683,7 @@ async function handleCreateMemoryAlbum(request, env, session) {
     .bind(session.family_id).first();
   if (!connection) return json({ error: "Connect the Family Owner's Google Drive before creating an album." }, 409);
   const token = await getDriveAccessToken(env, session.family_id);
-  const folderResponse = await googleApi(token, "/files", {
+  const folderResponse = await googleApi(env,session.family_id,token, "/files", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -1702,7 +1703,7 @@ async function handleCreateMemoryAlbum(request, env, session) {
     await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, about_notes, moment_date, book_style, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(id, session.family_id, name, folder.id, aboutNotes, momentDate, bookStyle, now, now).run();
   } catch (error) {
-    await googleApi(token, "/files/" + encodeURIComponent(folder.id), { method: "DELETE" }).catch(() => null);
+    await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(folder.id), { method: "DELETE" }).catch(() => null);
     const winner = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE family_id = ? AND name = ?")
       .bind(session.family_id, name).first();
     if (winner) return json({ error: "An album with this name already exists." }, 409);
@@ -1762,7 +1763,7 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
       .bind(session.family_id, name, albumId).first();
     if (duplicate) return json({ error: "An album with this name already exists." }, 409);
     const token = await getDriveAccessToken(env, session.family_id);
-    const driveRename = await googleApi(token, "/files/" + encodeURIComponent(album.drive_folder_id), {
+    const driveRename = await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(album.drive_folder_id), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name })
@@ -1860,7 +1861,7 @@ async function processMemoryDeleteJobs(env) {
             const referenced = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media_references WHERE family_id = ? AND drive_file_id = ?")
               .bind(job.family_id, fileId).first();
             if (Number(duplicate?.total || 0) > 0 || Number(referenced?.total || 0) > 0) continue;
-            const del = await googleApi(token, "/files/" + encodeURIComponent(fileId), { method: "DELETE" });
+            const del = await googleApi(env,job.family_id,token, "/files/" + encodeURIComponent(fileId), { method: "DELETE" });
             if (!del.ok && del.status !== 404) throw new Error("Google Drive permanent deletion failed (" + del.status + ").");
           }
           await env.DB.prepare("DELETE FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'")
@@ -1875,7 +1876,7 @@ async function processMemoryDeleteJobs(env) {
         const album = await env.DB.prepare("SELECT drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ?")
           .bind(job.album_id, job.family_id).first();
         if (album?.drive_folder_id) {
-          const del = await googleApi(token, "/files/" + encodeURIComponent(album.drive_folder_id), { method: "DELETE" });
+          const del = await googleApi(env,job.family_id,token, "/files/" + encodeURIComponent(album.drive_folder_id), { method: "DELETE" });
           if (!del.ok && del.status !== 404) throw new Error("Google Drive album folder deletion failed (" + del.status + ").");
         }
         await env.DB.prepare("DELETE FROM family_memory_albums WHERE id = ? AND family_id = ?").bind(job.album_id, job.family_id).run();
@@ -2024,8 +2025,8 @@ async function handleDriveConnect(request, env, session) {
   });
   return json({ ok: true, authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth?" + params.toString() });
 }
-async function googleApi(accessToken, path, options = {}) {
-  return fetch("https://www.googleapis.com/drive/v3" + path, {
+async function googleApi(env,familyId,accessToken, path, options = {}) {
+  return budgetedDriveFetch(env,familyId,"https://www.googleapis.com/drive/v3" + path, {
     ...options,
     headers: { Authorization: "Bearer " + accessToken, ...(options.headers || {}) }
   });
@@ -2070,7 +2071,7 @@ async function handleDriveCallback(request, env) {
   }
   if (!refreshToken) return fail("token_error");
   if (!rootFolderId) {
-    const folderResponse = await googleApi(tokens.access_token, "/files", {
+    const folderResponse = await googleApi(env,pending.family_id,tokens.access_token, "/files", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: "Joyfulnest Family", mimeType: "application/vnd.google-apps.folder" })
@@ -2095,7 +2096,7 @@ async function handleDriveCallback(request, env) {
   return Response.redirect((env.APP_ORIGIN || "/") + "/?drive=connected#memories", 302);
 }
 async function driveStorageHealth(env, familyId, token) {
- const response=await googleApi(token,"/about?fields=storageQuota");
+ const response=await googleApi(env,familyId,token,"/about?fields=storageQuota");
  if(!response.ok)throw Error("Drive capacity unavailable");
  const {storageQuota:q}=await response.json();
  const limit=Number(q?.limit),used=Number(q?.usage);
@@ -2132,7 +2133,7 @@ async function handleLogout(request, env) {
   return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
 }
 export default {
-  async scheduled(controller, env, ctx) { await processMemoryDeleteJobs(env); await expireCache(env); },
+  async scheduled(controller, env, ctx) { await processMemoryDeleteJobs(env); await expireCache(env); await expireDriveBudget(env); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Allow": "GET, POST, OPTIONS" } });
@@ -2232,7 +2233,7 @@ export default {
         let token=null;try{token=await getDriveAccessToken(env,session.family_id)}catch{/* Saved GPS can still be resolved without Drive access. */}
         let updated=0,failed=0;const placeStats={};
         for(const item of rows.results||[]){
-          let data={};try{if(!token)failed++;else{const response=await googleApi(token,"/files/"+encodeURIComponent(item.drive_file_id)+"?fields=imageMediaMetadata(time,location)");if(response.ok)data=await response.json();else failed++;}}catch{failed++;}
+          let data={};try{if(!token)failed++;else{const response=await googleApi(env,session.family_id,token,"/files/"+encodeURIComponent(item.drive_file_id)+"?fields=imageMediaMetadata(time,location)");if(response.ok)data=await response.json();else failed++;}}catch{failed++;}
           try{if(await importDriveMetadata(env,session,item,data.imageMediaMetadata,{allowLocation:true,report:status=>{placeStats[status]=(placeStats[status]||0)+1;}}))updated++;}catch{failed++;}
         }
         await clearFamilyMemoryListCaches(request,session.family_id);
@@ -2260,7 +2261,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleCompleteMemoryUploadSession(request, env, session, uploadSessionMatch[1]);
       }
-      if(url.pathname==="/api/memories/photo-storage"&&request.method==="GET"){const session=await getSession(request,env);if(!session||session.role==="guest")return json({error:"Unauthorized."},403);return json({...await cacheStatus(env,session.family_id),owner:session.role==="owner"});}
+      if(url.pathname==="/api/memories/photo-storage"&&request.method==="GET"){const session=await getSession(request,env);if(!session||session.role==="guest")return json({error:"Unauthorized."},403);return json({...await cacheStatus(env,session.family_id),owner:session.role==="owner",driveUsage:photoPilotEnabled(env)?await driveUsage(env,session.family_id):null});}
       if(url.pathname==="/api/memories/archive-photos"&&request.method==="POST"){const session=await getSession(request,env);if(!session||session.role!=="owner"||request.headers.get("Origin")!==url.origin)return json({error:"Unauthorized."},403);try{return json(await archivePilot(env,session,getDriveAccessToken,googleApi));}catch(error){return json({error:"Archive could not be verified. Your memories are unchanged."},409);}}
       if (url.pathname === "/api/memories/upload" && request.method === "POST") {
         const session = await getSession(request, env);
@@ -2382,11 +2383,11 @@ export default {
         const media=await env.DB.prepare("SELECT thumbnail_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'approved'").bind(memoryThumbnailMatch[1],session.family_id).first();
         if(!media?.thumbnail_drive_file_id)return json({error:"Thumbnail not found."},404);
         const token=await getDriveAccessToken(env,session.family_id);
-        const thumbMetaResponse=await googleApi(token,"/files/"+encodeURIComponent(media.thumbnail_drive_file_id)+"?fields=mimeType");
+        const thumbMetaResponse=await googleApi(env,session.family_id,token,"/files/"+encodeURIComponent(media.thumbnail_drive_file_id)+"?fields=mimeType");
         const thumbMeta=await thumbMetaResponse.json().catch(()=>({}));
         const thumbnailMimeType=String(thumbMeta.mimeType||"").toLowerCase();
         if(!thumbMetaResponse.ok||!thumbnailMimeType.startsWith("image/"))return json({error:"Thumbnail metadata unavailable."},502);
-        const response=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(media.thumbnail_drive_file_id)+"?alt=media",{headers:{Authorization:"Bearer "+token}});
+        const response=await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(media.thumbnail_drive_file_id)+"?alt=media",{headers:{Authorization:"Bearer "+token}});
         if(!response.ok)return json({error:"Thumbnail unavailable."},502);
         const result=new Response(response.body,{headers:{"Content-Type":thumbnailMimeType,"Cache-Control":"private, max-age=3600","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
         await writeFamilyMediaCache(request,session.family_id,memoryThumbnailMatch[1],"thumbnail",result);
