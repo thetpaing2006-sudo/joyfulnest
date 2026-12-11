@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="./assets/css/archive-story.css?v=collection-action-left-7">
   <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=cover-no-flash-2">
   <link rel="stylesheet" href="./assets/css/portal-typography.css?v=album-language-4">
-  <link rel="stylesheet" href="./assets/css/mobile-viewport.css?v=home-full-scroll-18">
+  <link rel="stylesheet" href="./assets/css/mobile-viewport.css?v=home-header-group-19">
 <style>.memory-original-status{padding:10px 12px;border:1px solid rgba(211,153,73,.4);border-radius:10px;color:inherit;background:rgba(211,153,73,.12);font-size:.85rem;line-height:1.75;overflow-wrap:anywhere}.memory-original-status[hidden]{display:none!important}.drive-reconnect-warning{color:inherit!important;background:rgba(211,153,73,.18)!important;border-color:rgba(211,153,73,.5)!important}.memory-preview-unavailable{padding:12px;text-align:center;max-width:100%;overflow-wrap:anywhere}</style>
 <style>
 .jn-startup-logo{display:block;width:min(210px,65vw);height:auto;max-height:106px;object-fit:contain}
@@ -127,6 +127,7 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
     </section>
 
     <section class="dashboard" id="dashboard" hidden>
+      <div id="jnHomeHeaderGroup">
       <div class="dashboard-top-controls"><div class="portal-wordmark" aria-label="Joyfulnest Family Space"><img class="jn-space-brand-logo" src="./assets/brand/joyfulnest-logo.png?v=20261207-2" alt="" aria-hidden="true"></div><button class="theme-button dashboard-theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">အမှောင်</span></button><div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div></div>
       <div class="dashboard-heading"><div><p class="card-kicker" data-jn-en="YOUR FAMILY SPACE" data-jn-my="သင့်မိသားစုအိမ်">YOUR FAMILY SPACE</p><h1 id="dashboardTitle">မင်္ဂလာပါ</h1><p class="intro" id="dashboardSubtitle" data-portal-copy="dashboardSubtitle">Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။</p></div><button class="logout-button" id="logoutButton" type="button">ထွက်မည်</button></div>
       <div class="dashboard-family family-identity-header">
@@ -142,6 +143,7 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
           </button>
           <details id="familyIdentityActions" class="family-identity-actions"><summary aria-label="Family actions" title="Family actions">⋯</summary><div class="family-identity-menu"><button class="family-settings-open" id="openFamilySettings" type="button"><span aria-hidden="true">⚙</span><span data-i18n="familySettings">Family Settings</span></button></div></details>
         </div>
+      </div>
       </div>
       <section class="family-settings-page" id="familySettingsPage" hidden aria-label="Family Profile Settings" tabindex="0">
         <div class="family-settings-top"><nav class="portal-breadcrumb" aria-label="Family navigation"><button class="hub-back-button portal-home-link" id="backFromFamilySettings" type="button" aria-label="Go to family home"><svg class="portal-home-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="portal-home-text" data-i18n="hubBack">Home</span></button><span class="portal-crumb-divider" aria-hidden="true">/</span><span class="portal-current-room" aria-current="page" data-room-en="Settings" data-room-my="ဆက်တင်များ">Settings</span></nav><div><p class="card-kicker">YOUR FAMILY · YOUR IDENTITY</p><h2 data-i18n="familySettingsTitle">Family Profile Settings</h2></div></div>
@@ -476,7 +478,7 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
   <script src="./assets/js/space-customization.js?v=theme-first-paint-3"></script>
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=biography-2"></script>
-  <script src="./app.js?v=smart-app-mode-14"></script>
+  <script src="./app.js?v=home-header-group-15"></script>
 
   <script src="./assets/js/registration.js?v=settings-save-3"></script>
   <script src="./assets/js/mobile-viewport.js?v=mobile-screen-fit-7"></script>
