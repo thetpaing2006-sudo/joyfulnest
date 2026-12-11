@@ -408,3 +408,10 @@ html:root body #memoriesPage .manus-family-aside{position:static!important;width
 html:root body #memoriesPage .manus-family-member-list{height:auto!important;max-height:none!important;overflow:visible!important;gap:16px!important}
 html:root body #memoriesPage:not([hidden]){padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
 }
+
+/* Archive controls use the same glass pill language as family home actions. */
+html:root body #memoriesPage #manusAlbumControls :is(#createMemoryAlbum,.manus-year-filter){border-radius:999px!important;background:color-mix(in srgb,var(--portal-accent) 7%,transparent)!important;color:var(--jn-ink)!important;border:1px solid color-mix(in srgb,var(--portal-accent) 32%,transparent)!important;box-shadow:none!important;font-weight:500!important;min-height:36px!important;padding:8px 14px!important}
+html:root body #memoriesPage #manusAlbumControls .manus-year-filter.is-active{background:color-mix(in srgb,var(--portal-accent) 17%,transparent)!important;border-color:var(--portal-accent)!important}
+@media(hover:hover) and (pointer:fine){html:root body #memoriesPage #manusAlbumControls :is(#createMemoryAlbum,.manus-year-filter):hover{background:color-mix(in srgb,var(--portal-accent) 20%,transparent)!important;box-shadow:0 0 14px color-mix(in srgb,var(--portal-accent) 35%,transparent)!important}}
+html:root body #memoriesPage .manus-album-cover-empty{background:var(--jn-paper-deep)!important;color:var(--jn-muted-ink)!important;font-size:0!important}
+html:root body #memoriesPage .manus-album-cover-empty::after{content:"";display:block;width:30px;height:24px;border:1.5px solid currentColor;border-radius:5px;box-shadow:3px -3px 0 -1px var(--jn-paper-deep),3px -3px 0 0 currentColor;opacity:.7}
