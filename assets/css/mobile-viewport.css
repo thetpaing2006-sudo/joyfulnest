@@ -373,3 +373,31 @@ html:root body dialog.jn-duplicate-review button{box-sizing:border-box!important
  html:root body #memoriesPage #memoryAlbumStory .album-hero-menu{width:min(230px,calc(100vw - 60px))!important;min-width:0!important;background:color-mix(in srgb,var(--jn-paper) 92%,transparent)!important;backdrop-filter:blur(20px);border:1px solid var(--jn-line)!important}
  html:root body #memoriesPage #memoryAlbumStory .album-hero-menu button:not([hidden]){color:var(--jn-ink)!important;white-space:normal!important;min-height:44px!important;font-size:13px!important;line-height:1.5!important}
 }
+
+
+/* The collection cover and individual album use the same action-popover design. */
+html:root body .page-shell #memoriesPage :is(#memoryHeroCoverControls .memory-hero-cover-menu,#memoryAlbumStory .album-hero-menu){
+ position:absolute!important;top:calc(100% + 8px)!important;right:0!important;
+ display:grid!important;gap:6px!important;padding:8px!important;
+ box-sizing:border-box!important;width:min(230px,calc(100vw - 64px))!important;min-width:0!important;
+ border:1px solid var(--jn-line)!important;border-radius:16px!important;
+ background:var(--jn-paper)!important;color:var(--jn-ink)!important;box-shadow:0 8px 24px #0003!important;
+}
+html:root[data-surface-style="crystal"] body .page-shell #memoriesPage :is(#memoryHeroCoverControls .memory-hero-cover-menu,#memoryAlbumStory .album-hero-menu){
+ background:color-mix(in srgb,var(--jn-paper) 55%,transparent)!important;
+ border:1px solid var(--crystal-edge,var(--jn-line))!important;
+ backdrop-filter:blur(20px) saturate(130%)!important;-webkit-backdrop-filter:blur(20px) saturate(130%)!important;
+ box-shadow:inset 0 1px 0 var(--crystal-highlight,#ffffff26),0 8px 24px #0003!important;
+}
+html:root body .page-shell #memoriesPage :is(#memoryHeroCoverControls .memory-hero-cover-menu,#memoryAlbumStory .album-hero-menu) button:not([hidden]){
+ position:static!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ box-sizing:border-box!important;width:100%!important;min-height:44px!important;height:auto!important;
+ padding:10px 12px!important;margin:0!important;border-radius:12px!important;
+ border:1px solid var(--jn-line)!important;background:color-mix(in srgb,var(--jn-paper) 22%,transparent)!important;color:var(--jn-ink)!important;
+ font-family:var(--jn-type-ui,var(--portal-ui))!important;font-size:13px!important;font-weight:500!important;line-height:1.55!important;
+ text-align:left!important;text-transform:none!important;white-space:normal!important;letter-spacing:normal!important;box-shadow:none!important;
+}
+html:root body .page-shell #memoriesPage :is(#memoryHeroCoverControls .memory-hero-cover-menu,#memoryAlbumStory .album-hero-menu) button[hidden]{display:none!important}
+html:root body .page-shell #memoriesPage :is(#memoryHeroCoverControls,#memoryAlbumStory .album-hero-actions) details:not([open])>.memory-hero-cover-menu,
+html:root body .page-shell #memoriesPage #memoryAlbumStory .album-hero-actions:not([open])>.album-hero-menu{display:none!important}
+@media(prefers-reduced-transparency:reduce){html:root[data-surface-style="crystal"] body .page-shell #memoriesPage :is(#memoryHeroCoverControls .memory-hero-cover-menu,#memoryAlbumStory .album-hero-menu){background:var(--jn-paper)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
