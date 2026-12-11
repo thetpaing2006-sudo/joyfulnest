@@ -548,7 +548,6 @@ async function openAlbumMemoryComposer(album){
  const select=document.getElementById("memoryAlbumSelect");select.disabled=true;
  const status=document.getElementById("memoryUploadStatus");
  resetMemoryDrafts();
- memoryFileInput.click();
  status.textContent=album.name;
  await loadMemoryAlbums();
  if(memoryComposerAlbum!==album)return;
