@@ -19,6 +19,28 @@ export async function reserveR2Operation(env,kind,policy){
  const r=await env.DB.prepare("INSERT INTO drive_request_budget(scope,bucket,period,requests) VALUES(?,?,?,1) ON CONFLICT(scope,bucket,period) DO UPDATE SET requests=requests+1 WHERE requests<?").bind("r2:"+kind,bucket,32*86400000,cap).run();
  return Number(r.meta?.changes)===1;
 }
+// Read-only provider analytics, independent of application counters. Never expose the token.
+let providerCache=null,providerInFlight=null;
+async function providerMetrics(env){
+ if(!env.CF_ANALYTICS_TOKEN||!env.CF_ANALYTICS_ACCOUNT_ID)return {status:"not_configured"};
+ const now=Date.now(),start=new Date(Math.floor(now/86400000)*86400000).toISOString(),end=new Date(now).toISOString();
+ if(providerCache?.start===start&&now-providerCache.at<300000)return providerCache.data;
+ if(providerInFlight)return providerInFlight;
+ const query=async(dataset,fields)=>{
+  const body={query:`query Usage($account:String!,$start:Time!,$end:Time!){viewer{accounts(filter:{accountTag:$account}){${dataset}(limit:1,filter:{datetime_geq:$start,datetime_leq:$end}){${fields}}}}}`,variables:{account:env.CF_ANALYTICS_ACCOUNT_ID,start,end}};
+  try{const response=await fetch("https://api.cloudflare.com/client/v4/graphql",{method:"POST",headers:{Authorization:"Bearer "+env.CF_ANALYTICS_TOKEN,"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+   const value=await response.json();if(!response.ok||value.errors?.length)return {status:"unavailable"};
+   const account=value.data?.viewer?.accounts?.[0];if(!account||!Array.isArray(account[dataset]))return {status:"unavailable"};
+   const row=account[dataset][0];return row?{status:"ok",sum:row.sum||{},quantiles:row.quantiles||{}}:{status:"no_data"};
+  }catch{return {status:"unavailable"};}
+ };
+ providerInFlight=(async()=>{
+  const [workers,d1]=await Promise.all([query("workersInvocationsAdaptive","sum{requests errors} quantiles{cpuTimeP50 cpuTimeP99}"),query("d1AnalyticsAdaptiveGroups","sum{rowsRead rowsWritten}")]);
+  const metric=(v)=>typeof v==="number"&&Number.isFinite(v)&&v>=0?v:null;
+  const data={status:workers.status==="ok"||d1.status==="ok"?"connected":"unavailable",asOf:end,windowStart:start,scope:"account",workers:{status:workers.status,requests:metric(workers.sum?.requests),errors:metric(workers.sum?.errors),cpuP50:metric(workers.quantiles?.cpuTimeP50),cpuP99:metric(workers.quantiles?.cpuTimeP99)},d1:{status:d1.status,rowsRead:metric(d1.sum?.rowsRead),rowsWritten:metric(d1.sum?.rowsWritten)}};
+  providerCache={start,at:Date.now(),data};return data;
+ })();try{return await providerInFlight;}finally{providerInFlight=null;}
+}
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 export async function storageAdmin(request,env,session){
  if(!await isAppearanceAdmin(env,session))return reply({error:"Global Admin only."},403);
@@ -39,5 +61,5 @@ export async function storageAdmin(request,env,session){
   drive=await env.DB.prepare("SELECT requests FROM drive_request_budget WHERE scope='global' AND bucket=? AND period=86400000").bind(day).first();
  }
  const activity=await env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN a.updated_at IS NULL THEN 1 ELSE 0 END),0) AS unknown,COALESCE(SUM(CASE WHEN a.updated_at<=? THEN 1 ELSE 0 END),0) AS inactive,COALESCE(SUM(CASE WHEN a.updated_at>? THEN 1 ELSE 0 END),0) AS active FROM families f LEFT JOIN app_settings a ON a.key='platform.storage.activity:'||f.id AND a.scope='platform' AND a.family_id IS NULL").bind(new Date(Date.now()-90*86400000).toISOString(),new Date(Date.now()-90*86400000).toISOString()).first();
- return reply({activity,policy,enabled:env.PHOTO_R2_PILOT==="true"&&!!env.PHOTOS,cache,r2Operations,driveRequests:Number(drive?.requests||0),geoRequests:Number(geo?.value_json||0)});
+ return reply({provider:await providerMetrics(env),activity,policy,enabled:env.PHOTO_R2_PILOT==="true"&&!!env.PHOTOS,cache,r2Operations,driveRequests:Number(drive?.requests||0),geoRequests:Number(geo?.value_json||0)});
 }
