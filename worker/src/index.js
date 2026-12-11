@@ -1,3 +1,4 @@
+import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot} from "./photo-r2-pilot.js";
 import {registrationHandlers} from "./registration.js";
 import {validCrop} from "./photo-crop.js";
 import { handleFamilyRooms } from "./family-rooms.js";
@@ -383,6 +384,7 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
   `).bind(mediaId, familyId).first();
   if (!media || media.moderation_status !== "approved") return json({ error: "Memory not found or not available." }, 404);
   if (kind !== "thumbnail" && kind !== "viewer" && kind !== media.media_type) return json({ error: "Media type does not match this link." }, 404);
+  const pilot=await readPilotPhoto(env,familyId,mediaId,kind).catch(()=>null);if(pilot)return pilot;
   const isDriveGeneratedThumbnail = kind === "thumbnail" && !media.thumbnail_drive_file_id;
   const driveFileId = kind === "thumbnail"
     ? (media.thumbnail_drive_file_id || media.drive_file_id)
@@ -716,6 +718,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
     env.DB.prepare("UPDATE memory_upload_sessions SET status = 'complete', media_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND user_id = ?")
       .bind(mediaId, now, sessionId, session.family_id, session.user_id)
   ]);
+  if(photoPilotEnabled(env)){await Promise.allSettled([savePilotPhoto(env,session.family_id,mediaId,"thumbnail",thumbnail,thumbnailDriveFileId),savePilotPhoto(env,session.family_id,mediaId,"viewer",viewerImage,viewerDriveFileId)]);}
   if(uploadSession.mime_type.startsWith("image/"))try{await importDriveMetadata(env,session,{id:mediaId,photo_date:null},metadata.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
   await markMemoryAlbumNeedsBinding(env, session.family_id, uploadSession.album_id, "New photos or videos were added");
   await clearFamilyMemoryListCaches(request, session.family_id);
@@ -845,6 +848,7 @@ async function handleMemoryUpload(request, env, session) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
   `).bind(id, session.family_id, session.user_id, uploaded.id, thumbnailDriveFileId, viewerDriveFileId, album.albumId,
     uploaded.name || file.name || "Family memory", caption, String(form.get("story") || "").trim().slice(0, 5000) || null, mimeType, mediaType, now, now).run();
+  if(photoPilotEnabled(env)){await Promise.allSettled([savePilotPhoto(env,session.family_id,id,"thumbnail",thumbnail,thumbnailDriveFileId),savePilotPhoto(env,session.family_id,id,"viewer",viewerImage,viewerDriveFileId)]);}
   if(mediaType==="image")try{await importDriveMetadata(env,session,{id,photo_date:null},uploaded.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
   await markMemoryAlbumNeedsBinding(env, session.family_id, album.albumId, "New photos or videos were added");
   await clearFamilyMemoryListCaches(request, session.family_id);
@@ -2233,6 +2237,8 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleCompleteMemoryUploadSession(request, env, session, uploadSessionMatch[1]);
       }
+      if(url.pathname==="/api/memories/photo-storage"&&request.method==="GET"){const session=await getSession(request,env);if(!session||session.role==="guest")return json({error:"Unauthorized."},403);return json({enabled:photoPilotEnabled(env),owner:session.role==="owner"});}
+      if(url.pathname==="/api/memories/archive-photos"&&request.method==="POST"){const session=await getSession(request,env);if(!session||session.role!=="owner"||request.headers.get("Origin")!==url.origin)return json({error:"Unauthorized."},403);try{return json(await archivePilot(env,session,getDriveAccessToken,googleApi));}catch(error){return json({error:"Archive could not be verified. Your memories are unchanged."},409);}}
       if (url.pathname === "/api/memories/upload" && request.method === "POST") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
