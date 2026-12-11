@@ -2644,6 +2644,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     const finish=()=>{ghost.remove();img.style.visibility="";};anim.onfinish=finish;anim.oncancel=finish;
   }
   function expandPhoto(){
+    resetViewerCardSize();
     const img=viewer?.querySelector(".memory-viewer-frame");if(!img)return;
     const from=visiblePhotoRect(img);viewer.classList.add("is-photo-expanded");positionExpandedPhoto();
     animatePhotoBetween(img,from,visiblePhotoRect(img));
@@ -2658,11 +2659,11 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
   function closeViewer(){
     if(viewer?.classList.contains("is-editing-memory"))return;
     if(viewer?.classList.contains("is-photo-expanded")){collapseExpandedPhoto();return;}
-    if(viewer){viewer.remove();viewer=null;document.removeEventListener("keydown",onKey);}
+    if(viewer){resetViewerCardSize();viewer.remove();viewer=null;document.removeEventListener("keydown",onKey);}
   }
   function closeUpdateForm(){const panel=viewer?.querySelector(".memory-update-panel");if(panel)panel.hidden=true;viewer?.classList.remove("is-editing-memory");}
   function openUpdateForm(record){
-    if(!record)return;
+    if(!record)return;resetViewerCardSize();
     const panel=viewer.querySelector(".memory-update-panel");
     const form=panel.querySelector(".memory-update-form");
     const caption=panel.querySelector(".memory-update-caption");
@@ -2703,8 +2704,30 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
       finally{save.disabled=false;save.textContent="Save changes";}
     };
   }
+  let viewerResizeTimer=0, viewerResizeVersion=0;
+  function resetViewerCardSize(){
+    viewerResizeVersion++;clearTimeout(viewerResizeTimer);
+    const card=viewer?.querySelector(".memory-lightbox-content");
+    if(card){card.style.removeProperty("height");card.style.removeProperty("transition");}
+  }
+  function resizeViewerCard(change){
+    const card=viewer?.querySelector(".memory-lightbox-content");
+    const animate=card&&viewer.dataset.hasShownMedia==="1"&&matchMedia("(max-width:620px)").matches&&!matchMedia("(prefers-reduced-motion:reduce)").matches&&!viewer.classList.contains("is-editing-memory")&&!viewer.classList.contains("is-photo-expanded");
+    if(!animate){resetViewerCardSize();change();return;}
+    const from=card.getBoundingClientRect().height;
+    resetViewerCardSize();const version=viewerResizeVersion;
+    card.style.setProperty("transition","none","important");
+    change();
+    const to=card.getBoundingClientRect().height;
+    if(Math.abs(to-from)<1){card.style.removeProperty("transition");return;}
+    card.style.setProperty("height",from+"px","important");void card.offsetHeight;
+    card.style.setProperty("transition","height 290ms cubic-bezier(.22,.75,.25,1)","important");
+    card.style.setProperty("height",to+"px","important");
+    viewerResizeTimer=setTimeout(()=>{if(version===viewerResizeVersion&&card.isConnected)resetViewerCardSize();},320);
+  }
   function showItem(){
     if(viewer?.classList.contains("is-editing-memory"))return;
+    const owner=viewer;
     const item=items[activeIndex];if(!item)return;
     closeUpdateForm();
     viewer.querySelector(".memory-editorial-menu")?.removeAttribute("open");
@@ -2716,74 +2739,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     const isVideo=item.classList.contains("memory-video-item")&&Boolean(element?.dataset.originalSrc);
     const requestId=String((Number(viewer.dataset.mediaRequest)||0)+1);
     viewer.dataset.mediaRequest=requestId;
-    if(isVideo){
-      viewer.style.setProperty("--memory-photo-ratio","1.7777778");
-      const video=document.createElement("video");video.src=source;
-      video.addEventListener("loadedmetadata",()=>{if(viewer?.dataset.mediaRequest===requestId&&video.videoHeight)viewer.style.setProperty("--memory-photo-ratio",String(video.videoWidth/video.videoHeight));},{once:true});
-      video.onerror=()=>{if(record?.legacyContentUrl&&video.src!==record.legacyContentUrl)video.src=record.legacyContentUrl;};
-      video.controls=true;video.autoplay=true;video.playsInline=true;
-      video.addEventListener("loadeddata",()=>{if(viewer?.dataset.mediaRequest===requestId)media.replaceChildren(video);},{once:true});
-      if(!media.querySelector("video"))media.replaceChildren(video);
-    }else{
-      // Use exactly one visible image element. The fixed viewport frame keeps
-      // portrait and landscape dimensions from changing the viewer layout.
-      let current=media.querySelector("img.memory-viewer-frame");
-      if(current)current.className="memory-viewer-frame";
-      Array.from(media.children).forEach(child=>{
-        if(child!==current)child.remove();
-      });
-
-      const displayNextImage=async()=>{
-        let nextImage;
-        try{
-          nextImage=await preloadViewerImage(viewerSource,"high");
-        }catch(error){
-          if(record?.legacyContentUrl&&source!==record.legacyContentUrl){
-            try{nextImage=await preloadViewerImage(record.legacyContentUrl,"high");}
-            catch(fallbackError){return;}
-          }else{return;}
-        }
-        if(viewer.dataset.mediaRequest!==requestId)return;
-        if(!record?.viewerUrl)backfillMemoryViewerImage(record,nextImage,element);
-
-        // A cached image that is already on screen needs no transition.
-        if(nextImage===current&&current?.isConnected){
-          current.className="memory-viewer-frame";
-          viewer.dataset.hasShownMedia="1";
-          return;
-        }
-
-        // Fade the old photo away, then swap in the already-decoded image.
-        // There is never a second visible image layer or an intrinsic-size reflow.
-        if(current&&current.isConnected){
-          current.className="memory-viewer-frame memory-viewer-switching";
-          await new Promise(resolve=>window.setTimeout(resolve,135));
-          if(viewer.dataset.mediaRequest!==requestId)return;
-        }
-        viewer.style.setProperty("--memory-photo-ratio",String(nextImage.naturalWidth/nextImage.naturalHeight||1.5));
-        nextImage.alt="Family memory "+(activeIndex+1);
-        nextImage.className="memory-viewer-frame memory-viewer-revealing";
-        media.replaceChildren(nextImage);
-        void nextImage.offsetWidth;
-        requestAnimationFrame(()=>{
-          if(viewer?.dataset.mediaRequest===requestId&&nextImage.isConnected){
-            nextImage.classList.remove("memory-viewer-revealing");
-          }
-        });
-        viewer.dataset.hasShownMedia="1";
-      };
-      displayNextImage();
-
-      // Warm adjacent full-size images in the background at low priority.
-      for(const offset of [-1,1]){
-        const adjacent=items[(activeIndex+offset+items.length)%items.length];
-        if(!adjacent||adjacent.classList.contains("memory-video-item"))continue;
-        const adjacentMedia=adjacent.querySelector("img");
-        const adjacentRecord=adjacent._memoryItem;
-        const adjacentSource=adjacentMedia?.dataset.viewerSrc||adjacentRecord?.viewerUrl||adjacentMedia?.dataset.originalSrc||adjacentMedia?.src;
-        if(adjacentSource)preloadViewerImage(adjacentSource,"low").catch(()=>{});
-      }
-    }
+    const updateDetails=()=>{
     viewer.querySelector(".memory-lightbox-count").textContent="MEMORY "+String(activeIndex+1).padStart(2,"0")+" / "+String(items.length).padStart(2,"0");
     viewer.querySelector(".memory-lightbox-privacy").textContent=homeText("Shared privately with your family","မိသားစုအတွင်း သီးသန့်မျှဝေထားပါသည်");
     const title=viewer.querySelector(".memory-lightbox-caption");fitMemoryTitle(title,record?.caption||"",18,24,false);title.hidden=!title.textContent;
@@ -2804,6 +2760,78 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     viewer.querySelector(".memory-lightbox-delete").onclick=async()=>{if(!record)return;try{await deleteMemoryRecord(record.id);closeViewer();}catch(err){alert(err.message);}};
     viewer.querySelector(".memory-lightbox-prev").disabled=items.length<2;
     viewer.querySelector(".memory-lightbox-next").disabled=items.length<2;
+    };
+    if(isVideo){
+      resizeViewerCard(()=>{viewer.style.setProperty("--memory-photo-ratio","1.7777778");updateDetails();});
+      const video=document.createElement("video");video.src=source;
+      video.addEventListener("loadedmetadata",()=>{if(viewer===owner&&viewer?.dataset.mediaRequest===requestId&&video.videoHeight)resizeViewerCard(()=>viewer.style.setProperty("--memory-photo-ratio",String(video.videoWidth/video.videoHeight)));},{once:true});
+      video.onerror=()=>{if(record?.legacyContentUrl&&video.src!==record.legacyContentUrl)video.src=record.legacyContentUrl;};
+      video.controls=true;video.autoplay=true;video.playsInline=true;
+      video.addEventListener("loadeddata",()=>{if(viewer===owner&&viewer?.dataset.mediaRequest===requestId)resizeViewerCard(()=>media.replaceChildren(video));},{once:true});
+      if(!media.querySelector("video"))resizeViewerCard(()=>media.replaceChildren(video));
+    }else{
+      // Use exactly one visible image element. The fixed viewport frame keeps
+      // portrait and landscape dimensions from changing the viewer layout.
+      let current=media.querySelector("img.memory-viewer-frame");
+      if(current)current.className="memory-viewer-frame";else updateDetails();
+      Array.from(media.children).forEach(child=>{
+        if(child!==current)child.remove();
+      });
+
+      const displayNextImage=async()=>{
+        let nextImage;
+        try{
+          nextImage=await preloadViewerImage(viewerSource,"high");
+        }catch(error){
+          if(record?.legacyContentUrl&&source!==record.legacyContentUrl){
+            try{nextImage=await preloadViewerImage(record.legacyContentUrl,"high");}
+            catch(fallbackError){return;}
+          }else{return;}
+        }
+        if(viewer!==owner||viewer.dataset.mediaRequest!==requestId||viewer.classList.contains("is-editing-memory"))return;
+        if(!record?.viewerUrl)backfillMemoryViewerImage(record,nextImage,element);
+
+        // A cached image that is already on screen needs no transition.
+        if(nextImage===current&&current?.isConnected){
+          current.className="memory-viewer-frame";
+          resizeViewerCard(updateDetails);
+          viewer.dataset.hasShownMedia="1";
+          return;
+        }
+
+        // Fade the old photo away, then swap in the already-decoded image.
+        // There is never a second visible image layer or an intrinsic-size reflow.
+        if(current&&current.isConnected){
+          current.className="memory-viewer-frame memory-viewer-switching";
+          await new Promise(resolve=>window.setTimeout(resolve,135));
+          if(viewer.dataset.mediaRequest!==requestId)return;
+        }
+        resizeViewerCard(()=>{
+        viewer.style.setProperty("--memory-photo-ratio",String(nextImage.naturalWidth/nextImage.naturalHeight||1.5));
+        nextImage.alt="Family memory "+(activeIndex+1);
+        nextImage.className="memory-viewer-frame memory-viewer-revealing";
+        media.replaceChildren(nextImage);updateDetails();
+        });
+        void nextImage.offsetWidth;
+        requestAnimationFrame(()=>{
+          if(viewer===owner&&viewer?.dataset.mediaRequest===requestId&&nextImage.isConnected){
+            nextImage.classList.remove("memory-viewer-revealing");
+          }
+        });
+        viewer.dataset.hasShownMedia="1";
+      };
+      displayNextImage();
+
+      // Warm adjacent full-size images in the background at low priority.
+      for(const offset of [-1,1]){
+        const adjacent=items[(activeIndex+offset+items.length)%items.length];
+        if(!adjacent||adjacent.classList.contains("memory-video-item"))continue;
+        const adjacentMedia=adjacent.querySelector("img");
+        const adjacentRecord=adjacent._memoryItem;
+        const adjacentSource=adjacentMedia?.dataset.viewerSrc||adjacentRecord?.viewerUrl||adjacentMedia?.dataset.originalSrc||adjacentMedia?.src;
+        if(adjacentSource)preloadViewerImage(adjacentSource,"low").catch(()=>{});
+      }
+    }
   }
   function onKey(event){
     if(!viewer)return;

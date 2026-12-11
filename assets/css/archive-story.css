@@ -458,3 +458,27 @@ html:root body #memoriesPage #memoryAlbumStory{background-size:cover,var(--photo
   position:fixed!important;inset:auto!important;left:50%!important;bottom:calc(6px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;flex:0 0 auto!important;margin:0!important;
  }
 }
+
+/* Apply the same optical surface to the normal memory detail card.
+   Full-photo and editing modes intentionally retain their own surfaces. */
+html:root[data-surface-style="crystal"] body .memory-lightbox:not(.is-editing-memory):not(.is-photo-expanded){
+ background:linear-gradient(145deg,color-mix(in srgb,var(--crystal-ambient-a) 16%,transparent),transparent 50%,color-mix(in srgb,var(--crystal-ambient-c) 12%,transparent)),color-mix(in srgb,var(--jn-paper) 48%,transparent)!important;
+ backdrop-filter:blur(8px) saturate(120%)!important;
+ -webkit-backdrop-filter:blur(8px) saturate(120%)!important;
+}
+html:root[data-surface-style="crystal"] body .memory-lightbox:not(.is-editing-memory):not(.is-photo-expanded)>.memory-lightbox-content{
+ background:radial-gradient(ellipse 90% 8% at 20% 0%,var(--crystal-clear-reflection),transparent 85%),linear-gradient(155deg,var(--crystal-clear-fill),transparent 65%,var(--crystal-clear-shade))!important;
+ border:1px solid var(--crystal-clear-edge)!important;border-top-color:var(--crystal-clear-rim)!important;
+ box-shadow:var(--crystal-clear-shadow)!important;
+ backdrop-filter:saturate(122%) brightness(1.06)!important;
+ -webkit-backdrop-filter:saturate(122%) brightness(1.06)!important;
+}
+html:root[data-surface-style="crystal"] body .memory-lightbox:not(.is-editing-memory):not(.is-photo-expanded) .memory-lightbox-meta{background:transparent!important;color:var(--jn-ink)!important}
+html:root[data-surface-style="crystal"] body .memory-lightbox:not(.is-editing-memory):not(.is-photo-expanded)>.memory-editorial-nav button{
+ background:var(--crystal-clear-fill)!important;border-color:var(--crystal-clear-edge)!important;color:var(--jn-ink)!important;
+}
+@media(prefers-reduced-transparency:reduce){
+ html:root[data-surface-style="crystal"] body .memory-lightbox:not(.is-editing-memory):not(.is-photo-expanded)>.memory-lightbox-content{background:var(--jn-cream)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+
+html:root[data-surface-style="crystal"] body .memory-lightbox:not(.is-editing-memory):not(.is-photo-expanded)>.memory-lightbox-credit{color:var(--jn-ink)!important;text-shadow:none!important}
