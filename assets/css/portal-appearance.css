@@ -353,3 +353,9 @@ html:root body .memory-album-editor label{color:var(--jn-muted-ink);font-size:13
  html:root body .memory-share-button{width:auto!important;flex:0 0 auto}
  html:root body .memory-draft-add{min-height:80px}
 }
+
+/* Center dialogs in the viewport, independent of the legacy cover picker offsets. */
+html:root body #memoryUploadNote:not([hidden]){position:fixed!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:12px!important;transform:none!important}
+html:root body #memoryUploadNote .memory-composer-dialog{position:relative!important;inset:auto!important;transform:none!important;margin:0!important;max-height:calc(100dvh - 24px)!important;border-radius:22px!important}
+html:root body dialog.memory-photo-info-dialog{position:fixed!important;inset:0!important;margin:auto!important;transform:none!important;max-width:calc(100vw - 32px)!important;max-height:calc(100dvh - 32px)!important;box-sizing:border-box!important;overflow:auto}
+html:root body #familyFloatingNav{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:max-content!important;max-width:calc(100vw - 24px)!important}
