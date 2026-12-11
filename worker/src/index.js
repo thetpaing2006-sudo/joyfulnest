@@ -833,6 +833,12 @@ async function handleProfilePhotoContent(request,env,session,id){
   return new Response(response.body,{headers:{"Content-Type":asset.mimeType,"Cache-Control":"private, max-age=3600","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
 }
 
+async function ensureAlbumHashIndex(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS album_upload_hashes (family_id TEXT NOT NULL, album_id TEXT NOT NULL, sha256 TEXT NOT NULL, media_id TEXT NOT NULL, PRIMARY KEY(family_id, album_id, sha256))").run();
+}
+async function albumHashExisting(env, familyId, albumId, hash) {
+  return env.DB.prepare("SELECT m.id FROM album_upload_hashes h JOIN family_media m ON m.id=h.media_id AND m.family_id=h.family_id AND m.album_id=h.album_id WHERE h.family_id=? AND h.album_id=? AND h.sha256=? AND m.moderation_status='approved'").bind(familyId,albumId,hash).first();
+}
 async function handleMemoryUpload(request, env, session) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
     return json({ error: "Google Drive is not configured yet. Upload is disabled." }, 503);
@@ -855,6 +861,10 @@ async function handleMemoryUpload(request, env, session) {
   const {token:accessToken,connection,accountId}=target;
   const album = await findOrCreateAlbumFolder(env, accessToken, session.family_id, connection.root_folder_id, albumName,accountId);
   if((await driveAccountForAlbum(env,session.family_id,album.albumId))!==accountId)return json({error:"Album storage changed. Please retry the upload."},409);
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer())), b => b.toString(16).padStart(2,"0")).join("");
+  await ensureAlbumHashIndex(env);
+  const duplicate = await albumHashExisting(env,session.family_id,album.albumId,hash);
+  if (duplicate) return json({ok:true,mediaId:duplicate.id,duplicate:true,visibleInGallery:true});
   const originalUpload = async () => {
     const uploadForm = new FormData();
     uploadForm.append("metadata", new Blob([JSON.stringify({
@@ -920,13 +930,24 @@ async function handleMemoryUpload(request, env, session) {
   const [uploaded, thumbnailDriveFileId, viewerDriveFileId] = await Promise.all([originalUpload(), thumbnailUpload(), viewerUpload()]);
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
-  await env.DB.prepare(`
+  try {
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM album_upload_hashes WHERE family_id=? AND album_id=? AND sha256=? AND NOT EXISTS (SELECT 1 FROM family_media m WHERE m.id=album_upload_hashes.media_id AND m.family_id=album_upload_hashes.family_id AND m.album_id=album_upload_hashes.album_id)").bind(session.family_id,album.albumId,hash),
+    env.DB.prepare("INSERT INTO album_upload_hashes (family_id,album_id,sha256,media_id) VALUES (?,?,?,?)").bind(session.family_id,album.albumId,hash,id),
+    env.DB.prepare(`
     INSERT INTO family_media
       (id, family_id, uploaded_by, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, file_name, caption, story, mime_type, media_type,
        moderation_status, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
   `).bind(id, session.family_id, session.user_id, uploaded.id, thumbnailDriveFileId, viewerDriveFileId, album.albumId,
-    uploaded.name || file.name || "Family memory", caption, String(form.get("story") || "").trim().slice(0, 5000) || null, mimeType, mediaType, now, now).run();
+    uploaded.name || file.name || "Family memory", caption, String(form.get("story") || "").trim().slice(0, 5000) || null, mimeType, mediaType, now, now)
+  ]);
+  } catch (error) {
+    const winner = await albumHashExisting(env,session.family_id,album.albumId,hash);
+    if (!winner) throw error;
+    await Promise.allSettled([uploaded.id,thumbnailDriveFileId,viewerDriveFileId].filter(Boolean).map(fileId => googleApi(env,session.family_id,accessToken,"/files/"+encodeURIComponent(fileId),{method:"DELETE"})));
+    return json({ok:true,mediaId:winner.id,duplicate:true,visibleInGallery:true});
+  }
   if(photoPilotEnabled(env)){await Promise.allSettled([savePilotPhoto(env,session.family_id,id,"thumbnail",thumbnail,thumbnailDriveFileId),savePilotPhoto(env,session.family_id,id,"viewer",viewerImage,viewerDriveFileId)]);}
   if(mediaType==="image")try{await importDriveMetadata(env,session,{id,photo_date:null},uploaded.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
   await markMemoryAlbumNeedsBinding(env, session.family_id, album.albumId, "New photos or videos were added");
