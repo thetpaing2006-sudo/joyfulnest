@@ -51,7 +51,7 @@ export function registrationHandlers({json,readJson,validOrigin,validEmail,rando
    const now=new Date().toISOString();
    if(request.method==="GET"){
     const rows=await env.DB.prepare("SELECT m.id,m.user_id AS userId,u.display_name AS name,u.email,m.role,m.status FROM family_members m JOIN users u ON u.id=m.user_id WHERE m.family_id=? ORDER BY m.created_at").bind(session.family_id).all();
-    const members=rows.results||[]; for(const m of members){const rel=await lookup(env,key("relationship",session.family_id+"."+m.userId));m.relationship=rel?.label||"";}
+    const members=rows.results||[]; for(const m of members){const rel=await lookup(env,key("relationship",session.family_id+"."+m.userId));m.relationship=rel?.label||"";m.parentId=rel?.parentId||"";const p=await lookup(env,key("permissions",session.family_id+"."+m.userId));m.restrictions=Array.isArray(p?.denied)?p.denied:[];}
     if(path.endsWith("/members"))return json({members});
     const inv=await env.DB.prepare("SELECT id,email,role,created_at AS createdAt,expires_at AS expiresAt,accepted_at AS acceptedAt,revoked_at AS revokedAt FROM invitations WHERE family_id=? ORDER BY created_at DESC LIMIT 100").bind(session.family_id).all();
     return json({requests:members.filter(m=>m.status==="invited"),invitations:(inv.results||[]).map(i=>({...i,status:i.revokedAt?"revoked":i.acceptedAt?(members.find(m=>m.email===i.email)?.status==="active"?"accepted":members.find(m=>m.email===i.email)?.status==="removed"?"declined":"pending"):i.expiresAt<=now?"expired":"invited"}))});
@@ -62,8 +62,19 @@ export function registrationHandlers({json,readJson,validOrigin,validEmail,rando
     if(request.method!=="PATCH")return json({error:"Method not allowed."},405);
     const m=await env.DB.prepare("SELECT id,user_id,role,status FROM family_members WHERE id=? AND family_id=?").bind(String(b.id),session.family_id).first();
     if(!m||m.user_id===session.user_id||!roles.includes(m.role))return json({error:"Member cannot be managed."},403);
-    if(b.relationship!==undefined&&(b.role!==undefined||b.status!==undefined))return json({error:"Update relationship separately."},400);
-    if(b.relationship!==undefined){if(typeof b.relationship!=="string"||b.relationship.length>100)return json({error:"Invalid relationship."},400);const k=key("relationship",session.family_id+"."+m.user_id);await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,updated_at) VALUES (?,?,'platform',?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at").bind(k,JSON.stringify({label:b.relationship.trim()}),now).run();return json({ok:true});}
+    if(b.restrictions!==undefined){
+     if(session.role!=="owner"||m.status!=="active"||!["parent","child"].includes(m.role)||!Array.isArray(b.restrictions)||b.restrictions.some(x=>!["calendarWrite","kitchenWrite","hubPost","memoryUpload"].includes(x)))return json({error:"Invalid permission change."},403);
+     const k=key("permissions",session.family_id+"."+m.user_id);
+     await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,updated_at) VALUES (?,?,'platform',?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at").bind(k,JSON.stringify({denied:[...new Set(b.restrictions)]}),now).run();return json({ok:true});
+    }
+    if(b.relationship!==undefined||b.parentId!==undefined){
+     if(m.status!=="active"||b.role!==undefined||b.status!==undefined)return json({error:"Update relationship separately."},400);
+     const k=key("relationship",session.family_id+"."+m.user_id),previous=await lookup(env,k)||{};
+     const label=b.relationship===undefined?(previous.label||""):b.relationship,parentId=b.parentId===undefined?(previous.parentId||""):b.parentId;
+     if(typeof label!=="string"||label.length>100||typeof parentId!=="string"||parentId===m.user_id)return json({error:"Invalid relationship."},400);
+     if(parentId){const rows=await env.DB.prepare("SELECT user_id FROM family_members WHERE family_id=? AND status='active' AND role<>'guest'").bind(session.family_id).all();const valid=new Set((rows.results||[]).map(x=>x.user_id));const seen=new Set([m.user_id]);let p=parentId;while(p){if(!valid.has(p)||seen.has(p))return json({error:"Choose a valid parent without forming a cycle."},400);seen.add(p);p=(await lookup(env,key("relationship",session.family_id+"."+p)))?.parentId||"";}}
+     await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,updated_at) VALUES (?,?,'platform',?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at").bind(k,JSON.stringify({label:label.trim(),parentId}),now).run();return json({ok:true});
+    }
     if(b.role!==undefined&&(!roles.includes(b.role)||m.status!=="active"))return json({error:"Invalid role."},400);
     if(b.status!==undefined&&(!["active","suspended","removed"].includes(b.status)||m.status==="removed"||m.status==="invited"&&b.status==="suspended"))return json({error:"Invalid status."},400);
     if(path.endsWith("/invitations")&&m.status!=="invited")return json({error:"Request already resolved."},409);
