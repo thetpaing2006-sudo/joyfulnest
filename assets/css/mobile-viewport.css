@@ -214,3 +214,46 @@ html:root body .page-shell #familyRoomPage .room-toolbar{gap:7px!important}
 html:root body .page-shell #familyRoomPage :is(.room-toolbar,.room-segments) button{min-height:42px!important;border-radius:13px!important}
 @media(max-width:360px){html:root body.jn-mobile-dock-active{--jn-mobile-gutter:12px}#familyMobileNav button{font-size:9px!important}html:root body .page-shell #dashboard .family-space-room:not([hidden]){min-height:139px!important}html:root body .page-shell #memoriesPage .memory-album-library .manus-album-info h3{font-size:15px!important}}
 }
+
+/* Mobile album gallery: enforce the portrait card against legacy archive grid rules. */
+@media(max-width:760px),(pointer:coarse) and (max-width:900px){
+ html:root body .page-shell #memoriesPage #memoryAlbumsGallery>.manus-album-card:not([hidden]){
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto 1fr!important;
+  align-items:stretch!important;justify-items:stretch!important;align-content:start!important;gap:0!important;
+  padding:0!important;min-height:0!important;height:auto!important;overflow:hidden!important;border-radius:19px!important;
+ }
+ html:root body .page-shell #memoriesPage #memoryAlbumsGallery>.manus-album-card>.manus-album-cover{
+  grid-column:1!important;grid-row:1!important;position:relative!important;display:block!important;
+  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:4/3!important;
+  margin:0!important;padding:0!important;border-radius:0!important;overflow:hidden!important;
+  background:var(--jn-paper-deep,var(--jn-paper))!important;
+ }
+ html:root body .page-shell #memoriesPage #memoryAlbumsGallery>.manus-album-card>.manus-album-cover img{
+  display:block!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important;
+ }
+ html:root body .page-shell #memoriesPage #memoryAlbumsGallery .manus-album-cover-empty{display:grid!important;place-items:center!important;width:100%!important;height:100%!important;min-height:0!important}
+ html:root body .page-shell #memoriesPage #memoryAlbumsGallery .manus-album-cover-count{
+  position:absolute!important;inset:auto 8px 8px auto!important;width:auto!important;max-width:calc(100% - 16px)!important;
+  min-width:0!important;white-space:nowrap!important;font-size:10px!important;line-height:1.25!important;
+  padding:5px 8px!important;border-radius:999px!important;background:#16232bbf!important;color:#fff!important;backdrop-filter:blur(10px);
+ }
+ html:root body .page-shell #memoriesPage #memoryAlbumsGallery>.manus-album-card>.manus-album-info{
+  grid-column:1!important;grid-row:2!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  justify-content:flex-start!important;min-width:0!important;width:100%!important;padding:10px 12px 13px!important;gap:4px!important;
+ }
+ html:root body .page-shell #memoriesPage #memoryAlbumsGallery .manus-album-info h3{margin:0!important;font-size:17px!important;line-height:1.28!important}
+ html:root body .page-shell #memoriesPage #memoryAlbumsGallery .manus-album-meta{order:1;min-height:0!important;font-size:10px!important;line-height:1.4!important;gap:3px!important}
+ html:root body .page-shell #memoriesPage #memoryAlbumsGallery .manus-album-story-copy{order:2;margin:2px 0 0!important;font-size:11px!important;line-height:1.45!important}
+ html:root body .page-shell #memoriesPage #memoryAlbumsGallery .manus-album-open{display:none!important}
+ html:root body .page-shell #memoriesPage #manusAlbumControls .archive-filter-group{align-items:center!important;gap:6px!important}
+ html:root body .page-shell #memoriesPage #manusAlbumControls #createMemoryAlbum.archive-new-album,
+ html:root body .page-shell #memoriesPage #manusAlbumControls #manusAlbumYearFilters .manus-year-filter{
+  box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  height:44px!important;min-height:44px!important;max-height:44px!important;min-width:56px!important;
+  padding:0 11px!important;border-radius:15px!important;font-size:12px!important;line-height:1.2!important;white-space:nowrap!important;flex:0 0 auto!important;
+ }
+ html:root body .page-shell #memoriesPage #manusAlbumControls #createMemoryAlbum.archive-new-album{gap:6px!important}
+ html:root body .page-shell #memoriesPage .memories-top-actions #openDriveSettings,
+ html:root body .page-shell #memoriesPage .memories-top-actions .theme-button{box-sizing:border-box!important;height:44px!important;min-height:44px!important;max-height:44px!important;border-radius:15px!important}
+ html:root body .page-shell #memoriesPage .memories-top-actions .theme-button{width:44px!important;min-width:44px!important;padding:0!important}
+}
