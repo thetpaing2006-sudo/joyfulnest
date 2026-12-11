@@ -2740,7 +2740,8 @@ document.getElementById("memoryAlbumDetailInlineBack").addEventListener("click",
    const viewHeight=window.visualViewport?.height||window.innerHeight;
    const footerRect=footer.getBoundingClientRect();
    const footerVisible=footerRect.top<viewHeight-80&&footerRect.bottom>0;
-   const show=active&&back.getBoundingClientRect().bottom<72&&!footerVisible;
+   const mobile=matchMedia("(max-width:760px), (pointer:coarse) and (max-width:900px)").matches;
+   const show=active&&(mobile||back.getBoundingClientRect().bottom<72&&!footerVisible);
    floating.classList.toggle("is-visible",show);floating.setAttribute("aria-hidden",String(!show));floating.tabIndex=show?0:-1;
  }
  function update(){if(!scheduled){scheduled=true;requestAnimationFrame(sync);}}
