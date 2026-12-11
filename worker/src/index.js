@@ -740,17 +740,17 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
       .bind(existing.id, new Date().toISOString(), sessionId, session.family_id, session.user_id).run();
     return json({ ok: true, mediaId: existing.id, alreadyCompleted: true });
   }
-  const claim = await env.DB.prepare("UPDATE memory_upload_sessions SET status = 'finalizing', updated_at = ? WHERE id = ? AND family_id = ? AND user_id = ? AND (status = 'pending' OR (status = 'finalizing' AND updated_at < ?))")
-    .bind(new Date().toISOString(), sessionId, session.family_id, session.user_id, new Date(Date.now() - 15 * 60 * 1000).toISOString()).run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS memory_upload_finalization_locks (session_id TEXT PRIMARY KEY, claimed_at TEXT NOT NULL)").run();
+  const claim = await env.DB.prepare("INSERT OR IGNORE INTO memory_upload_finalization_locks(session_id,claimed_at) SELECT id,? FROM memory_upload_sessions WHERE id=? AND family_id=? AND user_id=? AND status='pending'").bind(new Date().toISOString(),sessionId,session.family_id,session.user_id).run();
   if (!claim.meta?.changes) {
     const current = await env.DB.prepare("SELECT status, media_id FROM memory_upload_sessions WHERE id = ? AND family_id = ? AND user_id = ?")
       .bind(sessionId, session.family_id, session.user_id).first();
     if (current?.status === "complete" && current.media_id) return json({ ok: true, mediaId: current.media_id, alreadyCompleted: true });
     return json({ error: "Upload is already being finalized. Please retry shortly.", code: "UPLOAD_FINALIZING" }, 409);
   }
+  try {
   const hash = String(metadata.sha256Checksum || "").toLowerCase();
   if (!/^[a-f0-9]{64}$/.test(hash)) {
-    await env.DB.prepare("UPDATE memory_upload_sessions SET status='pending', updated_at=? WHERE id=? AND family_id=? AND user_id=? AND status='finalizing'").bind(new Date().toISOString(),sessionId,session.family_id,session.user_id).run();
     return json({error:"Google Drive checksum is not ready. Please retry finalization.",code:"CHECKSUM_PENDING"},503);
   }
   await ensureAlbumHashIndex(env);
@@ -821,7 +821,6 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   } catch (error) {
     const winner = await albumHashExisting(env,session.family_id,uploadSession.album_id,hash);
     if (winner) return finishDuplicate(winner,[thumbnailDriveFileId,viewerDriveFileId]);
-    await env.DB.prepare("UPDATE memory_upload_sessions SET status='pending', updated_at=? WHERE id=? AND family_id=? AND user_id=? AND status='finalizing'").bind(new Date().toISOString(),sessionId,session.family_id,session.user_id).run();
     throw error;
   }
   if(photoPilotEnabled(env)){await Promise.allSettled([savePilotPhoto(env,session.family_id,mediaId,"thumbnail",thumbnail,thumbnailDriveFileId),savePilotPhoto(env,session.family_id,mediaId,"viewer",viewerImage,viewerDriveFileId)]);}
@@ -829,6 +828,9 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   await markMemoryAlbumNeedsBinding(env, session.family_id, uploadSession.album_id, "New photos or videos were added");
   await clearFamilyMemoryListCaches(request, session.family_id);
   return json({ ok: true, mediaId, fileName: metadata.name || uploadSession.file_name, moderationStatus: "approved" }, 201);
+  } finally {
+    await env.DB.prepare("DELETE FROM memory_upload_finalization_locks WHERE session_id=?").bind(sessionId).run();
+  }
 }
 
 async function handleProfilePhotoUpload(request,env,session){
