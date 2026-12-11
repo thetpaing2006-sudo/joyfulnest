@@ -411,7 +411,8 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     ? (media.thumbnail_drive_file_id || media.drive_file_id)
     : kind === "viewer" ? (media.viewer_drive_file_id || media.drive_file_id) : media.drive_file_id;
   if (!driveFileId) return json({ error: "Media file not found." }, 404);
-  const canonicalVariant=kind==="thumbnail"?media.thumbnail_drive_file_id:kind==="viewer"?media.viewer_drive_file_id:null;
+  // Legacy variant IDs remain readable; new previews are keyed by the original Drive ID.
+  const canonicalVariant=["thumbnail","viewer"].includes(kind)?driveFileId:null;
   if(!request.headers.get("Range")&&canonicalVariant&&photoPilotEnabled(env)){const pilot=await readPilotPhoto(env,familyId,mediaId,kind,canonicalVariant).catch(()=>null);if(pilot)return pilot;}else await countKpis(env,['media:r2-bypass']);
   await countKpis(env,['media:upstream-path']);
   const token = await getDriveAccessToken(env, familyId,media.album_id);
@@ -592,7 +593,7 @@ async function handleCreateMemoryUploadSession(request, env, session) {
   if (!fileName || !mediaType || !Number.isSafeInteger(size) || size <= 0 || size > maxSize) {
     return json({ error: "Photos may be up to 25 MB and videos up to 1 GB." }, 400);
   }
-  const target=await driveUploadTarget(env,session.family_id,albumName,size+2*1024*1024);if(target.error)return target.error;
+  const target=await driveUploadTarget(env,session.family_id,albumName,size);if(target.error)return target.error;
   const {token,connection,accountId}=target;
   const album = await findOrCreateAlbumFolder(env, token, session.family_id, connection.root_folder_id, albumName,accountId);
   if((await driveAccountForAlbum(env,session.family_id,album.albumId))!==accountId)return json({error:"Album storage changed. Please retry the upload."},409);
@@ -759,42 +760,8 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   };
   const duplicate = await albumHashExisting(env,session.family_id,uploadSession.album_id,hash);
   if (duplicate) return finishDuplicate(duplicate);
-  let thumbnailDriveFileId = null;
-  let viewerDriveFileId = null;
-  const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
-  const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
-  if (thumbnail instanceof File && thumbnail.size > 0 && thumbnail.size <= 700 * 1024 &&
-      ["image/jpeg", "image/webp"].includes(thumbnailMimeType)) {
-    try {
-      const thumbnailForm = new FormData();
-      thumbnailForm.append("metadata", new Blob([JSON.stringify({
-        name: "thumb-" + uploadSession.file_name.slice(0, 140) + thumbnailExtension,
-        mimeType: thumbnailMimeType,
-        parents: [uploadSession.drive_folder_id]
-      })], { type: "application/json" }));
-      thumbnailForm.append("file", thumbnail, thumbnail.name || ("thumbnail" + thumbnailExtension));
-      const thumbnailResponse = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + token },
-        body: thumbnailForm
-      });
-      const thumbnailResult = await thumbnailResponse.json().catch(() => ({}));
-      if (thumbnailResponse.ok && thumbnailResult.id) thumbnailDriveFileId = thumbnailResult.id;
-    } catch (error) {
-      console.warn("Memory thumbnail upload skipped", { errorName: error?.name || "Error" });
-    }
-  }
-  const viewerMimeType = viewerImage instanceof File ? String(viewerImage.type || "").toLowerCase() : "";
-  if (uploadSession.mime_type.startsWith("image/") && viewerImage instanceof File && viewerImage.size > 0 && viewerImage.size <= 1024 * 1024 && viewerMimeType === "image/jpeg") {
-    try {
-      const vf = new FormData();
-      vf.append("metadata", new Blob([JSON.stringify({ name: "viewer-" + uploadSession.file_name.slice(0, 140) + ".jpg", mimeType: "image/jpeg", parents: [uploadSession.drive_folder_id] })], { type: "application/json" }));
-      vf.append("file", viewerImage, viewerImage.name || "viewer.jpg");
-      const vr = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { Authorization: "Bearer " + token }, body: vf });
-      const vd = await vr.json().catch(() => ({}));
-      if (vr.ok && vd.id) viewerDriveFileId = vd.id;
-    } catch (error) { console.warn("Memory viewer image upload skipped", { errorName: error?.name || "Error" }); }
-  }
+  // Originals are the only new durable Drive media files. Derivatives are disposable R2 copies.
+  const thumbnailDriveFileId=null,viewerDriveFileId=null;
   const mediaId = crypto.randomUUID();
   const now = new Date().toISOString();
   try {
@@ -817,7 +784,8 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
     if (winner) return finishDuplicate(winner,[thumbnailDriveFileId,viewerDriveFileId]);
     throw error;
   }
-  if(photoPilotEnabled(env)){await Promise.allSettled([savePilotPhoto(env,session.family_id,mediaId,"thumbnail",thumbnail,thumbnailDriveFileId),savePilotPhoto(env,session.family_id,mediaId,"viewer",viewerImage,viewerDriveFileId)]);}
+  const avoided=[...(thumbnail instanceof File&&thumbnail.size>0&&thumbnail.size<=700*1024&&["image/jpeg","image/webp"].includes(thumbnail.type)?["drive:avoided-thumbnail-upload"]:[]),...(viewerImage instanceof File&&viewerImage.size>0&&viewerImage.size<=1024*1024&&viewerImage.type==="image/jpeg"?["drive:avoided-viewer-upload"]:[])];if(avoided.length)await countKpis(env,avoided);
+  if(photoPilotEnabled(env)){await Promise.allSettled([savePilotPhoto(env,session.family_id,mediaId,"thumbnail",thumbnail,driveFileId),savePilotPhoto(env,session.family_id,mediaId,"viewer",viewerImage,driveFileId)]);}
   if(uploadSession.mime_type.startsWith("image/"))try{await importDriveMetadata(env,session,{id:mediaId,photo_date:null},metadata.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
   await markMemoryAlbumNeedsBinding(env, session.family_id, uploadSession.album_id, "New photos or videos were added");
   await clearFamilyMemoryListCaches(request, session.family_id);
@@ -918,7 +886,7 @@ async function handleMemoryUpload(request, env, session) {
   if (!mediaType) {
     return json({ error: "Choose a supported photo or video file." }, 400);
   }
-  const target=await driveUploadTarget(env,session.family_id,albumName.slice(0,80)||"Everyday moments",file.size+2*1024*1024);if(target.error)return target.error;
+  const target=await driveUploadTarget(env,session.family_id,albumName.slice(0,80)||"Everyday moments",file.size);if(target.error)return target.error;
   const {token:accessToken,connection,accountId}=target;
   const album = await findOrCreateAlbumFolder(env, accessToken, session.family_id, connection.root_folder_id, albumName,accountId);
   if((await driveAccountForAlbum(env,session.family_id,album.albumId))!==accountId)return json({error:"Album storage changed. Please retry the upload."},409);
@@ -943,52 +911,8 @@ async function handleMemoryUpload(request, env, session) {
     if (!response.ok || !data.id) throw new Error("Google Drive could not save this file.");
     return data;
   };
-  const thumbnailUpload = async () => {
-    const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
-    const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
-    if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 700 * 1024 ||
-        !["image/jpeg", "image/webp"].includes(thumbnailMimeType)) return null;
-    try {
-      const tf = new FormData();
-      tf.append("metadata", new Blob([JSON.stringify({
-        name: "thumb-" + String(file.name || "memory").slice(0, 150) + thumbnailExtension,
-        mimeType: thumbnailMimeType,
-        parents: [album.folderId]
-      })], { type: "application/json" }));
-      tf.append("file", thumbnail, thumbnail.name || ("thumbnail" + thumbnailExtension));
-      const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + accessToken },
-        body: tf
-      });
-      const data = await response.json();
-      return response.ok && data.id ? data.id : null;
-    } catch (error) {
-      console.warn("Thumbnail upload skipped", { errorName: error?.name || "Error" });
-      return null;
-    }
-  };
-  const viewerUpload = async () => {
-    if (!mimeType.startsWith("image/") || !(viewerImage instanceof File) || !viewerImage.size ||
-        viewerImage.size > 1024 * 1024 || String(viewerImage.type || "").toLowerCase() !== "image/jpeg") return null;
-    try {
-      const vf = new FormData();
-      vf.append("metadata", new Blob([JSON.stringify({
-        name: "viewer-" + String(file.name || "memory").slice(0, 150) + ".jpg",
-        mimeType: "image/jpeg", parents: [album.folderId]
-      })], { type: "application/json" }));
-      vf.append("file", viewerImage, viewerImage.name || "viewer.jpg");
-      const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
-        method: "POST", headers: { Authorization: "Bearer " + accessToken }, body: vf
-      });
-      const data = await response.json();
-      return response.ok && data.id ? data.id : null;
-    } catch (error) {
-      console.warn("Viewer image upload skipped", { errorName: error?.name || "Error" });
-      return null;
-    }
-  };
-  const [uploaded, thumbnailDriveFileId, viewerDriveFileId] = await Promise.all([originalUpload(), thumbnailUpload(), viewerUpload()]);
+  const uploaded=await originalUpload();
+  const thumbnailDriveFileId=null,viewerDriveFileId=null;
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   try {
@@ -1009,7 +933,8 @@ async function handleMemoryUpload(request, env, session) {
     await Promise.allSettled([uploaded.id,thumbnailDriveFileId,viewerDriveFileId].filter(Boolean).map(fileId => googleApi(env,session.family_id,accessToken,"/files/"+encodeURIComponent(fileId),{method:"DELETE"})));
     return json({ok:true,mediaId:winner.id,duplicate:true,visibleInGallery:true});
   }
-  if(photoPilotEnabled(env)){await Promise.allSettled([savePilotPhoto(env,session.family_id,id,"thumbnail",thumbnail,thumbnailDriveFileId),savePilotPhoto(env,session.family_id,id,"viewer",viewerImage,viewerDriveFileId)]);}
+  const avoided=[...(thumbnail instanceof File&&thumbnail.size>0&&thumbnail.size<=700*1024&&["image/jpeg","image/webp"].includes(thumbnail.type)?["drive:avoided-thumbnail-upload"]:[]),...(viewerImage instanceof File&&viewerImage.size>0&&viewerImage.size<=1024*1024&&viewerImage.type==="image/jpeg"?["drive:avoided-viewer-upload"]:[])];if(avoided.length)await countKpis(env,avoided);
+  if(photoPilotEnabled(env)){await Promise.allSettled([savePilotPhoto(env,session.family_id,id,"thumbnail",thumbnail,uploaded.id),savePilotPhoto(env,session.family_id,id,"viewer",viewerImage,uploaded.id)]);}
   if(mediaType==="image")try{await importDriveMetadata(env,session,{id,photo_date:null},uploaded.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
   await markMemoryAlbumNeedsBinding(env, session.family_id, album.albumId, "New photos or videos were added");
   await clearFamilyMemoryListCaches(request, session.family_id);
@@ -1103,119 +1028,25 @@ async function handleModerateMemory(request, env, session, mediaId) {
 }
 
 
-async function handleSaveMemoryThumbnail(request, env, session, mediaId) {
-  const form = await request.formData();
-  const thumbnail = form.get("thumbnail");
-  const thumbnailMimeType = thumbnail instanceof File ? String(thumbnail.type || "").toLowerCase() : "";
-  const thumbnailExtension = thumbnailMimeType === "image/jpeg" ? ".jpg" : ".webp";
-  if (!(thumbnail instanceof File) || !thumbnail.size || thumbnail.size > 700 * 1024 ||
-      !["image/jpeg", "image/webp"].includes(thumbnailMimeType)) {
-    return json({ error: "A JPEG or WebP thumbnail up to 700 KB is required." }, 400);
-  }
-  const media = await env.DB.prepare(`
-    SELECT fm.thumbnail_drive_file_id, fm.media_type, fm.file_name, fm.album_id, a.drive_folder_id
-    FROM family_media fm
-    LEFT JOIN family_memory_albums a ON a.id = fm.album_id AND a.family_id = fm.family_id
-    WHERE fm.id = ? AND fm.family_id = ? AND fm.moderation_status = 'approved'
-  `).bind(mediaId, session.family_id).first();
-  if (!media) return json({ error: "Memory not found." }, 404);
-  if (media.media_type !== "video") return json({ error: "Only video thumbnails can be generated this way." }, 400);
-  if (media.thumbnail_drive_file_id) return json({ ok: true, thumbnailDriveFileId: media.thumbnail_drive_file_id, existing: true });
-  let parentId = media.drive_folder_id;
-  if (!parentId) {
-    const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?").bind(session.family_id).first();
-    parentId = connection?.root_folder_id;
-  }
-  if (!parentId) return json({ error: "Family Drive folder not found." }, 409);
-  const token = await getDriveAccessToken(env, session.family_id,media.album_id);
-  const upload = new FormData();
-  upload.append("metadata", new Blob([JSON.stringify({
-    name: "thumb-" + String(media.file_name || "family-video").slice(0, 140) + thumbnailExtension,
-    mimeType: thumbnailMimeType,
-    parents: [parentId]
-  })], { type: "application/json" }));
-  upload.append("file", thumbnail, thumbnail.name || ("thumbnail" + thumbnailExtension));
-  const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + token },
-    body: upload
-  });
-  const result = await response.json();
-  if (!response.ok || !result.id) return json({ error: "Google Drive could not save the video thumbnail." }, 502);
-  const claimed=await env.DB.prepare("UPDATE family_media SET thumbnail_drive_file_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND thumbnail_drive_file_id IS NULL")
-    .bind(result.id, new Date().toISOString(), mediaId, session.family_id).run();
-  if(Number(claimed.meta?.changes)!==1){
-    const winner=await env.DB.prepare("SELECT thumbnail_drive_file_id FROM family_media WHERE id=? AND family_id=?").bind(mediaId,session.family_id).first();
-    // Only clean up the new, unreferenced file created by this request, never an existing variant.
-    if(winner?.thumbnail_drive_file_id!==result.id)await googleApi(env,session.family_id,token,"/files/"+encodeURIComponent(result.id),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})},"duplicate-variant-cleanup").catch(()=>{});
-    if(!winner?.thumbnail_drive_file_id)return json({error:"Memory no longer available."},409);
-    return json({ok:true,thumbnailDriveFileId:winner.thumbnail_drive_file_id,existing:true});
-  }
-  if(photoPilotEnabled(env))await savePilotPhoto(env,session.family_id,mediaId,"thumbnail",thumbnail,result.id).catch(()=>{});
-  await Promise.all([
-    media.album_id ? markMemoryAlbumNeedsBinding(env, session.family_id, media.album_id, "Video preview image was prepared") : Promise.resolve(),
-    clearFamilyMediaCache(request, session.family_id, mediaId),
-    clearFamilyMemoryListCaches(request, session.family_id)
-  ]);
-  return json({ ok: true, thumbnailDriveFileId: result.id }, 201);
+// Backfill endpoints accept previews only into the disposable cache, never into Drive.
+async function handleSaveMemoryThumbnail(request,env,session,mediaId){
+  const form=await request.formData(),thumbnail=form.get("thumbnail");
+  if(!(thumbnail instanceof File)||!thumbnail.size||thumbnail.size>700*1024||!["image/jpeg","image/webp"].includes(thumbnail.type))return json({error:"A JPEG or WebP thumbnail up to 700 KB is required."},400);
+  const media=await env.DB.prepare("SELECT drive_file_id,thumbnail_drive_file_id FROM family_media WHERE id=? AND family_id=? AND moderation_status='approved' AND media_type='video'").bind(mediaId,session.family_id).first();
+  if(!media)return json({error:"Video not found."},404);
+  if(media.thumbnail_drive_file_id)return json({ok:true,thumbnailDriveFileId:media.thumbnail_drive_file_id,existing:true});
+  const cached=await savePilotPhoto(env,session.family_id,mediaId,"thumbnail",thumbnail,media.drive_file_id).catch(()=>false);
+  return json({ok:true,cached,cacheOnly:true});
 }
-
-async function handleSaveMemoryViewerImage(request, env, session, mediaId) {
-  const form = await request.formData();
-  const viewerImage = form.get("viewerImage");
-  if (!(viewerImage instanceof File) || !viewerImage.size || viewerImage.size > 1024 * 1024 ||
-      String(viewerImage.type || "").toLowerCase() !== "image/jpeg") {
-    return json({ error: "A JPEG viewer image up to 1 MB is required." }, 400);
-  }
-  const media = await env.DB.prepare(`
-    SELECT fm.viewer_drive_file_id, fm.media_type, fm.file_name, fm.album_id, a.drive_folder_id
-    FROM family_media fm
-    LEFT JOIN family_memory_albums a ON a.id = fm.album_id AND a.family_id = fm.family_id
-    WHERE fm.id = ? AND fm.family_id = ? AND fm.moderation_status = 'approved'
-  `).bind(mediaId, session.family_id).first();
-  if (!media || media.media_type !== "image") return json({ error: "Photo not found." }, 404);
-  if (media.viewer_drive_file_id) {
-    const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
-    const key = await getFamilyMediaSigningKey(env);
-    const path = await signFamilyMediaPath(key, session.family_id, mediaId, "viewer", expiry);
-    return json({ ok: true, viewerUrl: new URL(path, request.url).toString(), existing: true });
-  }
-  let parentId = media.drive_folder_id;
-  if (!parentId) {
-    const connection = await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id = ?").bind(session.family_id).first();
-    parentId = connection?.root_folder_id;
-  }
-  if (!parentId) return json({ error: "Family Drive folder not found." }, 409);
-  const token = await getDriveAccessToken(env, session.family_id,media.album_id);
-  const upload = new FormData();
-  upload.append("metadata", new Blob([JSON.stringify({
-    name: "viewer-" + String(media.file_name || "family-photo").slice(0, 140) + ".jpg",
-    mimeType: "image/jpeg", parents: [parentId]
-  })], { type: "application/json" }));
-  upload.append("file", viewerImage, viewerImage.name || "viewer.jpg");
-  const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
-    method: "POST", headers: { Authorization: "Bearer " + token }, body: upload
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.id) return json({ error: "Google Drive could not save the viewer image." }, 502);
-  const claimed=await env.DB.prepare("UPDATE family_media SET viewer_drive_file_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND viewer_drive_file_id IS NULL")
-    .bind(result.id, new Date().toISOString(), mediaId, session.family_id).run();
-  if(Number(claimed.meta?.changes)!==1){
-    const winner=await env.DB.prepare("SELECT viewer_drive_file_id FROM family_media WHERE id=? AND family_id=?").bind(mediaId,session.family_id).first();
-    if(winner?.viewer_drive_file_id!==result.id)await googleApi(env,session.family_id,token,"/files/"+encodeURIComponent(result.id),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})},"duplicate-variant-cleanup").catch(()=>{});
-    if(!winner?.viewer_drive_file_id)return json({error:"Memory no longer available."},409);
-  }else if(photoPilotEnabled(env))await savePilotPhoto(env,session.family_id,mediaId,"viewer",viewerImage,result.id).catch(()=>{});
-  await Promise.all([
-    media.album_id ? markMemoryAlbumNeedsBinding(env, session.family_id, media.album_id, "High-resolution book image was prepared") : Promise.resolve(),
-    clearFamilyMediaCache(request, session.family_id, mediaId),
-    clearFamilyMemoryListCaches(request, session.family_id)
-  ]);
-  const saved = await env.DB.prepare("SELECT viewer_drive_file_id FROM family_media WHERE id = ? AND family_id = ?")
-    .bind(mediaId, session.family_id).first();
-  const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
-  const key = await getFamilyMediaSigningKey(env);
-  const path = await signFamilyMediaPath(key, session.family_id, mediaId, "viewer", expiry);
-  return json({ ok: true, viewerUrl: new URL(path, request.url).toString(), viewerDriveFileId: saved?.viewer_drive_file_id || result.id }, 201);
+async function handleSaveMemoryViewerImage(request,env,session,mediaId){
+  const form=await request.formData(),viewer=form.get("viewerImage");
+  if(!(viewer instanceof File)||!viewer.size||viewer.size>1024*1024||viewer.type!=="image/jpeg")return json({error:"A JPEG viewer image up to 1 MB is required."},400);
+  const media=await env.DB.prepare("SELECT drive_file_id,viewer_drive_file_id FROM family_media WHERE id=? AND family_id=? AND moderation_status='approved' AND media_type='image'").bind(mediaId,session.family_id).first();
+  if(!media)return json({error:"Photo not found."},404);
+  const url="/api/memories/"+encodeURIComponent(mediaId)+"/viewer";
+  if(media.viewer_drive_file_id)return json({ok:true,viewerUrl:url,existing:true});
+  const cached=await savePilotPhoto(env,session.family_id,mediaId,"viewer",viewer,media.drive_file_id).catch(()=>false);
+  return json({ok:true,cached,cacheOnly:true,viewerUrl:url});
 }
 
 const originalStatusCache=new Map();
@@ -2121,7 +1952,7 @@ async function handleListApprovedMemories(request, env, session, anniversary=nul
       const signed = await Promise.all([
         signFamilyMediaPath(signingKey, session.family_id, item.id, item.mediaType === "video" ? "video" : "image", expiry),
         signFamilyMediaPath(signingKey, session.family_id, item.id, "thumbnail", expiry),
-        item.viewerDriveFileId ? signFamilyMediaPath(signingKey, session.family_id, item.id, "viewer", expiry) : null
+        item.mediaType === "image" ? signFamilyMediaPath(signingKey, session.family_id, item.id, "viewer", expiry) : null
       ]);
       [contentPath, thumbnailPath, viewerPath] = signed;
     } catch (_) { /* Keep existing session-checked URLs. */ }
@@ -2129,7 +1960,7 @@ async function handleListApprovedMemories(request, env, session, anniversary=nul
     return {
       ...item,photoTime:extra.photoTime||null,...publicMemoryLocation(extra),
       contentUrl: new URL(contentPath, request.url).toString(),
-      viewerUrl: viewerPath ? new URL(viewerPath, request.url).toString() : null,
+      viewerUrl: viewerPath ? new URL(viewerPath, request.url).toString() : item.mediaType==="image"?"/api/memories/"+encodeURIComponent(item.id)+"/viewer":null,
       thumbnailUrl: thumbnailPath ? new URL(thumbnailPath, request.url).toString() : null,
       legacyContentUrl: "/api/memories/" + encodeURIComponent(item.id) + "/content",
       legacyThumbnailUrl: "/api/memories/" + encodeURIComponent(item.id) + "/thumbnail"
