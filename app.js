@@ -2636,13 +2636,13 @@ function renderAlbumHashControl(album){
  button.textContent=homeText("Index existing photos","ပုံဟောင်းများ စစ်ဆေးရန်");
  button.onclick=()=>{
    const userId=window.currentJoyfulnestUser?.id,key=userId+":"+album.id;if(albumHashRuns.has(key))return;
-   const dialog=document.createElement("dialog");dialog.className="album-cover-picker";
+   const dialog=document.createElement("dialog");dialog.className="album-cover-picker jn-duplicate-review";
    const heading=document.createElement("h3");heading.textContent=homeText("Index existing photos","ပုံဟောင်းများ စစ်ဆေးခြင်း");
    const note=document.createElement("p");note.textContent=homeText("Check original file hashes to prevent future duplicates. Existing photos will not be deleted.","နောက်ထပ် ပုံတူများ မဝင်လာစေရန် မူရင်းဖိုင်များကို စစ်ဆေးပါမည်။ ပုံဟောင်းများကို မဖျက်ပါ။");
    const status=document.createElement("p");status.setAttribute("role","status");
    const start=document.createElement("button");start.type="button";start.textContent=homeText("Start indexing","စတင်စစ်ဆေးမည်");
    const close=document.createElement("button");close.type="button";close.textContent=homeText("Close","ပိတ်မည်");
-   const matches=document.createElement("div");matches.style.cssText="max-height:45dvh;overflow:auto;display:grid;gap:12px";
+   const matches=document.createElement("div");matches.className="jn-duplicate-matches";const footer=document.createElement("div");footer.className="jn-duplicate-footer";footer.append(start,close);
    let cancelled=false;close.onclick=()=>dialog.close();dialog.addEventListener("close",()=>{cancelled=true;dialog.remove();});
    start.onclick=async()=>{
      if(albumHashRuns.has(key))return;
@@ -2651,16 +2651,16 @@ function renderAlbumHashControl(album){
      try{do{
        if(cancelled||window.currentJoyfulnestUser?.id!==userId)return;
        const result=await window.JoyfulnestAPI.request("/memory-albums/hash-backfill",{method:"POST",body:{albumId:album.id,cursor}});
-       for(const pair of result.duplicatePairs||[]){const card=document.createElement("section");const label=document.createElement("p");label.textContent=homeText("Original (left) · Duplicate (right)","မူရင်း (ဘယ်) · ပုံတူ (ညာ)");const row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";for(const id of [pair.keepId,pair.mediaId]){const img=document.createElement("img");img.src="/api/memories/"+encodeURIComponent(id)+"/thumbnail";img.loading="lazy";img.style.cssText="width:100%;height:110px;object-fit:contain;border-radius:10px";row.append(img);}const del=document.createElement("button");del.type="button";del.textContent=homeText("Delete duplicate","ပုံတူကို ဖျက်မည်");del.onclick=async()=>{if(!confirm(homeText("Delete only the duplicate? The original will remain.","ပုံတူကိုသာ ဖျက်မည်။ မူရင်းပုံ ကျန်ရှိပါမည်။")))return;del.disabled=true;try{const response=await fetch("/api/memories/"+encodeURIComponent(pair.mediaId),{method:"DELETE",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"Deletion failed");card.replaceChildren(document.createTextNode(homeText("Duplicate deletion requested","ပုံတူဖျက်ရန် တောင်းဆိုပြီး")));await loadApprovedMemories();if(activeMemoryAlbumId===album.id)openUploadedMemoryAlbum(album.id);}catch(error){del.disabled=false;alert(error.message);}};card.append(label,row,del);matches.append(card);}
+       for(const pair of result.duplicatePairs||[]){const card=document.createElement("section");card.className="jn-duplicate-card";const row=document.createElement("div");row.className="jn-duplicate-pair";for(const id of [pair.keepId,pair.mediaId]){const img=document.createElement("img");img.src="/api/memories/"+encodeURIComponent(id)+"/thumbnail";img.loading="lazy";const tile=document.createElement("div");const caption=document.createElement("small");caption.textContent=id===pair.keepId?homeText("Keep original","မူရင်းပုံ"):homeText("Duplicate","ပုံတူ");tile.append(caption,img);row.append(tile);}const del=document.createElement("button");del.type="button";del.textContent=homeText("Delete duplicate","ပုံတူကို ဖျက်မည်");del.disabled=true;del.onclick=async()=>{if(!confirm(homeText("Delete only the duplicate? The original will remain.","ပုံတူကိုသာ ဖျက်မည်။ မူရင်းပုံ ကျန်ရှိပါမည်။")))return;del.disabled=true;try{const response=await fetch("/api/memories/"+encodeURIComponent(pair.mediaId),{method:"DELETE",credentials:"same-origin"});const result=await response.json();if(!response.ok)throw Error(result.error||"Deletion failed");card.replaceChildren(document.createTextNode(homeText("Duplicate deletion requested","ပုံတူဖျက်ရန် တောင်းဆိုပြီး")));card.classList.add("is-deletion-requested");await loadApprovedMemories();if(activeMemoryAlbumId===album.id)openUploadedMemoryAlbum(album.id);}catch(error){del.disabled=false;alert(error.message);}};card.append(row,del);matches.append(card);}
        indexed+=result.indexed||0;duplicates+=result.duplicates||0;failed+=result.failed||0;skipped+=result.skipped||0;
        if(!result.done&&(!result.nextCursor||result.nextCursor===cursor))throw Error("Indexing cursor did not advance.");
        cursor=result.nextCursor;status.textContent=summary();
      }while(cursor!==null);
      if(!cancelled)status.textContent=homeText(failed||skipped?"Completed with exceptions. ":"Completed. ",failed||skipped?"အချို့ မအောင်မြင်ပါ။ ":"ပြီးပါပြီ။ ")+summary();
      }catch(error){status.textContent=summary()+" · "+error.message;}
-     finally{albumHashRuns.delete(key);start.disabled=false;start.textContent=homeText("Run again","ထပ်မံစစ်ဆေးမည်");}
+     finally{albumHashRuns.delete(key);start.disabled=false;for(const button of matches.querySelectorAll(".jn-duplicate-card>button"))button.disabled=false;start.textContent=homeText("Run again","ထပ်မံစစ်ဆေးမည်");}
    };
-   dialog.append(heading,note,status,matches,start,close);document.body.append(dialog);dialog.showModal();
+   dialog.append(heading,note,status,matches,footer);document.body.append(dialog);dialog.showModal();
  };
 }
 function openUploadedMemoryAlbum(albumId){
@@ -2711,6 +2711,7 @@ function openUploadedMemoryAlbum(albumId){
  renderMemoryAlbumDetailPhotos();
  detail.hidden=false;
  document.getElementById("memoryAlbumStoryTitle").focus({preventScroll:true});
+ document.getElementById("memoryAlbumDetailInlineBack").textContent=homeText("← All albums","← အယ်လ်ဘမ်များ");
  detail.scrollIntoView({block:"start"});
  document.getElementById("memoryAlbumDetailGallery").dataset.albumId=album.id;
 }
@@ -2721,6 +2722,7 @@ document.getElementById("memoryAlbumDetailInlineBack").addEventListener("click",
  document.getElementById("memoryAlbumsOverview").hidden=false;
  document.getElementById("memoryAlbumsHeading").hidden=false;
  activeMemoryAlbumId=null;activeMemoryAlbum=null;activeMemoryAlbumItems=[];
+ document.getElementById("memoriesPage").scrollTop=0;document.querySelector("#memoriesPage .memories-content")?.scrollTo({top:0});window.scrollTo({top:0});
 });
 document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>document.getElementById("memoryAlbumStory")?.scrollIntoView({behavior:"smooth",block:"start"}));
 
@@ -3570,7 +3572,7 @@ if(familyDock){
  const visible=id=>{const el=document.getElementById(id);return !!el&&!el.hidden};
  const current=()=>visible("dashboard")&&visible("familySettingsPage")?"settings":visible("memoriesPage")?"memories":visible("familyHubPage")?"family":visible("familyFinancePage")?"finance":"home";
  const sync=()=>{const u=window.currentJoyfulnestUser;const active=mq.matches&&!!u&&!visible("loginPage")&&!visible("publicContent")&&Object.values(pages).concat("familyRoomPage").some(visible)&&u.role!=="guest";dock.hidden=!active;document.body.classList.toggle("jn-mobile-dock-active",active);for(const b of dock.querySelectorAll("button")){const k=b.dataset.destination;b.hidden=k==="finance"&&!homeCanFinance(u);const on=k===current();b.classList.toggle("is-active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");b.querySelector("span").textContent=labels[k][document.documentElement.lang==="my"?1:0];}};
- dock.addEventListener("click",e=>{const b=e.target.closest("button[data-destination]");if(!b||b.hidden||b.dataset.destination===current()&&!visible("familyRoomPage"))return;const u=window.currentJoyfulnestUser;if(!u||u.role==="guest")return;const dest=b.dataset.destination;if(current()==="settings"){if(!settingsCanLeave())return;window.JoyfulnestSpace?.discardChanges?.();for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();document.getElementById("familySettingsPage").hidden=true;}if(dest==="home")showDashboard(u);else if(dest==="memories")showMemories();else if(dest==="family")showFamilyHub();else if(dest==="finance")showFamilyFinance();else if(dest==="settings")openFamilySettings("general");sync();});
+ dock.addEventListener("click",e=>{const b=e.target.closest("button[data-destination]");if(!b||b.hidden)return;if(b.dataset.destination==="memories"&&current()==="memories"&&visible("memoryAlbumDetailInline")){document.getElementById("memoryAlbumDetailInlineBack").click();return;}if(b.dataset.destination===current()&&!visible("familyRoomPage"))return;const u=window.currentJoyfulnestUser;if(!u||u.role==="guest")return;const dest=b.dataset.destination;if(current()==="settings"){if(!settingsCanLeave())return;window.JoyfulnestSpace?.discardChanges?.();for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();document.getElementById("familySettingsPage").hidden=true;}if(dest==="home")showDashboard(u);else if(dest==="memories")showMemories();else if(dest==="family")showFamilyHub();else if(dest==="finance")showFamilyFinance();else if(dest==="settings")openFamilySettings("general");sync();});
  const observer=new MutationObserver(sync);for(const id of [...Object.values(pages),"familyRoomPage","loginPage","publicContent"]) {const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:["hidden"]});}observer.observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});mq.addEventListener("change",sync);sync();
 })();
 
