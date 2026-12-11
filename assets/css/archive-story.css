@@ -272,7 +272,7 @@ html:root body .album-editor-media .memory-dropzone{display:flex;flex-direction:
 html:root body .album-editor-media .memory-selected-preview{max-height:260px;overflow:auto}
 
 html:root body #memoriesPage .memories-toolbar.memory-navigation{display:none!important}
-html:root body #memoriesPage :is(#createMemoryAlbum,#memoryAlbumStoryEdit){display:inline-flex!important;visibility:visible!important;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:12px;border:1px solid var(--jn-line);background:var(--jn-cream);color:var(--jn-ink);cursor:pointer;width:auto!important;max-width:100%;opacity:1!important}
+html:root body #memoriesPage #memoryAlbumStoryEdit{display:inline-flex!important;visibility:visible!important;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:12px;border:1px solid var(--jn-line);background:var(--jn-cream);color:var(--jn-ink);cursor:pointer;width:auto!important;max-width:100%;opacity:1!important}
 html:root body #memoriesPage #memoryAlbumStoryEdit{justify-self:end;align-self:start}
 
 /* Compact editorial album detail header */
@@ -309,8 +309,6 @@ html:root body #memoriesPage #memoryAlbumsOverview .mnf-section-heading h2{font-
 html:root body #memoriesPage #memoryAlbumsOverview .mnf-kicker{color:var(--portal-gold);font:700 11px/1.5 var(--portal-ui);letter-spacing:.15em}
 html:root body #memoriesPage .archive-collection-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:14px}
 html:root body #memoriesPage .archive-collection-count{font:500 12px/1.5 var(--portal-ui);color:var(--jn-muted-ink)}
-html:root body #memoriesPage #memoryAlbumsOverview #createMemoryAlbum{gap:6px!important;padding:8px 13px!important;border:1px solid var(--jn-line)!important;border-radius:999px!important;background:var(--jn-cream)!important;min-height:44px!important;font:600 13px/1.4 var(--portal-ui)!important}
-html:root body #memoriesPage #memoryAlbumsOverview #createMemoryAlbum:hover{border-color:var(--portal-gold)!important}
 html:root body #memoriesPage #memoryAlbumsOverview .archive-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
 html:root body #memoriesPage #memoryAlbumsOverview .manus-album-controls{align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 0 20px!important}
 html:root body #memoriesPage #memoryAlbumsOverview .manus-album-year-filters{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
