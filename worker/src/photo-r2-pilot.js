@@ -3,13 +3,21 @@ import {storagePolicy,reserveR2Operation} from "./storage-policy.js";
 const MAX=2*1024*1024, DAY=86400000;
 export const enabled=env=>!!env.PHOTOS&&env.PHOTO_R2_PILOT==="true";
 export function photoKey(family,id,kind,driveId){return ["families",family,id,kind,driveId].map(encodeURIComponent).join("/");}
+// Sample eligible cache lookups to avoid a telemetry write on every photo request.
+async function sampleLookup(env,hit){
+ if(Math.random()>=1/16)return;
+ try{
+  const day=Math.floor(Date.now()/DAY)*DAY;
+  await env.DB.prepare("INSERT INTO drive_request_budget(scope,bucket,period,requests) VALUES(?,?,?,1) ON CONFLICT(scope,bucket,period) DO UPDATE SET requests=requests+1").bind(hit?"cache-sample:hit":"cache-sample:miss",day,DAY).run();
+ }catch{/* Telemetry must not prevent photo access. */}
+}
 export async function readPhoto(env,family,id,kind,driveId){
  if(!enabled(env)||!driveId||!["thumbnail","viewer"].includes(kind))return null;
  const key=photoKey(family,id,kind,driveId);
  const row=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE object_key=? AND state='ready' AND expires_at>?").bind(key,Date.now()).first();
- if(!row)return null;
- if(!await reserveR2Operation(env,"read",await storagePolicy(env)))return null;
- const obj=await env.PHOTOS.get(key);if(!obj)return null;
+ if(!row){await sampleLookup(env,false);return null;}
+ if(!await reserveR2Operation(env,"read",await storagePolicy(env))){await sampleLookup(env,false);return null;}
+ const obj=await env.PHOTOS.get(key);await sampleLookup(env,!!obj);if(!obj)return null;
  return new Response(obj.body,{headers:{"Content-Type":obj.httpMetadata?.contentType||"image/jpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
 }
 export async function savePhoto(env,family,id,kind,file,driveId){
@@ -44,10 +52,16 @@ async function release(env,row){
  try{await env.PHOTOS.delete(row.object_key);await env.DB.prepare("DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND state='deleting'").bind(row.object_key).run();return true;}
  catch{await env.DB.prepare("UPDATE photo_r2_pilot_objects SET state='ready' WHERE object_key=? AND state='deleting'").bind(row.object_key).run();return false;}
 }
-export async function expireCache(env){
+export async function expireCache(env,includeInactive=true){
  if(!enabled(env))return;
- const rows=await env.DB.prepare("SELECT o.object_key FROM photo_r2_pilot_objects o WHERE o.state='ready' AND (o.expires_at<=? OR EXISTS(SELECT 1 FROM app_settings a WHERE a.key='platform.storage.activity:'||o.family_id AND a.scope='platform' AND a.family_id IS NULL AND a.updated_at<=?)) ORDER BY o.expires_at LIMIT 100").bind(Date.now(),new Date(Date.now()-90*DAY).toISOString()).all();
+ const now=Date.now();
+ const rows=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE state='ready' AND expires_at<=? ORDER BY expires_at LIMIT 100").bind(now).all();
  for(const row of rows.results||[])await release(env,row);
+ const remaining=100-(rows.results||[]).length;
+ if(includeInactive&&remaining>0){
+  const inactive=await env.DB.prepare("SELECT o.object_key FROM photo_r2_pilot_objects o WHERE o.state='ready' AND o.expires_at>? AND EXISTS(SELECT 1 FROM app_settings a WHERE a.key='platform.storage.activity:'||o.family_id AND a.scope='platform' AND a.family_id IS NULL AND a.updated_at<=?) ORDER BY o.expires_at LIMIT ?").bind(now,new Date(now-90*DAY).toISOString(),remaining).all();
+  for(const row of inactive.results||[])await release(env,row);
+ }
 }
 export async function archivePilot(env,session){
  if(session.role!=="owner"||!enabled(env))throw Error("Unavailable.");
