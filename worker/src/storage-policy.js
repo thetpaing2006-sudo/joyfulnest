@@ -41,6 +41,25 @@ async function providerMetrics(env){
   providerCache={start,at:Date.now(),data};return data;
  })();try{return await providerInFlight;}finally{providerInFlight=null;}
 }
+// Provider history is fetched on admin demand, not by a recurring job.
+let historyCache=null;
+async function providerHistory(env){
+ if(!env.CF_ANALYTICS_TOKEN||!env.CF_ANALYTICS_ACCOUNT_ID)return {status:"not_configured",days:[]};
+ const now=Date.now(),end=new Date(Math.floor(now/86400000)*86400000).toISOString(),start=new Date(Date.parse(end)-30*86400000).toISOString();
+ if(historyCache?.end===end&&now-historyCache.at<900000)return historyCache.data;
+ const query=async(dataset,fields)=>{
+  try{
+   const body={query:`query History($account:String!,$start:Time!,$end:Time!){viewer{accounts(filter:{accountTag:$account}){${dataset}(limit:31,filter:{datetime_geq:$start,datetime_lt:$end},orderBy:[date_ASC]){dimensions{date} sum{${fields}}}}}}`,variables:{account:env.CF_ANALYTICS_ACCOUNT_ID,start,end}};
+   const response=await fetch("https://api.cloudflare.com/client/v4/graphql",{method:"POST",headers:{Authorization:"Bearer "+env.CF_ANALYTICS_TOKEN,"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+   const data=await response.json(),rows=data.data?.viewer?.accounts?.[0]?.[dataset];
+   return response.ok&&!data.errors?.length&&Array.isArray(rows)?rows:null;
+  }catch{return null;}
+ };
+ const [w,d]=await Promise.all([query("workersInvocationsAdaptive","requests errors"),query("d1AnalyticsAdaptiveGroups","rowsRead rowsWritten")]);
+ const metric=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0?v:null;
+ const days=Array.from({length:30},(_,i)=>{const date=new Date(Date.parse(start)+i*86400000).toISOString().slice(0,10),a=w?.find(x=>x.dimensions?.date===date),b=d?.find(x=>x.dimensions?.date===date);return {date,requests:metric(a?.sum?.requests),errors:metric(a?.sum?.errors),rowsRead:metric(b?.sum?.rowsRead),rowsWritten:metric(b?.sum?.rowsWritten)};});
+ const data={status:w&&d?"connected":w||d?"partial":"unavailable",days};historyCache={end,at:now,data};return data;
+}
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 export async function storageAdmin(request,env,session){
  if(!await isAppearanceAdmin(env,session))return reply({error:"Global Admin only."},403);
@@ -61,5 +80,8 @@ export async function storageAdmin(request,env,session){
   drive=await env.DB.prepare("SELECT requests FROM drive_request_budget WHERE scope='global' AND bucket=? AND period=86400000").bind(day).first();
  }
  const activity=await env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN a.updated_at IS NULL THEN 1 ELSE 0 END),0) AS unknown,COALESCE(SUM(CASE WHEN a.updated_at<=? THEN 1 ELSE 0 END),0) AS inactive,COALESCE(SUM(CASE WHEN a.updated_at>? THEN 1 ELSE 0 END),0) AS active FROM families f LEFT JOIN app_settings a ON a.key='platform.storage.activity:'||f.id AND a.scope='platform' AND a.family_id IS NULL").bind(new Date(Date.now()-90*86400000).toISOString(),new Date(Date.now()-90*86400000).toISOString()).first();
- return reply({provider:await providerMetrics(env),activity,policy,enabled:env.PHOTO_R2_PILOT==="true"&&!!env.PHOTOS,cache,r2Operations,driveRequests:Number(drive?.requests||0),geoRequests:Number(geo?.value_json||0)});
+ const samples=await env.DB.prepare("SELECT scope,requests FROM drive_request_budget WHERE scope IN ('cache-sample:hit','cache-sample:miss') AND bucket=? AND period=86400000").bind(day).all();
+ const cacheSamples={hit:0,miss:0};for(const row of samples.results||[])cacheSamples[row.scope.endsWith(":hit")?"hit":"miss"]=Number(row.requests||0);
+ if(new URL(request.url).searchParams.get("history")==="1")return reply(await providerHistory(env));
+ return reply({cacheSamples,provider:await providerMetrics(env),activity,policy,enabled:env.PHOTO_R2_PILOT==="true"&&!!env.PHOTOS,cache,r2Operations,driveRequests:Number(drive?.requests||0),geoRequests:Number(geo?.value_json||0)});
 }
