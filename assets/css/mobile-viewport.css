@@ -643,3 +643,21 @@ html:root body .memory-lightbox .memory-editorial-menu>summary::-webkit-details-
  html:root body.jn-mobile-dock-active .page-shell #dashboard:has(#familyHomeContent:not([hidden]))>#jnHomeHeaderGroup>:is(.dashboard-top-controls,.dashboard-heading,.dashboard-family.family-identity-header){margin-block:0!important;min-width:0!important}
  html:root body.jn-mobile-dock-active .page-shell #dashboard:has(#familyHomeContent:not([hidden]))>#jnHomeHeaderGroup>.dashboard-heading{padding-inline:4px!important}
 }
+
+/* Dedicated waiting room: covers login without exposing any family content. */
+html:root body dialog.jn-waiting-lobby{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))!important;box-sizing:border-box!important;overflow:auto!important;background:radial-gradient(ellipse at 10% 10%,color-mix(in srgb,var(--portal-accent) 25%,transparent),transparent 65%),var(--jn-paper)!important;color:var(--jn-ink)!important;backdrop-filter:none!important}
+html:root body dialog.jn-waiting-lobby[open]{display:grid!important;place-items:safe center}
+.jn-lobby-card{width:min(100%,420px);box-sizing:border-box;display:grid;gap:14px;padding:24px;border:1px solid var(--jn-line);border-radius:26px;background:color-mix(in srgb,var(--jn-paper) 65%,transparent);box-shadow:0 12px 36px #0002}
+.jn-lobby-logo{width:86px;height:86px;object-fit:contain;justify-self:center}
+.jn-lobby-kicker,.jn-lobby-card h2,.jn-lobby-info,.jn-lobby-privacy{margin:0;text-align:center}
+.jn-lobby-kicker{font-size:11px;letter-spacing:.1em;color:var(--portal-gold)}
+.jn-lobby-card h2{font-size:26px;line-height:1.4}
+.jn-lobby-status{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;padding:10px;border:1px solid var(--jn-line);border-radius:999px}
+.jn-lobby-dot{width:9px;height:9px;border-radius:50%;background:#d5a85a;box-shadow:0 0 0 4px #d5a85a22}
+.jn-lobby-family{text-align:center;font-size:20px;overflow-wrap:anywhere}
+.jn-lobby-info,.jn-lobby-privacy{font-size:13px;line-height:1.7;color:var(--jn-muted-ink)}
+.jn-lobby-steps{display:grid;gap:8px;margin:0;padding:0;list-style:none;font-size:13px}
+.jn-lobby-steps li{padding:8px 12px;border:1px solid var(--jn-line);border-radius:12px}
+.jn-lobby-steps li.done::before{content:"✓ ";color:#55ae86}.jn-lobby-steps li.current::before{content:"◉ ";color:#d5a85a}
+html:root body .jn-lobby-card button{min-height:44px!important;width:100%!important;margin:0!important}
+html:root body .jn-lobby-card [hidden]{display:none!important}
