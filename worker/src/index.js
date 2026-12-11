@@ -2065,6 +2065,7 @@ async function handleDriveCallback(request, env) {
   const profile = profileResponse.ok ? await profileResponse.json() : {};
   const existing = await env.DB.prepare("SELECT google_account_email, refresh_token_encrypted, root_folder_id FROM family_drive_connections WHERE family_id = ?")
     .bind(pending.family_id).first();
+  if(existing&&(!profile.email||!existing.google_account_email||profile.email.toLowerCase()!==existing.google_account_email.toLowerCase()))return fail("different_account");
   let refreshToken = tokens.refresh_token || null;
   let rootFolderId = null;
   if (existing && existing.google_account_email && profile.email === existing.google_account_email) {
@@ -2122,6 +2123,8 @@ async function handleDriveStatus(env, session) {
 }
 async function handleDriveDisconnect(env, session, ctx) {
   if (session.role !== "owner") return json({ error: "Only the family owner can disconnect Google Drive." }, 403);
+  const media=await env.DB.prepare("SELECT id FROM family_media WHERE family_id=? LIMIT 1").bind(session.family_id).first();
+  if(media)return json({error:"Existing memories depend on this Drive. Reconnect the same account instead; additional Drive support is not yet available."},409);
   await env.DB.prepare("DELETE FROM family_drive_connections WHERE family_id = ?").bind(session.family_id).run();
   await purgeFamilyMediaWorkerCache(ctx, session.family_id);
   return json({ ok: true, connected: false, note: "Files remain in Google Drive; Joyfulnest access has been disconnected." });
