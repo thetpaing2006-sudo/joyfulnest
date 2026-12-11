@@ -585,6 +585,15 @@ function addMemoryActions(card,item,albums){
  deleteBtn.addEventListener("click",async e=>{e.stopPropagation();try{await deleteMemoryRecord(item.id,item.albumId);}catch(err){alert(err.message);}});
  actions.append(captionBtn,moveBtn,deleteBtn);card.append(actions);
 }
+function originalMemoryMessage(status){
+ const messages={
+ trashed:["Original is in Google Drive Trash. Restore it from Drive.","မူရင်းဖိုင် Google Drive အမှိုက်ပုံးထဲတွင် ရှိပါသည်။ ပြန်ယူနိုင်ပါသည်။"],
+ original_unavailable:["Original file unavailable. It may have been deleted or access removed.","မူရင်းဖိုင် မရနိုင်ပါ။ ဖျက်ထားခြင်း သို့မဟုတ် ဝင်ရောက်ခွင့် မရှိခြင်း ဖြစ်နိုင်ပါသည်။"],
+ reconnect_required:["The original Drive needs reconnecting in Family Settings.","မူလ Drive ကို Family Settings တွင် ပြန်ချိတ်ရန် လိုအပ်ပါသည်။"],
+ access_unavailable:["Original access could not be verified. Please try again later.","မူရင်းဖိုင် ဝင်ရောက်ခွင့်ကို မစစ်ဆေးနိုင်သေးပါ။"],
+ temporarily_unavailable:["Original status temporarily unavailable.","မူရင်းဖိုင် အခြေအနေ ယာယီစစ်ဆေးမရပါ။"]};
+ return messages[status]?storageT(...messages[status]):"";
+}
 function memoryMediaPreview(item,alt){
  const wrap=document.createElement("div");
  wrap.className="memory-media-preview"+(item.mediaType==="video"?" is-video":"");
@@ -648,7 +657,7 @@ function memoryMediaPreview(item,alt){
     img.dataset.legacyFallback="1";img.src=item.legacyThumbnailUrl;return;
    }
    if(item.mediaType==="video"){img.remove();makeVideoPoster();return;}
-   wrap.classList.add("is-missing");img.remove();
+   wrap.classList.add("is-missing");img.remove();wrap.append(storageText("small",storageT("Preview unavailable","ပုံကြိုကြည့်ရန် မရနိုင်သေးပါ"),"memory-preview-unavailable"));
   };
   wrap.append(img);
  }else{
@@ -2766,10 +2775,14 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     const element=item.querySelector("img,video");
     const source=element?.dataset.originalSrc||element?.src;
     const record=item._memoryItem;
-    const viewerSource=element?.dataset.viewerSrc||record?.viewerUrl||source;
-    const isVideo=item.classList.contains("memory-video-item")&&Boolean(element?.dataset.originalSrc);
+    const viewerSource=element?.dataset.viewerSrc||record?.viewerUrl||source||record?.contentUrl||record?.legacyContentUrl;
+    const isVideo=item.classList.contains("memory-video-item")||record?.mediaType==="video";
     const requestId=String((Number(viewer.dataset.mediaRequest)||0)+1);
     viewer.dataset.mediaRequest=requestId;
+    const statusNode=viewer.querySelector(".memory-original-status");statusNode.hidden=true;statusNode.textContent="";
+    const checkOriginal=async()=>{if(!record?.id)return;try{const response=await fetch("/api/memories/"+encodeURIComponent(record.id)+"/original-status",{credentials:"same-origin",cache:"no-store"});if(!response.ok)return;const result=await response.json();if(viewer!==owner||viewer?.dataset.mediaRequest!==requestId)return;const message=originalMemoryMessage(result.status);resizeViewerCard(()=>{statusNode.textContent=message;statusNode.hidden=!message;});}catch{}};
+    void checkOriginal();
+    const showMissing=()=>{if(viewer!==owner||viewer?.dataset.mediaRequest!==requestId)return;resizeViewerCard(()=>{media.replaceChildren(storageText("p",storageT("Preview unavailable","ပုံကြိုကြည့်ရန် မရနိုင်သေးပါ"),"memory-preview-unavailable"));updateDetails();});};
     const updateDetails=()=>{
     viewer.querySelector(".memory-lightbox-count").textContent="MEMORY "+String(activeIndex+1).padStart(2,"0")+" / "+String(items.length).padStart(2,"0");
     viewer.querySelector(".memory-lightbox-privacy").textContent=homeText("Shared privately with your family","မိသားစုအတွင်း သီးသန့်မျှဝေထားပါသည်");
@@ -2794,9 +2807,9 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     };
     if(isVideo){
       resizeViewerCard(()=>{viewer.style.setProperty("--memory-photo-ratio","1.7777778");updateDetails();});
-      const video=document.createElement("video");video.src=source;
+      const video=document.createElement("video");video.src=source||record?.contentUrl||record?.legacyContentUrl||"";
       video.addEventListener("loadedmetadata",()=>{if(viewer===owner&&viewer?.dataset.mediaRequest===requestId&&video.videoHeight)resizeViewerCard(()=>viewer.style.setProperty("--memory-photo-ratio",String(video.videoWidth/video.videoHeight)));},{once:true});
-      video.onerror=()=>{if(record?.legacyContentUrl&&video.src!==record.legacyContentUrl)video.src=record.legacyContentUrl;};
+      video.onerror=()=>{if(record?.legacyContentUrl&&!video.dataset.legacyFallback){video.dataset.legacyFallback="1";video.src=record.legacyContentUrl;}else showMissing();};
       video.controls=true;video.autoplay=true;video.playsInline=true;
       video.addEventListener("loadeddata",()=>{if(viewer===owner&&viewer?.dataset.mediaRequest===requestId)resizeViewerCard(()=>media.replaceChildren(video));},{once:true});
       if(!media.querySelector("video"))resizeViewerCard(()=>media.replaceChildren(video));
@@ -2816,8 +2829,8 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
         }catch(error){
           if(record?.legacyContentUrl&&source!==record.legacyContentUrl){
             try{nextImage=await preloadViewerImage(record.legacyContentUrl,"high");}
-            catch(fallbackError){return;}
-          }else{return;}
+            catch(fallbackError){showMissing();return;}
+          }else{showMissing();return;}
         }
         if(viewer!==owner||viewer.dataset.mediaRequest!==requestId||viewer.classList.contains("is-editing-memory"))return;
         if(!record?.viewerUrl)backfillMemoryViewerImage(record,nextImage,element);
@@ -2901,7 +2914,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     activeIndex=items.indexOf(card);
     if(!viewer){
       viewer=document.createElement("div");viewer.className="memory-lightbox";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Family photo viewer");
-      viewer.innerHTML='<div class="memory-lightbox-content"><button class="memory-lightbox-close" type="button" aria-label="Close">×</button><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><details class="memory-editorial-menu"><summary aria-label="Photo options">⋯</summary><div class="memory-editorial-menu-list"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></details><span class="memory-lightbox-caption"></span><span class="memory-lightbox-context"></span><p class="memory-lightbox-story" hidden></p><small class="memory-lightbox-author" hidden></small><span class="memory-lightbox-count"></span><div class="memory-lightbox-privacy"></div></div></div><small class="memory-lightbox-credit memory-map-credit" hidden></small><div class="memory-editorial-nav"><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption / Title (optional)</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateStory">Story (optional)</label><textarea id="memoryUpdateStory" class="memory-update-story" rows="5" maxlength="5000" placeholder="Tell the story behind this memory..."></textarea><div class="memory-metadata-fields"><label for="memoryUpdateDate">Date taken</label><input id="memoryUpdateDate" type="date"><label for="memoryUpdateTime">Time taken (local camera time)</label><input id="memoryUpdateTime" type="time" step="1"><label for="memoryUpdateLocation">Location</label><input id="memoryUpdateLocation" maxlength="250" placeholder="Place, city, country"><button id="memoryUseGpsPlace" type="button" class="memory-update-cancel" hidden>Use automatic GPS location</button><label class="memory-location-privacy"><input id="memoryUpdateLocationHidden" type="checkbox"> Hide location from family gallery</label></div><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div>';
+      viewer.innerHTML='<div class="memory-lightbox-content"><button class="memory-lightbox-close" type="button" aria-label="Close">×</button><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><details class="memory-editorial-menu"><summary aria-label="Photo options">⋯</summary><div class="memory-editorial-menu-list"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></details><span class="memory-lightbox-caption"></span><span class="memory-lightbox-context"></span><p class="memory-lightbox-story" hidden></p><small class="memory-lightbox-author" hidden></small><span class="memory-lightbox-count"></span><p class="memory-original-status" role="status" hidden></p><div class="memory-lightbox-privacy"></div></div></div><small class="memory-lightbox-credit memory-map-credit" hidden></small><div class="memory-editorial-nav"><button class="memory-lightbox-prev" type="button" aria-label="Previous photo">‹</button><button class="memory-lightbox-next" type="button" aria-label="Next photo">›</button></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption / Title (optional)</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateStory">Story (optional)</label><textarea id="memoryUpdateStory" class="memory-update-story" rows="5" maxlength="5000" placeholder="Tell the story behind this memory..."></textarea><div class="memory-metadata-fields"><label for="memoryUpdateDate">Date taken</label><input id="memoryUpdateDate" type="date"><label for="memoryUpdateTime">Time taken (local camera time)</label><input id="memoryUpdateTime" type="time" step="1"><label for="memoryUpdateLocation">Location</label><input id="memoryUpdateLocation" maxlength="250" placeholder="Place, city, country"><button id="memoryUseGpsPlace" type="button" class="memory-update-cancel" hidden>Use automatic GPS location</button><label class="memory-location-privacy"><input id="memoryUpdateLocationHidden" type="checkbox"> Hide location from family gallery</label></div><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div>';
       viewer.addEventListener("click",e=>{
         if(viewer.classList.contains("is-editing-memory"))return;
         if(e.target===viewer||e.target.closest(".memory-lightbox-close")){closeViewer();return;}
@@ -3692,6 +3705,7 @@ function renderDrivePool(data){
   const role=row.active?"active":row.albumCount>0?"archive":"standby";
   badges.append(storageText("span",role==="active"?storageT("Active Drive","လက်ရှိ Drive"):role==="archive"?storageT("Archive Drive","အမှတ်တရအဟောင်း Drive"):storageT("Standby Drive","အရန် Drive"),"drive-pool-badge drive-role-"+role));
   badges.append(storageText("span",row.albumCount+" "+storageT("albums","Album"),"drive-pool-badge"));card.append(badges);
+  if(row.status==="reconnect_required")badges.append(storageText("span",storageT("Reconnect required","ပြန်ချိတ်ရန်လိုအပ်သည်"),"drive-pool-badge drive-reconnect-warning"));
   const q=row.storage;
   if(q?.known){card.append(storageMeter(storageT("Google account storage","Google သိုလှောင်မှု"),q.used/1e9,q.limit/1e9," GB"));card.append(storageText("small",(q.free/1e9).toFixed(1)+" GB "+storageT("available","ကျန်ရှိ")+(q.blocked?storageT(" · Nearly full"," · ပြည့်လုနီးပါး"):"")));}
   else card.append(storageText("small",storageT("Capacity unavailable · reconnect or retry","သိုလှောင်မှုပမာဏ မရရှိသေးပါ · ပြန်ချိတ်ပါ")));
