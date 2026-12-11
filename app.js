@@ -3550,6 +3550,20 @@ if(familyDock){
  parent.addEventListener("click",()=>{if(!detail.hidden){document.getElementById("memoryAlbumDetailInlineBack").click();const page=document.getElementById("memoriesPage");page.scrollTop=0;window.scrollTo({top:0,behavior:"instant"})}});
  const observer=new MutationObserver(sync);for(const id of [...pages.map(x=>x[0]),"dashboard","memoryAlbumDetailInline"])observer.observe(document.getElementById(id),{attributes:true,attributeFilter:["hidden"]});observer.observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});sync();
 }
+
+// Full mobile navigation, using the same authorized routes as desktop.
+(function(){
+ const dock=document.getElementById("familyMobileNav");if(!dock)return;document.body.append(dock);
+ const mq=matchMedia("(max-width:760px), (pointer:coarse) and (max-width:900px)");
+ const pages={home:"dashboard",memories:"memoriesPage",family:"familyHubPage",finance:"familyFinancePage",settings:"familySettingsPage"};
+ const labels={home:["Home","မူလ"],memories:["Memories","အမှတ်တရ"],family:["Family","မိသားစု"],finance:["Finance","ဘဏ္ဍာရေး"],settings:["Settings","ဆက်တင်"]};
+ const visible=id=>{const el=document.getElementById(id);return !!el&&!el.hidden};
+ const current=()=>visible("dashboard")&&visible("familySettingsPage")?"settings":visible("memoriesPage")?"memories":visible("familyHubPage")?"family":visible("familyFinancePage")?"finance":"home";
+ const sync=()=>{const u=window.currentJoyfulnestUser;const active=mq.matches&&!!u&&!visible("loginPage")&&!visible("publicContent")&&Object.values(pages).concat("familyRoomPage").some(visible)&&u.role!=="guest";dock.hidden=!active;document.body.classList.toggle("jn-mobile-dock-active",active);for(const b of dock.querySelectorAll("button")){const k=b.dataset.destination;b.hidden=k==="finance"&&!homeCanFinance(u);const on=k===current();b.classList.toggle("is-active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");b.querySelector("span").textContent=labels[k][document.documentElement.lang==="my"?1:0];}};
+ dock.addEventListener("click",e=>{const b=e.target.closest("button[data-destination]");if(!b||b.hidden||b.dataset.destination===current()&&!visible("familyRoomPage"))return;const u=window.currentJoyfulnestUser;if(!u||u.role==="guest")return;const dest=b.dataset.destination;if(current()==="settings"){if(!settingsCanLeave())return;window.JoyfulnestSpace?.discardChanges?.();for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();document.getElementById("familySettingsPage").hidden=true;}if(dest==="home")showDashboard(u);else if(dest==="memories")showMemories();else if(dest==="family")showFamilyHub();else if(dest==="finance")showFamilyFinance();else if(dest==="settings")openFamilySettings("general");sync();});
+ const observer=new MutationObserver(sync);for(const id of [...Object.values(pages),"familyRoomPage","loginPage","publicContent"]) {const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:["hidden"]});}observer.observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});mq.addEventListener("change",sync);sync();
+})();
+
 document.getElementById("familyNameInput").addEventListener("input",()=>{
   document.getElementById("familySettingsMessage").textContent="";
   document.getElementById("familySettingsMessage").className="family-settings-message";

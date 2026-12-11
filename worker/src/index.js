@@ -1142,8 +1142,16 @@ async function handleSaveMemoryThumbnail(request, env, session, mediaId) {
   });
   const result = await response.json();
   if (!response.ok || !result.id) return json({ error: "Google Drive could not save the video thumbnail." }, 502);
-  await env.DB.prepare("UPDATE family_media SET thumbnail_drive_file_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND thumbnail_drive_file_id IS NULL")
+  const claimed=await env.DB.prepare("UPDATE family_media SET thumbnail_drive_file_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND thumbnail_drive_file_id IS NULL")
     .bind(result.id, new Date().toISOString(), mediaId, session.family_id).run();
+  if(Number(claimed.meta?.changes)!==1){
+    const winner=await env.DB.prepare("SELECT thumbnail_drive_file_id FROM family_media WHERE id=? AND family_id=?").bind(mediaId,session.family_id).first();
+    // Only clean up the new, unreferenced file created by this request, never an existing variant.
+    if(winner?.thumbnail_drive_file_id!==result.id)await googleApi(env,session.family_id,token,"/files/"+encodeURIComponent(result.id),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})},"duplicate-variant-cleanup").catch(()=>{});
+    if(!winner?.thumbnail_drive_file_id)return json({error:"Memory no longer available."},409);
+    return json({ok:true,thumbnailDriveFileId:winner.thumbnail_drive_file_id,existing:true});
+  }
+  if(photoPilotEnabled(env))await savePilotPhoto(env,session.family_id,mediaId,"thumbnail",thumbnail,result.id).catch(()=>{});
   await Promise.all([
     media.album_id ? markMemoryAlbumNeedsBinding(env, session.family_id, media.album_id, "Video preview image was prepared") : Promise.resolve(),
     clearFamilyMediaCache(request, session.family_id, mediaId),
@@ -1190,8 +1198,13 @@ async function handleSaveMemoryViewerImage(request, env, session, mediaId) {
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.id) return json({ error: "Google Drive could not save the viewer image." }, 502);
-  await env.DB.prepare("UPDATE family_media SET viewer_drive_file_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND viewer_drive_file_id IS NULL")
+  const claimed=await env.DB.prepare("UPDATE family_media SET viewer_drive_file_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND viewer_drive_file_id IS NULL")
     .bind(result.id, new Date().toISOString(), mediaId, session.family_id).run();
+  if(Number(claimed.meta?.changes)!==1){
+    const winner=await env.DB.prepare("SELECT viewer_drive_file_id FROM family_media WHERE id=? AND family_id=?").bind(mediaId,session.family_id).first();
+    if(winner?.viewer_drive_file_id!==result.id)await googleApi(env,session.family_id,token,"/files/"+encodeURIComponent(result.id),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})},"duplicate-variant-cleanup").catch(()=>{});
+    if(!winner?.viewer_drive_file_id)return json({error:"Memory no longer available."},409);
+  }else if(photoPilotEnabled(env))await savePilotPhoto(env,session.family_id,mediaId,"viewer",viewerImage,result.id).catch(()=>{});
   await Promise.all([
     media.album_id ? markMemoryAlbumNeedsBinding(env, session.family_id, media.album_id, "High-resolution book image was prepared") : Promise.resolve(),
     clearFamilyMediaCache(request, session.family_id, mediaId),
