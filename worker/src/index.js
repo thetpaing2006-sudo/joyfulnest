@@ -2,7 +2,7 @@ import {registrationHandlers} from "./registration.js";
 import {validCrop} from "./photo-crop.js";
 import { handleFamilyRooms } from "./family-rooms.js";
 import { handlePlatformAppearance } from "./platform-appearance.js";
-import {handlePortalCopy,handleSpaceCustomization,memberProfilePhotos} from "./space-customization.js";
+import {handlePortalCopy,handleSpaceCustomization,memberProfilePhotos,readProfileAsset,saveUploadedProfile} from "./space-customization.js";
 import { cleanLocation,validTime,readMemoryMetadata,writeMemoryMetadata,readMemoryMetadataMap,importDriveMetadata,memoryIntelligenceEnabled,getAdminMemoryAccess,publicMemoryLocation,setManualPhotoLocation,resolvePhotoPlace } from "./memory-metadata.js";
 const SESSION_COOKIE = "jn_session";
 const SESSION_DAYS = 7;
@@ -720,6 +720,34 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   await markMemoryAlbumNeedsBinding(env, session.family_id, uploadSession.album_id, "New photos or videos were added");
   await clearFamilyMemoryListCaches(request, session.family_id);
   return json({ ok: true, mediaId, fileName: metadata.name || uploadSession.file_name, moderationStatus: "approved" }, 201);
+}
+
+async function handleProfilePhotoUpload(request,env,session){
+  if(!session||session.role==="guest"||!session.family_id)return json({error:"Family member access required."},403);
+  if(request.headers.get("Origin")!==new URL(request.url).origin)return json({error:"Invalid request origin."},403);
+  const form=await request.formData(), file=form.get("file");
+  let crop;try{crop=JSON.parse(String(form.get("crop")||""));}catch{return json({error:"Invalid crop."},400);}
+  if(!validCrop(crop))return json({error:"Invalid crop."},400);
+  if(!(file instanceof File)||!file.size||file.size>16*1024*1024||!/^image\/(jpeg|png|webp|gif|avif)$/i.test(file.type))return json({error:"Choose a supported image under 16 MB."},400);
+  const connection=await env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id=?").bind(session.family_id).first();
+  if(!connection)return json({error:"Connect the Family Owner's Google Drive before uploading."},409);
+  const token=await getDriveAccessToken(env,session.family_id),id=crypto.randomUUID();
+  const upload=new FormData();
+  upload.append("metadata",new Blob([JSON.stringify({name:"profile-"+id+"-"+file.name.slice(0,100),mimeType:file.type,parents:[connection.root_folder_id],appProperties:{joyfulnestPurpose:"profile"}})],{type:"application/json"}));
+  upload.append("file",file,file.name);
+  const response=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+token},body:upload});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.id)return json({error:"Google Drive could not save the profile photo."},502);
+  return json(await saveUploadedProfile(env,session,{id,driveFileId:result.id,mimeType:file.type},crop),201);
+}
+async function handleProfilePhotoContent(request,env,session,id){
+  if(!session||session.role==="guest"||!session.family_id)return json({error:"Family member access required."},403);
+  const asset=await readProfileAsset(env,session.family_id,id);
+  if(!asset.driveFileId||!/^image\/(jpeg|png|webp|gif|avif)$/i.test(asset.mimeType))return json({error:"Photo not found."},404);
+  const token=await getDriveAccessToken(env,session.family_id);
+  const response=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(asset.driveFileId)+"?alt=media",{headers:{Authorization:"Bearer "+token}});
+  if(!response.ok)return json({error:"Profile photo could not be loaded."},502);
+  return new Response(response.body,{headers:{"Content-Type":asset.mimeType,"Cache-Control":"private, max-age=3600","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
 }
 
 async function handleMemoryUpload(request, env, session) {
@@ -2096,6 +2124,9 @@ export default {
         if (url.pathname.startsWith("/media/family/") && url.pathname.split("/")[3] !== access.family_id) return json({ error: "Memory not found." }, 404);
       }
       if (["/api/platform/content","/api/admin/content"].includes(url.pathname)) return await handlePortalCopy(request,env,url.pathname==="/api/admin/content"?await getSession(request,env):null);
+      if(url.pathname==="/api/family/appearance/profile-photo"&&request.method==="POST")return await handleProfilePhotoUpload(request,env,await getSession(request,env));
+      const profileAssetMatch=url.pathname.match(/^\/api\/family\/appearance\/photo\/([a-f0-9-]{36})$/);
+      if(profileAssetMatch&&request.method==="GET")return await handleProfilePhotoContent(request,env,await getSession(request,env),profileAssetMatch[1]);
       if (url.pathname==="/api/family/appearance") return await handleSpaceCustomization(request,env,await getSession(request,env));
       if (url.pathname.startsWith("/api/family/rooms/")) {
         const session = await getSession(request, env);
