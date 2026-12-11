@@ -741,7 +741,8 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
     return json({ ok: true, mediaId: existing.id, alreadyCompleted: true });
   }
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS memory_upload_finalization_locks (session_id TEXT PRIMARY KEY, claimed_at TEXT NOT NULL)").run();
-  const claim = await env.DB.prepare("INSERT OR IGNORE INTO memory_upload_finalization_locks(session_id,claimed_at) SELECT id,? FROM memory_upload_sessions WHERE id=? AND family_id=? AND user_id=? AND status='pending'").bind(new Date().toISOString(),sessionId,session.family_id,session.user_id).run();
+  const claimedAt = new Date().toISOString();
+  const claim = await env.DB.prepare("INSERT INTO memory_upload_finalization_locks(session_id,claimed_at) SELECT id,? FROM memory_upload_sessions WHERE id=? AND family_id=? AND user_id=? AND status='pending' ON CONFLICT(session_id) DO UPDATE SET claimed_at=excluded.claimed_at WHERE memory_upload_finalization_locks.claimed_at < ?").bind(claimedAt,sessionId,session.family_id,session.user_id,new Date(Date.now()-60*60*1000).toISOString()).run();
   if (!claim.meta?.changes) {
     const current = await env.DB.prepare("SELECT status, media_id FROM memory_upload_sessions WHERE id = ? AND family_id = ? AND user_id = ?")
       .bind(sessionId, session.family_id, session.user_id).first();
@@ -829,7 +830,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   await clearFamilyMemoryListCaches(request, session.family_id);
   return json({ ok: true, mediaId, fileName: metadata.name || uploadSession.file_name, moderationStatus: "approved" }, 201);
   } finally {
-    await env.DB.prepare("DELETE FROM memory_upload_finalization_locks WHERE session_id=?").bind(sessionId).run();
+    await env.DB.prepare("DELETE FROM memory_upload_finalization_locks WHERE session_id=? AND claimed_at=?").bind(sessionId,claimedAt).run();
   }
 }
 
