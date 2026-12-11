@@ -1,3 +1,4 @@
+import {storageAdmin} from "./storage-policy.js";
 import {budgetedDriveFetch,driveUsage,expireDriveBudget} from "./drive-budget.js";
 import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus} from "./photo-r2-pilot.js";
 import {registrationHandlers} from "./registration.js";
@@ -2149,6 +2150,7 @@ export default {
       }
       if (url.pathname === "/api/platform/appearance") return await handlePlatformAppearance(request,env);
       if (url.pathname === "/api/admin/appearance") return await handlePlatformAppearance(request,env,await getSession(request,env));
+      if (url.pathname === "/api/admin/storage") return await storageAdmin(request,env,await getSession(request,env));
       if (url.pathname === "/api/admin/memory-intelligence") return await getAdminMemoryAccess(request,env,await getSession(request,env));
       // Private routes require an active non-guest membership, including signed media links.
       if (url.pathname !== "/api/drive/callback" && /^\/(?:api\/(?:memories|memory-albums|drive|family\/hub)(?:\/|$)|media\/family\/)/.test(url.pathname)) {
