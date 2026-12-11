@@ -415,3 +415,9 @@ html:root body #memoriesPage #manusAlbumControls .manus-year-filter.is-active{ba
 @media(hover:hover) and (pointer:fine){html:root body #memoriesPage #manusAlbumControls :is(#createMemoryAlbum,.manus-year-filter):hover{background:color-mix(in srgb,var(--portal-accent) 20%,transparent)!important;box-shadow:0 0 14px color-mix(in srgb,var(--portal-accent) 35%,transparent)!important}}
 html:root body #memoriesPage .manus-album-cover-empty{background:var(--jn-paper-deep)!important;color:var(--jn-muted-ink)!important;font-size:0!important}
 html:root body #memoriesPage .manus-album-cover-empty::after{content:"";display:block;width:30px;height:24px;border:1.5px solid currentColor;border-radius:5px;box-shadow:3px -3px 0 -1px var(--jn-paper-deep),3px -3px 0 0 currentColor;opacity:.7}
+
+/* Archive list must never expose obsolete book tiles or inactive panels. */
+html:root body #memoriesPage [data-memory-panel][hidden],html:root body #memoriesPage #memoryAlbumDetailInline[hidden],html:root body #memoriesPage #memoryAlbumsOverview[hidden],html:root body #memoriesPage #memoryAlbumsHeading[hidden]{display:none!important}
+html:root body #memoriesPage:has([data-memory-panel="albums"]:not([hidden])) :is(.memory-album-book-card,.memory-uploaded-album-card:not(.manus-album-card)){display:none!important}
+html:root body #memoriesPage #memoryAlbumsGallery>.manus-album-card[hidden]{display:none!important}
+html:root body #memoriesPage #memoryAlbumsGallery>.manus-album-card:not([hidden]){display:grid!important}

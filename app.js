@@ -1430,7 +1430,7 @@ async function loadApprovedMemories(){
    }else{
     const emptyCover=document.createElement("span");
     emptyCover.className="manus-album-cover-empty";
-    emptyCover.textContent="✳";
+    emptyCover.setAttribute("aria-hidden","true");
     cover.append(emptyCover);
    }
    const coverCount=document.createElement("span");
