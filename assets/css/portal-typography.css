@@ -1111,3 +1111,9 @@ html:root body #memoriesPage #memoryAlbumStoryTitle{font-size:max(16px,calc(clam
 @media(max-width:650px){html:root body #memoriesPage #memoryAlbumStoryTitle{font-size:max(16px,calc(clamp(27px,7.3vw,39px) * var(--jn-type-heading-scale,1)))!important}}
 /* Auto-fitting captions / cards may be refit on typography change. */
 html:root body :is(#memoriesPage,.memory-lightbox) .memory-fit-title{font-size:var(--memory-fit-size,inherit)!important}
+
+/* Album chrome follows the configured UI typeface, even inside native dialogs and controls. */
+html:root body :is(#memoriesPage .album-hero-menu,#memoriesPage .archive-facts,#memoriesPage .archive-detail-actions,#memoriesPage .manus-album-meta,#memoriesPage .manus-album-story-copy,#memoriesPage .manus-album-cover-count,.jn-duplicate-review,.album-cover-picker),
+html:root body :is(#memoriesPage .album-hero-menu,#memoriesPage .archive-detail-actions,.jn-duplicate-review,.album-cover-picker) :is(button,h3,p,small,span){font-family:var(--jn-type-ui,var(--portal-ui))!important}
+html:root body #memoriesPage :is(#memoryAlbumStoryTitle,.manus-album-info h3,.memory-album-photo-view-heading h2){font-family:var(--jn-type-heading,var(--portal-display))!important}
+html:root[lang="my"] body :is(#memoriesPage,.jn-duplicate-review) :is(button,h2,h3,p,small,span){letter-spacing:normal}
