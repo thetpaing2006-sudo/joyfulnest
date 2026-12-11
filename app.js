@@ -282,8 +282,9 @@ function showDashboard(user,restoreRoute=false){
   document.getElementById("familySettingsPage").hidden=true;
   document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=false);
   renderDashboard(user);
-  window.JoyfulnestSpace?.load();
+  const appearanceReady=window.JoyfulnestSpace?.load();
   loadFamilyHome(user);
+  return appearanceReady;
 }
 
 function formatFamilyHubPostDate(value){
@@ -3713,14 +3714,15 @@ async function checkExistingSession(){
     const data=await window.JoyfulnestAPI.getCurrentUser({signal:controller.signal});
     if(data.waiting){window.JoyfulnestRegistration?.waiting();return;}
     if(data.authenticated){
-      showDashboard(data.user,true);
+      const appearanceReady=showDashboard(data.user,true);
+      await Promise.race([Promise.resolve(appearanceReady),new Promise(resolve=>setTimeout(resolve,3500))]);
       if(window.joyfulnestDriveCallback==="connected"){showMemories();refreshDriveConnectionStatus();}
       else if(window.joyfulnestDriveCallback){
         showMemories();
         document.getElementById("drivePreviewMessage").textContent="Google Drive connection could not be completed. Please check the setup and try again.";
         driveOverlay.hidden=false;
       }else window.JoyfulnestRooms.restore();
-    }
+    }else window.JoyfulnestSpace?.reset();
   }catch(error){
     // A failed session lookup falls back to the public landing page.
   }finally{
