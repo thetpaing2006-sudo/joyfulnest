@@ -490,13 +490,25 @@ html:root body .memory-lightbox.jn-viewer-mobile-controls:not(.is-editing-memory
 }
 html:root body .memory-lightbox.jn-viewer-mobile-controls>.memory-editorial-nav>.memory-editorial-menu>.memory-editorial-menu-list{
  position:absolute!important;top:auto!important;bottom:calc(100% + 10px)!important;right:0!important;left:auto!important;
- width:min(205px,calc(100vw - 40px))!important;min-width:0!important;padding:7px!important;box-sizing:border-box!important;
- background:rgba(35,43,39,.55)!important;backdrop-filter:blur(20px) saturate(140%)!important;-webkit-backdrop-filter:blur(20px) saturate(140%)!important;
- border:1px solid #ffffff50!important;border-radius:16px!important;color:white!important;
+ width:min(224px,calc(100vw - 58px))!important;min-width:0!important;padding:6px!important;box-sizing:border-box!important;
+ max-height:min(270px,calc(100dvh - 120px))!important;overflow-y:auto!important;overscroll-behavior:contain;
+ background:var(--jn-paper)!important;border:1px solid var(--jn-line)!important;border-radius:16px!important;color:var(--jn-ink)!important;
 }
 html:root body .memory-lightbox.jn-viewer-mobile-controls>.memory-editorial-nav>.memory-editorial-menu>.memory-editorial-menu-list>button{
  width:100%!important;height:auto!important;min-width:0!important;min-height:44px!important;display:flex!important;align-items:center!important;gap:8px!important;
- padding:8px 10px!important;margin:0!important;border-radius:10px!important;font:500 13px/1.5 var(--jn-type-ui,var(--portal-ui))!important;text-align:left!important;background:transparent!important;
+ padding:6px 10px!important;margin:0!important;border-radius:10px!important;font:500 12px/1.4 var(--jn-type-ui,var(--portal-ui))!important;text-align:left!important;
+ background:color-mix(in srgb,var(--jn-paper) 22%,transparent)!important;border:1px solid var(--jn-line)!important;color:var(--jn-ink)!important;
 }
 html:root body .memory-lightbox.jn-viewer-mobile-controls.is-editing-memory>.memory-editorial-nav,
 html:root body .memory-lightbox.jn-viewer-mobile-controls.is-photo-expanded>.memory-editorial-nav{display:none!important}
+
+/* Viewer action menu shares the album menu's exact crystal surface and row rhythm. */
+html:root body .memory-lightbox.jn-viewer-mobile-controls>.memory-editorial-nav>.memory-editorial-menu[open]>.memory-editorial-menu-list{display:grid!important;gap:4px!important}
+html:root[data-surface-style="crystal"] body .memory-lightbox.jn-viewer-mobile-controls>.memory-editorial-nav>.memory-editorial-menu>.memory-editorial-menu-list{
+ background:linear-gradient(145deg,#ffffff26,transparent 65%),color-mix(in srgb,var(--jn-paper) 22%,transparent)!important;
+ border-color:#ffffff50!important;backdrop-filter:blur(18px) saturate(145%)!important;-webkit-backdrop-filter:blur(18px) saturate(145%)!important;
+}
+html:root[data-surface-style="crystal"] body .memory-lightbox.jn-viewer-mobile-controls>.memory-editorial-nav>.memory-editorial-menu>.memory-editorial-menu-list>button{
+ background:color-mix(in srgb,var(--jn-paper) 8%,transparent)!important;border-color:#ffffff38!important;color:var(--jn-ink)!important;
+}
+@media(prefers-reduced-transparency:reduce){html:root[data-surface-style="crystal"] body .memory-lightbox.jn-viewer-mobile-controls>.memory-editorial-nav>.memory-editorial-menu>.memory-editorial-menu-list{background:var(--jn-paper)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
