@@ -419,6 +419,7 @@ async function showMemories(target={}){
   manusAlbumSelectedYear=target.year||"all";manusAlbumSearchValue="";
   const search=document.getElementById("manusAlbumSearch");if(search)search.value="";
   document.getElementById("memorySearchResults").hidden=true;
+  document.getElementById("memoryAlbumsOverview")?.classList.remove("is-memory-searching");
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=true;
   document.getElementById("dashboard").hidden=true;
@@ -1217,16 +1218,17 @@ function applyManusAlbumFilters(){
  const resultGrid=document.getElementById("memorySearchGrid");
  if(results&&resultGrid){
   results.hidden=!query;resultGrid.replaceChildren();
+  document.getElementById("memoryAlbumsOverview")?.classList.toggle("is-memory-searching",Boolean(query));
   if(query){
    const matches=[...(source?._memoryItemsById?.values()||[])].filter(item=>{
     const album=byAlbum.get(item.albumId);
     const year=String(item.photoDate||album?.momentDate||album?.createdAt||"").match(/^\d{4}/)?.[0]||"undated";
     if(manusAlbumSelectedYear!=="all"&&year!==manusAlbumSelectedYear)return false;
-    const hay=normalizeMemorySearch([item.caption,item.fileName,item.story,item.photoDate,item.photoLocation,item.contributorName,album?.name,album?.aboutNotes,album?.location].filter(Boolean).join(" "));
+    const hay=normalizeMemorySearch([item.caption,item.fileName,item.story,item.photoDate,item.photoLocation,item.contributorName,item.createdAt,item.location,album?.name,album?.aboutNotes,album?.story,album?.location,album?.momentDate].filter(Boolean).join(" "));
     return terms.every(term=>hay.includes(term));
    });
    document.getElementById("memorySearchCount").textContent=homeText(matches.length+" memories found","အမှတ်တရ "+matches.length+" ခု တွေ့ရှိပါသည်");
-   for(const item of matches)resultGrid.append(createMemoryMediaCard(item,albums));
+   for(const item of matches){const card=createMemoryMediaCard(item,albums);const img=card.querySelector("img");if(img){img.loading=resultGrid.children.length<12?"eager":"lazy";img.fetchPriority="auto";const previous=img.onerror;img.onerror=()=>{if(!img.dataset.searchFallback){img.dataset.searchFallback="1";img.src=item.viewerUrl||item.contentUrl||"/api/memories/"+encodeURIComponent(item.id)+"/content";return;}previous?.call(img);};}resultGrid.append(card);}
    document.getElementById("memorySearchEmpty").hidden=matches.length>0;
   }
  }
