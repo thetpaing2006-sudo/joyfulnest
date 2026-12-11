@@ -4,7 +4,7 @@
  const api=(path,options)=>global.JoyfulnestAPI.request(path,options);
  const userKey=()=>{const u=global.currentJoyfulnestUser;return u?u.familyId+"."+u.id:""};
  const translate=(en,my)=>document.documentElement.lang==="my"?my:en;
- const status=msg=>{for(const id of ["spaceCustomizationStatus","memoryHeroCoverStatus"]){const el=$(id);if(el)el.textContent=msg}};
+ const status=msg=>{for(const id of ["spaceCustomizationStatus","memoryHeroCoverStatus","profilePhotoViewerStatus"]){const el=$(id);if(el)el.textContent=msg}};
  function applyCopy(){
   const lang=document.documentElement.lang==="my"?"my":"en";
   document.querySelectorAll("[data-portal-copy]").forEach(el=>{const field=catalog.find(f=>f.key===el.dataset.portalCopy);if(!field)return;const value=copy[field.key]?.[lang];if(value){el.textContent=value;el.dataset.copyOverridden="true"}else if(!el.hasAttribute("data-i18n")||el.dataset.copyOverridden){el.textContent=field[lang];delete el.dataset.copyOverridden}});
@@ -47,9 +47,9 @@
   $("spaceSharedSettings").hidden=!c.canManage;$("familyNameSettings").hidden=u?.role!=="owner";const cards=document.querySelector(".family-card-photos");if(cards)cards.hidden=!c.canManage;
   for(const scope of ["family","member"])for(const mode of ["light","dark"]){const select=$(scope+mode[0].toUpperCase()+mode.slice(1)+"Palette");if(select){select.value=c[scope][mode+"Palette"]||"";select.dispatchEvent(new Event("change"));}}
   global.JoyfulnestEditorial?.roomPhotos(c.family.roomPhotos);
-  applyCopy();return heroReady;
+  applyCopy();if($("profilePhotoViewer")?.open)renderProfileViewer();return heroReady;
  }
- function reset(){delete document.documentElement.dataset.surfaceStyle;global.JoyfulnestEditorial?.clearPresence();heroVersion++;document.querySelector("#memoryAlbumsHeading .memory-hero-photo")?.remove();document.querySelector("#memoryAlbumsHeading .mnf-hero")?.classList.remove("family-cover-rendered");const heroControls=$("memoryHeroCoverControls");if(heroControls){heroControls.hidden=true;heroControls.querySelector("details").open=false;}if($("memoryHeroCoverStatus"))$("memoryHeroCoverStatus").textContent="";global.JoyfulnestEditorial?.roomPhotos([]);current=null;identity="";loadVersion++;media($("familySpaceAvatar"),null,"✿");media($("familyProfilePreview"),null,"✿");media($("personalProfilePreview"),null,"✿");media($("hubComposerAvatar"),null,"✿");const av=$("dashboardMemberAvatar");if(av){av.hidden=false;media(av,null,(global.currentJoyfulnestUser?.displayName||"J").trim().charAt(0).toUpperCase())}$("spaceSharedSettings").hidden=true;global.JoyfulnestAppearance?.setFamilyPalettes(null,null);const hero=document.querySelector("#memoryAlbumsHeading .mnf-hero");hero?.classList.remove("family-custom-cover");hero?.style.removeProperty("--family-cover-image");}
+ function reset(){const profileViewer=$("profilePhotoViewer");if(profileViewer?.open)profileViewer.close();$("profilePhotoViewerImage")?.removeAttribute("src");delete document.documentElement.dataset.surfaceStyle;global.JoyfulnestEditorial?.clearPresence();heroVersion++;document.querySelector("#memoryAlbumsHeading .memory-hero-photo")?.remove();document.querySelector("#memoryAlbumsHeading .mnf-hero")?.classList.remove("family-cover-rendered");const heroControls=$("memoryHeroCoverControls");if(heroControls){heroControls.hidden=true;heroControls.querySelector("details").open=false;}if($("memoryHeroCoverStatus"))$("memoryHeroCoverStatus").textContent="";global.JoyfulnestEditorial?.roomPhotos([]);current=null;identity="";loadVersion++;media($("familySpaceAvatar"),null,"✿");media($("familyProfilePreview"),null,"✿");media($("personalProfilePreview"),null,"✿");media($("hubComposerAvatar"),null,"✿");const av=$("dashboardMemberAvatar");if(av){av.hidden=false;media(av,null,(global.currentJoyfulnestUser?.displayName||"J").trim().charAt(0).toUpperCase())}$("spaceSharedSettings").hidden=true;global.JoyfulnestAppearance?.setFamilyPalettes(null,null);const hero=document.querySelector("#memoryAlbumsHeading .mnf-hero");hero?.classList.remove("family-custom-cover");hero?.style.removeProperty("--family-cover-image");}
  async function load(){
   const key=userKey();if(!key||global.currentJoyfulnestUser?.role==="guest"){reset();return}
   if(key!==identity){reset();identity=key;}
@@ -72,6 +72,33 @@
  async function pick(field){
   pickerField=field;const dialog=$("spacePhotoDialog");$("spacePhotoSearch").value="";$("spacePhotoGrid").textContent=translate("Loading photos…","ဓာတ်ပုံများ ဖတ်နေသည်…");$("spacePhotoMore").hidden=true;dialog.showModal();const key=userKey();try{photos=(await global.JoyfulnestAPI.listMemories()).filter(supported);if(key!==userKey()||!dialog.open)return;shown=60;renderPicker()}catch(e){$("spacePhotoGrid").textContent=e.message}
  }
+ function renderProfileViewer(){
+  const dialog=$("profilePhotoViewer");if(!dialog?.open)return;
+  const photo=current?.member?.profilePhoto, name=global.currentJoyfulnestUser?.displayName||"";
+  $("profilePhotoViewerName").textContent=name;
+  const image=$("profilePhotoViewerImage"),empty=$("profilePhotoViewerEmpty"),url=photo?.coverUrl||photo?.url;
+  image.hidden=!url;empty.hidden=!!url;
+  if(url){const src=url.split("#")[0];if(image.getAttribute("src")!==src)image.src=src;}else{image.removeAttribute("src");empty.textContent=name.trim().charAt(0)||"✿";}
+  $("profilePhotoViewerCrop").disabled=!photo?.id;
+ }
+ function openProfileViewer(){
+  if(!userKey()||global.currentJoyfulnestUser?.role==="guest")return;
+  const dialog=$("profilePhotoViewer");if(dialog.open)return;
+  $("profilePhotoViewerStatus").textContent="";$("profilePhotoViewerEdit").hidden=true;$("profilePhotoViewerEditToggle").setAttribute("aria-expanded","false");dialog.showModal();renderProfileViewer();
+  if(!current)load();
+ }
+ function initProfileViewer(){
+  const dialog=$("profilePhotoViewer");document.body.append(dialog);
+  for(const id of ["personalProfilePreview","dashboardMemberAvatar","hubComposerAvatar"]){
+   const el=$(id);if(!el)continue;el.removeAttribute("aria-hidden");el.setAttribute("role","button");el.tabIndex=0;el.setAttribute("aria-label",translate("View profile photo","ကိုယ်ရေးပုံ ကြည့်ရန်"));el.classList.add("profile-photo-trigger");el.addEventListener("click",e=>{e.stopPropagation();openProfileViewer()});el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();openProfileViewer()}});
+  }
+  $("profilePhotoViewerClose").onclick=()=>dialog.close();
+  $("profilePhotoViewerImage").onerror=()=>{$("profilePhotoViewerStatus").textContent=translate("Photo could not be loaded.","ပုံဖွင့်၍ မရပါ။")};
+  $("profilePhotoViewerEditToggle").onclick=()=>{const panel=$("profilePhotoViewerEdit");panel.hidden=!panel.hidden;$("profilePhotoViewerEditToggle").setAttribute("aria-expanded",String(!panel.hidden))};
+  $("profilePhotoViewerUpload").onclick=()=>{if(!busy){uploadField="profilePhoto";$("spacePhotoInput").click()}};
+  $("profilePhotoViewerMemory").onclick=()=>{if(!busy)pick("profilePhoto")};
+  $("profilePhotoViewerCrop").onclick=async()=>{if(busy)return;const photo=current?.member?.profilePhoto,key=userKey();if(!photo?.id)return;const crop=await global.JoyfulnestCrop.edit(photo.coverUrl||photo.url,{round:true,ratio:1,initial:global.JoyfulnestCrop.fromUrl(photo.url)});if(crop&&key===userKey())await save("member",{profilePhoto:{id:photo.id,crop}})};
+ }
  function init(){
   for(const id of ["spacePhotoDialog","spacePhotoInput"]){const el=$(id);if(el)document.body.append(el)}
   const app=global.JoyfulnestAppearance;
@@ -88,7 +115,7 @@
    busy=true;status(translate("Uploading photo…","ပုံတင်နေသည်…"));
    try{if(field==="profilePhoto"){const form=new FormData();form.append("file",file);form.append("crop",JSON.stringify(crop));const response=await fetch("/api/family/appearance/profile-photo",{method:"POST",credentials:"same-origin",body:form});const data=await response.json();if(!response.ok)throw Error(data.error||"Profile photo upload failed.");if(key!==userKey())return;if(!data.member?.profilePhoto?.url)throw Error("Profile photo was not saved.");loadVersion++;identity=key;current=data;apply();status(translate("Profile photo saved.","ကိုယ်ရေးပုံ သိမ်းပြီးပါပြီ။"));return;}const result=await global.JoyfulnestUploadSpacePhoto(file);if(key!==userKey())return;busy=false;await save(photoScope(field),{[field]:{id:result.mediaId,crop}});}catch(err){status(err.message)}finally{busy=false}
   };
-  refreshCopy();applyCopy();
+  initProfileViewer();refreshCopy();applyCopy();
  }
  global.JoyfulnestSpace=Object.freeze({init,load,apply,reset,applyCopy,refreshCopy,media});
 })(window);
