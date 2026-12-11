@@ -2714,7 +2714,7 @@ function openUploadedMemoryAlbum(albumId){
  renderMemoryAlbumDetailPhotos();
  detail.hidden=false;
  document.getElementById("memoryAlbumStoryTitle").focus({preventScroll:true});
- document.getElementById("memoryAlbumDetailInlineBack").textContent=homeText("← All albums","← အယ်လ်ဘမ်များ");
+ const back=document.getElementById("memoryAlbumDetailInlineBack");back.setAttribute("aria-label",homeText("All albums","အယ်လ်ဘမ်များသို့ ပြန်ရန်"));back.title=back.getAttribute("aria-label");
  detail.scrollIntoView({block:"start"});
  document.getElementById("memoryAlbumDetailGallery").dataset.albumId=album.id;
 }
