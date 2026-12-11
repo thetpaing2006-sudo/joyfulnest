@@ -596,7 +596,7 @@ html:root body:has(dialog[open],.memory-lightbox:not([hidden]),#memoryUploadNote
 @media(max-width:760px),(pointer:coarse) and (max-width:900px){
  html:root body.jn-mobile-dock-active .page-shell #dashboard:has(#familyHomeContent:not([hidden]))>#jnHomeHeaderGroup{
  display:flex!important;flex-direction:column!important;flex:none!important;position:sticky!important;top:0!important;z-index:20!important;
- min-width:0!important;padding:0!important;margin:0!important;
+ min-width:0!important;padding:0!important;margin:0 0 18px!important;
  transition:transform .62s cubic-bezier(.22,1,.36,1),opacity .52s ease-in-out;isolation:isolate;
  }
  html:root body.jn-mobile-dock-active .page-shell #dashboard:has(#familyHomeContent:not([hidden]))>#jnHomeHeaderGroup::before{
