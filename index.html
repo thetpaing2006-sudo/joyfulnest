@@ -53,6 +53,17 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
 </style>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/jn-device-cache.js",{scope:"/"}).catch(()=>{}),{once:true});}</script>
 <style id="desktop-album-return-dedup">@media (min-width:761px){html:root body #albumScrollReturn{display:none!important}}</style>
+<style id="jn-landing-theme-switch">
+html:root body #publicContent #themeToggle{display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;width:76px!important;min-width:76px!important;max-width:76px!important;height:44px!important;min-height:44px!important;padding:3px!important;border-radius:999px!important;flex:0 0 76px!important;cursor:pointer}
+html:root body #publicContent #themeToggle>.theme-icon,html:root body #publicContent #themeToggle>.theme-label{display:none!important}
+#themeToggle .jn-theme-switch-track{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;width:100%;height:32px;isolation:isolate;direction:ltr}
+#themeToggle .jn-theme-switch-track svg{width:17px;height:17px;position:relative;z-index:1;opacity:.65}
+#themeToggle .jn-theme-switch-thumb{position:absolute;inset:0 auto 0 0;width:50%;border-radius:999px;background:color-mix(in srgb,currentColor 13%,transparent);box-shadow:0 1px 4px #0002;transition:transform 220ms ease}
+html[data-theme="dark"] #themeToggle .jn-theme-switch-thumb{transform:translateX(100%)}
+html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-type,html[data-theme="dark"] #themeToggle .jn-theme-switch-track svg:last-of-type{opacity:1}
+#themeToggle:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#themeToggle .jn-theme-switch-thumb{transition:none}}
+</style>
 </head>
 <body class="app-auth-pending">
   <div class="app-startup" id="appStartup" role="status" aria-live="polite"><img class="jn-startup-logo" src="./assets/brand/joyfulnest-logo.png?v=20261207-2" alt="Joyfulnest" fetchpriority="high"><span class="app-startup-loader" aria-hidden="true"></span><span class="jn-loading-label">Loading…</span></div>
@@ -68,7 +79,7 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
             <button class="language-button active" type="button" data-language="my">မြန်မာ</button>
             <button class="language-button" type="button" data-language="en">English</button>
           </div>
-          <button class="theme-button" id="themeToggle" type="button" aria-label="Toggle appearance"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label" data-i18n="theme">အမှောင်</span></button>
+          <button class="theme-button" id="themeToggle" type="button" aria-label="Toggle appearance"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label" data-i18n="theme">အမှောင်</span><span class="jn-theme-switch-track" aria-hidden="true"><span class="jn-theme-switch-thumb"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z"/></svg></span></button>
         </div>
       </header>
 
