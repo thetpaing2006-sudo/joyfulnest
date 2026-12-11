@@ -539,12 +539,33 @@ document.getElementById("memoryAlbumSelect").addEventListener("change",event=>{
 const memoryComposer=document.getElementById("memoryUploadNote");
 const memoryComposerDialog=memoryComposer.querySelector(".memory-composer-dialog");
 let memoryComposerReturnFocus=null;
+let memoryComposerAlbum=null;
+async function openAlbumMemoryComposer(album){
+ if(!album?.id||document.getElementById("uploadMemoryNow").disabled)return;
+ memoryComposerAlbum=album;
+ memoryComposerReturnFocus=document.activeElement;
+ memoryComposer.hidden=false;document.body.classList.add("memory-composer-open");
+ const select=document.getElementById("memoryAlbumSelect");select.disabled=true;
+ const status=document.getElementById("memoryUploadStatus");
+ document.getElementById("memoryFileInput").value="";
+ document.getElementById("memorySelectedPreview").replaceChildren();
+ document.getElementById("memorySelectedCount").textContent="";
+ status.textContent=album.name;
+ await loadMemoryAlbums();
+ if(memoryComposerAlbum!==album)return;
+ select.value=album.name;document.getElementById("newMemoryAlbumName").hidden=true;
+ if(select.value!==album.name){status.textContent=homeText("Album could not be selected. Close and retry.","အယ်လ်ဘမ် ရွေးချယ်၍မရပါ။ ပြန်စမ်းပါ။");}
+ memoryComposerDialog.focus();refreshDriveConnectionStatus();
+}
 function closeMemoryComposer(){
+  if(document.getElementById("uploadMemoryNow").disabled)return;
+  memoryComposerAlbum=null;document.getElementById("memoryAlbumSelect").disabled=false;
   memoryComposer.hidden=true;
   document.body.classList.remove("memory-composer-open");
   if(memoryComposerReturnFocus?.isConnected)memoryComposerReturnFocus.focus();
 }
 document.getElementById("openMemoryUpload").addEventListener("click",()=>{
+  memoryComposerAlbum=null;document.getElementById("memoryAlbumSelect").disabled=false;
   memoryComposerReturnFocus=document.activeElement;
   memoryComposer.hidden=false;
   document.body.classList.add("memory-composer-open");
@@ -1140,11 +1161,6 @@ function showAlbumEditor(album,options={}){
  }
  overlay.querySelector(".memory-album-editor-status").textContent="";
  if(!bindFlow&&!previewAfterSave){
-  const slot=document.createElement("div");slot.className="album-editor-media";
-  const composer=document.querySelector(".memory-composer-dialog");
-  document.getElementById("memoryFileInput").value="";document.getElementById("memorySelectedPreview").replaceChildren();
-  for(const selector of [".memory-dropzone",".memory-selected-heading","#memorySelectedPreview"]){const node=composer.querySelector(selector);if(node)slot.append(node);}
-  overlay.querySelector(".memory-album-editor-save").parentElement.before(slot);
   overlay.querySelector("#memoryAlbumEditorEyebrow").textContent="YOUR FAMILY ARCHIVE";
   overlay.querySelector("#memoryAlbumEditorTitle").textContent=isEdit?"Update Album":"Add Album";
  }
@@ -1404,7 +1420,7 @@ async function loadApprovedMemories(){
    card.setAttribute("aria-label","Open album "+album.name);
    const cover=document.createElement("div");
    cover.className="manus-album-cover";
-   const coverPhoto=items.find(item=>item.id===album.coverMediaId&&item.mediaType==="image")||items.find(item=>item.mediaType==="image");
+   const coverPhoto=items.find(item=>item.id===album.coverMediaId&&item.mediaType==="image")||sortMemoryBookItems(items.filter(item=>item.mediaType==="image"))[0];
    if(coverPhoto){
     const image=document.createElement("img");
     image.src=(album.coverCrop&&coverPhoto.id===album.coverMediaId?coverPhoto.viewerUrl||coverPhoto.contentUrl:coverPhoto.thumbnailUrl)||coverPhoto.contentUrl||"";
@@ -2535,6 +2551,13 @@ function renderMemoryAlbumDetailPhotos(){
  if(!sourceGallery||!gallery||!photoGrid||!activeMemoryAlbum)return;
  const currentItems=sortMemoryBookItems(sourceGallery._memoryGroups?.get(activeMemoryAlbum.id)||[]);
  photoGrid.replaceChildren();
+ if(window.currentJoyfulnestUser && window.currentJoyfulnestUser.role!=="guest"){
+  const add=document.createElement("button");add.type="button";add.className="album-gallery-add";
+  Object.assign(add.style,{width:"100%",minHeight:"150px",border:"2px dashed currentColor",borderRadius:"18px",background:"transparent",color:"inherit",display:"grid",placeContent:"center",justifyItems:"center",gap:"8px",cursor:"pointer",padding:"24px"});
+  const plus=document.createElement("span");plus.textContent="+";plus.style.fontSize="48px";plus.style.lineHeight="1";plus.setAttribute("aria-hidden","true");
+  const label=document.createElement("strong");label.textContent=homeText("Add photos & videos","ဓာတ်ပုံနှင့် ဗီဒီယို ထည့်ရန်");add.append(plus,label);
+  const target=activeMemoryAlbum;add.onclick=()=>openAlbumMemoryComposer(target);photoGrid.append(add);
+ }
  if(!currentItems.length){
   const empty=document.createElement("p");
   empty.className="memory-empty-state";
@@ -2654,7 +2677,7 @@ function openUploadedMemoryAlbum(albumId){
  const videos = liveItems.filter(isMemoryVideo).length;
  const hero=document.getElementById("memoryAlbumStory");
  const photos=liveItems.filter(p=>p.mediaType==="image");
- const cover=photos.find(p=>p.id===album.coverMediaId)||photos[0];
+ const cover=photos.find(p=>p.id===album.coverMediaId)||sortMemoryBookItems(photos)[0];
  const coverUrl=cover?.viewerUrl||cover?.contentUrl||cover?.thumbnailUrl;
  hero.style.setProperty("--album-cover",coverUrl?"url("+JSON.stringify(coverUrl)+")":"none");
  window.JoyfulnestCrop.background(hero,cover?.id===album.coverMediaId?album.coverCrop:null);
@@ -3338,7 +3361,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
   const status=editorStatus||document.getElementById("memoryUploadStatus");
   const button=document.getElementById("uploadMemoryNow");
   const albumSelect=document.getElementById("memoryAlbumSelect");
-  const albumName=lockedAlbumName||(albumSelect.value==="__new__"?document.getElementById("newMemoryAlbumName").value.trim():albumSelect.value);
+  const albumName=memoryComposerAlbum?.name||lockedAlbumName||(albumSelect.value==="__new__"?document.getElementById("newMemoryAlbumName").value.trim():albumSelect.value);
   if(!files.length){status.textContent="Please choose one or more photos or videos first.";if(editorStatus)throw new Error(status.textContent);return;}
   if(!albumName){status.textContent="Please enter a name for your new album.";if(editorStatus)throw new Error(status.textContent);return;}
   if(files.length>100){status.textContent="Please upload up to 100 files at a time.";if(editorStatus)throw new Error(status.textContent);return;}
@@ -3417,7 +3440,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       memoryFileInput.value="";
       document.getElementById("memorySelectedPreview").replaceChildren();
       document.getElementById("memorySelectedCount").textContent="";
-      if(!editorStatus)closeMemoryComposer();
+      if(!editorStatus){button.disabled=false;closeMemoryComposer();}
     }
     if(editorStatus&&failed)throw new Error(status.textContent);
   }finally{button.disabled=false;meter.remove();status.classList.remove("is-uploading");}
