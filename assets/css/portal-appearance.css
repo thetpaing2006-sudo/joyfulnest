@@ -365,3 +365,9 @@ html:root body .album-gallery-add{border:1px dashed var(--jn-line)!important;bac
 html:root body .album-gallery-add span{font-size:24px!important;font-weight:400!important;line-height:1!important}
 html:root body .album-gallery-add strong{font-size:12px!important;font-weight:500!important;text-align:center}
 html:root body .album-gallery-add:hover{background:var(--jn-paper-deep)!important;border-color:var(--jn-moss)!important;color:var(--jn-ink)!important}
+
+/* Understated, lightweight add tile. */
+html:root body .album-gallery-add{border:1px dashed var(--jn-line)!important;background:transparent!important;border-radius:10px!important;gap:5px!important;padding:8px!important;aspect-ratio:auto!important;min-height:64px!important;height:auto!important;align-self:start}
+html:root body .album-gallery-add span{font-size:21px!important;font-weight:300!important}
+html:root body .album-gallery-add strong{font-size:11px!important;font-weight:400!important;line-height:1.5}
+html:root body .album-gallery-add:focus-visible{outline:2px solid var(--jn-moss);outline-offset:3px}
