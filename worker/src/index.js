@@ -862,6 +862,39 @@ async function handleProfilePhotoContent(request,env,session,id){
 async function ensureAlbumHashIndex(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS album_upload_hashes (family_id TEXT NOT NULL, album_id TEXT NOT NULL, sha256 TEXT NOT NULL, media_id TEXT NOT NULL, PRIMARY KEY(family_id, album_id, sha256))").run();
 }
+async function handleBackfillAlbumHashes(request,env,session) {
+  if (!session.family_id || !["owner","admin"].includes(session.role)) return json({error:"Owner or admin access required."},403);
+  if (request.headers.get("Origin") !== new URL(request.url).origin) return json({error:"Invalid request origin."},403);
+  const body=await readJson(request);
+  const albumId=String(body.albumId||"").trim();
+  const cursor=String(body.cursor||"");
+  const album=await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id=? AND family_id=?").bind(albumId,session.family_id).first();
+  if(!album)return json({error:"Album not found."},404);
+  await ensureAlbumHashIndex(env);
+  const token=await getDriveAccessToken(env,session.family_id,albumId);
+  const rows=(await env.DB.prepare("SELECT id,drive_file_id FROM family_media WHERE family_id=? AND album_id=? AND moderation_status='approved' AND drive_file_id IS NOT NULL AND id>? ORDER BY id LIMIT 11").bind(session.family_id,albumId,cursor).all()).results||[];
+  let indexed=0,duplicates=0,failed=0,skipped=0,nextCursor=cursor;
+  const errors=[];
+  for(const row of rows.slice(0,10)){
+    try {
+      const response=await googleApi(env,session.family_id,token,"/files/"+encodeURIComponent(row.drive_file_id)+"?fields=id,trashed,sha256Checksum");
+      if(!response.ok)throw Error("Drive HTTP "+response.status);
+      const metadata=await response.json();
+      const hash=String(metadata.sha256Checksum||"").toLowerCase();
+      if(metadata.trashed||!/^[a-f0-9]{64}$/.test(hash)){skipped++;errors.push({mediaId:row.id,reason:"Checksum unavailable or file trashed"});}
+      else {
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM album_upload_hashes WHERE family_id=? AND album_id=? AND sha256=? AND NOT EXISTS (SELECT 1 FROM family_media m WHERE m.id=album_upload_hashes.media_id AND m.family_id=album_upload_hashes.family_id AND m.album_id=album_upload_hashes.album_id)").bind(session.family_id,albumId,hash),
+          env.DB.prepare("INSERT OR IGNORE INTO album_upload_hashes(family_id,album_id,sha256,media_id) SELECT family_id,album_id,?,id FROM family_media WHERE id=? AND family_id=? AND album_id=? AND moderation_status='approved'").bind(hash,row.id,session.family_id,albumId)
+        ]);
+        const winner=await albumHashExisting(env,session.family_id,albumId,hash);
+        if(winner?.id===row.id)indexed++;else if(winner)duplicates++;else skipped++;
+      }
+    }catch(error){failed++;errors.push({mediaId:row.id,reason:"Checksum indexing failed"});}
+    nextCursor=row.id;
+  }
+  return json({ok:true,indexed,duplicates,failed,skipped,errors,nextCursor:rows.length>10?nextCursor:null,done:rows.length<=10});
+}
 async function albumHashExisting(env, familyId, albumId, hash) {
   return env.DB.prepare("SELECT m.id FROM album_upload_hashes h JOIN family_media m ON m.id=h.media_id AND m.family_id=h.family_id AND m.album_id=h.album_id WHERE h.family_id=? AND h.album_id=? AND h.sha256=? AND m.moderation_status='approved'").bind(familyId,albumId,hash).first();
 }
@@ -2546,6 +2579,11 @@ export default {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleUploadMemoryAlbumBookPdf(request, env, session, albumPdfMatch[1]);
+      }
+      if (url.pathname === "/api/memory-albums/hash-backfill" && request.method === "POST") {
+        const session=await getSession(request,env);
+        if(!session)return json({error:"Unauthorized."},401);
+        return await handleBackfillAlbumHashes(request,env,session);
       }
       const albumEditMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)$/);
       if (albumEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemoryAlbum(request, env, session, albumEditMatch[1]); }
