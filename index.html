@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="./assets/css/archive-story.css?v=collection-action-left-7">
   <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=cover-no-flash-2">
   <link rel="stylesheet" href="./assets/css/portal-typography.css?v=album-language-4">
-  <link rel="stylesheet" href="./assets/css/mobile-viewport.css?v=clear-menu-fit-12">
+  <link rel="stylesheet" href="./assets/css/mobile-viewport.css?v=album-scroll-return-13">
 <style>.memory-original-status{padding:10px 12px;border:1px solid rgba(211,153,73,.4);border-radius:10px;color:inherit;background:rgba(211,153,73,.12);font-size:.85rem;line-height:1.75;overflow-wrap:anywhere}.memory-original-status[hidden]{display:none!important}.drive-reconnect-warning{color:inherit!important;background:rgba(211,153,73,.18)!important;border-color:rgba(211,153,73,.5)!important}.memory-preview-unavailable{padding:12px;text-align:center;max-width:100%;overflow-wrap:anywhere}</style>
 <style>
 .jn-startup-logo{display:block;width:min(210px,65vw);height:auto;max-height:106px;object-fit:contain}
@@ -177,6 +177,7 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
  #familySettingsPage .invite-qr{width:min(230px,100%);height:auto;background:white;border-radius:10px;padding:8px;align-self:center}
  #settingsToast{position:fixed;z-index:2147483647;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100vw - 28px);padding:12px 18px;border-radius:16px;background:#1c3930;color:#fff;box-shadow:0 8px 30px #0005;text-align:center;line-height:1.7;overflow-wrap:anywhere;pointer-events:none}#settingsToast[data-type="error"]{background:#782f35}#settingsToast[data-type="busy"]{background:#33475b}#settingsToast[hidden]{display:none!important}#familySettingsPage button:disabled{opacity:.43!important;cursor:not-allowed!important;filter:none!important}#familySettingsPage button.is-dirty{outline:1px solid currentColor;outline-offset:2px}
  </style>
+ <button type="button" id="albumScrollReturn" class="jn-album-return" hidden aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span data-jn-en="All albums" data-jn-my="အယ်လ်ဘမ်များ">All albums</span></button>
  <nav id="familyFloatingNav" hidden aria-label="Family shortcuts">
  <button id="floatingFamilyRoot" type="button" hidden aria-label="All albums"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span id="floatingFamilyRootLabel">Albums</span></button>
  <button id="floatingSettingsHome" type="button" aria-label="Return to family home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="hubBack">Home</span></button>
@@ -381,6 +382,7 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
               </div>
               <p id="importAlbumMetadataStatus" class="archive-metadata-status" role="status"></p><div class="memory-album-photo-grid" id="memoryAlbumPhotoGrid"></div>
             </div>
+            <footer class="jn-album-return-footer"><button type="button" id="albumReturnFooter" class="jn-album-return"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span data-jn-en="All albums" data-jn-my="အယ်လ်ဘမ်များ">All albums</span></button></footer>
           </section>
                   </section>
         <section class="memories-videos" data-memory-panel="videos" hidden aria-label="Family videos">
@@ -462,7 +464,7 @@ html:root body .portal-wordmark .portal-wordmark-text small{display:block;font-s
   <script src="./assets/js/space-customization.js?v=cover-no-flash-2"></script>
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=biography-2"></script>
-  <script src="./app.js?v=cover-back-5"></script>
+  <script src="./app.js?v=album-scroll-return-6"></script>
 
   <script src="./assets/js/registration.js?v=settings-save-3"></script>
   <script src="./assets/js/mobile-viewport.js?v=mobile-screen-fit-7"></script>
