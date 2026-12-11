@@ -547,9 +547,8 @@ async function openAlbumMemoryComposer(album){
  memoryComposer.hidden=false;document.body.classList.add("memory-composer-open");
  const select=document.getElementById("memoryAlbumSelect");select.disabled=true;
  const status=document.getElementById("memoryUploadStatus");
- document.getElementById("memoryFileInput").value="";
- document.getElementById("memorySelectedPreview").replaceChildren();
- document.getElementById("memorySelectedCount").textContent="";
+ resetMemoryDrafts();
+ memoryFileInput.click();
  status.textContent=album.name;
  await loadMemoryAlbums();
  if(memoryComposerAlbum!==album)return;
@@ -570,8 +569,7 @@ document.getElementById("openMemoryUpload").addEventListener("click",()=>{
   memoryComposer.hidden=false;
   document.body.classList.add("memory-composer-open");
   document.getElementById("memoryUploadStatus").textContent="";
-  document.getElementById("memoryFileInput").value="";
-  document.getElementById("memorySelectedPreview").replaceChildren();
+  resetMemoryDrafts();
   memoryComposerDialog.focus();
   loadMemoryAlbums();
   refreshDriveConnectionStatus();
@@ -3303,61 +3301,56 @@ async function uploadMemoryViaWorker(file,albumName,caption,thumbnail,viewerImag
 }
 
 const memoryFileInput=document.getElementById("memoryFileInput");
+let memoryDrafts=[];
+function resetMemoryDrafts(){
+ memoryDrafts=[];memoryFileInput.value="";renderMemoryDrafts();
+}
+function renderMemoryDrafts(){
+ const preview=document.getElementById("memorySelectedPreview"),count=document.getElementById("memorySelectedCount");
+ preview.replaceChildren();
+ Object.assign(preview.style,{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(135px,100%),1fr))",gap:"12px",alignItems:"start"});
+ const drop=memoryFileInput.closest(".memory-dropzone");drop.style.display="none";
+ count.textContent=memoryDrafts.length+" "+homeText("selected","ရွေးထားသည်");
+ const busy=()=>document.getElementById("uploadMemoryNow").disabled;
+ memoryDrafts.forEach((draft,index)=>{
+  const item=document.createElement("div");item.className="memory-selected-item";
+  Object.assign(item.style,{minWidth:"0",padding:"8px",display:"grid",gap:"6px"});
+  const frame=document.createElement("div");Object.assign(frame.style,{aspectRatio:"1",position:"relative",overflow:"hidden",borderRadius:"8px",display:"grid",placeItems:"center"});
+  if(memoryFileMime(draft.file).startsWith("image/")){
+   const img=document.createElement("img");img.alt=draft.file.name;img.loading="lazy";img.decoding="async";
+   Object.assign(img.style,{width:"100%",height:"100%",objectFit:"cover",margin:"0"});
+   const url=URL.createObjectURL(draft.file);img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url;frame.append(img);
+  }else{frame.textContent="▶";}
+  const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label",homeText("Remove item","ပုံဖယ်ရန်"));
+  Object.assign(remove.style,{position:"absolute",right:"4px",top:"4px",borderRadius:"50%",width:"30px",height:"30px",background:"#202b39",color:"white",border:"0"});
+  remove.onclick=()=>{if(busy())return;memoryDrafts.splice(index,1);renderMemoryDrafts();};frame.append(remove);
+  const info=document.createElement("button");info.type="button";info.textContent=(draft.caption||draft.story?"✓ ":"✎ ")+homeText("Photo info","ပုံအချက်အလက်");
+  Object.assign(info.style,{fontSize:"12px",padding:"8px 2px",width:"100%"});
+  info.onclick=()=>{if(busy())return;const dialog=document.createElement("dialog");dialog.className="album-cover-picker";Object.assign(dialog.style,{width:"min(92vw,380px)",padding:"20px"});
+   const title=document.createElement("h3");title.textContent=homeText("Photo information","ပုံအချက်အလက်");
+   const caption=document.createElement("textarea");caption.value=draft.caption;caption.maxLength=500;caption.rows=2;caption.placeholder=homeText("Caption / Title (optional)","ခေါင်းစဉ် (မထည့်လည်းရသည်)");
+   const story=document.createElement("textarea");story.value=draft.story;story.maxLength=5000;story.rows=4;story.placeholder=homeText("Story (optional)","အမှတ်တရစာ (မထည့်လည်းရသည်)");
+   for(const field of [caption,story]){field.setAttribute("aria-label",field.placeholder);Object.assign(field.style,{width:"100%",boxSizing:"border-box",marginBottom:"10px",font:"inherit"});}
+   const save=document.createElement("button");save.type="button";save.textContent=homeText("Save info","သိမ်းမည်");save.onclick=()=>{draft.caption=caption.value;draft.story=story.value;dialog.close();renderMemoryDrafts();};
+   const cancel=document.createElement("button");cancel.type="button";cancel.textContent=homeText("Cancel","ပယ်ဖျက်မည်");cancel.onclick=()=>dialog.close();
+   dialog.addEventListener("keydown",e=>{if(e.key==="Escape")e.stopPropagation();});dialog.addEventListener("close",()=>dialog.remove());dialog.append(title,caption,story,cancel,save);document.body.append(dialog);dialog.showModal();
+  };
+  const size=document.createElement("small");size.textContent=formatMemoryFileSize(draft.file.size);item.append(frame,size,info);preview.append(item);
+ });
+ const add=document.createElement("button");add.type="button";add.textContent="+ "+homeText(memoryDrafts.length?"Add more":"Choose photos or videos",memoryDrafts.length?"ထပ်ထည့်ရန်":"ပုံနှင့်ဗီဒီယို ရွေးရန်");
+ Object.assign(add.style,{aspectRatio:"1",border:"2px dashed currentColor",borderRadius:"12px",background:"transparent",color:"inherit",padding:"12px",font:"inherit"});
+ add.onclick=()=>{if(!busy())memoryFileInput.click();};preview.append(add);
+}
 memoryFileInput.addEventListener("change",()=>{
-  const preview=document.getElementById("memorySelectedPreview");
-  const count=document.getElementById("memorySelectedCount");
-  const status=document.getElementById("memoryUploadStatus");
-  preview.replaceChildren();
-  const files=[...(memoryFileInput.files||[])];
-  count.textContent=files.length?files.length+" selected":"";
-  status.textContent=files.length
-    ?files.length+" file(s) selected. Review them below, then tap Share memory."
-    :"";
-  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-  const previewLimit=isIOS?6:24;
-  const fragment=document.createDocumentFragment();
-  files.slice(0,previewLimit).forEach((file,index)=>{
-    const item=document.createElement("div");item.className="memory-selected-item";
-    if(memoryFileMime(file).startsWith("image/")){
-      const img=document.createElement("img");
-      img.alt="Selected photo "+(index+1);
-      img.loading="lazy";
-      img.decoding="async";
-      img.fetchPriority="low";
-      const objectUrl=URL.createObjectURL(file);
-      img.onload=()=>URL.revokeObjectURL(objectUrl);
-      img.onerror=()=>URL.revokeObjectURL(objectUrl);
-      img.src=objectUrl;
-      item.append(img);
-    }else{
-      const icon=document.createElement("span");icon.textContent="▶";item.append(icon);
-    }
-    const name=document.createElement("small");
-    name.textContent=(memoryFileMime(file).startsWith("video/")?"Video ":"Photo ")+(index+1);
-    const size=document.createElement("small");
-    size.className="memory-file-size";
-    size.textContent=formatMemoryFileSize(file.size);
-    item.append(name,size);
-    const caption=document.createElement("textarea");
-    caption.className="memory-item-caption";
-    caption.dataset.memoryCaptionIndex=String(index);
-    caption.maxLength=500;
-    caption.rows=2;
-    caption.placeholder="Caption / Title (optional)";
-    caption.setAttribute("aria-label","Optional caption for item "+(index+1));
-    item.append(caption);
-    const story=document.createElement("textarea");story.className="memory-item-caption";story.dataset.memoryStoryIndex=String(index);story.maxLength=5000;story.rows=3;story.placeholder="Add a story (optional)";story.setAttribute("aria-label","Optional story for item "+(index+1));item.append(story);
-    fragment.append(item);
-  });
-  preview.append(fragment);
-  if(files.length>previewLimit){
-    const note=document.createElement("p");
-    note.textContent="Previewing the first "+previewLimit+" items to keep the page responsive. All "+files.length+" selected files will be uploaded.";
-    preview.append(note);
-  }
+ if(document.getElementById("uploadMemoryNow").disabled)return;
+ const files=[...(memoryFileInput.files||[])];
+ const room=Math.max(0,100-memoryDrafts.length);
+ memoryDrafts.push(...files.slice(0,room).map(file=>({file,caption:"",story:""})));
+ memoryFileInput.value="";renderMemoryDrafts();
+ document.getElementById("memoryUploadStatus").textContent=files.length>room?homeText("Maximum 100 files per upload.","တစ်ကြိမ်လျှင် ဖိုင် ၁၀၀ အထိသာ။"):"";
 });
 async function uploadAlbumMedia(editorStatus,lockedAlbumName){
-  const files=[...(memoryFileInput.files||[])];
+  const files=memoryDrafts.map(d=>d.file);
   const status=editorStatus||document.getElementById("memoryUploadStatus");
   const button=document.getElementById("uploadMemoryNow");
   const albumSelect=document.getElementById("memoryAlbumSelect");
@@ -3371,11 +3364,11 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
   });
   if(invalid){status.textContent=invalid.name+" is not supported or exceeds the limit (photos 25 MB, videos 1 GB).";if(editorStatus)throw new Error(status.textContent);return;}
   button.disabled=true;
-  const meter=document.createElement("progress");meter.className="memory-transfer-progress";meter.max=100;meter.value=0;meter.setAttribute("aria-label","Upload transfer progress");status.before(meter);status.classList.add("is-uploading");
+  const meter=document.createElement("progress");meter.className="memory-transfer-progress";meter.max=100;meter.value=0;meter.setAttribute("aria-label","Upload transfer progress");status.parentElement.before(meter);Object.assign(meter.style,{display:"block",width:"100%",maxWidth:"100%"});status.classList.add("is-uploading");
   let uploaded=0,failed=0,completed=0;
   const errors=[],progress=files.map(()=>0),totalBytes=files.reduce((sum,file)=>sum+file.size,0);
-  const captions=files.map((file,index)=>document.querySelector('[data-memory-caption-index="'+index+'"]')?.value.trim()||"");
-  const stories=files.map((file,index)=>document.querySelector('[data-memory-story-index="'+index+'"]')?.value.trim()||"");
+  const captions=memoryDrafts.map(d=>d.caption.trim());
+  const stories=memoryDrafts.map(d=>d.story.trim());
   const updateProgress=(index,loaded)=>{
     progress[index]=Math.min(files[index].size,Math.max(progress[index],loaded));
     const sent=progress.reduce((sum,value)=>sum+value,0);if(sent>=totalBytes&&completed<files.length)meter.removeAttribute("value");else meter.value=Math.min(99,Math.round(sent/Math.max(1,totalBytes)*100));
@@ -3437,9 +3430,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
     if(!failed)meter.value=100;
     if(uploaded>0&&failed===0){
       settingsNotice(homeText("Memories saved successfully.","အမှတ်တရများ သိမ်းပြီးပါပြီ။"));
-      memoryFileInput.value="";
-      document.getElementById("memorySelectedPreview").replaceChildren();
-      document.getElementById("memorySelectedCount").textContent="";
+      resetMemoryDrafts();
       if(!editorStatus){button.disabled=false;closeMemoryComposer();}
     }
     if(editorStatus&&failed)throw new Error(status.textContent);
