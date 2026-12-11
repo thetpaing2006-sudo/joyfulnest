@@ -290,3 +290,31 @@ html:root body .page-shell #familyRoomPage :is(.room-toolbar,.room-segments) but
  }
  html:root body .page-shell #dashboard #familyHomeContent .family-space-room :is(strong,small,.card-kicker){flex-shrink:0!important}
 }
+
+/* Fit every mobile archive surface inside the physical screen's safe area. */
+@media(max-width:760px),(pointer:coarse) and (max-width:900px){
+ html:root{box-sizing:border-box!important;width:100%!important;max-width:100%!important;overflow-x:hidden!important}
+ html:root body.jn-mobile-dock-active{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;overflow-x:hidden!important}
+ html:root body.jn-mobile-dock-active .page-shell{
+  box-sizing:border-box!important;width:100%!important;max-width:100%!important;max-width:100dvw!important;min-width:0!important;
+  margin:0 auto!important;padding-top:max(8px,env(safe-area-inset-top))!important;
+  padding-left:max(14px,env(safe-area-inset-left))!important;padding-right:max(14px,env(safe-area-inset-right))!important;
+  overflow-x:hidden!important;
+ }
+ html:root body.jn-mobile-dock-active .page-shell #memoriesPage:not([hidden]),
+ html:root body.jn-mobile-dock-active .page-shell #memoriesPage :is(.memories-content,.memories-albums-view,#memoryAlbumsHeading,.mnf-hero-wrap,.mnf-hero,#memoryAlbumsOverview,.mnf-content-shell,#memoryAlbumDetailInline,.manus-album-layout,#memoryAlbumsGallery,#memoryAlbumPhotoGrid,#manusAlbumControls,.archive-filter-group,.archive-toolbar-tools,.manus-album-search,.mnf-section-heading,.archive-collection-title){
+  box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important; margin-left:0!important;margin-right:0!important;
+ }
+ html:root body.jn-mobile-dock-active .page-shell #memoriesPage .memories-content{overflow-x:hidden!important}
+ html:root body.jn-mobile-dock-active .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero{overflow:hidden!important}
+ html:root body.jn-mobile-dock-active .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero-copy{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}
+ html:root body.jn-mobile-dock-active .page-shell #memoriesPage #memoryAlbumsOverview .archive-filter-group{max-width:100%!important;min-width:0!important;overflow:hidden!important}
+ html:root body.jn-mobile-dock-active .page-shell #memoriesPage #memoryAlbumsOverview #manusAlbumYearFilters{flex:1 1 0!important;min-width:0!important;max-width:100%!important;overflow-x:auto!important}
+ html:root body.jn-mobile-dock-active .page-shell #memoriesPage #memoryAlbumsOverview .manus-album-search input{min-width:0!important;max-width:100%!important;width:100%!important;font-size:16px!important}
+ html:root body.jn-mobile-dock-active #familyMobileNav:not([hidden]){
+  box-sizing:border-box!important;left:max(10px,env(safe-area-inset-left))!important;right:max(10px,env(safe-area-inset-right))!important;
+  width:auto!important;min-width:0!important;max-width:calc(100% - 20px)!important;margin:0!important;transform:none!important;overflow:hidden!important;
+ }
+ html:root body.jn-mobile-dock-active #familyMobileNav button{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;flex:1 1 0!important;padding:4px 1px!important}
+ html:root body.jn-mobile-dock-active #familyMobileNav button span{min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:center}
+}
