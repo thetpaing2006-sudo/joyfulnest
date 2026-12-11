@@ -537,6 +537,8 @@ document.getElementById("memoryAlbumSelect").addEventListener("change",event=>{
   if(isNew)document.getElementById("newMemoryAlbumName").focus();
 });
 const memoryComposer=document.getElementById("memoryUploadNote");
+// Mount outside transformed room containers so fixed positioning uses the viewport.
+if(memoryComposer)document.body.appendChild(memoryComposer);
 const memoryComposerDialog=memoryComposer.querySelector(".memory-composer-dialog");
 let memoryComposerReturnFocus=null;
 let memoryComposerAlbum=null;
