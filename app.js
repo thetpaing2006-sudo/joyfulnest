@@ -323,6 +323,8 @@ function formatFamilyHubPostDate(value){
   return new Intl.DateTimeFormat(language==="my"?"my-MM":"en-US",{dateStyle:"medium",timeStyle:"short"}).format(date);
  }catch(error){return date.toLocaleString();}
 }
+const hubCommentDrafts=new Map();
+window.addEventListener("jn-session-change",()=>hubCommentDrafts.clear());
 function attachHubInteractions(article,post){
  const tr=(en,my)=>language==="my"?my:en;
  const panel=document.createElement("section");
@@ -339,7 +341,10 @@ function attachHubInteractions(article,post){
  form.append(draft,send);detail.append(list,form);actions.append(heart,toggle);panel.append(actions,detail,status);article.append(panel);
  let mine=false,busy=false,loaded=false;
  heart.disabled=true;
- const identity=hubIdentity();
+ const identity=hubIdentity(),draftKey=JSON.stringify([identity,post.id]);
+ draft.value=hubCommentDrafts.get(draftKey)||"";
+ if(draft.value){detail.hidden=false;}
+ draft.addEventListener("input",()=>{if(identity===hubIdentity()){if(draft.value)hubCommentDrafts.set(draftKey,draft.value);else hubCommentDrafts.delete(draftKey)}});
  async function update(method="GET",body){
   if(busy)return false;busy=true;heart.disabled=true;send.disabled=true;
   try{
@@ -352,10 +357,10 @@ function attachHubInteractions(article,post){
   finally{busy=false;heart.disabled=!loaded;send.disabled=false}
  }
  heart.onclick=()=>update("PUT",{active:!mine});
- toggle.setAttribute("aria-expanded","false");toggle.onclick=()=>{detail.hidden=!detail.hidden;toggle.setAttribute("aria-expanded",String(!detail.hidden));if(!detail.hidden)void update()};
- form.onsubmit=async e=>{e.preventDefault();const body=draft.value.trim();if(body&&await update("POST",{body})&&draft.value.trim()===body)draft.value=""};
+ toggle.setAttribute("aria-expanded",String(!detail.hidden));toggle.onclick=()=>{detail.hidden=!detail.hidden;toggle.setAttribute("aria-expanded",String(!detail.hidden));if(!detail.hidden)void update()};
+ form.onsubmit=async e=>{e.preventDefault();const body=draft.value.trim();if(body&&await update("POST",{body})&&draft.value.trim()===body){draft.value="";hubCommentDrafts.delete(draftKey)}};
  queueMicrotask(()=>{if(article.isConnected)void update()});
- const refresh=()=>{if(article.isConnected&&identity===hubIdentity()&&!document.hidden&&article.getClientRects().length)void update()};
+ const refresh=()=>{if(article.isConnected&&identity===hubIdentity()&&!document.hidden&&article.getClientRects().length&&!panel.contains(document.activeElement))void update()};
  panel.addEventListener("jn-refresh-interactions",refresh);
  panel.classList.add("jn-hub-interactions");
 }
@@ -420,18 +425,18 @@ function mergeHubPosts(posts){
  const fragment=document.createDocumentFragment();
  renderFamilyHubPosts(fresh,fragment);
  if(!ids.size)host.replaceChildren();
- const documentScroll=document.body.classList.contains("jn-mobile-dock-active")&&getComputedStyle(host).overflowY==="visible";
+ const documentScroll=matchMedia("(max-width:760px), (pointer:coarse) and (max-width:900px)").matches&&getComputedStyle(host).overflowY==="visible";
  const scroller=documentScroll?document.scrollingElement:host;
  const atTop=(scroller?.scrollTop||0)<=4;
  const anchor=documentScroll&&!atTop&&Array.from(host.querySelectorAll("[data-post-id]")).find(el=>el.getBoundingClientRect().bottom>0);
  const before=anchor?.getBoundingClientRect().top;
  host.prepend(fragment);
- if(atTop){if(scroller)scroller.scrollTop=0;}
+ if(atTop){if(scroller&&!document.activeElement?.matches("textarea,input,[contenteditable=true]"))scroller.scrollTop=0;}
  else if(anchor&&scroller&&Number.isFinite(before))scroller.scrollTop+=anchor.getBoundingClientRect().top-before;
 }
 async function syncVisibleHub(items,mode="auto"){
  const u=window.currentJoyfulnestUser,identity=hubIdentity(),version=hubVersion;
- if(!u||u.role==="guest"||document.hidden||document.getElementById("familyHubPage").hidden||hubSyncing||document.getElementById("hubFeed").getAttribute("aria-busy")==="true")return false;
+ if(!u||u.role==="guest"||document.hidden||document.activeElement?.closest("#hubFeed textarea,#hubComposeEditor")||document.getElementById("familyHubPage").hidden||hubSyncing||document.getElementById("hubFeed").getAttribute("aria-busy")==="true")return false;
  const latest=items?.find(n=>n.type==="family_post"&&n.familyId===(u.familyId||u.family_id));
  if(items&&(!latest||hubSignal===latest.id))return;
  if(latest&&Array.from(document.querySelectorAll("#hubFeed [data-post-id]")).some(el=>el.dataset.postId===latest.resourceId)){hubSignal=latest.id;return}
@@ -3957,7 +3962,7 @@ document.getElementById("saveFamilySettings").addEventListener("click",async()=>
 document.getElementById("openPostComposer").addEventListener("click",()=>{
   const editor=document.getElementById("hubComposeEditor");
   editor.hidden=!editor.hidden;
-  if(!editor.hidden)document.getElementById("hubPostDraft").focus({preventScroll:true});
+  if(!editor.hidden)document.getElementById("hubPostDraft").focus();
 });
 document.getElementById("cancelPostComposer").addEventListener("click",()=>{
   document.getElementById("hubComposeEditor").hidden=true;
@@ -3984,8 +3989,7 @@ hubPostButton?.addEventListener("click",async()=>{
   const result=await window.JoyfulnestAPI.createFamilyHubPost(body,audience);
   if(identity!==hubIdentity())return;
   if(document.getElementById('hubPostAudience'))document.getElementById('hubPostAudience').value='family';
-  hubPostDraft.value="";
-  document.getElementById("hubComposeEditor").hidden=true;
+  if(hubPostDraft.value.trim()===body){hubPostDraft.value="";document.getElementById("hubComposeEditor").hidden=true;}
   if(hubPostStatus)hubPostStatus.textContent=language==="my"?"Post ကို မိသားစုနဲ့ မျှဝေပြီးပါပြီ။":"Your post was shared with your family.";
   if(result?.post?.id){
    ++hubVersion;hubTarget=null;
