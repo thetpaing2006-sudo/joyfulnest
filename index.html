@@ -806,5 +806,12 @@ html:root body #familySettingsPage #familyStorageCard a{font-size:12px!important
 html:root body #familySettingsPage #familyDrivePool{font-size:13px!important}
 }
 </style>
+<style id="jn-002-3-guest-uat">
+.jn-guest-photo-viewer{width:min(96vw,1100px);max-width:96vw;height:92dvh;max-height:92dvh;padding:12px;box-sizing:border-box;background:#151515;color:white;border:0;border-radius:16px;overflow:auto}
+.jn-guest-photo-viewer[open]{display:flex;flex-direction:column;align-items:center;gap:8px}
+.jn-guest-photo-viewer img{width:100%;min-height:0;flex:1;object-fit:contain}
+.jn-guest-photo-viewer::backdrop{background:#000c}
+@media(max-width:900px){html:root body:has(#familySettingsPage:not([hidden])) #dashboard,html:root body:has(#familySettingsPage:not([hidden])) #familySettingsPage{height:auto!important;max-height:none!important;overflow:visible!important;min-height:0!important}html:root body #familySettingsPage:not([hidden]){padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}}
+</style>
 </body>
 </html>
