@@ -1965,6 +1965,7 @@ async function processMemoryDeleteJobs(env) {
 
 async function handleListApprovedMemories(request, env, session, anniversary=null) {
   // Listing must not change moderation decisions or expose pending items.
+  const mediaId=anniversary?null:new URL(request.url).searchParams.get("mediaId");
   const rawOffset=Number(new URL(request.url).searchParams.get("offset")||0);
   if(!Number.isSafeInteger(rawOffset)||rawOffset<0)return json({error:"Invalid archive offset."},400);
   const rows = await env.DB.prepare(`
@@ -1975,10 +1976,11 @@ async function handleListApprovedMemories(request, env, session, anniversary=nul
            (SELECT display_name FROM users WHERE id=family_media.uploaded_by) AS contributorName
     FROM family_media
     WHERE family_id = ? AND moderation_status = 'approved'
+    ${mediaId?"AND id = ?":""}
     ${anniversary?"AND media_type = 'image' AND substr(photo_date,6,5)=? AND substr(photo_date,1,4)<?":""}
     ORDER BY ${anniversary?"photo_date DESC":"created_at DESC"}, id DESC
     LIMIT ? OFFSET ?
-  `).bind(session.family_id,...(anniversary?[anniversary.slice(5),anniversary.slice(0,4)]:[]),anniversary?12:200,rawOffset).all();
+  `).bind(session.family_id,...(mediaId?[mediaId]:[]),...(anniversary?[anniversary.slice(5),anniversary.slice(0,4)]:[]),mediaId?1:anniversary?12:200,rawOffset).all();
   const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
   // Metadata is available independently from the optional signed-media optimization.
   // Fallback routes still require active, non-guest, same-family sessions.
@@ -2437,7 +2439,8 @@ export default {
       if (url.pathname === "/api/memories" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
-        const firstPage = !url.searchParams.has("offset") || url.searchParams.get("offset") === "0";
+        if(session.role==="guest")return json({error:"Forbidden."},403);
+        const firstPage = !url.searchParams.has("mediaId") && (!url.searchParams.has("offset") || url.searchParams.get("offset") === "0");
         const cached = firstPage ? await readFamilyMediaCache(request, session.family_id, "all", "gallery-list-v2") : null;
         if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
         const result = await handleListApprovedMemories(request, env, session);
