@@ -8,7 +8,7 @@ export class FamilyHubLive {
  fetch(request){
   if(request.method==="POST"){
    for(const socket of this.ctx.getWebSockets()){
-    try{const path=new URL(request.url).pathname;socket.send(path==="/hub-change"?"hub":/^\/room-(calendar|calendar-private|kitchen|personal|memories)$/.test(path)?path.slice(1):"refresh")}catch{/* disconnected */}
+    try{const url=new URL(request.url),path=url.pathname;if(path==="/signals"){for(const kind of url.searchParams.getAll("kind"))if(["refresh","hub","room-memories"].includes(kind))socket.send(kind);continue;}socket.send(path==="/hub-change"?"hub":/^\/room-(calendar|calendar-private|kitchen|personal|memories)$/.test(path)?path.slice(1):"refresh")}catch{/* disconnected */}
    }
    return new Response(null,{status:204});
   }
@@ -66,5 +66,20 @@ export async function notifyRoomAccounts(env,ids,scope){
  const recipients=[...new Set(ids.filter(Boolean))];
  for(let i=0;i<recipients.length;i+=5){
   await Promise.allSettled(recipients.slice(i,i+5).map(id=>liveChannel(env,"account",id).fetch("https://hub.internal/room-"+scope,{method:"POST"})));
+ }
+}
+
+// Combine multiple logical invalidations into one DO invocation per account.
+export async function notifyDeliveredEvents(env,ids,signals){
+ if(!env.HUB_LIVE)return;
+ if(!signals)return notifyInboxes(env,ids);
+ const entries=[...signals];
+ for(let i=0;i<entries.length;i+=5){
+  const results=await Promise.allSettled(entries.slice(i,i+5).map(async([id,kinds])=>{
+   const url=new URL("https://hub.internal/signals");for(const kind of kinds)url.searchParams.append("kind",kind);
+   const response=await liveChannel(env,"account",id).fetch(url.toString(),{method:"POST"});
+   if(!response.ok)throw Error("Live event signal unavailable");
+  }));
+  if(results.some(r=>r.status==="rejected"))console.warn("Account live event signal failed; reconnect sync available");
  }
 }

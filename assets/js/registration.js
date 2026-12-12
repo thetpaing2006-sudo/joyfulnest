@@ -19,11 +19,11 @@
 
  // Shared notification interface, also usable from the waiting lobby.
  function watchInbox(host,inline,load,panel){
-  let socket,key,deadline,retry,heartbeat,refresh,delay=2000,lastRead=0;
+  let socket,key,deadline,retry,heartbeat,refresh,hiddenTimer,delay=2000,lastRead=0;
   const identity=()=>inline?"waiting":window.currentJoyfulnestUser?.id;
   const active=()=>host.isConnected&&identity()&&!document.hidden&&navigator.onLine!==false;
   function stop(){
-   clearTimeout(deadline);clearTimeout(retry);clearTimeout(refresh);clearInterval(heartbeat);
+   clearTimeout(deadline);clearTimeout(retry);retry=null;clearTimeout(refresh);clearTimeout(hiddenTimer);clearInterval(heartbeat);
    const old=socket;socket=null;key=null;old?.close();
   }
   function update(){
@@ -33,12 +33,12 @@
   function reconnect(){
    stop();if(!active())return;
    if(Date.now()-lastRead>45000)update();
-   retry=setTimeout(start,delay+Math.random()*750);
+   retry=setTimeout(()=>{retry=null;start()},delay+Math.random()*750);
    delay=Math.min(60000,delay*2);
   }
   function start(){
    if(!active()){stop();return}
-   if(socket&&identity()===key)return;
+   if(socket&&identity()===key||retry)return;
    stop();key=identity();
    let ws,pong=Date.now();
    try{
@@ -51,6 +51,7 @@
     if(socket!==ws)return;
     clearTimeout(deadline);delay=2000;pong=Date.now();update();if(!inline){window.dispatchEvent(new Event("jn-live-hub"));window.dispatchEvent(new CustomEvent("jn-live-room",{detail:"all"}));}
     heartbeat=setInterval(()=>{
+     if(document.hidden)return;
      if(!active()||key!==identity()){start();return}
      if(Date.now()-pong>75000){reconnect();return}
      try{ws.send("ping")}catch{reconnect()}
@@ -65,7 +66,7 @@
     if(e.data==="hub"&&!inline)window.dispatchEvent(new Event("jn-live-hub"));
     if(!inline&&["room-calendar","room-calendar-private","room-kitchen","room-personal","room-memories"].includes(e.data))window.dispatchEvent(new CustomEvent("jn-live-room",{detail:e.data.slice(5)}));
    };
-   ws.onerror=ws.onclose=()=>{if(socket===ws)reconnect()};
+   ws.onerror=()=>{if(socket===ws)reconnect()};ws.onclose=e=>{if(socket===ws){if(e.code!==1000&&e.code!==1001)console.debug("Live connection closed",e.code);reconnect()}};
   }
   function changed(){
    stop();closeAndClear();lastRead=0;start();
@@ -75,7 +76,8 @@
    const bell=host.querySelector(".jn-notification-launch");
    if(bell){bell.textContent="🔔";bell.setAttribute("aria-expanded","false")}
   }
-  const events=[[document,"visibilitychange",start],[window,"online",start],[window,"offline",stop],[window,"pageshow",start],[window,"pagehide",stop]];
+  function visibility(){clearTimeout(hiddenTimer);if(document.hidden){hiddenTimer=setTimeout(stop,30000);return}if(socket?.readyState===WebSocket.OPEN){try{socket.send("ping")}catch{reconnect();return}update();if(!inline){window.dispatchEvent(new Event("jn-live-hub"));window.dispatchEvent(new CustomEvent("jn-live-room",{detail:"all"}));}}else start()}
+  const events=[[document,"visibilitychange",visibility],[window,"online",start],[window,"offline",stop],[window,"pageshow",start],[window,"pagehide",stop]];
   if(!inline)events.push([window,"jn-session-change",changed]);
   for(const [target,name,fn] of events)target.addEventListener(name,fn);
   function dispose(){
