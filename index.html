@@ -64,7 +64,16 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
 #themeToggle:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#themeToggle .jn-theme-switch-thumb{transition:none}}
 </style>
-<style>.family-home-member{position:relative}.jn-member-avatar-trigger{position:relative;border:0;background:none;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.jn-presence-dot{position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#37ba83;border:2px solid var(--card-bg,#fff)}.jn-presence-dot[hidden]{display:none}.jn-member-popup{position:absolute;z-index:20;top:100%;left:0;min-width:145px;max-width:220px;display:grid;gap:4px;padding:12px;border-radius:14px;background:var(--surface,#253344);color:var(--text,#fff);border:1px solid rgba(127,127,127,.35);box-shadow:0 8px 24px #0003}.jn-member-popup span,.jn-member-popup small{white-space:normal;overflow-wrap:anywhere}</style><style>.jn-memory-conversation{max-height:82vh;overflow:auto}.jn-memory-conversation section{display:grid;gap:10px;max-height:38vh;overflow:auto}.jn-memory-comment{padding:10px;border-bottom:1px solid #8884;overflow-wrap:anywhere}.jn-memory-comment p{white-space:pre-wrap;margin:5px 0}.jn-memory-conversation textarea{width:100%;min-height:72px}.jn-memory-conversation-launch{margin-top:8px}</style></head>
+<style>.family-home-member{position:relative}.jn-member-avatar-trigger{position:relative;border:0;background:none;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.jn-presence-dot{position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#37ba83;border:2px solid var(--card-bg,#fff)}.jn-presence-dot[hidden]{display:none}.jn-member-popup{position:absolute;z-index:20;top:100%;left:0;min-width:145px;max-width:220px;display:grid;gap:4px;padding:12px;border-radius:14px;background:var(--surface,#253344);color:var(--text,#fff);border:1px solid rgba(127,127,127,.35);box-shadow:0 8px 24px #0003}.jn-member-popup span,.jn-member-popup small{white-space:normal;overflow-wrap:anywhere}</style><style>.jn-memory-conversation{max-height:82vh;overflow:auto}.jn-memory-conversation section{display:grid;gap:10px;max-height:38vh;overflow:auto}.jn-memory-comment{padding:10px;border-bottom:1px solid #8884;overflow-wrap:anywhere}.jn-memory-comment p{white-space:pre-wrap;margin:5px 0}.jn-memory-conversation textarea{width:100%;min-height:72px}.jn-memory-conversation-launch{margin-top:8px}</style><style>
+.jn-memory-conversation[open]{display:flex;flex-direction:column;gap:12px;max-height:min(82dvh,720px);overflow:hidden}
+.jn-memory-conversation .jn-comment-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;flex:1 1 auto;padding:18px 8px;scrollbar-width:thin;mask-image:linear-gradient(to bottom,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+.jn-memory-conversation .jn-memory-comment{padding:12px 4px;border-bottom:1px solid var(--jn-line);overflow-wrap:anywhere}
+.jn-memory-conversation .jn-memory-comment p{margin:6px 0;white-space:pre-wrap}
+.jn-memory-conversation form{flex-shrink:0;display:grid;gap:8px}
+.jn-memory-conversation textarea{min-height:64px;max-height:100px;resize:vertical}
+.jn-memory-share[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.jn-comment-scroll{scroll-behavior:auto}}
+</style></head>
 <body class="app-auth-pending">
   <div class="app-startup" id="appStartup" role="status" aria-live="polite"><img class="jn-startup-logo" src="./assets/brand/joyfulnest-logo.png?v=20261207-2" alt="Joyfulnest" fetchpriority="high"><span class="app-startup-loader" aria-hidden="true"></span><span class="jn-loading-label">Loading…</span></div>
   <main class="page-shell">
@@ -490,7 +499,7 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
   <script src="./assets/js/space-customization.js?v=theme-first-paint-3"></script>
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=biography-2"></script>
-  <script src="./app.js?v=shared-memory-viewer-1"></script>
+  <script src="./app.js?v=contextual-comments-1"></script>
 
   <script src="./assets/js/registration.js?v=notification-router-1"></script>
   <script src="./assets/js/mobile-viewport.js?v=mobile-screen-fit-7"></script>
