@@ -51,3 +51,8 @@ assert.equal((await call('invitations',{session:'owner2',method:'PATCH',body:{id
 const spaces=await call('families',{session:'existing'});assert.equal(spaces.data.families.length,2);assert.equal(spaces.data.families[0].id,family);
 assert.equal((await call('families',{session:'existing',method:'POST',body:{familyId:family2}})).status,200);
 console.log('PASS: existing account guest invitation, approval and family switching');
+
+assert.equal((await call('guest-permissions',{session:'existing'})).status,403);
+assert.equal((await call('guest-permissions',{session:'owner',method:'PATCH',body:{userId:pending.user_id,permissions:{memories_read:true}}})).status,404);
+assert.equal((await call('guest-permissions',{session:'owner2',method:'PATCH',body:{userId:pending.user_id,permissions:{memories_read:true}}})).status,200);
+const gp=await call('guest-permissions',{session:'owner2'});assert.equal(gp.data.guests.find(g=>g.userId===pending.user_id).permissions.memories_read,true);assert.equal(gp.data.enforced.length,0);console.log('PASS: guest settings family isolation and owner/admin authorization');

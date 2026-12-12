@@ -38,6 +38,17 @@ export function registrationHandlers({json,readJson,validOrigin,validEmail,rando
 
   if(path==="/api/auth/me"&&request.method==="GET"){if(await getSession(request,env))return null;const u=await waitingUser(request,env);if(u)return waitingResult(env,u,request)}
   if(path==="/api/auth/login"&&request.method==="POST"){const b=await readJson(request.clone()),email=String(b.email||"").trim().toLowerCase(),pw=String(b.password||"");if(validEmail(email)&&pw.length>0&&pw.length<=128){const u=await env.DB.prepare("SELECT id,password_hash,password_salt FROM users WHERE email=? AND status='active' AND NOT EXISTS (SELECT 1 FROM family_members WHERE user_id=users.id AND status='active')").bind(email).first();if(u&&await lookup(env,key("standalone",u.id))&&safeEqual(await passwordHash(pw,u.password_salt),u.password_hash))return respond({ok:true,waiting:true},[await waitingSession(env,u.id)])}}
+  if(path==="/api/auth/guest-permissions"){
+   const session=await getSession(request,env);if(!session||!["owner","family_admin"].includes(session.role))return json({error:"Owner or Admin required."},403);
+   const features=["living_room_read","living_room_comment","living_room_post","memories_read","memories_react","memories_comment","memories_upload","memories_share","calendar_read","calendar_participate","tasks_assigned","kitchen_read","kitchen_request","notifications"];
+   if(request.method==="GET"){const rows=await env.DB.prepare("SELECT m.user_id AS userId,u.display_name AS name,p.permission,p.enabled FROM family_members m JOIN users u ON u.id=m.user_id LEFT JOIN family_guest_permissions p ON p.family_id=m.family_id AND p.user_id=m.user_id WHERE m.family_id=? AND m.role='guest' AND m.status='active'").bind(session.family_id).all();const guests={};for(const r of rows.results||[]){const g=guests[r.userId]||=( {userId:r.userId,name:r.name,permissions:{}} );if(r.permission)g.permissions[r.permission]=!!r.enabled}return json({guests:Object.values(guests),features,enforced:[]})}
+   if(request.method!=="PATCH")return json({error:"Method not allowed."},405);
+   if(!validOrigin(request,env))return json({error:"Invalid origin."},403);
+   const b=await readJson(request),uid=String(b.userId||""),p=b.permissions;
+   if(!p||typeof p!=="object"||Array.isArray(p)||Object.keys(p).some(k=>!features.includes(k)||typeof p[k]!=="boolean"))return json({error:"Invalid permissions."},400);
+   if(!await env.DB.prepare("SELECT id FROM family_members WHERE family_id=? AND user_id=? AND role='guest' AND status='active'").bind(session.family_id,uid).first())return json({error:"Guest not found."},404);
+   const statements=features.map(k=>env.DB.prepare("INSERT INTO family_guest_permissions(family_id,user_id,permission,enabled) VALUES(?,?,?,?) ON CONFLICT(family_id,user_id,permission) DO UPDATE SET enabled=excluded.enabled").bind(session.family_id,uid,k,p[k]===true?1:0));await env.DB.batch(statements);return json({ok:true,enforced:[]});
+  }
   if(path==="/api/auth/families"){
    const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
    if(request.method==="GET"){const rows=await env.DB.prepare("SELECT f.id,f.name,m.role FROM family_members m JOIN families f ON f.id=m.family_id WHERE m.user_id=? AND m.status='active' ORDER BY CASE m.role WHEN 'guest' THEN 1 ELSE 0 END,f.name").bind(session.user_id).all();return json({families:rows.results||[],currentFamilyId:session.family_id})}
