@@ -74,3 +74,16 @@ export async function cacheStatus(env,family){
  const row=await env.DB.prepare("SELECT COALESCE(SUM(bytes),0) AS bytes, COUNT(*) AS objects FROM photo_r2_pilot_objects WHERE family_id=?").bind(family).first();
  return {enabled:true,bytes:Number(row?.bytes||0),objects:Number(row?.objects||0),familyLimitBytes:(await storagePolicy(env)).familyMB*1000000};
 }
+
+// Delete only disposable cache entries recorded for this exact family/media pair.
+// A pending writer or failed release keeps the durable delete job retryable.
+export async function purgeDeletedMediaCache(env,family,id){
+ if(!env.PHOTOS)return;
+ let rows;
+ try{rows=await env.DB.prepare("SELECT object_key,state FROM photo_r2_pilot_objects WHERE family_id=? AND media_id=? LIMIT 100").bind(family,id).all();}
+ catch(error){if(/no such table.*photo_r2_pilot_objects/i.test(String(error?.message)))return;throw error;}
+ for(const row of rows.results||[]){
+  if(row.state!=="ready"||!await release(env,row))throw Error("Memory cache cleanup deferred");
+ }
+ if((rows.results||[]).length===100)throw Error("Memory cache cleanup continuation");
+}

@@ -3,7 +3,7 @@ export {FamilyHubLive} from "./hub-live.js";
 import {familyPostEvent,memoryUploadEvent,finishMemoryUploadBatch,uploadBatchId,dispatchEvents} from "./event-engine.js";
 import {storageAdmin,storagePolicy} from "./storage-policy.js";
 import {budgetedDriveFetch,driveUsage,expireDriveBudget,countKpis} from "./drive-budget.js";
-import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus} from "./photo-r2-pilot.js";
+import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus,purgeDeletedMediaCache} from "./photo-r2-pilot.js";
 import {handleFamilyPersons,handleFamilyRelations} from "./family-persons.js";
 import {handleMemoryInteractions} from './memory-interactions.js';
 import {registrationHandlers} from "./registration.js";
@@ -1942,24 +1942,29 @@ async function handleDeleteMemoryAlbum(request, env, session, albumId, ctx) {
 }
 async function processMemoryDeleteJobs(env) {
   const now = new Date().toISOString();
-  const jobs = await env.DB.prepare("SELECT id, family_id, job_type, media_id, album_id, attempts FROM memory_delete_jobs WHERE status IN ('pending','retry') AND next_attempt_at <= ? ORDER BY CASE WHEN job_type = 'media' THEN 0 ELSE 1 END, created_at LIMIT 5")
+  const jobs = await env.DB.prepare("SELECT id, family_id, job_type, media_id, album_id, attempts,next_attempt_at FROM memory_delete_jobs WHERE status IN ('pending','retry') AND next_attempt_at <= ? ORDER BY CASE WHEN job_type = 'media' THEN 0 ELSE 1 END, created_at LIMIT 5")
     .bind(now).all();
   for (const job of jobs.results || []) {
+    // Claim using the existing retry deadline. A crashed worker becomes retryable after the lease.
+    const lease=new Date(Date.now()+10*60000).toISOString();
+    const claim=await env.DB.prepare("UPDATE memory_delete_jobs SET next_attempt_at=?,updated_at=? WHERE id=? AND status IN ('pending','retry') AND next_attempt_at=? AND next_attempt_at<=?").bind(lease,new Date().toISOString(),job.id,job.next_attempt_at,now).run();
+    if(!claim.meta?.changes)continue;
     try {
       if (job.job_type === "media") {
         const media = await env.DB.prepare("SELECT album_id,drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'")
           .bind(job.media_id, job.family_id).first();
         if (media) {
           const token=await getDriveAccessToken(env,job.family_id,media.album_id);
-          for (const fileId of [media.drive_file_id, media.thumbnail_drive_file_id, media.viewer_drive_file_id].filter(Boolean)) {
-            const duplicate = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND id <> ? AND (drive_file_id = ? OR thumbnail_drive_file_id = ?) AND moderation_status <> 'deleting'")
-              .bind(job.family_id, job.media_id, fileId, fileId).first();
+          for (const fileId of new Set([media.drive_file_id, media.thumbnail_drive_file_id, media.viewer_drive_file_id].filter(Boolean))) {
+            const duplicate = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND id <> ? AND (drive_file_id = ? OR thumbnail_drive_file_id = ? OR viewer_drive_file_id = ?) AND moderation_status <> 'deleting'")
+              .bind(job.family_id, job.media_id, fileId, fileId,fileId).first();
             const referenced = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media_references WHERE family_id = ? AND drive_file_id = ?")
               .bind(job.family_id, fileId).first();
             if (Number(duplicate?.total || 0) > 0 || Number(referenced?.total || 0) > 0) continue;
             const del = await googleApi(env,job.family_id,token, "/files/" + encodeURIComponent(fileId), { method: "DELETE" },'background-delete');
             if (!del.ok && del.status !== 404) throw new Error("Google Drive permanent deletion failed (" + del.status + ").");
           }
+          await purgeDeletedMediaCache(env,job.family_id,job.media_id);
           await env.DB.prepare("DELETE FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'")
             .bind(job.media_id, job.family_id).run();
         }
@@ -1978,12 +1983,12 @@ async function processMemoryDeleteJobs(env) {
         }
         await env.DB.prepare("DELETE FROM family_memory_albums WHERE id = ? AND family_id = ?").bind(job.album_id, job.family_id).run();
       }
-      await env.DB.prepare("DELETE FROM memory_delete_jobs WHERE id = ?").bind(job.id).run();
+      await env.DB.prepare("DELETE FROM memory_delete_jobs WHERE id = ? AND next_attempt_at=?").bind(job.id,lease).run();
     } catch (error) {
       const attempts = Number(job.attempts || 0) + 1;
       const delayMinutes = Math.min(1440, Math.pow(2, Math.min(attempts, 10)));
-      await env.DB.prepare("UPDATE memory_delete_jobs SET status = 'retry', attempts = ?, last_error = ?, next_attempt_at = ?, updated_at = ? WHERE id = ?")
-        .bind(attempts, String(error?.message || error).slice(0, 500), new Date(Date.now() + delayMinutes * 60000).toISOString(), new Date().toISOString(), job.id).run();
+      await env.DB.prepare("UPDATE memory_delete_jobs SET status = 'retry', attempts = ?, last_error = ?, next_attempt_at = ?, updated_at = ? WHERE id = ? AND next_attempt_at=?")
+        .bind(attempts, String(error?.message || error).slice(0, 500), new Date(Date.now() + delayMinutes * 60000).toISOString(), new Date().toISOString(), job.id,lease).run();
     }
   }
 }
