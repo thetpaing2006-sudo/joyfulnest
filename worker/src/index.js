@@ -279,15 +279,18 @@ async function handleListFamilyHubPosts(env, session) {
   if(!await guestAllowed(env,session,"living_room_read"))return json({error:"Shared living room access is restricted."},403);
   const rows = await env.DB.prepare(`
     SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
-           u.id AS authorId, u.display_name AS authorName, CASE WHEN a.key IS NULL THEN 'family' ELSE 'guests' END AS audience
+           u.id AS authorId, u.display_name AS authorName, CASE WHEN a.key IS NULL THEN 'family' ELSE 'guests' END AS audience, m.id AS memoryId, m.media_type AS memoryType
     FROM family_hub_posts p
     LEFT JOIN app_settings a ON a.key='hub.audience.'||p.id AND a.family_id=p.family_id AND a.scope='family' AND a.value_json='true'
+    LEFT JOIN app_settings l ON l.key='hub.memory.'||p.id AND l.family_id=p.family_id AND l.scope='family'
+    LEFT JOIN family_media m ON l.value_json=json_quote(m.id) AND m.family_id=p.family_id AND m.moderation_status='approved'
+    LEFT JOIN app_settings ma ON ma.key='album.audience.'||m.album_id AND ma.family_id=p.family_id AND ma.scope='family' AND ma.value_json='true'
     JOIN users u ON u.id = p.author_user_id
     JOIN family_members fm ON fm.user_id = u.id AND fm.family_id = p.family_id AND fm.status = 'active'
-    WHERE p.family_id = ? AND p.deleted_at IS NULL AND p.visibility = 'family' AND u.status = 'active' AND (?=0 OR a.key IS NOT NULL)
+    WHERE p.family_id = ? AND p.deleted_at IS NULL AND p.visibility = 'family' AND u.status = 'active' AND (?=0 OR (a.key IS NOT NULL AND (l.key IS NULL OR (m.id IS NOT NULL AND ma.key IS NOT NULL AND ?=1))))
     ORDER BY p.created_at DESC
     LIMIT 100
-  `).bind(session.family_id,session.role==='guest'?1:0).all();
+  `).bind(session.family_id,session.role==='guest'?1:0,await guestAllowed(env,session,'memories_read')?1:0).all();
   return json({ posts: rows.results || [] });
 }
 
@@ -301,10 +304,11 @@ async function handleCreateFamilyHubPost(request, env, session) {
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   const shared=session.role==='guest'||body.audience==='guests';
+  const memoryId=String(body.memoryId||'');if(memoryId){if(!await guestAllowed(env,session,'memories_share')||!await guestAllowed(env,session,'memories_read'))return json({error:'Memory sharing restricted.'},403);const m=await env.DB.prepare("SELECT m.id FROM family_media m WHERE m.id=? AND m.family_id=? AND m.moderation_status='approved' AND (?=0 OR EXISTS(SELECT 1 FROM app_settings a WHERE a.key='album.audience.'||m.album_id AND a.family_id=m.family_id AND a.scope='family' AND a.value_json='true'))").bind(memoryId,session.family_id,shared?1:0).first();if(!m)return json({error:'Memory unavailable or album audience is private.'},400);}
   await env.DB.batch([env.DB.prepare(`
     INSERT INTO family_hub_posts (id, family_id, author_user_id, body, visibility, created_at, updated_at)
     VALUES (?, ?, ?, ?, 'family', ?, ?)
-  `).bind(id, session.family_id, session.user_id, text, now, now),...(shared?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,'true','family',?,?,?)").bind('hub.audience.'+id,session.family_id,session.user_id,now)]:[])]);
+  `).bind(id, session.family_id, session.user_id, text, now, now),...(shared?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,'true','family',?,?,?)").bind('hub.audience.'+id,session.family_id,session.user_id,now)]:[]),...(memoryId?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,'family',?,?,?)").bind('hub.memory.'+id,JSON.stringify(memoryId),session.family_id,session.user_id,now)]:[])]);
   return json({
     ok: true,
     post: {
