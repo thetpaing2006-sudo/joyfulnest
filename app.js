@@ -319,8 +319,7 @@ function formatFamilyHubPostDate(value){
   return new Intl.DateTimeFormat(language==="my"?"my-MM":"en-US",{dateStyle:"medium",timeStyle:"short"}).format(date);
  }catch(error){return date.toLocaleString();}
 }
-function renderFamilyHubPosts(posts){
- const host=document.getElementById("hubFeed");
+function renderFamilyHubPosts(posts,host=document.getElementById("hubFeed")){
  if(!host)return;
  host.replaceChildren();
  if(!posts.length){
@@ -365,7 +364,42 @@ function renderFamilyHubPosts(posts){
   host.append(article);
  });
 }
+let hubVersion=0,hubTarget=null,hubSyncing=false,hubSignal="";
+function hubIdentity(){
+ const u=window.currentJoyfulnestUser;
+ return u&&JSON.stringify([u.id,u.familyId||u.family_id,u.role]);
+}
+function mergeHubPosts(posts){
+ const host=document.getElementById("hubFeed");
+ const ids=new Set(Array.from(host.querySelectorAll("[data-post-id]"),el=>el.dataset.postId));
+ const fresh=posts.filter(p=>p.id&&!ids.has(p.id));
+ if(!fresh.length)return;
+ const fragment=document.createDocumentFragment();
+ renderFamilyHubPosts(fresh,fragment);
+ if(!ids.size)host.replaceChildren();
+ host.prepend(fragment);
+}
+async function syncVisibleHub(items){
+ const u=window.currentJoyfulnestUser,identity=hubIdentity(),version=hubVersion;
+ if(!u||u.role==="guest"||document.hidden||document.getElementById("familyHubPage").hidden||hubSyncing||hubTarget)return;
+ const latest=items?.find(n=>n.type==="family_post"&&n.familyId===(u.familyId||u.family_id));
+ if(items&&(!latest||hubSignal===latest.id))return;
+ if(latest&&Array.from(document.querySelectorAll("#hubFeed [data-post-id]")).some(el=>el.dataset.postId===latest.resourceId)){hubSignal=latest.id;return}
+ hubSyncing=true;
+ try{
+  const posts=await window.JoyfulnestAPI.listFamilyHubPosts();
+  if(version!==hubVersion||identity!==hubIdentity()||document.getElementById("familyHubPage").hidden)return;
+  mergeHubPosts(posts);
+  if(latest&&posts.some(p=>p.id===latest.resourceId))hubSignal=latest.id;
+ }catch{/* Keep the feed and retry on the next signal. */}
+ finally{hubSyncing=false}
+}
+window.addEventListener("jn-hub-inbox",e=>syncVisibleHub(e.detail));
+window.addEventListener("online",()=>syncVisibleHub());
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncVisibleHub()});
 async function loadFamilyHubPosts(postId=null){
+ const version=++hubVersion,identity=hubIdentity();
+ hubTarget=postId;hubSignal="";
  const host=document.getElementById("hubFeed");
  if(!host)return;
  host.setAttribute("aria-busy","true");
@@ -376,9 +410,11 @@ async function loadFamilyHubPosts(postId=null){
  host.append(loading);
  try{
   const posts=await window.JoyfulnestAPI.listFamilyHubPosts(postId);
+  if(version!==hubVersion||identity!==hubIdentity())return false;
   renderFamilyHubPosts(posts);
   if(postId){const target=Array.from(host.querySelectorAll('[data-post-id]')).find(el=>el.dataset.postId===postId);if(!target){host.textContent=homeText('This post is no longer available.','ဤပို့စ်ကို ကြည့်ရှု၍မရတော့ပါ။');return false;}target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'});target.style.outline='2px solid currentColor';setTimeout(()=>target.style.outline='',2500);return true;}
  }catch(error){
+  if(version!==hubVersion||identity!==hubIdentity())return false;
   host.replaceChildren();
   const notice=document.createElement("div");
   notice.className="hub-feed-empty is-error";
@@ -388,7 +424,7 @@ async function loadFamilyHubPosts(postId=null){
   host.append(notice);
   return false;
  }finally{
-  host.setAttribute("aria-busy","false");
+  if(version===hubVersion)host.setAttribute("aria-busy","false");
  }
 }
 
@@ -431,7 +467,7 @@ function showFamilyFinance(){
   }
 }
 function shareMemoryToHub(record){
- const d=document.createElement("dialog");d.className="registration-dialog";const h=document.createElement("h2");h.textContent=homeText("Share memory to Family Hub","အမှတ်တရကို Family Hub သို့ မျှဝေရန်");const form=document.createElement("form"),text=document.createElement("textarea"),audience=document.createElement("select"),submit=document.createElement("button"),close=document.createElement("button"),status=document.createElement("p");text.required=true;text.maxLength=5000;text.value=record.caption||"";text.placeholder=homeText("Write a post…","စာရေးရန်…");for(const [k,n] of [["family",homeText("Primary family only","အဓိကမိသားစုသာ")],["guests",homeText("Family & guests","မိသားစုနှင့် Guest")]]){const o=document.createElement("option");o.value=k;o.textContent=n;audience.append(o)}submit.type="submit";submit.textContent=homeText("Post to Family Hub","Family Hub သို့ တင်ရန်");close.type="button";close.textContent=homeText("Cancel","ပယ်ဖျက်ရန်");close.onclick=()=>d.close();form.append(text,audience,submit,status,close);d.append(h,form);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{await window.JoyfulnestAPI.request("/family/hub/posts",{method:"POST",body:{body:text.value,audience:audience.value,memoryId:record.id}});status.textContent=homeText("Shared successfully.","မျှဝေပြီးပါပြီ။");submit.textContent=homeText("Posted","တင်ပြီး");}catch(e){status.textContent=e.message;submit.disabled=false}};
+ const d=document.createElement("dialog");d.className="registration-dialog";const h=document.createElement("h2");h.textContent=homeText("Share memory to Family Hub","အမှတ်တရကို Family Hub သို့ မျှဝေရန်");const form=document.createElement("form"),text=document.createElement("textarea"),audience=document.createElement("select"),submit=document.createElement("button"),close=document.createElement("button"),status=document.createElement("p");text.required=true;text.maxLength=5000;text.value=record.caption||"";text.placeholder=homeText("Write a post…","စာရေးရန်…");for(const [k,n] of [["family",homeText("Primary family only","အဓိကမိသားစုသာ")],["guests",homeText("Family & guests","မိသားစုနှင့် Guest")]]){const o=document.createElement("option");o.value=k;o.textContent=n;audience.append(o)}submit.type="submit";submit.textContent=homeText("Post to Family Hub","Family Hub သို့ တင်ရန်");close.type="button";close.textContent=homeText("Cancel","ပယ်ဖျက်ရန်");close.onclick=()=>d.close();form.append(text,audience,submit,status,close);d.append(h,form);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{await window.JoyfulnestAPI.request("/family/hub/posts",{method:"POST",body:{body:text.value,audience:audience.value,memoryId:record.id}});status.textContent=homeText("Shared successfully.","မျှဝေပြီးပါပြီ။");submit.textContent=homeText("Posted","တင်ပြီး");void syncVisibleHub();}catch(e){status.textContent=e.message;submit.disabled=false}};
 }
 function openMemoryConversation(record, onSummary){
  if(!record?.id)return;
@@ -3725,12 +3761,19 @@ hubPostButton?.addEventListener("click",async()=>{
  updateHubPostButton();
  if(hubPostStatus)hubPostStatus.textContent=language==="my"?"Post တင်နေပါသည်…":"Publishing your post…";
  try{
-  await window.JoyfulnestAPI.createFamilyHubPost(body,document.getElementById('hubPostAudience')?.value||'family');
+  const identity=hubIdentity(),audience=document.getElementById('hubPostAudience')?.value||'family';
+  const result=await window.JoyfulnestAPI.createFamilyHubPost(body,audience);
+  if(identity!==hubIdentity())return;
   if(document.getElementById('hubPostAudience'))document.getElementById('hubPostAudience').value='family';
   hubPostDraft.value="";
   document.getElementById("hubComposeEditor").hidden=true;
   if(hubPostStatus)hubPostStatus.textContent=language==="my"?"Post ကို မိသားစုနဲ့ မျှဝေပြီးပါပြီ။":"Your post was shared with your family.";
-  await loadFamilyHubPosts();
+  if(result?.post?.id){
+   ++hubVersion;hubTarget=null;
+   document.getElementById("hubFeed").setAttribute("aria-busy","false");
+   mergeHubPosts([{...result.post,audience}]);
+   void syncVisibleHub();
+  }else await loadFamilyHubPosts();
  }catch(error){
   if(hubPostStatus)hubPostStatus.textContent=error.message|| (language==="my"?"Post တင်၍မရပါ။ ပြန်ကြိုးစားပါ။":"Could not publish the post. Please try again.");
  }finally{
