@@ -1,6 +1,7 @@
 import {storageAdmin,storagePolicy} from "./storage-policy.js";
 import {budgetedDriveFetch,driveUsage,expireDriveBudget,countKpis} from "./drive-budget.js";
 import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus} from "./photo-r2-pilot.js";
+import {handleFamilyPersons} from "./family-persons.js";
 import {registrationHandlers} from "./registration.js";
 import {validCrop} from "./photo-crop.js";
 import { handleFamilyRooms } from "./family-rooms.js";
@@ -2273,6 +2274,7 @@ export default {
       const profileAssetMatch=url.pathname.match(/^\/api\/family\/appearance\/photo\/([a-f0-9-]{36})$/);
       if(profileAssetMatch&&request.method==="GET")return await handleProfilePhotoContent(request,env,await getSession(request,env),profileAssetMatch[1]);
       if (url.pathname==="/api/family/appearance") return await handleSpaceCustomization(request,env,await getSession(request,env));
+      if (url.pathname === "/api/family/persons") return await handleFamilyPersons(request,env,await getSession(request,env),{json,readJson});
       if (url.pathname.startsWith("/api/family/rooms/")) {
         const session = await getSession(request, env);
         return await handleFamilyRooms(request, env, session);
