@@ -38,6 +38,23 @@ export function registrationHandlers({json,readJson,validOrigin,validEmail,rando
 
   if(path==="/api/auth/me"&&request.method==="GET"){if(await getSession(request,env))return null;const u=await waitingUser(request,env);if(u)return waitingResult(env,u,request)}
   if(path==="/api/auth/login"&&request.method==="POST"){const b=await readJson(request.clone()),email=String(b.email||"").trim().toLowerCase(),pw=String(b.password||"");if(validEmail(email)&&pw.length>0&&pw.length<=128){const u=await env.DB.prepare("SELECT id,password_hash,password_salt FROM users WHERE email=? AND status='active' AND NOT EXISTS (SELECT 1 FROM family_members WHERE user_id=users.id AND status='active')").bind(email).first();if(u&&await lookup(env,key("standalone",u.id))&&safeEqual(await passwordHash(pw,u.password_salt),u.password_hash))return respond({ok:true,waiting:true},[await waitingSession(env,u.id)])}}
+  if(path==="/api/auth/families"){
+   const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
+   if(request.method==="GET"){const rows=await env.DB.prepare("SELECT f.id,f.name,m.role FROM family_members m JOIN families f ON f.id=m.family_id WHERE m.user_id=? AND m.status='active' ORDER BY CASE m.role WHEN 'guest' THEN 1 ELSE 0 END,f.name").bind(session.user_id).all();return json({families:rows.results||[],currentFamilyId:session.family_id})}
+   if(request.method!=="POST")return json({error:"Method not allowed."},405);
+   if(!validOrigin(request,env))return json({error:"Invalid origin."},403);
+   const b=await readJson(request),target=String(b.familyId||"");
+   const m=await env.DB.prepare("SELECT family_id FROM family_members WHERE user_id=? AND family_id=? AND status='active'").bind(session.user_id,target).first();if(!m)return json({error:"Family access unavailable."},403);
+   const token=await createSession(env.DB,session.user_id,target);if(session.session_id)await env.DB.prepare("DELETE FROM sessions WHERE id=? AND user_id=?").bind(session.session_id,session.user_id).run();return respond({ok:true},[sessionCookie(token)]);
+  }
+  if(path==="/api/auth/guest-invitation"&&request.method==="POST"){
+   const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
+   if(!validOrigin(request,env))return json({error:"Invalid origin."},403);
+   const b=await readJson(request),code=String(b.code||"").trim().toLowerCase();if(!/^[a-f0-9]{32}$/.test(code))return json({error:"Invalid invitation code."},400);
+   const inv=await env.DB.prepare("SELECT id FROM invitations WHERE token_hash=? AND email=? AND role='guest' AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>?").bind(await sha256(code),session.email,new Date().toISOString()).first();
+   if(!inv||!await claim(env,{id:session.user_id,email:session.email},code))return json({error:"Invalid or expired guest invitation."},400);
+   return json({ok:true,pending:true});
+  }
   // Account registration is independent of household membership. All mutations are same-origin.
   // User-scoped notification inbox. Membership requests remain actionable until resolved.
   if(path==="/api/auth/notifications"){
@@ -124,7 +141,7 @@ export function registrationHandlers({json,readJson,validOrigin,validEmail,rando
     if(m.status==="invited"&&b.status==="active"){profileClaim=await env.DB.prepare("SELECT p.id,p.user_id FROM family_profile_claims c JOIN invitations i ON i.id=c.invitation_id JOIN users u ON u.email=i.email JOIN family_persons p ON p.family_id=c.family_id AND p.id=c.person_id WHERE c.family_id=? AND u.id=? AND i.accepted_at IS NOT NULL AND i.revoked_at IS NULL ORDER BY i.accepted_at DESC LIMIT 1").bind(session.family_id,m.user_id).first();if(profileClaim&&(profileClaim.user_id&&profileClaim.user_id!==m.user_id||await env.DB.prepare("SELECT id FROM family_persons WHERE family_id=? AND user_id=? AND id<>?").bind(session.family_id,m.user_id,profileClaim.id).first()))return json({error:"Profile already linked or conflicting profile exists."},409);}
     const membershipChange=await env.DB.batch([env.DB.prepare("UPDATE family_members SET role=?,status=? WHERE id=? AND family_id=? AND role=? AND status=? AND (? IS NULL OR EXISTS(SELECT 1 FROM family_persons p WHERE p.family_id=family_members.family_id AND p.id=? AND (p.user_id IS NULL OR p.user_id=family_members.user_id))) AND (?<>\'active\' OR ?=\'guest\' OR NOT EXISTS(SELECT 1 FROM family_members other WHERE other.user_id=family_members.user_id AND other.id<>family_members.id AND other.role<>\'guest\' AND other.status IN (\'active\',\'suspended\')))").bind(b.role||m.role,b.status||m.status,m.id,session.family_id,m.role,m.status,profileClaim?.id||null,profileClaim?.id||null,b.status||m.status,b.role||m.role),env.DB.prepare("DELETE FROM sessions WHERE user_id=? AND family_id=? AND EXISTS(SELECT 1 FROM family_members WHERE id=? AND status<>'active')").bind(m.user_id,session.family_id,m.id),...(profileClaim?[env.DB.prepare("UPDATE family_persons SET user_id=?,updated_at=? WHERE family_id=? AND id=? AND user_id IS NULL AND EXISTS(SELECT 1 FROM family_members WHERE id=? AND status=\'active\')").bind(m.user_id,now,session.family_id,profileClaim.id,m.id)]:[])]);
     if(!membershipChange[0].meta?.changes)return json({error:"Membership changed or another primary family exists."},409);
-    if(m.status==="invited"&&["active","removed"].includes(b.status)){await store(env,key("notification",m.user_id+"."+crypto.randomUUID()),{type:b.status==="active"?"join_approved":"join_declined",createdAt:now,read:false}).run();}
+    if(m.status==="invited"&&["active","removed"].includes(b.status)){await store(env,key("notification",m.user_id+"."+crypto.randomUUID()),{type:b.status==="active"?"join_approved":"join_declined",familyId:session.family_id,familyName:session.family_name,createdAt:now,read:false}).run();}
     return json({ok:true});
    }
    if(request.method==="POST"||request.method==="PATCH"&&["renew","revoke"].includes(b.action)){

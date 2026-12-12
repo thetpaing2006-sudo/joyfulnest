@@ -197,7 +197,7 @@ async function handleLogin(request, env) {
     FROM users u JOIN family_members fm ON fm.user_id = u.id
     JOIN families f ON f.id = fm.family_id
     WHERE u.email = ? AND u.status = 'active' AND fm.status = 'active'
-    ORDER BY CASE fm.role WHEN 'owner' THEN 0 WHEN 'family_admin' THEN 1 ELSE 2 END
+    ORDER BY CASE fm.role WHEN 'owner' THEN 0 WHEN 'family_admin' THEN 1 WHEN 'guest' THEN 3 ELSE 2 END
     LIMIT 1
   `).bind(email).first();
   const candidate = user ? await passwordHash(password, user.password_salt) : await passwordHash(password, "00000000000000000000000000000000");
