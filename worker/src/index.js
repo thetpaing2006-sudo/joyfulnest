@@ -1,3 +1,5 @@
+import {connectHub,notifyHub} from "./hub-live.js";
+export {FamilyHubLive} from "./hub-live.js";
 import {familyPostEvent,memoryUploadEvent,finishMemoryUploadBatch,uploadBatchId,dispatchEvents} from "./event-engine.js";
 import {storageAdmin,storagePolicy} from "./storage-policy.js";
 import {budgetedDriveFetch,driveUsage,expireDriveBudget,countKpis} from "./drive-budget.js";
@@ -312,6 +314,7 @@ async function handleCreateFamilyHubPost(request, env, session, ctx) {
     INSERT INTO family_hub_posts (id, family_id, author_user_id, body, visibility, created_at, updated_at)
     VALUES (?, ?, ?, ?, 'family', ?, ?)
   `).bind(id, session.family_id, session.user_id, text, now, now),...(shared?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,'true','family',?,?,?)").bind('hub.audience.'+id,session.family_id,session.user_id,now)]:[]),...(memoryId?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,'family',?,?,?)").bind('hub.memory.'+id,JSON.stringify(memoryId),session.family_id,session.user_id,now)]:[]),familyPostEvent(env.DB,{familyId:session.family_id,actorId:session.user_id,resourceId:id,now})]);
+  ctx.waitUntil(notifyHub(env,session.family_id).catch(()=>console.warn("Hub live signal deferred to inbox sync")));
   ctx.waitUntil(dispatchEvents(env.DB).catch(()=>console.warn('Event dispatch deferred to scheduled retry')));
   return json({
     ok: true,
@@ -2339,6 +2342,10 @@ export default {
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);
+      if(url.pathname==="/api/family/hub/live"&&request.method==="GET"){
+        if(!validOrigin(request,env)||request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return json({error:"Invalid connection."},403);
+        return connectHub(request,env,await getSession(request,env));
+      }
       if (url.pathname === "/api/family/hub/posts" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);

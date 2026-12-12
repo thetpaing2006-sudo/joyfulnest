@@ -413,8 +413,68 @@ function hubSyncStatus(ok,status){
  if(!el)return;
  el.textContent=ok?"✓ "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}):homeText("Retrying","ပြန်စစ်နေပါတယ်")+(status?" ("+status+")":"");
 }
-setInterval(()=>syncVisibleHub(null,"check"),20000);
-window.addEventListener("pageshow",()=>syncVisibleHub(null,"check"));
+// Keep a channel only while the family feed is on screen.
+function installHubLive(){
+ const page=document.getElementById("familyHubPage");
+ if(!page)return;
+ let socket=null,key=null,retry,heartbeat,pending,deadline,delay=1500,lastPong=0,lastCheck=0;
+ const visible=()=>!page.hidden&&!document.hidden&&navigator.onLine!==false&&window.currentJoyfulnestUser&&window.currentJoyfulnestUser.role!=="guest";
+ function stop(){
+  clearTimeout(retry);clearTimeout(deadline);clearTimeout(pending);clearInterval(heartbeat);
+  const old=socket;socket=null;key=null;
+  if(old)old.close();
+ }
+ function catchUp(){
+  clearTimeout(pending);
+  pending=setTimeout(async()=>{
+   if(!visible())return;
+   if(hubSyncing||document.getElementById("hubFeed").getAttribute("aria-busy")==="true"){catchUp();return}
+   lastCheck=Date.now();
+   await syncVisibleHub(null,"check");
+  },300);
+ }
+ function reconnect(){
+  stop();
+  if(!visible())return;
+  if(Date.now()-lastCheck>=60000)catchUp();
+  retry=setTimeout(start,delay+Math.random()*500);
+  delay=Math.min(delay*2,60000);
+ }
+ function start(){
+  if(!visible()){stop();return}
+  if(socket&&key===hubIdentity())return;
+  stop();key=hubIdentity();
+  let ws;
+  try{
+   const url=new URL("/api/family/hub/live",location.href);
+   url.protocol=location.protocol==="https:"?"wss:":"ws:";
+   ws=socket=new WebSocket(url);
+  }catch{reconnect();return}
+  deadline=setTimeout(()=>{if(socket===ws)reconnect()},12000);
+  ws.onopen=()=>{
+   if(socket!==ws)return;
+   clearTimeout(deadline);delay=1500;lastPong=Date.now();catchUp();
+   heartbeat=setInterval(()=>{
+    if(!visible()||key!==hubIdentity()){start();return}
+    if(Date.now()-lastPong>75000){reconnect();return}
+    try{ws.send("ping")}catch{reconnect()}
+   },30000);
+  };
+  ws.onmessage=e=>{
+   if(socket!==ws)return;
+   if(key!==hubIdentity()){start();return}
+   if(e.data==="pong")lastPong=Date.now();
+   if(e.data==="refresh")catchUp();
+  };
+  ws.onclose=ws.onerror=()=>{if(socket===ws)reconnect()};
+ }
+ new MutationObserver(start).observe(page,{attributes:true,attributeFilter:["hidden"]});
+ document.addEventListener("visibilitychange",start);
+ window.addEventListener("online",start);window.addEventListener("offline",stop);
+ window.addEventListener("pageshow",start);window.addEventListener("pagehide",stop);
+ start();
+}
+installHubLive();
 function installHubRefresh(){
  const page=document.getElementById("familyHubPage"),button=document.getElementById("hubRefresh");
  if(!page||!button)return;
@@ -455,8 +515,7 @@ function installHubRefresh(){
 }
 installHubRefresh();
 window.addEventListener("jn-hub-inbox",e=>syncVisibleHub(e.detail));
-window.addEventListener("online",()=>syncVisibleHub());
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncVisibleHub()});
+
 async function loadFamilyHubPosts(postId=null){
  const version=++hubVersion,identity=hubIdentity();
  hubTarget=postId;hubSignal="";

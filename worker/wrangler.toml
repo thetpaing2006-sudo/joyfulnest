@@ -54,3 +54,11 @@ binding = "AI"
 [[r2_buckets]]
 binding = "PHOTOS"
 bucket_name = "joyfulnest-photo-cache"
+
+[[durable_objects.bindings]]
+name = "HUB_LIVE"
+class_name = "FamilyHubLive"
+
+[[migrations]]
+tag = "hub-live-v1"
+new_sqlite_classes = ["FamilyHubLive"]
