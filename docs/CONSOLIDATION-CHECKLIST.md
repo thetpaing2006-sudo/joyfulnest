@@ -15,11 +15,11 @@ Historical baseline PR #163 is not the current release. GitHub confirms PRs #164
 | JN-002.1 | PR #167; mobile UAT 25/32 pass | Seven failures tracked |
 | JN-002.2 | PR #168; feed, four Settings sections and two regressions passed; reading stability and comment keyboard initially blocked | Seven retest passes, two superseded by JN-002.3 |
 | JN-002.3 | PRs #169–174: post interactions, guest recovery, scoped shared photo access, guest settings, language/card artwork | Merged; final card fix user confirmed working; full interaction regression acceptance not established |
-| JN-002.4 | User requested next step after #174 | Pending scope reconciliation; do not restart prior tasks |
+| JN-002.4 | Interaction stability: multi-session reaction fixture, keyboard-aware refresh, refresh on window focus | Implemented on branch; CI and targeted production UAT required |
 
 Earlier JN-002.3 UAT flagged multi-member reaction persistence and mobile reading/keyboard stability; do not mark these passed without explicit later evidence. Guest final recovery reported shared photo viewing, return to Living Room, private album denial and shared-photo access despite private album all passed. Home card artwork follow-up #174 reported working by owner. Preserve these results; do not request a full repeat UAT unless a regression requires it.
 
-Next: inspect latest implementation and previous JN-002.4 work record if present; reconcile unresolved interaction tests before selecting the next scoped change. This checkpoint is the handoff for future conversations. Update it after every merged PR and UAT; distinguish merged, verified and accepted.
+Next: verify JN-002.4 CI and deployment, then targeted UAT for multi-member counts/persistence, mobile keyboard and reading stability. Existing accepted Guest/Home fixes are outside this scope. This checkpoint is the handoff for future conversations. Update it after every merged PR and UAT; distinguish merged, verified and accepted.
 
 ## Phase 1 — audit
 - [x] Pin baseline and verify build checks (GitHub JavaScript + Cloudflare Workers Builds success).

@@ -27,11 +27,13 @@ test('post interactions enforce session, family, audience, origin and idempotenc
  INSERT INTO app_settings VALUES('hub.audience.shared','f','family','true'),('hub.audience.deleted','f','family','true'),('hub.audience.linked','f','family','true'),('hub.memory.linked','f','family','"media"');
  INSERT INTO family_media VALUES('media','f','photo','approved','album');`);
  raw.exec(readFileSync(new URL('../migrations/0017_hub_post_interactions.sql',import.meta.url),'utf8'));
- const token='a'.repeat(64);
+ const token='a'.repeat(64), ownerToken='b'.repeat(64);
  const hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('hex');
  raw.prepare('INSERT INTO sessions VALUES(?,?,?,?,?)').run('s','g','f',hash,'2099-01-01');
+ const ownerHash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ownerToken))).toString('hex');
+ raw.prepare('INSERT INTO sessions VALUES(?,?,?,?,?)').run('owner-session','o','f',ownerHash,'2099-01-01');
  const env={DB:{prepare(sql){return {bind(...args){return {first:async()=>raw.prepare(sql).get(...args),all:async()=>({results:raw.prepare(sql).all(...args)}),run:async()=>({meta:{changes:raw.prepare(sql).run(...args).changes}})}}}}}};
- const req=(id,method='GET',body,authenticated=true,origin='https://fixture.test')=>worker.fetch(new Request('https://fixture.test/api/family/hub/interactions?postId='+id,{method,headers:{origin,'content-type':'application/json',...(authenticated?{cookie:'jn_session='+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})}),env,{});
+ const req=(id,method='GET',body,authenticated=true,origin='https://fixture.test',sessionToken=token)=>worker.fetch(new Request('https://fixture.test/api/family/hub/interactions?postId='+id,{method,headers:{origin,'content-type':'application/json',...(authenticated?{cookie:'jn_session='+sessionToken}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})}),env,{});
  assert.equal((await req('shared','GET',undefined,false)).status,401);
  assert.equal((await req('shared','POST',{body:'bad'},true,'https://other.test')).status,403);
  for(const id of ['private','foreign','deleted','missing']){
@@ -55,7 +57,17 @@ test('post interactions enforce session, family, audience, origin and idempotenc
  assert.equal(response.status,200);
  assert.equal((await response.json()).comments[0].body,'Hello');
  for(let i=0;i<2;i++){response=await req('shared','PUT',{active:true});assert.equal(response.status,200);assert.equal((await response.json()).count,1);}
- response=await req('shared','PUT',{active:false});assert.equal((await response.json()).count,0);
+ // Independent sessions see the aggregate, but only their own reaction state.
+ const owner=(method='GET',body)=>req('shared',method,body,true,'https://fixture.test',ownerToken);
+ assert.deepEqual(await (await owner()).json().then(({count,mine})=>({count,mine})),{count:1,mine:false});
+ assert.deepEqual(await (await owner('PUT',{active:true})).json().then(({count,mine})=>({count,mine})),{count:2,mine:true});
+ assert.deepEqual(await (await req('shared')).json().then(({count,mine})=>({count,mine})),{count:2,mine:true});
+ response=await req('shared','PUT',{active:false});assert.equal((await response.json()).count,1);
+ assert.deepEqual(await (await owner()).json().then(({count,mine})=>({count,mine})),{count:1,mine:true});
+ assert.deepEqual(await (await req('shared')).json().then(({count,mine})=>({count,mine})),{count:1,mine:false});
+ assert.equal((await owner()).headers.get('cache-control'),'no-store');
+ assert.equal((await owner('PUT',{active:false})).status,200);
+ assert.equal((await (await req('shared')).json()).count,0);
  raw.exec("DELETE FROM app_settings WHERE key='hub.audience.shared'");
  assert.equal((await req('shared')).status,404);
  raw.exec("UPDATE family_members SET status='removed' WHERE user_id='g'");
