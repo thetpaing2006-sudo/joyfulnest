@@ -3593,8 +3593,13 @@ async function finalizeDriveUpload(sessionId,driveFileId,thumbnail,viewerImage,s
  const form=new FormData();form.append("driveFileId",driveFileId);form.append("story",story);if(batchId)form.append("uploadBatchId",batchId);
  if(thumbnail)form.append("thumbnail",thumbnail,thumbnail.name||"thumbnail.jpg");
  if(viewerImage)form.append("viewerImage",viewerImage,viewerImage.name||"viewer.jpg");
- const response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(sessionId)+"/complete",{method:"POST",credentials:"same-origin",body:form});
- const result=await response.json().catch(()=>({}));
+ let response,result;
+ for(let attempt=0;attempt<4;attempt++){
+  try{response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(sessionId)+"/complete",{method:"POST",credentials:"same-origin",body:form});result=await response.json().catch(()=>({}));}
+  catch(error){if(attempt===3)throw error;await new Promise(r=>setTimeout(r,1000*2**attempt));continue;}
+  if(response.ok||(!["UPLOAD_FINALIZING","CHECKSUM_PENDING"].includes(result.code)&&![429,502,503,504].includes(response.status))||attempt===3)break;
+  await new Promise(r=>setTimeout(r,1000*2**attempt));
+ }
  if(result.duplicate)throw Object.assign(new Error(homeText("This photo already exists in this album.","ဤပုံသည် အယ်လ်ဘမ်ထဲတွင် ရှိပြီးသားဖြစ်၍ ထပ်မတင်နိုင်ပါ။")),{code:"DUPLICATE_MEDIA"});
  if(!response.ok)throw new Error(result.error||"Drive upload could not be finalized.");
  return result;

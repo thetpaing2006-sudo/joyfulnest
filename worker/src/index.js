@@ -652,7 +652,7 @@ async function handleCreateMemoryUploadSession(request, env, session) {
   const now = new Date();
   const createdAt = now.toISOString();
   const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
-  await env.DB.prepare("DELETE FROM memory_upload_sessions WHERE expires_at <= ? OR (status = 'complete' AND updated_at <= ?)")
+  await env.DB.prepare("DELETE FROM memory_upload_sessions WHERE status = 'complete' AND (expires_at <= ? OR updated_at <= ?)")
     .bind(createdAt, new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString()).run();
   await env.DB.prepare(`
     INSERT INTO memory_upload_sessions
@@ -737,7 +737,7 @@ async function handleMemoryUploadSessionChunk(request, env, session, sessionId) 
   return json({ error: "Google Drive could not accept this upload chunk (" + response.status + ")." }, 502);
 }
 
-async function handleCompleteMemoryUploadSession(request, env, session, sessionId, ctx) {
+async function handleCompleteMemoryUploadSession(request, env, session, sessionId, ctx, recovery=false) {
   const form = await request.formData();
   const batchId=uploadBatchId(form.get("uploadBatchId"));
   const driveFileId = String(form.get("driveFileId") || "").trim();
@@ -748,7 +748,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
     .bind(sessionId, session.family_id, session.user_id).first();
   if (!uploadSession) return json({ error: "Upload session not found." }, 404);
   if (uploadSession.status === "complete" && uploadSession.media_id) return json({ ok: true, mediaId: uploadSession.media_id, alreadyCompleted: true });
-  if (uploadSession.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired." }, 410);
+  if (!recovery && uploadSession.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired." }, 410);
   const token = await getDriveAccessToken(env, session.family_id,uploadSession.album_id);
   const metadataResponse = await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(driveFileId) + "?fields=id,name,mimeType,size,parents,trashed,appProperties,sha256Checksum,imageMediaMetadata(time,location)");
   const metadata = await metadataResponse.json().catch(() => ({}));
@@ -829,6 +829,33 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   }
 }
 
+// Bounded recovery of completed Drive uploads whose browser never finalized D1.
+// Never delete or guess an orphan file; the session marker, folder, size, MIME and hash
+// must all match the original upload, and current family permissions are rechecked.
+async function recoverCompletedMemoryUploads(env,ctx){
+ if(!env.APP_ORIGIN)return;
+ const now=Date.now(),stale=new Date(now-6*60*60000).toISOString(),recent=new Date(now-7*86400000).toISOString();
+ const rows=await env.DB.prepare("SELECT s.id,s.family_id,s.user_id,s.album_id,s.drive_folder_id,s.updated_at,fm.role FROM memory_upload_sessions s JOIN family_members fm ON fm.family_id=s.family_id AND fm.user_id=s.user_id AND fm.status='active' AND fm.role<>'guest' JOIN users u ON u.id=s.user_id AND u.status='active' JOIN family_memory_albums a ON a.id=s.album_id AND a.family_id=s.family_id WHERE s.status='pending' AND s.updated_at<=? AND s.created_at>=? AND NOT EXISTS(SELECT 1 FROM memory_delete_jobs j WHERE j.family_id=s.family_id AND j.album_id=s.album_id AND j.job_type='album' AND j.status IN ('pending','retry')) ORDER BY s.updated_at LIMIT 3").bind(stale,recent).all();
+ for(const row of rows.results||[]){
+  try{
+   if(!/^[a-f0-9-]{36}$/i.test(row.id)||!row.drive_folder_id)continue;
+   const claimed=await env.DB.prepare("UPDATE memory_upload_sessions SET updated_at=? WHERE id=? AND family_id=? AND status='pending' AND updated_at=?").bind(new Date().toISOString(),row.id,row.family_id,row.updated_at).run();
+   if(!claimed.meta?.changes)continue;
+   if(["parent","child"].includes(row.role)){const permissions=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform'").bind("auth.permissions."+row.family_id+"."+row.user_id).first();let denied=[];try{denied=JSON.parse(permissions?.value_json||"{}").denied||[]}catch{continue}if(denied.includes("memoryUpload"))continue;}
+   const token=await getDriveAccessToken(env,row.family_id,row.album_id);
+   const quote=v=>String(v).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+   const q="trashed = false and '"+quote(row.drive_folder_id)+"' in parents and appProperties has { key='joyfulnestUploadSession' and value='"+quote(row.id)+"' }";
+   const params=new URLSearchParams({q,fields:"nextPageToken,files(id)",pageSize:"2"});
+   const response=await googleApi(env,row.family_id,token,"/files?"+params.toString(),{},"upload-recovery");
+   if(!response.ok)continue;
+   const result=await response.json();
+   if(result.nextPageToken||result.files?.length!==1||!result.files[0].id)continue;
+   const form=new FormData();form.append("driveFileId",result.files[0].id);
+   const request=new Request(new URL("/api/memories/upload-sessions/"+row.id+"/complete",env.APP_ORIGIN),{method:"POST",body:form});
+   await handleCompleteMemoryUploadSession(request,env,{family_id:row.family_id,user_id:row.user_id,role:row.role},row.id,ctx,true);
+  }catch{console.warn("Memory upload recovery deferred");}
+ }
+}
 async function handleProfilePhotoUpload(request,env,session){
   if(!session||session.role==="guest"||!session.family_id)return json({error:"Family member access required."},403);
   if(request.headers.get("Origin")!==new URL(request.url).origin)return json({error:"Invalid request origin."},403);
@@ -2307,7 +2334,7 @@ export default {
     const minute = Math.floor(controller.scheduledTime / 60000);
     const jobs = [processMemoryDeleteJobs(env),dispatchEvents(env.DB,20,(ids,signals)=>notifyDeliveredEvents(env,ids,signals))];
     if (minute % 15 === 0) jobs.push(expireCache(env,minute % 60 === 0));
-    if (minute % 60 === 0) jobs.push(expireDriveBudget(env));
+    if (minute % 60 === 0) jobs.push(expireDriveBudget(env),recoverCompletedMemoryUploads(env,ctx));
     const results = await Promise.allSettled(jobs);
     for (const result of results) if (result.status === "rejected") console.warn("Scheduled maintenance job failed");
   },
