@@ -323,6 +323,38 @@ function formatFamilyHubPostDate(value){
   return new Intl.DateTimeFormat(language==="my"?"my-MM":"en-US",{dateStyle:"medium",timeStyle:"short"}).format(date);
  }catch(error){return date.toLocaleString();}
 }
+function attachHubInteractions(article,post){
+ const tr=(en,my)=>language==="my"?my:en;
+ const panel=document.createElement("section");
+ const actions=document.createElement("div");
+ actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+ const button=(label)=>{const el=document.createElement("button");el.type="button";el.className="auth-secondary";el.textContent=label;return el};
+ const heart=button("♡"),toggle=button(tr("Comments","မှတ်ချက်များ"));
+ const detail=document.createElement("div");detail.hidden=true;
+ const list=document.createElement("div");list.style.cssText="overflow-wrap:anywhere;white-space:pre-wrap";
+ const form=document.createElement("form");form.style.cssText="display:flex;flex-wrap:wrap;gap:8px;align-items:center";
+ const draft=document.createElement("textarea");draft.rows=2;draft.maxLength=2000;draft.placeholder=tr("Write a comment…","မှတ်ချက်ရေးရန်…");draft.setAttribute("aria-label",draft.placeholder);draft.style.cssText="flex:1;min-width:0;font:inherit;font-size:16px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:10px;padding:8px";
+ const send=button(tr("Send","ပို့ရန်"));send.type="submit";
+ const status=document.createElement("small");status.setAttribute("role","status");
+ form.append(draft,send);detail.append(list,form);actions.append(heart,toggle);panel.append(actions,detail,status);article.append(panel);
+ let mine=false,busy=false;
+ const identity=hubIdentity();
+ async function update(method="GET",body){
+  if(busy)return false;busy=true;heart.disabled=true;send.disabled=true;
+  try{
+   const data=await window.JoyfulnestAPI.request("/family/hub/interactions?postId="+encodeURIComponent(post.id),{method,...(body?{body}:{}),signal:globalThis.AbortSignal?.timeout?.(12000)});
+   if(identity!==hubIdentity()||!article.isConnected)return false;
+   mine=data.mine;heart.textContent=(mine?"♥ ":"♡ ")+data.count;heart.setAttribute("aria-pressed",String(mine));toggle.textContent=tr("Comments","မှတ်ချက်များ")+" ("+data.comments.length+")";
+   list.replaceChildren(...data.comments.map(c=>{const p=document.createElement("p");const name=document.createElement("strong");name.textContent=c.authorName+" · ";p.append(name,document.createTextNode(c.body));return p}));
+   status.textContent="";return true;
+  }catch(e){status.textContent=tr("Could not load or save. Try again.","မအောင်မြင်ပါ။ ပြန်ကြိုးစားပါ။");return false}
+  finally{busy=false;heart.disabled=false;send.disabled=false}
+ }
+ heart.onclick=()=>update("PUT",{active:!mine});
+ toggle.setAttribute("aria-expanded","false");toggle.onclick=()=>{detail.hidden=!detail.hidden;toggle.setAttribute("aria-expanded",String(!detail.hidden));if(!detail.hidden)void update()};
+ form.onsubmit=async e=>{e.preventDefault();const body=draft.value.trim();if(body&&await update("POST",{body})&&draft.value.trim()===body)draft.value=""};
+ queueMicrotask(()=>{if(article.isConnected)void update()});
+}
 function renderFamilyHubPosts(posts,host=document.getElementById("hubFeed")){
  if(!host)return;
  host.replaceChildren();
@@ -365,6 +397,7 @@ function renderFamilyHubPosts(posts,host=document.getElementById("hubFeed")){
   privateLabel.textContent=language==="my"?"သီးသန့် မိသားစု Feed":"Private family feed";
   footer.append(privateLabel);
   article.append(header,text);if(post.memoryId){const media=document.createElement(post.memoryType==="video"?"video":"img");media.style.maxWidth="100%";media.style.maxHeight="420px";if(post.memoryType==="video"){media.controls=true;media.preload="none";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/content"}else{media.loading="lazy";media.alt="";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/thumbnail";media.onerror=()=>{media.remove()}}const open=document.createElement("button");open.type="button";open.className="auth-secondary";open.textContent=homeText("Open memory","အမှတ်တရ ဖွင့်ရန်");open.onclick=async()=>{open.disabled=true;try{await window.JoyfulnestOpenSharedMemory(post.memoryId)}catch(e){open.textContent=e.message}finally{open.disabled=false}};if(post.memoryType!=="video"){media.style.cursor="pointer";media.onclick=()=>open.click()}article.append(media,open)}article.append(footer);
+  attachHubInteractions(article,post);
   host.append(article);
  });
 }
