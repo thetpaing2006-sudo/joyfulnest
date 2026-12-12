@@ -850,11 +850,11 @@ async function handleProfilePhotoContent(request,env,session,id){
   const cacheId="appearance:"+id+":"+asset.driveFileId;
   const cached=await readFamilyMediaCache(request,session.family_id,cacheId,"photo");
   await countKpis(env,[cached?'edge:profile-hit':'edge:profile-miss']);
-  if(cached){const headers=new Headers(cached.headers);headers.set("Cache-Control","private, max-age=300");return new Response(cached.body,{headers});}
+  if(cached){const headers=new Headers(cached.headers);headers.set("Cache-Control","private, no-store");return new Response(cached.body,{headers});}
   const token=await getDriveAccessToken(env,session.family_id);
   const response=await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(asset.driveFileId)+"?alt=media",{headers:{Authorization:"Bearer "+token}},'profile-photo');
   if(!response.ok)return json({error:"Profile photo could not be loaded.",upstreamStatus:response.status},response.status===429?429:502);
-  const result=new Response(response.body,{headers:{"Content-Type":asset.mimeType,"Cache-Control":"private, max-age=300","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
+  const result=new Response(response.body,{headers:{"Content-Type":asset.mimeType,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
   await writeFamilyMediaCache(request,session.family_id,cacheId,"photo",result,3600);
   return result;
 }
@@ -1130,7 +1130,7 @@ async function handleServeApprovedMemory(request, env, session, mediaId) {
   const cached = await readFamilyMediaCache(request, session.family_id, mediaId, "content");
   await countKpis(env,[cached&&media.moderation_status==='approved'?'edge:original-hit':'edge:original-miss']);
   if (cached && media.moderation_status === "approved") {
-    const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=3600");
+    const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, no-store");
     return new Response(cached.body, { status: cached.status, headers });
   }
   const accessToken = await getDriveAccessToken(env, session.family_id,media.album_id);
@@ -1143,7 +1143,7 @@ async function handleServeApprovedMemory(request, env, session, mediaId) {
     headers: {
       "Content-Type": media.mime_type,
       "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(media.file_name),
-      "Cache-Control": media.moderation_status === "approved" ? "private, max-age=3600" : "no-store",
+      "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
       "Cross-Origin-Resource-Policy": "same-origin"
     }
@@ -2488,7 +2488,7 @@ export default {
         if(session.role==="guest")return json({error:"Forbidden."},403);
         const firstPage = !url.searchParams.has("mediaId") && (!url.searchParams.has("offset") || url.searchParams.get("offset") === "0");
         const cached = firstPage && url.searchParams.get("fresh")!=="1" ? await readFamilyMediaCache(request, session.family_id, "all", "gallery-list-v2") : null;
-        if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
+        if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, no-store"); return new Response(cached.body, { status: cached.status, headers }); }
         const result = await handleListApprovedMemories(request, env, session);
         if (firstPage && result.ok) await writeFamilyMediaCache(request, session.family_id, "all", "gallery-list-v2", result, 15);
         return result;
@@ -2555,7 +2555,7 @@ export default {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
         const cached = url.searchParams.get("fresh")==="1"?null:await readFamilyMediaCache(request, session.family_id, "all", "album-list");
-        if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
+        if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, no-store"); return new Response(cached.body, { status: cached.status, headers }); }
         const rows = await env.DB.prepare("SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate, a.book_style AS bookStyle, a.created_at AS createdAt, a.updated_at AS updatedAt FROM family_memory_albums a WHERE a.family_id = ? AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
           .bind(session.family_id).all();
         const configPrefix = "memory_album_config:" + session.family_id + ":";
