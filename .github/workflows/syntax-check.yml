@@ -33,3 +33,6 @@ jobs:
           done
       - name: Run Memory Book V2 tests
         run: node --experimental-default-type=module --test memory-book-v2/*.test.js
+
+      - name: Test isolated Living Room permissions and interactions
+        run: node --experimental-default-type=module --test worker/src/hub-post-interactions.test.mjs worker/src/guest-post-delete.test.mjs
