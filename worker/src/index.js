@@ -308,7 +308,7 @@ async function handleCreateFamilyHubPost(request, env, session) {
   await env.DB.batch([env.DB.prepare(`
     INSERT INTO family_hub_posts (id, family_id, author_user_id, body, visibility, created_at, updated_at)
     VALUES (?, ?, ?, ?, 'family', ?, ?)
-  `).bind(id, session.family_id, session.user_id, text, now, now),...(shared?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,'true','family',?,?,?)").bind('hub.audience.'+id,session.family_id,session.user_id,now)]:[]),...(memoryId?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,'family',?,?,?)").bind('hub.memory.'+id,JSON.stringify(memoryId),session.family_id,session.user_id,now)]:[])]);
+  `).bind(id, session.family_id, session.user_id, text, now, now),...(shared?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,'true','family',?,?,?)").bind('hub.audience.'+id,session.family_id,session.user_id,now)]:[]),...(memoryId?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,'family',?,?,?)").bind('hub.memory.'+id,JSON.stringify(memoryId),session.family_id,session.user_id,now)]:[]),env.DB.prepare("INSERT OR IGNORE INTO notifications(id,recipient_user_id,family_id,actor_user_id,event_type,resource_id,created_at) SELECT lower(hex(randomblob(16))),m.user_id,m.family_id,?,'family_post',?,? FROM family_members m JOIN users u ON u.id=m.user_id AND u.status='active' WHERE m.family_id=? AND m.status='active' AND m.role<>'guest' AND m.user_id<>?").bind(session.user_id,id,now,session.family_id,session.user_id)]);
   return json({
     ok: true,
     post: {
