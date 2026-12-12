@@ -5,6 +5,22 @@ This is the active delivery checklist; older plans are historical where they con
 ## Status and evidence
 Pending = not inspected; In progress = actively investigated; Needs fix = observed defect or gap; Verified = explicit test evidence; Accepted = product owner acceptance in production. Build success alone is not visual or functional acceptance. Record PR, test evidence and remaining limitations for each item.
 
+## Current checkpoint — 2026-12-12
+Historical baseline PR #163 is not the current release. GitHub confirms PRs #164–174 merged; latest observed merge #174 (`b916e47df03a8437190c4638c758260de72b7caf`). Production deployment not independently rechecked in this reconciliation.
+
+| Task | Evidence | Status |
+| --- | --- | --- |
+| JN-001 | PR #165 source audit | Verified source inventory; visual audit pending |
+| JN-002 | PR #166; owner UAT 8/8 pass | Verified functional navigation |
+| JN-002.1 | PR #167; mobile UAT 25/32 pass | Seven failures tracked |
+| JN-002.2 | PR #168; feed, four Settings sections and two regressions passed; reading stability and comment keyboard initially blocked | Seven retest passes, two superseded by JN-002.3 |
+| JN-002.3 | PRs #169–174: post interactions, guest recovery, scoped shared photo access, guest settings, language/card artwork | Merged; final card fix user confirmed working; full interaction regression acceptance not established |
+| JN-002.4 | User requested next step after #174 | Pending scope reconciliation; do not restart prior tasks |
+
+Earlier JN-002.3 UAT flagged multi-member reaction persistence and mobile reading/keyboard stability; do not mark these passed without explicit later evidence. Guest final recovery reported shared photo viewing, return to Living Room, private album denial and shared-photo access despite private album all passed. Home card artwork follow-up #174 reported working by owner. Preserve these results; do not request a full repeat UAT unless a regression requires it.
+
+Next: inspect latest implementation and previous JN-002.4 work record if present; reconcile unresolved interaction tests before selecting the next scoped change. This checkpoint is the handoff for future conversations. Update it after every merged PR and UAT; distinguish merged, verified and accepted.
+
 ## Phase 1 — audit
 - [x] Pin baseline and verify build checks (GitHub JavaScript + Cloudflare Workers Builds success).
 - [x] Initial source inventory and risk triage: [audit findings](CONSOLIDATION-AUDIT.md).
@@ -18,7 +34,7 @@ Pending = not inspected; In progress = actively investigated; Needs fix = observ
 ## Phase 2 — shared design foundation
 - [ ] Review established tokens, typography and palette; preserve Warm Premium identity.
 - [ ] Establish canonical buttons, icon buttons, cards, inputs, dropdowns, dialogs, status states.
-- [ ] Establish desktop and mobile layout/navigation patterns with accessible focus/touch controls. [JN-002 shared navigation](JN-002-SHARED-NAVIGATION.md): functional UAT 8/8 passed; desktop header visual passed; mobile refinement [JN-002.1](JN-002-1-MOBILE-NAVIGATION.md) implemented, UAT 25/32 (Home 7/7); seven Hub/Settings failures tracked in [JN-002.2](JN-002-2-MOBILE-SCROLL.md), retest pending.
+- [ ] Establish desktop and mobile layout/navigation patterns with accessible focus/touch controls. [JN-002 shared navigation](JN-002-SHARED-NAVIGATION.md): functional UAT 8/8 passed; desktop header visual passed; mobile refinement [JN-002.1](JN-002-1-MOBILE-NAVIGATION.md) implemented, UAT 25/32 (Home 7/7); seven Hub/Settings failures tracked in [JN-002.2](JN-002-2-MOBILE-SCROLL.md), retest recorded below.
 - [ ] Ensure Myanmar and English plus light/dark variants.
 - [ ] Document component ownership and add regression checks before broad rollout.
 
