@@ -338,38 +338,6 @@ async function handleUpdateFamilyProfile(request, env, session) {
   return json({ ok: true, familyName });
 }
 
-async function handleRegisterMemoryForModeration(request, env, session) {
-  const body = await readJson(request);
-  const driveFileId = String(body.driveFileId || "").trim();
-  const fileName = String(body.fileName || "").trim().slice(0, 180);
-  const mimeType = String(body.mimeType || "").trim().toLowerCase();
-  const albumId = body.albumId == null ? null : String(body.albumId).trim().slice(0, 100);
-  const mediaType = mimeType.startsWith("image/") ? "image" : mimeType.startsWith("video/") ? "video" : "";
-  if (!driveFileId || driveFileId.length > 256 || !mediaType || !fileName) {
-    return json({ error: "A valid Google Drive file, image/video MIME type and file name are required." }, 400);
-  }
-  const existing = await env.DB.prepare(
-    "SELECT id, moderation_status FROM family_media WHERE family_id = ? AND drive_file_id = ?"
-  ).bind(session.family_id, driveFileId).first();
-  if (existing) return json({ error: "This file is already registered.", mediaId: existing.id, status: existing.moderation_status }, 409);
-  const id = crypto.randomUUID();
-  const now = new Date().toISOString();
-  await env.DB.prepare(`
-    INSERT INTO family_media
-      (id, family_id, uploaded_by, drive_file_id, album_id, file_name, caption, mime_type, media_type,
-       moderation_status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
-  `).bind(id, session.family_id, session.user_id, driveFileId, albumId, fileName, mimeType, mediaType, now, now).run();
-  return json({
-    ok: true,
-    mediaId: id,
-    moderationStatus: "pending_review",
-    visibleInGallery: false,
-    message: "This memory is hidden until it passes the Family Safe review."
-  }, 202);
-}
-
-
 async function getFamilyMediaSigningKey(env) {
   const master = await crypto.subtle.importKey("raw", hexBytes(env.TOKEN_ENCRYPTION_KEY), "HKDF", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({
@@ -2623,9 +2591,8 @@ export default {
         return result;
       }
       if (url.pathname === "/api/memories/moderation" && request.method === "POST") {
-        const session = await getSession(request, env);
-        if (!session) return json({ error: "Unauthorized." }, 401);
-        return await handleRegisterMemoryForModeration(request, env, session);
+        // The verified upload workflow is the only supported media registration path.
+        return json({ error: "Legacy media registration is retired. Use the verified memory upload workflow.", code: "LEGACY_UPLOAD_RETIRED" }, 410);
       }
 
       const mediaModerationMatch = url.pathname.match(/^\/api\/memories\/([^/]+)\/moderate$/);
