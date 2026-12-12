@@ -13,10 +13,10 @@ async function readBody(req){const raw=await req.text();if(raw.length>12000)thro
 async function activeMembers(db,family){return (await db.prepare("SELECT u.id,u.display_name AS displayName,fm.role FROM family_members fm JOIN users u ON u.id=fm.user_id WHERE fm.family_id=? AND fm.status='active' AND u.status='active'").bind(family).all()).results||[]}
 export async function handleFamilyRooms(req,env,session,ctx){
  if(!session)return json({error:"Unauthorized."},401);
- if(session.role==="guest")return json({error:"Family directory access only."},403);
  const url=new URL(req.url), m=url.pathname.match(/^\/api\/family\/rooms\/(calendar|kitchen|personal)(?:\/([^/]+))?$/);
  if(!m)return json({error:"Not found."},404);
  const [,room,id]=m,db=env.DB,family=session.family_id,user=session.user_id,method=req.method,now=new Date().toISOString();
+ if(session.role==="guest"&&(room!=="calendar"||method!=="GET"||id))return json({error:"Guest access is limited to invited family events."},403);
  function signal(scope,knownMembers){
   if(!ctx||!env.HUB_LIVE)return;
   ctx.waitUntil((async()=>{
@@ -30,6 +30,7 @@ export async function handleFamilyRooms(req,env,session,ctx){
    if(method==="GET"&&!id){
     const from=url.searchParams.get("from"),to=url.searchParams.get("to");
     if(!day(from)||!day(to)||from>to||Date.parse(to)-Date.parse(from)>100*86400000)return json({error:"Choose a date range up to 100 days."},400);
+    if(session.role==="guest"){const rows=await db.prepare("SELECT id,title,type,event_date AS date,time,end_time AS endTime,timezone,location,notes FROM family_calendar_events WHERE family_id=? AND deleted_at IS NULL AND visibility='family' AND event_date BETWEEN ? AND ? AND EXISTS(SELECT 1 FROM json_each(participant_ids) WHERE value=?) ORDER BY event_date,time,id LIMIT 1000").bind(family,from,to,user).all();return json({events:rows.results||[],members:[]});}
     const rows=await db.prepare("SELECT "+eventFields+" FROM family_calendar_events WHERE family_id=? AND deleted_at IS NULL AND (visibility='family' OR created_by=?) AND event_date BETWEEN ? AND ? ORDER BY event_date,time,id LIMIT 1000").bind(family,user,from,to).all();
     const members=await activeMembers(db,family);
     return json({events:(rows.results||[]).map(unpack),members:members.map(({id,displayName})=>({id,displayName}))});
