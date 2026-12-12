@@ -36,3 +36,20 @@ html:root body :is(.jn-hub-interactions,.registration-form) :is(button,input,tex
     font-size: max(16px,calc(16px * var(--jn-type-body-scale,1))) !important;
   }
 }
+
+/* JN-003.2: desktop recovery. Keep accepted mobile targets and keyboard behavior. */
+@media (min-width:901px) and (pointer:fine) {
+  html:root body #familyHubPage .hub-feed { overscroll-behavior-y: auto; }
+  html:root body #familyHubPage .hub-feed-heading { gap:12px; flex-wrap:wrap; align-items:center; }
+  html:root body #familyHubPage #hubRefresh { width:44px !important; flex:0 0 44px; padding:0; }
+  html:root body .jn-hub-interactions button.auth-secondary { min-height:36px; min-width:36px; padding:6px 12px; }
+  html:root body .jn-hub-interactions form { display:grid !important; grid-template-columns:minmax(0,1fr) auto; gap:12px !important; align-items:end !important; }
+  html:root body .jn-hub-interactions form textarea { width:100%; margin:0; box-sizing:border-box; }
+  html:root body .jn-hub-interactions form button { margin:0; }
+  html:root body #familySettingsPage .registration-form { gap:12px; }
+  html:root body #familySettingsPage .registration-form :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) { width:100%; margin:0; }
+}
+/* English reading hierarchy uses the existing configurable scale, not a new typeface. */
+html:root[lang="en"] body :is(#familyHubPage,.jn-guest-room) :is(.hub-post-header strong,.hub-composer-copy strong,.hub-sidebar-card strong) { font-size:calc(14px * var(--jn-type-body-scale,1)); line-height:1.5; }
+html:root[lang="en"] body #familyHubPage :is(.hub-post-header small,.hub-composer-copy span,.hub-sidebar-card small,.hub-post-privacy) { font-size:calc(12px * var(--jn-type-detail-scale,1)); line-height:1.5; }
+html:root[lang="en"] body :is(#familyHubPage .hub-post-text,.jn-hub-interactions p) { font-size:calc(15px * var(--jn-type-body-scale,1)); line-height:1.65; }

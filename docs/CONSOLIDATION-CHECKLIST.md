@@ -67,3 +67,7 @@ Next: JN-003 typography, buttons and forms; see [PROJECT-STATUS.md](PROJECT-STAT
 
 ## Working agreement
 One scoped PR at a time; inspect existing behavior first. No preview database use: preview currently points at production D1. Never run data-writing tests against either environment. Use isolated in-memory/local fixtures only, no real family data. Build checks may run without database access. Merge verified changes to main; check production deployment. Do not delete real test-looking content without explicit approval. Update checklist and findings with each PR.
+
+
+## JN-003.1 UAT — 2026-12-12
+PR #177 merged. Owner reports 16/18 Pass; English legibility and compact desktop buttons failed. Additional defects: overlapping controls/inputs and mouse wheel stalls over Hub posts. Myanmar tracking and line-height, mobile controls/forms, guest interactions, navigation, both themes and album regression passed. JN-003.2 scoped recovery: scrolling chain, desktop control/grid spacing and English feed reading hierarchy; CI and targeted production UAT pending. No preview DB or runtime data writes.
