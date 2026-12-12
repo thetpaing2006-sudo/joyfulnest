@@ -1,4 +1,4 @@
-import {connectHub,notifyHub,notifyInboxes,notifyAuthorHub} from "./hub-live.js";
+import {connectHub,notifyHub,notifyInboxes,notifyAuthorHub,notifyRoomAccounts} from "./hub-live.js";
 export {FamilyHubLive} from "./hub-live.js";
 import {familyPostEvent,memoryUploadEvent,finishMemoryUploadBatch,uploadBatchId,dispatchEvents} from "./event-engine.js";
 import {storageAdmin,storagePolicy} from "./storage-policy.js";
@@ -825,6 +825,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   if(uploadSession.mime_type.startsWith("image/"))try{await importDriveMetadata(env,session,{id:mediaId,photo_date:null},metadata.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
   await markMemoryAlbumNeedsBinding(env, session.family_id, uploadSession.album_id, "New photos or videos were added");
   await clearFamilyMemoryListCaches(request, session.family_id);
+  if(!batchId)memoryLiveChange(env,session,ctx);
   return json({ ok: true, mediaId, fileName: metadata.name || uploadSession.file_name, moderationStatus: "approved" }, 201);
   } finally {
     await env.DB.prepare("DELETE FROM memory_upload_finalization_locks WHERE session_id=? AND claimed_at=?").bind(sessionId,claimedAt).run();
@@ -977,6 +978,7 @@ async function handleMemoryUpload(request, env, session, ctx) {
   if(mediaType==="image")try{await importDriveMetadata(env,session,{id,photo_date:null},uploaded.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
   await markMemoryAlbumNeedsBinding(env, session.family_id, album.albumId, "New photos or videos were added");
   await clearFamilyMemoryListCaches(request, session.family_id);
+  if(!batchId)memoryLiveChange(env,session,ctx);
   return json({
     ok: true,
     mediaId: id,
@@ -1871,6 +1873,18 @@ async function handleUpdateMemoryAlbum(request, env, session, albumId) {
   }
   return json({ ok: true, album: { id: albumId, name, aboutNotes, story: aboutNotes || "", description: aboutNotes || "", momentDate, bookStyle, bookConfig, updatedAt: now } });
 }
+// Only active non-guest family accounts receive content-free gallery invalidations.
+function memoryLiveChange(env,session,ctx){
+ if(!env.HUB_LIVE||!ctx||!session?.family_id||session.role==="guest")return;
+ ctx.waitUntil((async()=>{
+  const rows=await env.DB.prepare("SELECT fm.user_id AS id FROM family_members fm JOIN users u ON u.id=fm.user_id WHERE fm.family_id=? AND fm.status='active' AND fm.role<>'guest' AND u.status='active'").bind(session.family_id).all();
+  await notifyRoomAccounts(env,(rows.results||[]).map(x=>x.id),"memories");
+ })().catch(()=>console.warn("Memory live invalidation deferred to reconnect")));
+}
+async function memoryMutationResponse(env,session,ctx,result){
+ if(result.ok)memoryLiveChange(env,session,ctx);
+ return result;
+}
 async function handleDeleteMemory(request, env, session, mediaId, ctx) {
   const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
@@ -2432,7 +2446,7 @@ export default {
         const batchId=uploadBatchId((await readJson(request)).batchId);
         if(!batchId)return json({error:"Invalid upload batch."},400);
         const result=await finishMemoryUploadBatch(env.DB,{familyId:session.family_id,actorId:session.user_id,batchId,now:new Date().toISOString()});
-        if(result.meta?.changes)ctx.waitUntil(dispatchEvents(env.DB,20,ids=>notifyInboxes(env,ids)).catch(()=>console.warn("Memory event dispatch deferred")));
+        if(result.meta?.changes){memoryLiveChange(env,session,ctx);ctx.waitUntil(dispatchEvents(env.DB,20,ids=>notifyInboxes(env,ids)).catch(()=>console.warn("Memory event dispatch deferred")));}
         return json({ok:true});
       }
       if (url.pathname === "/api/memories/upload-sessions" && request.method === "POST") {
@@ -2500,8 +2514,8 @@ export default {
         return await handleSaveMemoryViewerImage(request, env, session, viewerImageMatch[1]);
       }
       const mediaEditMatch = url.pathname.match(/^\/api\/memories\/([^/]+)$/);
-      if (mediaEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemory(request, env, session, mediaEditMatch[1]); }
-      if (mediaEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemory(request, env, session, mediaEditMatch[1], ctx); }
+      if (mediaEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); if(session.role==="guest")return json({error:"Forbidden."},403); return await memoryMutationResponse(env,session,ctx,await handleUpdateMemory(request, env, session, mediaEditMatch[1])); }
+      if (mediaEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); if(session.role==="guest")return json({error:"Forbidden."},403); return await memoryMutationResponse(env,session,ctx,await handleDeleteMemory(request, env, session, mediaEditMatch[1], ctx)); }
       const albumV2SourceMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)\/v2-source$/);
       if (albumV2SourceMatch && request.method === "GET") {
         const session = await getSession(request, env);
@@ -2531,12 +2545,12 @@ export default {
         return await handleBackfillAlbumHashes(request,env,session);
       }
       const albumEditMatch = url.pathname.match(/^\/api\/memory-albums\/([^/]+)$/);
-      if (albumEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleUpdateMemoryAlbum(request, env, session, albumEditMatch[1]); }
-      if (albumEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); return await handleDeleteMemoryAlbum(request, env, session, albumEditMatch[1], ctx); }
+      if (albumEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); if(session.role==="guest")return json({error:"Forbidden."},403); return await memoryMutationResponse(env,session,ctx,await handleUpdateMemoryAlbum(request, env, session, albumEditMatch[1])); }
+      if (albumEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); if(session.role==="guest")return json({error:"Forbidden."},403); return await memoryMutationResponse(env,session,ctx,await handleDeleteMemoryAlbum(request, env, session, albumEditMatch[1], ctx)); }
       if (url.pathname === "/api/memory-albums" && request.method === "POST") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
-        return await handleCreateMemoryAlbum(request, env, session);
+        if(session.role==="guest")return json({error:"Forbidden."},403); return await memoryMutationResponse(env,session,ctx,await handleCreateMemoryAlbum(request, env, session));
       }
       if (url.pathname === "/api/memory-albums" && request.method === "GET") {
         const session = await getSession(request, env);

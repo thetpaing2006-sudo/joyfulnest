@@ -63,7 +63,7 @@
     if(e.data==="pong")pong=Date.now();
     if(e.data==="refresh")update();
     if(e.data==="hub"&&!inline)window.dispatchEvent(new Event("jn-live-hub"));
-    if(!inline&&["room-calendar","room-calendar-private","room-kitchen","room-personal"].includes(e.data))window.dispatchEvent(new CustomEvent("jn-live-room",{detail:e.data.slice(5)}));
+    if(!inline&&["room-calendar","room-calendar-private","room-kitchen","room-personal","room-memories"].includes(e.data))window.dispatchEvent(new CustomEvent("jn-live-room",{detail:e.data.slice(5)}));
    };
    ws.onerror=ws.onclose=()=>{if(socket===ws)reconnect()};
   }
