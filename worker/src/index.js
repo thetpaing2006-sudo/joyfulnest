@@ -1,4 +1,4 @@
-import {connectHub,notifyHub,notifyInboxes} from "./hub-live.js";
+import {connectHub,notifyHub,notifyInboxes,notifyAuthorHub} from "./hub-live.js";
 export {FamilyHubLive} from "./hub-live.js";
 import {familyPostEvent,memoryUploadEvent,finishMemoryUploadBatch,uploadBatchId,dispatchEvents} from "./event-engine.js";
 import {storageAdmin,storagePolicy} from "./storage-policy.js";
@@ -314,6 +314,7 @@ async function handleCreateFamilyHubPost(request, env, session, ctx) {
     INSERT INTO family_hub_posts (id, family_id, author_user_id, body, visibility, created_at, updated_at)
     VALUES (?, ?, ?, ?, 'family', ?, ?)
   `).bind(id, session.family_id, session.user_id, text, now, now),...(shared?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,'true','family',?,?,?)").bind('hub.audience.'+id,session.family_id,session.user_id,now)]:[]),...(memoryId?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,'family',?,?,?)").bind('hub.memory.'+id,JSON.stringify(memoryId),session.family_id,session.user_id,now)]:[]),familyPostEvent(env.DB,{familyId:session.family_id,actorId:session.user_id,resourceId:id,now})]);
+  ctx.waitUntil(notifyAuthorHub(env,session.user_id).catch(()=>console.warn("Author live refresh deferred")));
   ctx.waitUntil(notifyHub(env,session.family_id).catch(()=>console.warn("Hub live signal deferred to inbox sync")));
   ctx.waitUntil(dispatchEvents(env.DB,20,ids=>notifyInboxes(env,ids)).catch(()=>console.warn('Event dispatch deferred to scheduled retry')));
   return json({
