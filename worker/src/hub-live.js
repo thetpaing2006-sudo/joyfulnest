@@ -1,3 +1,4 @@
+import {liveChannel} from "./live-routing.js";
 // Only the Worker can reach the object. The browser never chooses the family.
 export class FamilyHubLive {
  constructor(ctx){
@@ -20,31 +21,34 @@ export class FamilyHubLive {
  webSocketClose(socket){try{socket.close(1000)}catch{}}
  webSocketError(socket){try{socket.close(1011)}catch{}}
 }
-function channel(env,familyId){
- return env.HUB_LIVE.get(env.HUB_LIVE.idFromName(familyId));
-}
+
 export async function connectHub(request,env,session){
  if(!session?.family_id||session.role==="guest")return new Response(null,{status:403});
  if(!env.HUB_LIVE)return new Response(null,{status:503});
- return channel(env,session.family_id).fetch(request);
+ return liveChannel(env,"family",session.family_id).fetch(request);
 }
 export async function notifyHub(env,familyId){
  if(!env.HUB_LIVE)return;
- const response=await channel(env,familyId).fetch("https://hub.internal/change",{method:"POST"});
+ const response=await liveChannel(env,"family",familyId).fetch("https://hub.internal/change",{method:"POST"});
  if(!response.ok)throw Error("Hub broadcast unavailable");
+}
+
+async function notifyAccount(env,id){
+ const response=await liveChannel(env,"account",id).fetch("https://hub.internal/change",{method:"POST"});
+ if(!response.ok)throw Error("Inbox broadcast unavailable");
 }
 
 // The identity is resolved from the session cookie, never from a URL parameter.
 export function connectInbox(request,env,uid){
  if(!uid)return new Response(null,{status:401});
  if(!env.HUB_LIVE)return new Response(null,{status:503});
- return channel(env,"inbox:"+uid).fetch(request);
+ return liveChannel(env,"account",uid).fetch(request);
 }
 export async function notifyInboxes(env,ids){
  if(!env.HUB_LIVE)return;
  const recipients=[...new Set(ids.filter(Boolean))];
  for(let i=0;i<recipients.length;i+=5){
-  const results=await Promise.allSettled(recipients.slice(i,i+5).map(id=>notifyHub(env,"inbox:"+id)));
+  const results=await Promise.allSettled(recipients.slice(i,i+5).map(id=>notifyAccount(env,id)));
   if(results.some(r=>r.status==="rejected"))console.warn("Inbox signal unavailable; recover on next sync");
  }
 }
@@ -52,7 +56,7 @@ export async function notifyInboxes(env,ids){
 // The author's other devices need a feed update even though no self-notification is stored.
 export async function notifyAuthorHub(env,uid){
  if(!env.HUB_LIVE||!uid)return;
- const response=await channel(env,"inbox:"+uid).fetch("https://hub.internal/hub-change",{method:"POST"});
+ const response=await liveChannel(env,"account",uid).fetch("https://hub.internal/hub-change",{method:"POST"});
  if(!response.ok)throw Error("Author hub signal unavailable");
 }
 
@@ -61,6 +65,6 @@ export async function notifyRoomAccounts(env,ids,scope){
  if(!env.HUB_LIVE||!["calendar","calendar-private","kitchen","personal"].includes(scope))return;
  const recipients=[...new Set(ids.filter(Boolean))];
  for(let i=0;i<recipients.length;i+=5){
-  await Promise.allSettled(recipients.slice(i,i+5).map(id=>channel(env,"inbox:"+id).fetch("https://hub.internal/room-"+scope,{method:"POST"})));
+  await Promise.allSettled(recipients.slice(i,i+5).map(id=>liveChannel(env,"account",id).fetch("https://hub.internal/room-"+scope,{method:"POST"})));
  }
 }
