@@ -136,10 +136,10 @@
     }),
     login: credentials => request("/auth/login", { method: "POST", body: credentials }),
     logout: () => request("/auth/logout", { method: "POST" }),
-    listMemories: async () => {
+    listMemories: async ({fresh=false}={}) => {
       const photos=[];let offset=0;
       do {
-        const result=await request(offset?"/memories?offset="+offset:"/memories");
+        const result=await request("/memories"+(offset?"?offset="+offset:"")+(fresh?(offset?"&":"?")+"fresh=1":""));
         photos.push(...(result.memories||[]).map(normalizePhoto));
         offset=Number.isSafeInteger(result.nextOffset)&&result.nextOffset>offset?result.nextOffset:null;
       } while(offset!==null);
