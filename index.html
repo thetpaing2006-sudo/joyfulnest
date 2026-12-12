@@ -264,7 +264,7 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
               <div class="hub-compose-editor-actions"><span data-i18n="hubPostPreviewNote">Post သိမ်းဆည်းခြင်းကို နောက်အဆင့်တွင် ချိတ်ဆက်ပါမည်။</span><div><button type="button" class="hub-cancel-compose" id="cancelPostComposer" data-i18n="hubCancel">Cancel</button><button type="button" class="hub-submit-post" data-i18n="hubPost">Post</button></div></div>
             </div>
           </div>
-          <div class="hub-feed-heading"><div><p class="card-kicker">THE FAMILY TIMELINE</p><h2 data-i18n="hubLatest">Latest moments</h2></div><span data-i18n="hubPreviewLabel">Preview</span></div>
+          <div class="hub-feed-heading"><div><p class="card-kicker">THE FAMILY TIMELINE</p><h2 data-i18n="hubLatest">Latest moments</h2></div><button type="button" id="hubRefresh" class="auth-secondary" style="min-height:44px;min-width:44px;font-size:22px" aria-label="Refresh posts">↻</button></div>
           <div class="hub-feed" id="hubFeed" aria-label="Family news feed">
             <div class="hub-feed-loading" id="hubFeedStatus" role="status" aria-live="polite">Loading family posts…</div>
           </div>
@@ -499,9 +499,9 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
   <script src="./assets/js/space-customization.js?v=theme-first-paint-3"></script>
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=biography-2"></script>
-  <script src="./app.js?v=hub-sync-1"></script>
+  <script src="./app.js?v=hub-sync-2"></script>
 
-  <script src="./assets/js/registration.js?v=hub-sync-1"></script>
+  <script src="./assets/js/registration.js?v=hub-sync-2"></script>
   <script src="./assets/js/mobile-viewport.js?v=mobile-screen-fit-7"></script>
 <style id="family-settings-layout-fix">
 html:root body #familySettingsPage #familySettingsTabs{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch;justify-content:flex-start;gap:4px;width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:5px 0 8px;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);margin:0 0 22px;box-sizing:border-box}
