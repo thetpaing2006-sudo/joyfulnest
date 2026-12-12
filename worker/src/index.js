@@ -213,6 +213,14 @@ async function handleMe(request, env) {
     familyId: session.family_id, familyName: session.family_name, role: session.role
   } });
 }
+async function handleFamilyPresence(env,session){
+ if(!session)return json({error:"Unauthorized."},401);
+ if(session.role==="guest")return json({error:"Presence is private."},403);
+ const now=new Date().toISOString(),threshold=new Date(Date.now()-120000).toISOString();
+ await env.DB.prepare("UPDATE sessions SET last_seen_at=? WHERE id=? AND user_id=? AND family_id=? AND (last_seen_at IS NULL OR last_seen_at<?)").bind(now,session.session_id,session.user_id,session.family_id,new Date(Date.now()-25000).toISOString()).run();
+ const rows=await env.DB.prepare("SELECT DISTINCT s.user_id FROM sessions s JOIN family_members m ON m.family_id=s.family_id AND m.user_id=s.user_id JOIN users u ON u.id=s.user_id WHERE s.family_id=? AND s.last_seen_at>=? AND s.expires_at>? AND m.status='active' AND m.role<>'guest' AND u.status='active'").bind(session.family_id,threshold,now).all();
+ return json({activeUserIds:(rows.results||[]).map(r=>r.user_id)});
+}
 async function handleListFamilyMembers(env, session) {
   const rows = await env.DB.prepare(`
     SELECT u.id, u.display_name AS displayName, fm.role, fm.status, fm.created_at AS joinedAt
@@ -2304,6 +2312,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleCreateFamilyHubPost(request, env, session);
       }
+      if (url.pathname === "/api/family/presence" && request.method==="POST") return await handleFamilyPresence(env,await getSession(request,env));
       if (url.pathname === "/api/family/members" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
