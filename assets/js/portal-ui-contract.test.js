@@ -188,3 +188,21 @@ test("album detail and every first-party room share platform appearance controls
   assert.ok(admin.includes('id="publishDarkPalette" type="button" disabled'));
   assert.ok(admin.includes("fetch('/api/admin/appearance'"));
 });
+
+test("JN-002 family header uses a shared responsive navigation owner", () => {
+  const nav=readFileSync(new URL("assets/css/portal-navigation.css",root),"utf8");
+  const registration=readFileSync(new URL("assets/js/registration.js",root),"utf8");
+  const shared=nav.slice(nav.indexOf("/* JN-002:"));
+  assert.ok(shared.includes("#dashboard #jnHomeHeaderGroup>.dashboard-top-controls"));
+  assert.ok(shared.includes("flex-wrap:wrap!important"));
+  assert.ok(shared.includes("width:44px!important;height:44px!important"));
+  assert.ok(shared.includes("width:40px!important;height:40px!important"));
+  assert.ok(shared.includes("content:attr(data-unread)"));
+  assert.ok(shared.includes("white-space:normal!important"));
+  assert.ok(!html.includes(".dashboard-top-controls .jn-notification-launch{"));
+  assert.ok(!html.includes(" .jn-notification-launch{"));
+  assert.ok(registration.includes('unread>99?"99+":String(unread)'));
+  assert.ok(registration.includes("delete bell.dataset.unread"));
+  assert.ok(html.includes("portal-navigation.css?v=jn-002"));
+  assert.ok(html.includes("registration.js?v=jn-002"));
+});
