@@ -3,7 +3,7 @@ export {FamilyHubLive} from "./hub-live.js";
 import {familyPostEvent,memoryUploadEvent,finishMemoryUploadBatch,uploadBatchId,dispatchEvents} from "./event-engine.js";
 import {storageAdmin,storagePolicy} from "./storage-policy.js";
 import {budgetedDriveFetch,driveUsage,expireDriveBudget,countKpis} from "./drive-budget.js";
-import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus,purgeDeletedMediaCache} from "./photo-r2-pilot.js";
+import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus,purgeDeletedMediaCache,recoverPendingCache} from "./photo-r2-pilot.js";
 import {handleFamilyPersons,handleFamilyRelations} from "./family-persons.js";
 import {handleMemoryInteractions} from './memory-interactions.js';
 import {registrationHandlers} from "./registration.js";
@@ -2334,7 +2334,7 @@ export default {
     const minute = Math.floor(controller.scheduledTime / 60000);
     const jobs = [processMemoryDeleteJobs(env),dispatchEvents(env.DB,20,(ids,signals)=>notifyDeliveredEvents(env,ids,signals))];
     if (minute % 15 === 0) jobs.push(expireCache(env,minute % 60 === 0));
-    if (minute % 60 === 0) jobs.push(expireDriveBudget(env),recoverCompletedMemoryUploads(env,ctx));
+    if (minute % 60 === 0) jobs.push(expireDriveBudget(env),recoverCompletedMemoryUploads(env,ctx),recoverPendingCache(env));
     const results = await Promise.allSettled(jobs);
     for (const result of results) if (result.status === "rejected") console.warn("Scheduled maintenance job failed");
   },
