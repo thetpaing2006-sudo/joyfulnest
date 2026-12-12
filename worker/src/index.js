@@ -2473,7 +2473,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         if(session.role==="guest")return json({error:"Forbidden."},403);
         const firstPage = !url.searchParams.has("mediaId") && (!url.searchParams.has("offset") || url.searchParams.get("offset") === "0");
-        const cached = firstPage ? await readFamilyMediaCache(request, session.family_id, "all", "gallery-list-v2") : null;
+        const cached = firstPage && url.searchParams.get("fresh")!=="1" ? await readFamilyMediaCache(request, session.family_id, "all", "gallery-list-v2") : null;
         if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
         const result = await handleListApprovedMemories(request, env, session);
         if (firstPage && result.ok) await writeFamilyMediaCache(request, session.family_id, "all", "gallery-list-v2", result, 15);
@@ -2540,7 +2540,7 @@ export default {
       if (url.pathname === "/api/memory-albums" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
-        const cached = await readFamilyMediaCache(request, session.family_id, "all", "album-list");
+        const cached = url.searchParams.get("fresh")==="1"?null:await readFamilyMediaCache(request, session.family_id, "all", "album-list");
         if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, max-age=15"); return new Response(cached.body, { status: cached.status, headers }); }
         const rows = await env.DB.prepare("SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate, a.book_style AS bookStyle, a.created_at AS createdAt, a.updated_at AS updatedAt FROM family_memory_albums a WHERE a.family_id = ? AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
           .bind(session.family_id).all();

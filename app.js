@@ -796,11 +796,17 @@ async function updateMemoryRecord(id, patch){
  const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not update memory.");return result;
 }
 async function deleteMemoryRecord(id,albumId){
- if(!confirm("Permanently delete this photo or video from Joyfulnest and its connected Google Drive?"))return;
+ if(!confirm("Permanently delete this photo or video from Joyfulnest and its connected Google Drive?"))return false;
  const response=await fetch("/api/memories/"+encodeURIComponent(id),{method:"DELETE",credentials:"same-origin"});
  const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not queue deletion.");
- await loadApprovedMemories();
- if(albumId&&activeMemoryAlbumId===albumId)openUploadedMemoryAlbum(albumId);
+ // Remove the accepted deletion from the current gallery before any network refresh.
+ const gallery=document.getElementById("approvedMemoryGallery");
+ gallery?._memoryItemsById?.delete(id);
+ for(const [key,items] of gallery?._memoryGroups||[])gallery._memoryGroups.set(key,items.filter(item=>item.id!==id));
+ activeMemoryAlbumItems=activeMemoryAlbumItems.filter(item=>item.id!==id);
+ if(activeMemoryAlbumId)renderMemoryAlbumDetailPhotos();
+ await loadApprovedMemories({fresh:true});
+ return true;
 }
 function addMemoryActions(card,item,albums){
  const actions=document.createElement("div");actions.className="memory-item-actions";
@@ -1570,7 +1576,7 @@ async function finishAlbumCollectionLoading(version){
   grid.classList.remove("is-collection-loading");grid.removeAttribute("aria-busy");
  }));
 }
-async function loadApprovedMemories(){
+async function loadApprovedMemories({fresh=false}={}){
  const gallery=document.getElementById("approvedMemoryGallery");if(!gallery)return;
  const user=window.currentJoyfulnestUser;if(!user||user.role==="guest")return;
  const collectionVersion=beginAlbumCollectionLoading();
@@ -1578,8 +1584,8 @@ async function loadApprovedMemories(){
   // Keep the main Memories feed independent from the Albums endpoint.
   // An Albums API failure must not hide successfully loaded photos/videos.
   const [mr,ar]=await Promise.allSettled([
-   window.JoyfulnestAPI.listMemories(),
-   window.JoyfulnestAPI.request("/memory-albums")
+   window.JoyfulnestAPI.listMemories({fresh}),
+   window.JoyfulnestAPI.request("/memory-albums"+(fresh?"?fresh=1":""))
   ]);
   if(window.currentJoyfulnestUser?.id!==user.id||collectionVersion!==albumCollectionLoadVersion)return;
   if(mr.status!=="fulfilled"){
@@ -1689,6 +1695,7 @@ async function loadApprovedMemories(){
     activeMemoryAlbum=currentAlbum;
     activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(currentAlbum,gallery);
     updateMemoryAlbumBindPanel(currentAlbum);
+    if(!document.getElementById("memoryAlbumDetailInline").hidden)renderMemoryAlbumDetailPhotos();
    }
   }
   setupMobileMemoryScrollFocus(gallery);setupMobileMemoryScrollFocus(vg);
@@ -3147,7 +3154,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     viewer.classList.toggle("has-location-credit",!credit.hidden);
     const author=viewer.querySelector(".memory-lightbox-author");author.textContent=record?.contributorName?homeText("Added by ","တင်သူ ") + record.contributorName:"";author.hidden=!author.textContent;
     viewer.querySelector(".memory-lightbox-update").onclick=()=>{viewer.querySelector(".memory-editorial-menu")?.removeAttribute("open");openUpdateForm(record);};
-    viewer.querySelector(".memory-lightbox-delete").onclick=async()=>{if(!record)return;try{await deleteMemoryRecord(record.id);closeViewer();}catch(err){alert(err.message);}};
+    viewer.querySelector(".memory-lightbox-delete").onclick=async()=>{if(!record)return;try{if(await deleteMemoryRecord(record.id,record.albumId))closeViewer();}catch(err){alert(err.message);}};
     viewer.querySelector(".memory-lightbox-prev").disabled=items.length<2;
     viewer.querySelector(".memory-lightbox-next").disabled=items.length<2;
     };
