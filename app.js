@@ -337,24 +337,30 @@ function attachHubInteractions(article,post){
  const send=button(tr("Send","ပို့ရန်"));send.type="submit";
  const status=document.createElement("small");status.setAttribute("role","status");
  form.append(draft,send);detail.append(list,form);actions.append(heart,toggle);panel.append(actions,detail,status);article.append(panel);
- let mine=false,busy=false;
+ let mine=false,busy=false,loaded=false;
+ heart.disabled=true;
  const identity=hubIdentity();
  async function update(method="GET",body){
   if(busy)return false;busy=true;heart.disabled=true;send.disabled=true;
   try{
    const data=await window.JoyfulnestAPI.request("/family/hub/interactions?postId="+encodeURIComponent(post.id),{method,...(body?{body}:{}),signal:globalThis.AbortSignal?.timeout?.(12000)});
    if(identity!==hubIdentity()||!article.isConnected)return false;
-   mine=data.mine;heart.textContent=(mine?"♥ ":"♡ ")+data.count;heart.setAttribute("aria-pressed",String(mine));toggle.textContent=tr("Comments","မှတ်ချက်များ")+" ("+data.comments.length+")";
-   list.replaceChildren(...data.comments.map(c=>{const p=document.createElement("p");const name=document.createElement("strong");name.textContent=c.authorName+" · ";p.append(name,document.createTextNode(c.body));return p}));
+   loaded=true;mine=data.mine;heart.textContent=(mine?"♥ ":"♡ ")+data.count;heart.setAttribute("aria-pressed",String(mine));toggle.textContent=tr("Comments","မှတ်ချက်များ")+" ("+data.comments.length+")";
+   const signature=JSON.stringify(data.comments);if(list.dataset.signature!==signature){list.dataset.signature=signature;list.replaceChildren(...data.comments.map(c=>{const p=document.createElement("p");const name=document.createElement("strong");name.textContent=c.authorName+" · ";p.append(name,document.createTextNode(c.body));return p}));}
    status.textContent="";return true;
   }catch(e){status.textContent=tr("Could not load or save. Try again.","မအောင်မြင်ပါ။ ပြန်ကြိုးစားပါ။");return false}
-  finally{busy=false;heart.disabled=false;send.disabled=false}
+  finally{busy=false;heart.disabled=!loaded;send.disabled=false}
  }
  heart.onclick=()=>update("PUT",{active:!mine});
  toggle.setAttribute("aria-expanded","false");toggle.onclick=()=>{detail.hidden=!detail.hidden;toggle.setAttribute("aria-expanded",String(!detail.hidden));if(!detail.hidden)void update()};
  form.onsubmit=async e=>{e.preventDefault();const body=draft.value.trim();if(body&&await update("POST",{body})&&draft.value.trim()===body)draft.value=""};
  queueMicrotask(()=>{if(article.isConnected)void update()});
+ const refresh=()=>{if(article.isConnected&&identity===hubIdentity()&&!document.hidden&&article.getClientRects().length)void update()};
+ panel.addEventListener("jn-refresh-interactions",refresh);
+ panel.classList.add("jn-hub-interactions");
 }
+window.JoyfulnestAttachHubInteractions=attachHubInteractions;
+setInterval(()=>{if(!document.hidden)document.querySelectorAll(".jn-hub-interactions").forEach(el=>{const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)el.dispatchEvent(new Event("jn-refresh-interactions"))})},20000);
 function renderFamilyHubPosts(posts,host=document.getElementById("hubFeed")){
  if(!host)return;
  host.replaceChildren();
@@ -3916,10 +3922,10 @@ if(familyDock){
  const pages={home:"dashboard",memories:"memoriesPage",family:"familyHubPage",finance:"familyFinancePage",settings:"familySettingsPage"};
  const labels={home:["Home","မူလ"],memories:["Memories","အမှတ်တရ"],family:["Family","မိသားစု"],finance:["Finance","ဘဏ္ဍာရေး"],settings:["Settings","ဆက်တင်"]};
  const visible=id=>{const el=document.getElementById(id);return !!el&&!el.hidden};
- const current=()=>visible("dashboard")&&visible("familySettingsPage")?"settings":visible("memoriesPage")?"memories":visible("familyHubPage")?"family":visible("familyFinancePage")?"finance":"home";
- const sync=()=>{const u=window.currentJoyfulnestUser;const active=mq.matches&&!!u&&!visible("loginPage")&&!visible("publicContent")&&Object.values(pages).concat("familyRoomPage").some(visible)&&u.role!=="guest";dock.hidden=!active;document.body.classList.toggle("jn-mobile-dock-active",active);for(const b of dock.querySelectorAll("button")){const k=b.dataset.destination;b.hidden=k==="finance"&&!homeCanFinance(u);const on=k===current();b.classList.toggle("is-active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");b.querySelector("span").textContent=labels[k][document.documentElement.lang==="my"?1:0];}};
- dock.addEventListener("click",e=>{const b=e.target.closest("button[data-destination]");if(!b||b.hidden)return;if(b.dataset.destination==="memories"&&current()==="memories"&&visible("memoryAlbumDetailInline")){document.getElementById("memoryAlbumDetailInlineBack").click();return;}if(b.dataset.destination===current()&&!visible("familyRoomPage"))return;const u=window.currentJoyfulnestUser;if(!u||u.role==="guest")return;const dest=b.dataset.destination;if(current()==="settings"){if(!settingsCanLeave())return;window.JoyfulnestSpace?.discardChanges?.();for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();document.getElementById("familySettingsPage").hidden=true;}if(dest==="home")showDashboard(u);else if(dest==="memories")showMemories();else if(dest==="family")showFamilyHub();else if(dest==="finance")showFamilyFinance();else if(dest==="settings")openFamilySettings("general");sync();});
- const observer=new MutationObserver(sync);for(const id of [...Object.values(pages),"familyRoomPage","loginPage","publicContent"]) {const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:["hidden"]});}observer.observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});mq.addEventListener("change",sync);sync();
+ const current=()=>window.currentJoyfulnestUser?.role==="guest"?(window.JoyfulnestGuestDestination||"home"):visible("dashboard")&&visible("familySettingsPage")?"settings":visible("memoriesPage")?"memories":visible("familyHubPage")?"family":visible("familyFinancePage")?"finance":"home";
+ const sync=()=>{const u=window.currentJoyfulnestUser;const active=mq.matches&&!!u&&!visible("loginPage")&&!visible("publicContent")&&Object.values(pages).concat("familyRoomPage").some(visible);dock.hidden=!active;document.body.classList.toggle("jn-mobile-dock-active",active);for(const b of dock.querySelectorAll("button")){const k=b.dataset.destination;b.hidden=u?.role==="guest"?["finance","settings"].includes(k):k==="finance"&&!homeCanFinance(u);const on=k===current();b.classList.toggle("is-active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");b.querySelector("span").textContent=labels[k][document.documentElement.lang==="my"?1:0];}};
+ dock.addEventListener("click",e=>{const b=e.target.closest("button[data-destination]");if(!b||b.hidden)return;if(b.dataset.destination==="memories"&&current()==="memories"&&visible("memoryAlbumDetailInline")){document.getElementById("memoryAlbumDetailInlineBack").click();return;}if(b.dataset.destination===current()&&!visible("familyRoomPage")&&window.currentJoyfulnestUser?.role!=="guest")return;const u=window.currentJoyfulnestUser;if(!u)return;const dest=b.dataset.destination;if(u.role==="guest"){window.JoyfulnestGuestNavigate?.(dest);return;}if(current()==="settings"){if(!settingsCanLeave())return;window.JoyfulnestSpace?.discardChanges?.();for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();document.getElementById("familySettingsPage").hidden=true;}if(dest==="home")showDashboard(u);else if(dest==="memories")showMemories();else if(dest==="family")showFamilyHub();else if(dest==="finance")showFamilyFinance();else if(dest==="settings")openFamilySettings("general");sync();});
+ const observer=new MutationObserver(sync);for(const id of [...Object.values(pages),"familyRoomPage","loginPage","publicContent"]) {const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:["hidden"]});}observer.observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});mq.addEventListener("change",sync);window.addEventListener("jn-guest-navigation",sync);sync();
 })();
 
 document.getElementById("familyNameInput").addEventListener("input",()=>{
