@@ -9,7 +9,8 @@ Pending = not inspected; In progress = actively investigated; Needs fix = observ
 - [x] Pin baseline and verify build checks (GitHub JavaScript + Cloudflare Workers Builds success).
 - [x] Initial source inventory and risk triage: [audit findings](CONSOLIDATION-AUDIT.md).
 - [ ] Complete actual desktop/mobile screen inventory and reproduce reported defects (no production data edits).
-- [ ] Audit CSS cascade and shared components, documenting canonical owners before removing overrides.
+- [x] Map current CSS cascade and shared component ownership candidates: [JN-001 work record](JN-001-SHARED-UI-AUDIT.md). Source inventory verified; computed styles and visual acceptance remain pending.
+- [ ] Reproduce cascade conflicts using browser fixtures before consolidating each component.
 - [ ] Audit existing role/API enforcement and tenant isolation; reconcile historical docs.
 - [ ] Inventory existing tests and run isolated fixtures; identify recovery gaps.
 - [ ] Agree prioritized fixes and acceptance criteria; no feature expansion.
