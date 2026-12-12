@@ -206,3 +206,14 @@ test("JN-002 family header uses a shared responsive navigation owner", () => {
   assert.ok(html.includes("portal-navigation.css?v=jn-002"));
   assert.ok(html.includes("registration.js?v=jn-002"));
 });
+
+test("JN-002.1 mobile dock is a single surface with active-only highlight",()=>{
+ const mobile=readFileSync(new URL("assets/css/mobile-viewport.css",root),"utf8");
+ const refinement=mobile.slice(mobile.indexOf("/* JN-002.1:"));
+ assert.ok(refinement.includes("@media(max-width:760px),(pointer:coarse) and (max-width:900px)"));
+ assert.ok(refinement.includes("border:0!important;box-shadow:none!important"));
+ assert.ok(refinement.includes("background:transparent!important;min-height:49px!important"));
+ assert.ok(refinement.includes(">button.is-active:not([hidden])"));
+ assert.ok(refinement.includes("width:38px!important;height:38px!important"));
+ assert.ok(html.includes("mobile-viewport.css?v=jn-002-1"));
+});

@@ -661,3 +661,47 @@ html:root body dialog.jn-waiting-lobby[open]{display:grid!important;place-items:
 .jn-lobby-steps li.done::before{content:"✓ ";color:#55ae86}.jn-lobby-steps li.current::before{content:"◉ ";color:#d5a85a}
 html:root body .jn-lobby-card button{min-height:44px!important;width:100%!important;margin:0!important}
 html:root body .jn-lobby-card [hidden]{display:none!important}
+
+/* JN-002.1: compact mobile header and a single, quiet glass dock. */
+@media(max-width:760px),(pointer:coarse) and (max-width:900px){
+ html:root body #dashboard #jnHomeHeaderGroup>.dashboard-top-controls{
+  box-sizing:border-box!important;justify-content:flex-start!important;gap:6px!important;
+  padding:6px 8px!important;min-height:0!important;flex-wrap:wrap!important;
+ }
+ html:root body.jn-mobile-dock-active .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls{
+  padding:6px 8px!important;gap:6px!important;min-height:0!important;
+  border:0!important;background:transparent!important;box-shadow:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ html:root body #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .portal-wordmark{
+  flex:0 0 38px!important;width:38px!important;margin:0!important;
+ }
+ html:root body #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-space-brand-logo{
+  width:38px!important;height:38px!important;object-position:center!important;
+ }
+ html:root body #dashboard #jnHomeHeaderGroup>.dashboard-top-controls :is(.dashboard-theme-button,.language-switch){
+  flex:0 0 auto!important;width:auto!important;min-width:0!important;
+ }
+ html:root body #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .dashboard-theme-button{
+  width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;
+ }
+ html:root body #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .dashboard-theme-button .theme-label{display:none!important}
+ html:root body #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-family-switcher{
+  flex:0 1 auto!important;margin-inline-start:auto!important;padding:6px 10px!important;
+ }
+ html:root body.jn-mobile-dock-active #familyMobileNav:not([hidden]){
+  gap:3px!important;padding:5px!important;
+ }
+ html:root body.jn-mobile-dock-active #familyMobileNav:not([hidden])>button:not([hidden]){
+  appearance:none!important;border:0!important;box-shadow:none!important;
+  background:transparent!important;min-height:49px!important;border-radius:15px!important;
+  color:var(--jn-muted-ink,var(--jn-ink))!important;
+ }
+ html:root body.jn-mobile-dock-active #familyMobileNav:not([hidden])>button.is-active:not([hidden]){
+  background:color-mix(in srgb,var(--portal-accent,var(--jn-ink)) 20%,transparent)!important;
+  color:var(--jn-ink)!important;font-weight:700!important;
+ }
+ html:root body.jn-mobile-dock-active #familyMobileNav:not([hidden])>button:focus-visible{
+  outline:2px solid var(--portal-accent,var(--jn-ink))!important;outline-offset:-3px!important;
+ }
+}
