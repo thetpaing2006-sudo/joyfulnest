@@ -7,7 +7,7 @@ import worker from './index.js';
 test('post interactions enforce session, family, audience, origin and idempotency',async()=>{
  const raw=new DatabaseSync(':memory:');
  try {
- raw.exec(`CREATE TABLE users(id,email,display_name,status);
+ raw.exec(`CREATE TABLE users(id PRIMARY KEY,email,display_name,status);
  CREATE TABLE sessions(id,user_id,family_id,token_hash,expires_at);
  CREATE TABLE family_members(user_id,family_id,role,status);
  CREATE TABLE families(id PRIMARY KEY,name);
