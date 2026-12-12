@@ -1,4 +1,4 @@
-import {connectHub,notifyInboxes,notifyRoomAccounts,notifyDeliveredEvents} from "./hub-live.js";
+import {connectHub,notifyInboxes,notifyRoomAccounts,notifyDeliveredEvents,revokeLiveAccess} from "./hub-live.js";
 export {FamilyHubLive} from "./hub-live.js";
 import {familyPostEvent,memoryUploadEvent,finishMemoryUploadBatch,uploadBatchId,dispatchEvents} from "./event-engine.js";
 import {storageAdmin,storagePolicy} from "./storage-policy.js";
@@ -2293,7 +2293,8 @@ async function handleDriveDisconnect(env, session, ctx) {
 async function handleLogout(request, env) {
   const token = cookieValue(request, SESSION_COOKIE);
   if (token && token.length === 64) {
-    await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
+    const revoked=await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ? RETURNING id,user_id,family_id").bind(await sha256(token)).first();
+    if(revoked)await revokeLiveAccess(env,{userId:revoked.user_id,familyId:revoked.family_id,sessionId:revoked.id});
   }
   return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
 }
