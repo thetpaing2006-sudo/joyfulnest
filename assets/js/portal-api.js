@@ -126,8 +126,8 @@
       const result = await request("/family/members");
       return (result.members || []).map(normalizeFamilyMember);
     },
-    listFamilyHubPosts: async () => {
-      const result = await request("/family/hub/posts");
+    listFamilyHubPosts: async (postId) => {
+      const result = await request("/family/hub/posts"+(postId?"?postId="+encodeURIComponent(postId):""));
       return (result.posts || []).map(normalizeFamilyHubPost);
     },
     createFamilyHubPost: (body,audience="family") => request("/family/hub/posts", {
