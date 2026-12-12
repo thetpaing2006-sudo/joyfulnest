@@ -323,6 +323,8 @@ function formatFamilyHubPostDate(value){
   return new Intl.DateTimeFormat(language==="my"?"my-MM":"en-US",{dateStyle:"medium",timeStyle:"short"}).format(date);
  }catch(error){return date.toLocaleString();}
 }
+const hubCommentDrafts=new Map();
+window.addEventListener("jn-session-change",()=>hubCommentDrafts.clear());
 function attachHubInteractions(article,post){
  const tr=(en,my)=>language==="my"?my:en;
  const panel=document.createElement("section");
@@ -337,24 +339,33 @@ function attachHubInteractions(article,post){
  const send=button(tr("Send","ပို့ရန်"));send.type="submit";
  const status=document.createElement("small");status.setAttribute("role","status");
  form.append(draft,send);detail.append(list,form);actions.append(heart,toggle);panel.append(actions,detail,status);article.append(panel);
- let mine=false,busy=false;
- const identity=hubIdentity();
+ let mine=false,busy=false,loaded=false;
+ heart.disabled=true;
+ const identity=hubIdentity(),draftKey=JSON.stringify([identity,post.id]);
+ draft.value=hubCommentDrafts.get(draftKey)||"";
+ if(draft.value){detail.hidden=false;}
+ draft.addEventListener("input",()=>{if(identity===hubIdentity()){if(draft.value)hubCommentDrafts.set(draftKey,draft.value);else hubCommentDrafts.delete(draftKey)}});
  async function update(method="GET",body){
   if(busy)return false;busy=true;heart.disabled=true;send.disabled=true;
   try{
    const data=await window.JoyfulnestAPI.request("/family/hub/interactions?postId="+encodeURIComponent(post.id),{method,...(body?{body}:{}),signal:globalThis.AbortSignal?.timeout?.(12000)});
    if(identity!==hubIdentity()||!article.isConnected)return false;
-   mine=data.mine;heart.textContent=(mine?"♥ ":"♡ ")+data.count;heart.setAttribute("aria-pressed",String(mine));toggle.textContent=tr("Comments","မှတ်ချက်များ")+" ("+data.comments.length+")";
-   list.replaceChildren(...data.comments.map(c=>{const p=document.createElement("p");const name=document.createElement("strong");name.textContent=c.authorName+" · ";p.append(name,document.createTextNode(c.body));return p}));
+   loaded=true;mine=data.mine;heart.textContent=(mine?"♥ ":"♡ ")+data.count;heart.setAttribute("aria-pressed",String(mine));toggle.textContent=tr("Comments","မှတ်ချက်များ")+" ("+data.comments.length+")";
+   const signature=JSON.stringify(data.comments);if(list.dataset.signature!==signature){list.dataset.signature=signature;list.replaceChildren(...data.comments.map(c=>{const p=document.createElement("p");const name=document.createElement("strong");name.textContent=c.authorName+" · ";p.append(name,document.createTextNode(c.body));return p}));}
    status.textContent="";return true;
   }catch(e){status.textContent=tr("Could not load or save. Try again.","မအောင်မြင်ပါ။ ပြန်ကြိုးစားပါ။");return false}
-  finally{busy=false;heart.disabled=false;send.disabled=false}
+  finally{busy=false;heart.disabled=!loaded;send.disabled=false}
  }
  heart.onclick=()=>update("PUT",{active:!mine});
- toggle.setAttribute("aria-expanded","false");toggle.onclick=()=>{detail.hidden=!detail.hidden;toggle.setAttribute("aria-expanded",String(!detail.hidden));if(!detail.hidden)void update()};
- form.onsubmit=async e=>{e.preventDefault();const body=draft.value.trim();if(body&&await update("POST",{body})&&draft.value.trim()===body)draft.value=""};
+ toggle.setAttribute("aria-expanded",String(!detail.hidden));toggle.onclick=()=>{detail.hidden=!detail.hidden;toggle.setAttribute("aria-expanded",String(!detail.hidden));if(!detail.hidden)void update()};
+ form.onsubmit=async e=>{e.preventDefault();const body=draft.value.trim();if(body&&await update("POST",{body})&&draft.value.trim()===body){draft.value="";hubCommentDrafts.delete(draftKey)}};
  queueMicrotask(()=>{if(article.isConnected)void update()});
+ const refresh=()=>{if(article.isConnected&&identity===hubIdentity()&&!document.hidden&&article.getClientRects().length&&!panel.contains(document.activeElement))void update()};
+ panel.addEventListener("jn-refresh-interactions",refresh);
+ panel.classList.add("jn-hub-interactions");
 }
+window.JoyfulnestAttachHubInteractions=attachHubInteractions;
+setInterval(()=>{if(!document.hidden)document.querySelectorAll(".jn-hub-interactions").forEach(el=>{const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)el.dispatchEvent(new Event("jn-refresh-interactions"))})},20000);
 function renderFamilyHubPosts(posts,host=document.getElementById("hubFeed")){
  if(!host)return;
  host.replaceChildren();
@@ -414,18 +425,18 @@ function mergeHubPosts(posts){
  const fragment=document.createDocumentFragment();
  renderFamilyHubPosts(fresh,fragment);
  if(!ids.size)host.replaceChildren();
- const documentScroll=document.body.classList.contains("jn-mobile-dock-active")&&getComputedStyle(host).overflowY==="visible";
+ const documentScroll=matchMedia("(max-width:760px), (pointer:coarse) and (max-width:900px)").matches&&getComputedStyle(host).overflowY==="visible";
  const scroller=documentScroll?document.scrollingElement:host;
  const atTop=(scroller?.scrollTop||0)<=4;
  const anchor=documentScroll&&!atTop&&Array.from(host.querySelectorAll("[data-post-id]")).find(el=>el.getBoundingClientRect().bottom>0);
  const before=anchor?.getBoundingClientRect().top;
  host.prepend(fragment);
- if(atTop){if(scroller)scroller.scrollTop=0;}
+ if(atTop){if(scroller&&!document.activeElement?.matches("textarea,input,[contenteditable=true]"))scroller.scrollTop=0;}
  else if(anchor&&scroller&&Number.isFinite(before))scroller.scrollTop+=anchor.getBoundingClientRect().top-before;
 }
 async function syncVisibleHub(items,mode="auto"){
  const u=window.currentJoyfulnestUser,identity=hubIdentity(),version=hubVersion;
- if(!u||u.role==="guest"||document.hidden||document.getElementById("familyHubPage").hidden||hubSyncing||document.getElementById("hubFeed").getAttribute("aria-busy")==="true")return false;
+ if(!u||u.role==="guest"||document.hidden||document.activeElement?.closest("#hubFeed textarea,#hubComposeEditor")||document.getElementById("familyHubPage").hidden||hubSyncing||document.getElementById("hubFeed").getAttribute("aria-busy")==="true")return false;
  const latest=items?.find(n=>n.type==="family_post"&&n.familyId===(u.familyId||u.family_id));
  if(items&&(!latest||hubSignal===latest.id))return;
  if(latest&&Array.from(document.querySelectorAll("#hubFeed [data-post-id]")).some(el=>el.dataset.postId===latest.resourceId)){hubSignal=latest.id;return}
@@ -3916,10 +3927,10 @@ if(familyDock){
  const pages={home:"dashboard",memories:"memoriesPage",family:"familyHubPage",finance:"familyFinancePage",settings:"familySettingsPage"};
  const labels={home:["Home","မူလ"],memories:["Memories","အမှတ်တရ"],family:["Family","မိသားစု"],finance:["Finance","ဘဏ္ဍာရေး"],settings:["Settings","ဆက်တင်"]};
  const visible=id=>{const el=document.getElementById(id);return !!el&&!el.hidden};
- const current=()=>visible("dashboard")&&visible("familySettingsPage")?"settings":visible("memoriesPage")?"memories":visible("familyHubPage")?"family":visible("familyFinancePage")?"finance":"home";
- const sync=()=>{const u=window.currentJoyfulnestUser;const active=mq.matches&&!!u&&!visible("loginPage")&&!visible("publicContent")&&Object.values(pages).concat("familyRoomPage").some(visible)&&u.role!=="guest";dock.hidden=!active;document.body.classList.toggle("jn-mobile-dock-active",active);for(const b of dock.querySelectorAll("button")){const k=b.dataset.destination;b.hidden=k==="finance"&&!homeCanFinance(u);const on=k===current();b.classList.toggle("is-active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");b.querySelector("span").textContent=labels[k][document.documentElement.lang==="my"?1:0];}};
- dock.addEventListener("click",e=>{const b=e.target.closest("button[data-destination]");if(!b||b.hidden)return;if(b.dataset.destination==="memories"&&current()==="memories"&&visible("memoryAlbumDetailInline")){document.getElementById("memoryAlbumDetailInlineBack").click();return;}if(b.dataset.destination===current()&&!visible("familyRoomPage"))return;const u=window.currentJoyfulnestUser;if(!u||u.role==="guest")return;const dest=b.dataset.destination;if(current()==="settings"){if(!settingsCanLeave())return;window.JoyfulnestSpace?.discardChanges?.();for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();document.getElementById("familySettingsPage").hidden=true;}if(dest==="home")showDashboard(u);else if(dest==="memories")showMemories();else if(dest==="family")showFamilyHub();else if(dest==="finance")showFamilyFinance();else if(dest==="settings")openFamilySettings("general");sync();});
- const observer=new MutationObserver(sync);for(const id of [...Object.values(pages),"familyRoomPage","loginPage","publicContent"]) {const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:["hidden"]});}observer.observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});mq.addEventListener("change",sync);sync();
+ const current=()=>window.currentJoyfulnestUser?.role==="guest"?(window.JoyfulnestGuestDestination||"home"):visible("dashboard")&&visible("familySettingsPage")?"settings":visible("memoriesPage")?"memories":visible("familyHubPage")?"family":visible("familyFinancePage")?"finance":"home";
+ const sync=()=>{const u=window.currentJoyfulnestUser;const active=mq.matches&&!!u&&!visible("loginPage")&&!visible("publicContent")&&Object.values(pages).concat("familyRoomPage").some(visible);dock.hidden=!active;document.body.classList.toggle("jn-mobile-dock-active",active);for(const b of dock.querySelectorAll("button")){const k=b.dataset.destination;b.hidden=u?.role==="guest"?["finance","settings"].includes(k):k==="finance"&&!homeCanFinance(u);const on=k===current();b.classList.toggle("is-active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");b.querySelector("span").textContent=labels[k][document.documentElement.lang==="my"?1:0];}};
+ dock.addEventListener("click",e=>{const b=e.target.closest("button[data-destination]");if(!b||b.hidden)return;if(b.dataset.destination==="memories"&&current()==="memories"&&visible("memoryAlbumDetailInline")){document.getElementById("memoryAlbumDetailInlineBack").click();return;}if(b.dataset.destination===current()&&!visible("familyRoomPage")&&window.currentJoyfulnestUser?.role!=="guest")return;const u=window.currentJoyfulnestUser;if(!u)return;const dest=b.dataset.destination;if(u.role==="guest"){window.JoyfulnestGuestNavigate?.(dest);return;}if(current()==="settings"){if(!settingsCanLeave())return;window.JoyfulnestSpace?.discardChanges?.();for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();document.getElementById("familySettingsPage").hidden=true;}if(dest==="home")showDashboard(u);else if(dest==="memories")showMemories();else if(dest==="family")showFamilyHub();else if(dest==="finance")showFamilyFinance();else if(dest==="settings")openFamilySettings("general");sync();});
+ const observer=new MutationObserver(sync);for(const id of [...Object.values(pages),"familyRoomPage","loginPage","publicContent"]) {const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:["hidden"]});}observer.observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});mq.addEventListener("change",sync);window.addEventListener("jn-guest-navigation",sync);sync();
 })();
 
 document.getElementById("familyNameInput").addEventListener("input",()=>{
@@ -3951,7 +3962,7 @@ document.getElementById("saveFamilySettings").addEventListener("click",async()=>
 document.getElementById("openPostComposer").addEventListener("click",()=>{
   const editor=document.getElementById("hubComposeEditor");
   editor.hidden=!editor.hidden;
-  if(!editor.hidden)document.getElementById("hubPostDraft").focus({preventScroll:true});
+  if(!editor.hidden)document.getElementById("hubPostDraft").focus();
 });
 document.getElementById("cancelPostComposer").addEventListener("click",()=>{
   document.getElementById("hubComposeEditor").hidden=true;
@@ -3978,8 +3989,7 @@ hubPostButton?.addEventListener("click",async()=>{
   const result=await window.JoyfulnestAPI.createFamilyHubPost(body,audience);
   if(identity!==hubIdentity())return;
   if(document.getElementById('hubPostAudience'))document.getElementById('hubPostAudience').value='family';
-  hubPostDraft.value="";
-  document.getElementById("hubComposeEditor").hidden=true;
+  if(hubPostDraft.value.trim()===body){hubPostDraft.value="";document.getElementById("hubComposeEditor").hidden=true;}
   if(hubPostStatus)hubPostStatus.textContent=language==="my"?"Post ကို မိသားစုနဲ့ မျှဝေပြီးပါပြီ။":"Your post was shared with your family.";
   if(result?.post?.id){
    ++hubVersion;hubTarget=null;
