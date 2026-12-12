@@ -1117,7 +1117,12 @@ async function handleGuestMemories(request,env,session,mediaId){
  const base=" FROM family_media m JOIN family_memory_albums a ON a.id=m.album_id AND a.family_id=m.family_id JOIN app_settings s ON s.key='album.audience.'||a.id AND s.family_id=a.family_id AND s.scope='family' AND s.value_json='true' WHERE m.family_id=? AND m.moderation_status='approved'";
  if(mediaId){const row=await db.prepare("SELECT m.id"+base+" AND m.id=?").bind(f,mediaId).first();if(!row)return json({error:"Memory not found."},404);const r=await handleServeApprovedMemory(request,env,session,mediaId);const h=new Headers(r.headers);h.set("Cache-Control","private, no-store");return new Response(r.body,{status:r.status,headers:h})}
  const offset=Number(new URL(request.url).searchParams.get("offset")||0);if(!Number.isSafeInteger(offset)||offset<0)return json({error:"Invalid offset."},400);
- const rows=await db.prepare("SELECT m.id,m.caption,m.media_type AS mediaType,a.name AS albumName"+base+" ORDER BY m.created_at DESC,m.id LIMIT 51 OFFSET ?").bind(f,offset).all();const items=rows.results||[];return json({memories:items.slice(0,50),hasMore:items.length>50});
+ const params=new URL(request.url).searchParams,albumId=params.get("albumId");
+ if(params.get("albums")==="1"){
+  const rows=await db.prepare("SELECT a.id,a.name,a.moment_date AS momentDate,a.about_notes AS aboutNotes,COUNT(m.id) AS count,MIN(CASE WHEN m.media_type='image' THEN m.id END) AS coverId FROM family_memory_albums a JOIN app_settings s ON s.key='album.audience.'||a.id AND s.family_id=a.family_id AND s.scope='family' AND s.value_json='true' LEFT JOIN family_media m ON m.album_id=a.id AND m.family_id=a.family_id AND m.moderation_status='approved' WHERE a.family_id=? GROUP BY a.id ORDER BY a.created_at DESC,a.id LIMIT 51 OFFSET ?").bind(f,offset).all();
+  const items=rows.results||[];return json({albums:items.slice(0,50),hasMore:items.length>50});
+ }
+ const rows=await db.prepare("SELECT m.id,m.caption,m.media_type AS mediaType,a.name AS albumName"+base+(albumId?" AND a.id=?":"")+" ORDER BY m.created_at DESC,m.id LIMIT 51 OFFSET ?").bind(f,...(albumId?[albumId]:[]),offset).all();const items=rows.results||[];return json({memories:items.slice(0,50),hasMore:items.length>50});
 }
 async function handleServeApprovedMemory(request, env, session, mediaId) {
   const media = await env.DB.prepare("SELECT album_id, drive_file_id, mime_type, file_name, moderation_status FROM family_media WHERE id = ? AND family_id = ?")

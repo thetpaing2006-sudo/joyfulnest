@@ -45,6 +45,18 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
 
   if(path==="/api/auth/me"&&request.method==="GET"){if(await getSession(request,env))return null;const u=await waitingUser(request,env);if(u)return waitingResult(env,u,request)}
   if(path==="/api/auth/login"&&request.method==="POST"){const b=await readJson(request.clone()),email=String(b.email||"").trim().toLowerCase(),pw=String(b.password||"");if(validEmail(email)&&pw.length>0&&pw.length<=128){const u=await env.DB.prepare("SELECT id,password_hash,password_salt FROM users WHERE email=? AND status='active' AND NOT EXISTS (SELECT 1 FROM family_members WHERE user_id=users.id AND status='active')").bind(email).first();if(u&&await lookup(env,key("standalone",u.id))&&safeEqual(await passwordHash(pw,u.password_salt),u.password_hash))return respond({ok:true,waiting:true},[await waitingSession(env,u.id)])}}
+  if(path==="/api/auth/ownership-request"){
+   const session=await getSession(request,env);if(!session||!["owner","family_admin"].includes(session.role))return json({error:"Owner or Admin required."},403);
+   const f=session.family_id,db=env.DB,prefix="ownership.request.",uid=session.user_id;
+   if(request.method==="GET"){
+    const rows=await db.prepare("SELECT m.user_id AS userId,u.display_name AS name,s.updated_at AS requestedAt FROM app_settings s JOIN family_members m ON s.key=?||m.user_id AND m.family_id=s.family_id AND m.role='family_admin' AND m.status='active' JOIN users u ON u.id=m.user_id AND u.status='active' WHERE s.family_id=? AND s.scope='family' AND s.value_json='true' AND (?='owner' OR m.user_id=?)").bind(prefix+f+".",f,session.role,uid).all();return json({requests:rows.results||[]});
+   }
+   if(!validOrigin(request,env))return json({error:"Invalid origin."},403);
+   if(request.method!=="POST"||session.role!=="family_admin")return json({error:"Admin required."},403);
+   const now=new Date().toISOString();
+   await db.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) SELECT ?,'true','family',?,?,? WHERE EXISTS(SELECT 1 FROM family_members WHERE family_id=? AND user_id=? AND role='family_admin' AND status='active') ON CONFLICT(key) DO NOTHING").bind(prefix+f+"."+uid,f,uid,now,f,uid).run();
+   return json({ok:true});
+  }
   if(path==="/api/auth/guest-permissions"){
    const session=await getSession(request,env);if(!session||!["owner","family_admin"].includes(session.role))return json({error:"Owner or Admin required."},403);
    const features=["living_room_comment","living_room_post","memories_react","memories_comment","memories_upload","memories_share","calendar_read","calendar_participate","tasks_assigned","kitchen_read","kitchen_request","notifications"];
