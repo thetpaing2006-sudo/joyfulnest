@@ -71,3 +71,5 @@ One scoped PR at a time; inspect existing behavior first. No preview database us
 
 ## JN-003.1 UAT — 2026-12-12
 PR #177 merged. Owner reports 16/18 Pass; English legibility and compact desktop buttons failed. Additional defects: overlapping controls/inputs and mouse wheel stalls over Hub posts. Myanmar tracking and line-height, mobile controls/forms, guest interactions, navigation, both themes and album regression passed. JN-003.2 scoped recovery: scrolling chain, desktop control/grid spacing and English feed reading hierarchy; CI and targeted production UAT pending. No preview DB or runtime data writes.
+
+JN-003.3: Desktop Settings return action reported missing. Existing breadcrumb hidden globally and floating dock hidden by desktop Settings layout; restore only the existing desktop breadcrumb, preserve unsaved-change guard. CI and targeted UAT pending.
