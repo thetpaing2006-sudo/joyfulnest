@@ -130,9 +130,9 @@
       const result = await request("/family/hub/posts");
       return (result.posts || []).map(normalizeFamilyHubPost);
     },
-    createFamilyHubPost: body => request("/family/hub/posts", {
+    createFamilyHubPost: (body,audience="family") => request("/family/hub/posts", {
       method: "POST",
-      body: { body: String(body || "").trim() }
+      body: { body: String(body || "").trim(), audience }
     }),
     login: credentials => request("/auth/login", { method: "POST", body: credentials }),
     logout: () => request("/auth/logout", { method: "POST" }),

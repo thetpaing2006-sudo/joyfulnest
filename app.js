@@ -340,7 +340,7 @@ function renderFamilyHubPosts(posts){
   author.append(name,date);
   const privacy=document.createElement("span");
   privacy.className="hub-post-privacy";
-  privacy.textContent=language==="my"?"မိသားစုဝင်များသာ":"Family only";
+  privacy.textContent=post.audience==="guests"?(language==="my"?"မိသားစုနှင့် Guest များ":"Family & guests"):(language==="my"?"မိသားစုဝင်များသာ":"Family only");
   header.append(avatar,author,privacy);
   const text=document.createElement("p");
   text.className="hub-post-text";
@@ -3692,7 +3692,8 @@ hubPostButton?.addEventListener("click",async()=>{
  updateHubPostButton();
  if(hubPostStatus)hubPostStatus.textContent=language==="my"?"Post တင်နေပါသည်…":"Publishing your post…";
  try{
-  await window.JoyfulnestAPI.createFamilyHubPost(body);
+  await window.JoyfulnestAPI.createFamilyHubPost(body,document.getElementById('hubPostAudience')?.value||'family');
+  if(document.getElementById('hubPostAudience'))document.getElementById('hubPostAudience').value='family';
   hubPostDraft.value="";
   document.getElementById("hubComposeEditor").hidden=true;
   if(hubPostStatus)hubPostStatus.textContent=language==="my"?"Post ကို မိသားစုနဲ့ မျှဝေပြီးပါပြီ။":"Your post was shared with your family.";

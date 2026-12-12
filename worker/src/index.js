@@ -264,23 +264,25 @@ async function handleFamilyHome(request, env, session) {
   return json({ featured:album||null, activity });
 }
 
+async function guestAllowed(env,session,permission){if(session.role!=="guest")return true;const row=await env.DB.prepare("SELECT enabled FROM family_guest_permissions WHERE family_id=? AND user_id=? AND permission=?").bind(session.family_id,session.user_id,permission).first();return row?.enabled===1;}
 async function handleListFamilyHubPosts(env, session) {
-  if(session.role==='guest')return json({error:'Guest access to private posts is restricted.'},403);
+  if(!await guestAllowed(env,session,"living_room_read"))return json({error:"Shared living room access is restricted."},403);
   const rows = await env.DB.prepare(`
     SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
-           u.id AS authorId, u.display_name AS authorName
+           u.id AS authorId, u.display_name AS authorName, CASE WHEN a.key IS NULL THEN 'family' ELSE 'guests' END AS audience
     FROM family_hub_posts p
+    LEFT JOIN app_settings a ON a.key='hub.audience.'||p.id AND a.family_id=p.family_id AND a.scope='family' AND a.value_json='true'
     JOIN users u ON u.id = p.author_user_id
     JOIN family_members fm ON fm.user_id = u.id AND fm.family_id = p.family_id AND fm.status = 'active'
-    WHERE p.family_id = ? AND p.deleted_at IS NULL AND p.visibility = 'family' AND u.status = 'active'
+    WHERE p.family_id = ? AND p.deleted_at IS NULL AND p.visibility = 'family' AND u.status = 'active' AND (?=0 OR a.key IS NOT NULL)
     ORDER BY p.created_at DESC
     LIMIT 100
-  `).bind(session.family_id).all();
+  `).bind(session.family_id,session.role==='guest'?1:0).all();
   return json({ posts: rows.results || [] });
 }
 
 async function handleCreateFamilyHubPost(request, env, session) {
-  if(session.role==='guest')return json({error:'Guest posting is restricted.'},403);
+  if(!await guestAllowed(env,session,'living_room_read')||!await guestAllowed(env,session,'living_room_post'))return json({error:'Guest posting is restricted.'},403);
   const body = await readJson(request);
   const text = String(body.body || "").trim();
   if (!text || text.length > 5000) {
@@ -288,10 +290,11 @@ async function handleCreateFamilyHubPost(request, env, session) {
   }
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
-  await env.DB.prepare(`
+  const shared=session.role==='guest'||body.audience==='guests';
+  await env.DB.batch([env.DB.prepare(`
     INSERT INTO family_hub_posts (id, family_id, author_user_id, body, visibility, created_at, updated_at)
     VALUES (?, ?, ?, ?, 'family', ?, ?)
-  `).bind(id, session.family_id, session.user_id, text, now, now).run();
+  `).bind(id, session.family_id, session.user_id, text, now, now),...(shared?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,'true','family',?,?,?)").bind('hub.audience.'+id,session.family_id,session.user_id,now)]:[])]);
   return json({
     ok: true,
     post: {
