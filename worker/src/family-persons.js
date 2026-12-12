@@ -4,7 +4,7 @@ export async function handleFamilyPersons(request,env,session,{json,readJson}){
  if(!session)return json({error:"Unauthorized."},401);
  if(!["owner","family_admin"].includes(session.role))return json({error:"Owner or Admin required."},403);
  const db=env.DB,f=session.family_id,now=new Date().toISOString();
- await db.prepare("INSERT OR IGNORE INTO family_persons(id,family_id,user_id,display_name,created_at,updated_at) SELECT 'member:'||fm.id,fm.family_id,fm.user_id,u.display_name,fm.created_at,fm.created_at FROM family_members fm JOIN users u ON u.id=fm.user_id WHERE fm.family_id=? AND fm.status IN ('active','invited','suspended')").bind(f).run();
+ await db.prepare("INSERT OR IGNORE INTO family_persons(id,family_id,user_id,display_name,created_at,updated_at) SELECT 'member:'||fm.id,fm.family_id,fm.user_id,u.display_name,fm.created_at,fm.created_at FROM family_members fm JOIN users u ON u.id=fm.user_id WHERE fm.family_id=? AND fm.status IN ('active','suspended')").bind(f).run();
  if(request.method==="GET"){
  const people=await db.prepare("SELECT id,user_id,display_name,birth_date,gender,biography,photo_ref FROM family_persons WHERE family_id=? ORDER BY display_name").bind(f).all();
  const edges=await db.prepare("SELECT person_id,related_person_id,relation FROM family_relationships WHERE family_id=?").bind(f).all();
