@@ -18,7 +18,7 @@ Pending = not inspected; In progress = actively investigated; Needs fix = observ
 ## Phase 2 — shared design foundation
 - [ ] Review established tokens, typography and palette; preserve Warm Premium identity.
 - [ ] Establish canonical buttons, icon buttons, cards, inputs, dropdowns, dialogs, status states.
-- [ ] Establish desktop and mobile layout/navigation patterns with accessible focus/touch controls. [JN-002 shared navigation](JN-002-SHARED-NAVIGATION.md): functional UAT 8/8 passed; desktop header visual passed; mobile refinement [JN-002.1](JN-002-1-MOBILE-NAVIGATION.md) implemented, visual regression pending.
+- [ ] Establish desktop and mobile layout/navigation patterns with accessible focus/touch controls. [JN-002 shared navigation](JN-002-SHARED-NAVIGATION.md): functional UAT 8/8 passed; desktop header visual passed; mobile refinement [JN-002.1](JN-002-1-MOBILE-NAVIGATION.md) implemented, UAT 25/32 (Home 7/7); seven Hub/Settings failures tracked in [JN-002.2](JN-002-2-MOBILE-SCROLL.md), retest pending.
 - [ ] Ensure Myanmar and English plus light/dark variants.
 - [ ] Document component ownership and add regression checks before broad rollout.
 

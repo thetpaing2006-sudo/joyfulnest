@@ -705,3 +705,34 @@ html:root body .jn-lobby-card [hidden]{display:none!important}
   outline:2px solid var(--portal-accent,var(--jn-ink))!important;outline-offset:-3px!important;
  }
 }
+
+/* JN-002.2: document scroll for Hub and Settings; reserve the fixed dock. */
+@media(max-width:760px),(pointer:coarse) and (max-width:900px){
+ html:root:has(body.jn-mobile-dock-active #familyHubPage:not([hidden])),
+ html:root:has(body.jn-mobile-dock-active #dashboard:not([hidden]) #familySettingsPage:not([hidden])){
+  height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
+  scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom));
+ }
+ html:root body.jn-mobile-dock-active:has(#familyHubPage:not([hidden])),
+ html:root body.jn-mobile-dock-active:has(#dashboard:not([hidden]) #familySettingsPage:not([hidden])){
+  height:auto!important;min-height:100dvh!important;max-height:none!important;overflow:visible!important;
+ }
+ html:root body.jn-mobile-dock-active:has(#familyHubPage:not([hidden])) .page-shell,
+ html:root body.jn-mobile-dock-active:has(#dashboard:not([hidden]) #familySettingsPage:not([hidden])) .page-shell{
+  box-sizing:border-box!important;display:block!important;height:auto!important;min-height:100dvh!important;
+  max-height:none!important;overflow:visible!important;padding-bottom:calc(100px + env(safe-area-inset-bottom))!important;
+ }
+ html:root body.jn-mobile-dock-active .page-shell #familyHubPage:not([hidden]),
+ html:root body.jn-mobile-dock-active .page-shell #dashboard:not([hidden]):has(#familySettingsPage:not([hidden])),
+ html:root body.jn-mobile-dock-active .page-shell #familySettingsPage:not([hidden]){
+  height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;flex:none!important;
+ }
+ html:root body.jn-mobile-dock-active #familyHubPage :is(.hub-layout,.hub-feed-column,.hub-feed){
+  height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;flex:none!important;
+ }
+ html:root:has(body.jn-mobile-dock-active #familyHubPage:not([hidden])){overflow-anchor:none}
+ html:root body.jn-mobile-dock-active #familyHubPage .hub-feed{padding-bottom:12px!important;overflow-anchor:none}
+ html:root body.jn-mobile-dock-active #familySettingsPage .family-settings-grid{padding-bottom:16px!important}
+ html:root body.jn-mobile-dock-active #familyHubPage :is(input,textarea,select){font-size:max(16px,1em)!important;scroll-margin-block:16px 100px}
+ html:root body.jn-mobile-dock-active:has(#familyHubPage :is(input,textarea,[contenteditable="true"]):focus) #familyMobileNav{visibility:hidden!important}
+}

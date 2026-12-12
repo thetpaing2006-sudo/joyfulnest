@@ -215,5 +215,16 @@ test("JN-002.1 mobile dock is a single surface with active-only highlight",()=>{
  assert.ok(refinement.includes("background:transparent!important;min-height:49px!important"));
  assert.ok(refinement.includes(">button.is-active:not([hidden])"));
  assert.ok(refinement.includes("width:38px!important;height:38px!important"));
- assert.ok(html.includes("mobile-viewport.css?v=jn-002-1"));
+ assert.match(html,/mobile-viewport\.css\?v=jn-002-\d+/);
+});
+
+test("JN-002.2 mobile Hub and Settings use document scroll with dock clearance",()=>{
+ const mobile=readFileSync(new URL("assets/css/mobile-viewport.css",root),"utf8");
+ const fix=mobile.slice(mobile.indexOf("/* JN-002.2:"));
+ assert.ok(fix.includes("padding-bottom:calc(100px + env(safe-area-inset-bottom))!important"));
+ assert.ok(fix.includes(":is(.hub-layout,.hub-feed-column,.hub-feed)"));
+ assert.ok(fix.includes("#familySettingsPage:not([hidden])"));
+ assert.ok(fix.includes("max-height:none!important;overflow:visible!important"));
+ assert.ok(app.includes("scroller.scrollTop+=anchor.getBoundingClientRect().top-before"));
+ assert.ok(app.includes("document.scrollingElement?.scrollTop"));
 });
