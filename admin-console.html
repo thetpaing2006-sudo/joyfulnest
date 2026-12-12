@@ -88,7 +88,7 @@ body.dark .notice{background:#332d20;border-color:#625337;color:#e0cb98}
 <div class="panel"><h3>Quick access</h3><p class="sub">Jump to common settings.</p><div class="quick"><button data-jump="branding"><div><b>Customize appearance</b><small>Themes, colors, fonts and logo</small></div>→</button><button data-jump="family"><div><b>Manage family members</b><small>Invitations and member roles</small></div>→</button><button data-jump="security"><div><b>Review security</b><small>Permissions and audit controls</small></div>→</button></div></div>
 </div>
 </section>
-<section id="storagePage" class="hidden"><div id="storageAdminHost"></div></section><section id="otherPage" class="hidden">
+<section id="storagePage" class="hidden"><div id="storageAdminHost"></div><details class="panel" id="storageAuditPanel" style="margin-top:16px"><summary>Storage Consistency Audit</summary><p class="sub">Read-only database checks. Actual Drive and R2 files are not verified. No automatic repairs.</p><form id="storageAuditForm" class="type-selects"><label>Family Space<select id="auditFamily" required disabled></select></label><label>Audit category<select id="auditMode"><option value="media">Media records</option><option value="cache">R2 cache records</option><option value="uploads">Upload sessions</option><option value="deletes">Delete jobs</option></select></label><button class="btn primary" id="auditRun" disabled>Run audit</button><button class="btn" type="button" id="auditNext" disabled>Next page</button></form><p id="auditStatus" role="status" aria-live="polite"></p><div id="auditResults"></div></details></section><section id="otherPage" class="hidden">
 <div class="eyebrow">ADMINISTRATION</div><div class="heading"><div><h1 id="pageTitle">Settings</h1><p id="pageDesc">Manage this area of your Joyfulnest family portal.</p></div><span class="tag">Planned · Not connected</span></div>
 <div class="notice">This section is part of the Admin Console plan. Its controls will be enabled when the related authentication, API, and database services are implemented.</div>
 <div class="panel page-placeholder"><div><strong id="placeholderTitle">Coming in a later implementation step</strong><span>We will build and connect these controls in the planned delivery phases.</span></div></div>
@@ -288,6 +288,19 @@ function loadStorageAdminPanel(host,user){
 }
 
 
+
+
+(function(){
+ const panel=document.getElementById('storageAuditPanel'),family=document.getElementById('auditFamily'),mode=document.getElementById('auditMode'),run=document.getElementById('auditRun'),next=document.getElementById('auditNext'),status=document.getElementById('auditStatus'),output=document.getElementById('auditResults');
+ let loaded=false,busy=false,cursor=null,total=0,counts={};
+ function controls(){family.disabled=busy||!loaded;mode.disabled=busy;run.disabled=busy||!loaded||!family.value;next.disabled=busy||!cursor;}
+ function reset(){cursor=null;total=0;counts={};output.replaceChildren();status.textContent='';controls();}
+ family.addEventListener('change',reset);mode.addEventListener('change',reset);
+ async function get(url){const r=await fetch(url,{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d;}
+ panel.addEventListener('toggle',async()=>{if(!panel.open||loaded||busy)return;busy=true;controls();status.textContent='Loading Family Spaces…';try{const d=await get('/api/admin/memory-intelligence');family.replaceChildren();for(const f of d.families){const o=document.createElement('option');o.value=f.id;o.textContent=f.name;family.append(o);}loaded=true;status.textContent=family.value?'Choose a category and run audit.':'No Family Spaces available.';}catch(e){status.textContent=e.message+' Close and reopen to retry.';}finally{busy=false;controls();}});
+ async function audit(continuing){if(busy||!loaded||!family.value||continuing&&!cursor)return;if(!continuing)reset();busy=true;controls();status.textContent='Checking records…';try{const q=new URLSearchParams({familyId:family.value,mode:mode.value,limit:'100'});if(continuing)q.set('cursor',cursor);const d=await get('/api/admin/storage/audit?'+q);total+=d.scanned;for(const [k,v] of Object.entries(d.counts))counts[k]=(counts[k]||0)+v;cursor=d.nextCursor;output.replaceChildren();for(const [k,v] of Object.entries(counts)){const p=document.createElement('p');p.textContent=k.replaceAll('_',' ')+': '+v;output.append(p);}status.textContent=total+' records checked. '+(cursor?'More records available.':'Category scan complete.')+' External files not verified.';}catch(e){status.textContent=e.message;}finally{busy=false;controls();}}
+ document.getElementById('storageAuditForm').addEventListener('submit',e=>{e.preventDefault();audit(false);});next.addEventListener('click',()=>audit(true));
+})();
 
 if(location.hash==='#content')go('content');
 if(location.hash==='#branding')go('branding');
