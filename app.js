@@ -207,6 +207,7 @@ let familyHomeLoad=0;
 function renderFamilyHomeLanguage(){
  document.querySelectorAll("[data-home-en]").forEach(el=>el.textContent=homeText(el.dataset.homeEn,el.dataset.homeMy));
  homeElement("familyHomeDate").textContent=new Intl.DateTimeFormat(language==="my"?"my-MM":"en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
+ const desktopDate=homeElement("jnDesktopGreetingDate");if(desktopDate)desktopDate.textContent=new Intl.DateTimeFormat(language==="my"?"my-MM":"en-US",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
 }
 function homeMessage(host,message){host.replaceChildren();const p=document.createElement("p");p.className="family-home-muted";p.textContent=message;host.append(p);}
 let presenceBusy=false,presenceLastInteraction=Date.now(),presenceLastPoll=0;

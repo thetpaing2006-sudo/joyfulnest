@@ -163,7 +163,7 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
     <section class="dashboard" id="dashboard" hidden>
       <div id="jnHomeHeaderGroup">
       <div class="dashboard-top-controls"><div class="portal-wordmark" aria-label="Joyfulnest Family Space"><img class="jn-space-brand-logo" src="./assets/brand/joyfulnest-logo.png?v=20261207-2" alt="" aria-hidden="true"></div><button class="theme-button dashboard-theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">အမှောင်</span></button><div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my">Myanmar</button><button class="language-button" type="button" data-language="en">English</button></div></div>
-      <div class="dashboard-heading"><div><p class="card-kicker" data-jn-en="YOUR FAMILY SPACE" data-jn-my="သင့်မိသားစုအိမ်">YOUR FAMILY SPACE</p><h1 id="dashboardTitle">မင်္ဂလာပါ</h1><p class="intro" id="dashboardSubtitle" data-portal-copy="dashboardSubtitle">Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။</p></div><button class="logout-button" id="logoutButton" type="button">ထွက်မည်</button></div>
+      <div class="dashboard-heading"><div><p class="card-kicker" data-jn-en="YOUR FAMILY SPACE" data-jn-my="သင့်မိသားစုအိမ်">YOUR FAMILY SPACE</p><h1 id="dashboardTitle">မင်္ဂလာပါ</h1><p class="jn-desktop-greeting-date" id="jnDesktopGreetingDate" aria-hidden="true"></p><p class="intro" id="dashboardSubtitle" data-portal-copy="dashboardSubtitle">Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။</p></div><button class="logout-button" id="logoutButton" type="button">ထွက်မည်</button></div>
       <div class="dashboard-family family-identity-header">
         <button type="button" class="family-identity-group" data-my-family aria-label="My Family">
           <span id="familySpaceAvatar" class="family-symbol">✿</span>
@@ -512,7 +512,7 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
   <script src="./assets/js/space-customization.js?v=theme-first-paint-3"></script>
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=biography-2"></script>
-  <script src="./app.js?v=guest-shared-interact-3"></script>
+  <script src="./app.js?v=desktop-home-8"></script>
 
   <script src="./assets/js/registration.js?v=family-selector-7"></script>
   <script src="./assets/js/mobile-viewport.js?v=mobile-screen-fit-7"></script>
@@ -730,5 +730,33 @@ html:root body #publicContent .public-nav a:not(.nav-login)::after{transform:tra
 @media(max-width:650px){html:root body #publicContent.mobile-space-view .public-nav a[href="#our-space"]::after,html:root body #publicContent.mobile-story-view .public-nav a[href="#about"]::after{transform:translateX(-50%) scaleX(1)!important}html:root body #publicContent .public-nav a:not(.nav-login)[aria-current]:not(.is-current){color:var(--jn-muted-ink)!important}}
 html:root body #publicContent .footer .jn-support-email{overflow-wrap:anywhere;text-decoration:none;color:var(--jn-ink)}
 html:root body #publicContent .footer .jn-support-email:hover{text-decoration:underline}
-</style></body>
+</style>
+<style id="jn-desktop-family-home">
+.jn-desktop-greeting-date{display:none}
+@media(min-width:1024px){
+html:root body #dashboard:has(#familyHomeContent:not([hidden])) .dashboard-top-controls{display:flex!important;align-items:center!important;justify-content:flex-end!important;flex-wrap:nowrap!important;gap:10px!important;overflow:visible!important}
+html:root body #dashboard:has(#familyHomeContent:not([hidden])) .dashboard-top-controls .jn-notification-launch{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;max-width:40px!important;flex:0 0 40px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important}
+html:root body #dashboard:has(#familyHomeContent:not([hidden])) .dashboard-top-controls .jn-family-switcher{width:auto!important;min-width:0!important;max-width:none!important;height:40px!important;flex:0 0 auto!important;padding:0 16px!important;white-space:nowrap!important}
+html:root body #dashboard:has(#familyHomeContent:not([hidden])) .dashboard-heading{margin-block:10px 14px!important}
+html:root body #dashboard:has(#familyHomeContent:not([hidden])) .dashboard-heading .card-kicker{display:none!important}
+html:root body #dashboard:has(#familyHomeContent:not([hidden])) .dashboard-heading .jn-desktop-greeting-date{display:inline!important;margin:0;font-size:.9rem;opacity:.8}
+html:root body #dashboard:has(#familyHomeContent:not([hidden])) .dashboard-heading #dashboardSubtitle{display:inline!important;margin:0;font-size:.9rem}
+html:root body #dashboard:has(#familyHomeContent:not([hidden])) #dashboardSubtitle::before{content:" · "}
+html:root body #dashboard #familyHomeContent:not([hidden]):has(#familyHomePrivate:not([hidden])){display:grid!important;grid-template-columns:minmax(0,65fr) minmax(0,35fr)!important;grid-template-areas:"feature today" "rooms sidebar" "timeline sidebar"!important;gap:20px!important;align-items:start!important;align-content:start!important}
+html:root body #dashboard #familyHomeContent:not([hidden]):has(#familyHomePrivate:not([hidden])) .family-home-intro{display:none!important}
+html:root body #dashboard #familyHomeContent:not([hidden]):has(#familyHomePrivate:not([hidden])) #familyHomePrivate,
+html:root body #dashboard #familyHomeContent:not([hidden]):has(#familyHomePrivate:not([hidden])) .family-space-top,
+html:root body #dashboard #familyHomeContent:not([hidden]):has(#familyHomePrivate:not([hidden])) .family-space-bottom{display:contents!important}
+html:root body #dashboard #familyHomeContent .family-space-top>.family-home-panel{grid-area:today;min-height:0!important;min-width:0}
+html:root body #dashboard #familyHomeContent .family-home-feature{grid-area:feature;min-width:0;min-height:240px}
+html:root body #dashboard #familyHomeContent #familyHomeRooms{grid-area:rooms;min-width:0}
+html:root body #dashboard #familyHomeContent .family-space-bottom>div[data-private-home]{grid-area:timeline;min-width:0}
+html:root body #dashboard #familyHomeContent:has(#familyHomePrivate:not([hidden])) .family-home-side{grid-area:sidebar;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important;align-content:start!important;min-width:0}
+html:root body #dashboard #familyHomeContent #familyHomeRooms .family-space-room-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+html:root body #dashboard #familyHomeContent #familyHomeFinanceSummary{display:none!important}
+html[lang="my"]:root body #dashboard #familyHomeContent .card-kicker{letter-spacing:normal!important}
+html[lang="my"]:root body #dashboard #familyHomeContent .family-home-feature-copy p,html[lang="my"]:root body #dashboard #familyHomeContent .family-home-panel p{line-height:1.75!important;letter-spacing:normal!important}
+}
+</style>
+</body>
 </html>
