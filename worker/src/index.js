@@ -278,7 +278,7 @@ async function handleFamilyHome(request, env, session) {
   return json({ featured:album||null, activity });
 }
 
-async function guestAllowed(env,session,permission){if(session.role!=="guest"||["living_room_read","memories_read","memories_comment","memories_react"].includes(permission))return true;const row=await env.DB.prepare("SELECT enabled FROM family_guest_permissions WHERE family_id=? AND user_id=? AND permission=?").bind(session.family_id,session.user_id,permission).first();return row?.enabled===1;}
+async function guestAllowed(env,session,permission){if(session.role!=="guest"||["living_room_read","living_room_post","memories_read","memories_comment","memories_react"].includes(permission))return true;const row=await env.DB.prepare("SELECT enabled FROM family_guest_permissions WHERE family_id=? AND user_id=? AND permission=?").bind(session.family_id,session.user_id,permission).first();return row?.enabled===1;}
 async function handleListFamilyHubPosts(env, session, postId = null, after = null) {
   const rows = await env.DB.prepare(`
     SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
@@ -290,12 +290,12 @@ async function handleListFamilyHubPosts(env, session, postId = null, after = nul
     LEFT JOIN app_settings ma ON ma.key='album.audience.'||m.album_id AND ma.family_id=p.family_id AND ma.scope='family' AND ma.value_json='true'
     JOIN users u ON u.id = p.author_user_id
     JOIN family_members fm ON fm.user_id = u.id AND fm.family_id = p.family_id AND fm.status = 'active'
-    WHERE p.family_id = ? AND p.deleted_at IS NULL AND p.visibility = 'family' AND u.status = 'active' AND (?=0 OR (a.key IS NOT NULL AND (l.key IS NULL OR (m.id IS NOT NULL AND ma.key IS NOT NULL AND ?=1))))
+    WHERE p.family_id = ? AND p.deleted_at IS NULL AND p.visibility = 'family' AND u.status = 'active' AND (?=0 OR (a.key IS NOT NULL AND (l.key IS NULL OR m.id IS NOT NULL)))
     AND (? IS NULL OR p.id = ?)
     ${after?`AND p.created_at >= COALESCE((SELECT created_at FROM family_hub_posts WHERE id=? AND family_id=?),'') AND p.id<>?`:''}
     ORDER BY p.created_at DESC
     LIMIT 100
-  `).bind(session.family_id,session.role==='guest'?1:0,await guestAllowed(env,session,'memories_read')?1:0,postId,postId,...(after?[after,session.family_id,after]:[])).all();
+  `).bind(session.family_id,session.role==='guest'?1:0,postId,postId,...(after?[after,session.family_id,after]:[])).all();
   return json({ posts: rows.results || [], canPost:await guestAllowed(env,session,"living_room_post") });
 }
 
@@ -309,7 +309,7 @@ async function handleCreateFamilyHubPost(request, env, session, ctx) {
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   const shared=session.role==='guest'||body.audience==='guests';
-  const memoryId=String(body.memoryId||'');if(memoryId){if(!await guestAllowed(env,session,'memories_share')||!await guestAllowed(env,session,'memories_read'))return json({error:'Memory sharing restricted.'},403);const m=await env.DB.prepare("SELECT m.id FROM family_media m WHERE m.id=? AND m.family_id=? AND m.moderation_status='approved' AND (?=0 OR EXISTS(SELECT 1 FROM app_settings a WHERE a.key='album.audience.'||m.album_id AND a.family_id=m.family_id AND a.scope='family' AND a.value_json='true'))").bind(memoryId,session.family_id,shared?1:0).first();if(!m)return json({error:'Memory unavailable or album audience is private.'},400);}
+  const memoryId=String(body.memoryId||'');if(memoryId){if(!await guestAllowed(env,session,'memories_share')||!await guestAllowed(env,session,'memories_read'))return json({error:'Memory sharing restricted.'},403);const m=await env.DB.prepare("SELECT m.id FROM family_media m WHERE m.id=? AND m.family_id=? AND m.moderation_status='approved' AND (?=0 OR EXISTS(SELECT 1 FROM app_settings a WHERE a.key='album.audience.'||m.album_id AND a.family_id=m.family_id AND a.scope='family' AND a.value_json='true'))").bind(memoryId,session.family_id,session.role==='guest'?1:0).first();if(!m)return json({error:'Memory unavailable or album audience is private.'},400);}
   await env.DB.batch([env.DB.prepare(`
     INSERT INTO family_hub_posts (id, family_id, author_user_id, body, visibility, created_at, updated_at)
     VALUES (?, ?, ?, ?, 'family', ?, ?)
@@ -2334,7 +2334,7 @@ export default {
       if (url.pathname !== "/api/drive/callback" && /^\/(?:api\/(?:memories|memory-albums|drive|family\/hub)(?:\/|$)|media\/family\/)/.test(url.pathname)) {
         const access = await getSession(request, env);
         if (!access) return json({ error: "Unauthorized." }, 401);
-        if (access.role === "guest" && !["/api/family/hub/posts","/api/family/hub/interactions"].includes(url.pathname)) return json({ error: "Family directory access only." }, 403);
+        if (access.role === "guest" && !["/api/family/hub/posts","/api/family/hub/interactions","/api/family/hub/post-media"].includes(url.pathname)) return json({ error: "Family directory access only." }, 403);
         if (url.pathname.startsWith("/media/family/") && url.pathname.split("/")[3] !== access.family_id) return json({ error: "Memory not found." }, 404);
       }
       if (["/api/platform/content","/api/admin/content"].includes(url.pathname)) return await handlePortalCopy(request,env,url.pathname==="/api/admin/content"?await getSession(request,env):null);
@@ -2363,6 +2363,18 @@ export default {
       if(url.pathname==="/api/family/hub/live"&&request.method==="GET"){
         if(!validOrigin(request,env)||request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return json({error:"Invalid connection."},403);
         return connectHub(request,env,await getSession(request,env));
+      }
+      if (url.pathname === "/api/family/hub/post-media" && request.method === "GET") {
+        const session=await getSession(request,env);
+        if(!session)return json({error:"Unauthorized."},401);
+        const id=url.searchParams.get("postId");
+        if(!id||id.length>128)return json({error:"Invalid post."},400);
+        const visible=await (await handleListFamilyHubPosts(env,session,id)).json();
+        const post=visible.posts?.find(p=>p.id===id);
+        if(!post?.memoryId)return json({error:"Memory not found."},404);
+        const response=await handleServeApprovedMemory(request,env,session,post.memoryId);
+        const headers=new Headers(response.headers);headers.set("Cache-Control","private, no-store");
+        return new Response(response.body,{status:response.status,headers});
       }
       if (url.pathname === "/api/family/hub/interactions") {
         const session=await getSession(request,env);
