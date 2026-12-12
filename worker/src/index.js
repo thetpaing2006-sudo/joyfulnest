@@ -2332,7 +2332,7 @@ export default {
       if (url.pathname === "/api/family/persons") return await handleFamilyPersons(request,env,await getSession(request,env),{json,readJson});
       if (url.pathname.startsWith("/api/family/rooms/")) {
         const session = await getSession(request, env);
-        return await handleFamilyRooms(request, env, session);
+        return await handleFamilyRooms(request, env, session, ctx);
       }
       if (url.pathname === "/api/family/home" && request.method === "GET") {
         const session = await getSession(request, env);

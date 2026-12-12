@@ -7,7 +7,7 @@ export class FamilyHubLive {
  fetch(request){
   if(request.method==="POST"){
    for(const socket of this.ctx.getWebSockets()){
-    try{socket.send(new URL(request.url).pathname==="/hub-change"?"hub":"refresh")}catch{/* disconnected */}
+    try{const path=new URL(request.url).pathname;socket.send(path==="/hub-change"?"hub":/^\/room-(calendar|calendar-private|kitchen|personal)$/.test(path)?path.slice(1):"refresh")}catch{/* disconnected */}
    }
    return new Response(null,{status:204});
   }
@@ -54,4 +54,13 @@ export async function notifyAuthorHub(env,uid){
  if(!env.HUB_LIVE||!uid)return;
  const response=await channel(env,"inbox:"+uid).fetch("https://hub.internal/hub-change",{method:"POST"});
  if(!response.ok)throw Error("Author hub signal unavailable");
+}
+
+// Account-scoped invalidation only; no private payload or resource ID leaves the API.
+export async function notifyRoomAccounts(env,ids,scope){
+ if(!env.HUB_LIVE||!["calendar","calendar-private","kitchen","personal"].includes(scope))return;
+ const recipients=[...new Set(ids.filter(Boolean))];
+ for(let i=0;i<recipients.length;i+=5){
+  await Promise.allSettled(recipients.slice(i,i+5).map(id=>channel(env,"inbox:"+id).fetch("https://hub.internal/room-"+scope,{method:"POST"})));
+ }
 }
