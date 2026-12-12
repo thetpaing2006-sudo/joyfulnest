@@ -1,0 +1,5 @@
+# Database integration release checklist
+
+Run `node worker/tests/family-onboarding-integration.mjs` using Node 24. The test uses the actual registration handler with an isolated in-memory SQLite D1-compatible adapter and repository schema; credentials and dates are synthetic. This is not a live Cloudflare D1 test.
+
+Before deploying, provision an isolated D1 database, apply the full existing production schema/migrations, run the preflight query in `worker/migrations/primary-family-constraint.sql`, then apply that additive index to the isolated database. Preview currently shares production D1, so do not run mutation tests against the current preview binding. Verify account setup, Google OAuth, waiting-session promotion, approval, rejection, role isolation and inbox behavior on the isolated Worker. Inspect production preflight results before applying the index; do not automatically remove conflicting memberships. Multiple guest navigation, relationship graph and universal notification events remain separate work.

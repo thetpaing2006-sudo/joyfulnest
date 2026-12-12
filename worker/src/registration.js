@@ -36,6 +36,46 @@ export function registrationHandlers({json,readJson,validOrigin,validEmail,rando
 
   if(path==="/api/auth/me"&&request.method==="GET"){if(await getSession(request,env))return null;const u=await waitingUser(request,env);if(u)return waitingResult(env,u,request)}
   if(path==="/api/auth/login"&&request.method==="POST"){const b=await readJson(request.clone()),email=String(b.email||"").trim().toLowerCase(),pw=String(b.password||"");if(validEmail(email)&&pw.length>0&&pw.length<=128){const u=await env.DB.prepare("SELECT id,password_hash,password_salt FROM users WHERE email=? AND status='active' AND NOT EXISTS (SELECT 1 FROM family_members WHERE user_id=users.id AND status='active')").bind(email).first();if(u&&await lookup(env,key("standalone",u.id))&&safeEqual(await passwordHash(pw,u.password_salt),u.password_hash))return respond({ok:true,waiting:true},[await waitingSession(env,u.id)])}}
+  // Account registration is independent of household membership. All mutations are same-origin.
+  // User-scoped notification inbox. Membership requests remain actionable until resolved.
+  if(path==="/api/auth/notifications"){
+   const session=await getSession(request,env),waiting=session?null:await waitingUser(request,env),uid=session?.user_id||waiting?.id;if(!uid)return json({error:"Unauthorized."},401);
+   const prefix=key("notification",uid+".");
+   if(request.method==="GET"){
+    const saved=await env.DB.prepare("SELECT key,value_json FROM app_settings WHERE scope='platform' AND substr(key,1,?)=? ORDER BY updated_at DESC LIMIT 100").bind(prefix.length,prefix).all();
+    const items=[];for(const row of saved.results||[]){try{const n=JSON.parse(row.value_json);if(n.type!=="read_marker")items.push({...n,id:row.key.slice(prefix.length)})}catch{}}
+    if(session&&["owner","family_admin"].includes(session.role)){
+     const pending=await env.DB.prepare("SELECT m.id,u.display_name AS name,m.created_at AS createdAt FROM family_members m JOIN users u ON u.id=m.user_id WHERE m.family_id=? AND m.status='invited' AND u.status='active' ORDER BY m.created_at DESC LIMIT 100").bind(session.family_id).all();
+     for(const p of pending.results||[]){const id="request."+p.id,mark=await lookup(env,prefix+id);items.push({id,type:"join_request",actorName:p.name,createdAt:p.createdAt,read:!!mark?.read,actionRequired:true})}
+    }
+    items.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));return json({items,unread:items.filter(n=>!n.read).length});
+   }
+   if(request.method==="PATCH"){if(!validOrigin(request,env))return json({error:"Invalid origin."},403);const body=await readJson(request),id=String(body.id||"");if(!/^[a-zA-Z0-9.:-]{1,120}$/.test(id))return json({error:"Invalid notification."},400);let n=await lookup(env,prefix+id);if(!n&&id.startsWith("request.")&&session&&["owner","family_admin"].includes(session.role)){const p=await env.DB.prepare("SELECT id FROM family_members WHERE id=? AND family_id=? AND status='invited'").bind(id.slice(8),session.family_id).first();if(p)n={type:"read_marker"}}if(!n)return json({error:"Notification not found."},404);await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,updated_at) VALUES (?,?,'platform',?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at").bind(prefix+id,JSON.stringify({...n,read:true}),new Date().toISOString()).run();return json({ok:true})}
+   return json({error:"Method not allowed."},405)
+  }
+  if(path.startsWith("/api/auth/family-setup/")){
+   const u=await waitingUser(request,env);if(!u)return json({error:"Sign in again."},401);
+   if(await activeUser(env,u.id))return waitingResult(env,u,request);
+   const action=path.split("/").pop(),now=new Date().toISOString();
+   if(request.method!=="GET"&&!validOrigin(request,env))return json({error:"Invalid origin."},403);
+   if(action==="search"&&request.method==="GET"){
+    const q=String(url.searchParams.get("q")||"").trim();if(q.length<2||q.length>100)return json({families:[]});
+    const rate=await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,updated_at) VALUES (?,?,'platform',?) ON CONFLICT(key) DO UPDATE SET updated_at=excluded.updated_at WHERE app_settings.updated_at<? RETURNING key").bind(key("family.search",u.id),"{}",now,new Date(Date.now()-800).toISOString()).first();if(!rate)return json({error:"Please wait before searching again."},429);
+    const rows=await env.DB.prepare("SELECT f.id,f.name FROM families f WHERE (instr(lower(f.name),lower(?))>0 OR lower(f.id)=lower(?)) AND EXISTS(SELECT 1 FROM family_members m WHERE m.family_id=f.id AND m.role='owner' AND m.status='active') AND NOT EXISTS(SELECT 1 FROM app_settings a WHERE a.key='auth.family.hidden.'||f.id AND a.value_json='true') ORDER BY f.name,f.id LIMIT 20").bind(q,q.replace(/^JN-/i,"")).all();
+    return json({families:(rows.results||[]).map(f=>({name:f.name,code:"JN-"+f.id.toUpperCase()}))});
+   }
+   if(action==="join"&&request.method==="POST"){
+    const b=await readJson(request),id=String(b.code||"").replace(/^JN-/i,"").toLowerCase();if(!/^[a-f0-9-]{36}$/.test(id))return json({error:"Invalid family code."},400);
+    const result=await env.DB.prepare("INSERT INTO family_members(id,family_id,user_id,role,status,created_at) SELECT ?,f.id,?,'guest','invited',? FROM families f WHERE f.id=? AND EXISTS(SELECT 1 FROM family_members m WHERE m.family_id=f.id AND m.role='owner' AND m.status='active') AND NOT EXISTS(SELECT 1 FROM app_settings a WHERE a.key='auth.family.hidden.'||f.id AND a.value_json='true') AND NOT EXISTS(SELECT 1 FROM family_members WHERE user_id=? AND status IN ('active','invited','suspended')) ON CONFLICT(family_id,user_id) DO UPDATE SET status='invited',role='guest' WHERE family_members.status='removed'").bind(crypto.randomUUID(),u.id,now,id,u.id).run();
+    if(!result.meta?.changes)return json({error:"Family unavailable or a request already exists."},409);return waitingResult(env,u,request);
+   }
+   if(action==="cancel"&&request.method==="POST"){await env.DB.prepare("UPDATE family_members SET status='removed' WHERE user_id=? AND status='invited'").bind(u.id).run();return waitingResult(env,u,request)}
+   if(action==="create"&&request.method==="POST"){
+    const b=await readJson(request),name=String(b.familyName||"").trim();if(b.confirmOneFamily!==true||b.confirmNewFamily!==true||name.length<2||name.length>80)return json({error:"Confirm that your family does not already have a space."},400);
+    const id=crypto.randomUUID();try{await env.DB.batch([env.DB.prepare("INSERT INTO families(id,name,created_at) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM family_members WHERE user_id=? AND status IN ('active','invited','suspended'))").bind(id,name,now,u.id),env.DB.prepare("INSERT INTO family_members(id,family_id,user_id,role,status,created_at) SELECT ?,id,?,'owner','active',? FROM families WHERE id=?").bind(crypto.randomUUID(),u.id,now,id)])}catch{return json({error:"Could not create the family."},409)}if(!await activeUser(env,u.id))return json({error:"Resolve your existing family request first."},409);return waitingResult(env,u,request);
+   }
+   return json({error:"Not found."},404);
+  }
   if(path==="/api/auth/waiting"&&request.method==="GET"){const u=await waitingUser(request,env);return u?waitingResult(env,u,request):json({error:"Sign in again."},401)}
   if(path==="/api/auth/waiting/join"&&request.method==="POST"){if(!validOrigin(request,env))return json({error:"Invalid origin."},403);const u=await waitingUser(request,env);if(!u)return json({error:"Sign in again."},401);if(await activeUser(env,u.id))return waitingResult(env,u,request);const b=await readJson(request);return await claim(env,u,String(b.code||"").trim())?waitingResult(env,u,request):json({error:"Invalid, expired or used code, or email does not match."},400)}
   if(path==="/api/auth/waiting/logout"&&request.method==="POST"){if(!validOrigin(request,env))return json({error:"Invalid origin."},403);const t=cookieValue(request,waitingCookie);if(t)await env.DB.prepare("DELETE FROM app_settings WHERE key=?").bind(key("waiting",await sha256(t))).run();return respond({ok:true},[clear(waitingCookie)])}
@@ -75,10 +115,12 @@ export function registrationHandlers({json,readJson,validOrigin,validEmail,rando
      if(parentId){const rows=await env.DB.prepare("SELECT user_id FROM family_members WHERE family_id=? AND status='active' AND role<>'guest'").bind(session.family_id).all();const valid=new Set((rows.results||[]).map(x=>x.user_id));const seen=new Set([m.user_id]);let p=parentId;while(p){if(!valid.has(p)||seen.has(p))return json({error:"Choose a valid parent without forming a cycle."},400);seen.add(p);p=(await lookup(env,key("relationship",session.family_id+"."+p)))?.parentId||"";}}
      await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,updated_at) VALUES (?,?,'platform',?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at").bind(k,JSON.stringify({label:label.trim(),parentId}),now).run();return json({ok:true});
     }
-    if(b.role!==undefined&&(!roles.includes(b.role)||m.status!=="active"))return json({error:"Invalid role."},400);
+    if(b.role!==undefined&&(!roles.includes(b.role)||!(m.status==="active"||m.status==="invited"&&b.status==="active")))return json({error:"Invalid role."},400);
     if(b.status!==undefined&&(!["active","suspended","removed"].includes(b.status)||m.status==="removed"||m.status==="invited"&&b.status==="suspended"))return json({error:"Invalid status."},400);
     if(path.endsWith("/invitations")&&m.status!=="invited")return json({error:"Request already resolved."},409);
-    await env.DB.batch([env.DB.prepare("UPDATE family_members SET role=?,status=? WHERE id=? AND family_id=? AND role=? AND status=?").bind(b.role||m.role,b.status||m.status,m.id,session.family_id,m.role,m.status),env.DB.prepare("DELETE FROM sessions WHERE user_id=? AND family_id=? AND EXISTS(SELECT 1 FROM family_members WHERE id=? AND status<>'active')").bind(m.user_id,session.family_id,m.id)]);
+    const membershipChange=await env.DB.batch([env.DB.prepare("UPDATE family_members SET role=?,status=? WHERE id=? AND family_id=? AND role=? AND status=? AND (?<>\'active\' OR ?=\'guest\' OR NOT EXISTS(SELECT 1 FROM family_members other WHERE other.user_id=family_members.user_id AND other.id<>family_members.id AND other.role<>\'guest\' AND other.status IN (\'active\',\'suspended\')))").bind(b.role||m.role,b.status||m.status,m.id,session.family_id,m.role,m.status,b.status||m.status,b.role||m.role),env.DB.prepare("DELETE FROM sessions WHERE user_id=? AND family_id=? AND EXISTS(SELECT 1 FROM family_members WHERE id=? AND status<>'active')").bind(m.user_id,session.family_id,m.id)]);
+    if(!membershipChange[0].meta?.changes)return json({error:"Membership changed or another primary family exists."},409);
+    if(m.status==="invited"&&["active","removed"].includes(b.status)){await store(env,key("notification",m.user_id+"."+crypto.randomUUID()),{type:b.status==="active"?"join_approved":"join_declined",createdAt:now,read:false}).run();}
     return json({ok:true});
    }
    if(request.method==="POST"||request.method==="PATCH"&&["renew","revoke"].includes(b.action)){
@@ -100,7 +142,7 @@ export function registrationHandlers({json,readJson,validOrigin,validEmail,rando
   }
   if(path==="/api/auth/register"&&request.method==="POST"){
    if(!validOrigin(request,env))return json({error:"Invalid request origin."},403);
-   const body=await readJson(request);return makeFamily(env,body,null);
+   const body=await readJson(request);return makeWaiting(env,{...body,mode:body.mode==="join"?"join":"wait"},null);
   }
   if(path==="/api/auth/google/start"&&request.method==="GET"){
    const c=credentials(env);if(!c.id||!c.secret)return error("google_setup");
@@ -123,7 +165,7 @@ export function registrationHandlers({json,readJson,validOrigin,validEmail,rando
    return redirect("/?auth=google_register#loginPage",[clear(stateCookie),cookie(pendingCookie,pending)]);
   }
   if(path==="/api/auth/google/pending"&&request.method==="GET"){const p=cookieValue(request,pendingCookie);if(!p)return json({error:"Google registration expired."},401);const v=await lookup(env,key("google.pending",await sha256(p)));return v&&v.expires>Date.now()?json({email:v.email,name:v.name}):json({error:"Google registration expired."},401)}
-  if(path==="/api/auth/google/register"&&request.method==="POST"){if(!validOrigin(request,env))return json({error:"Invalid request origin."},403);const p=cookieValue(request,pendingCookie);if(!p)return json({error:"Google registration expired."},401);const body=await readJson(request);const k=key("google.pending",await sha256(p)),v=await lookup(env,k);if(!v||v.expires<=Date.now())return json({error:"Google registration expired."},401);const result=await makeFamily(env,body,v);if(result.ok)await consume(env,k);return result}
+  if(path==="/api/auth/google/register"&&request.method==="POST"){if(!validOrigin(request,env))return json({error:"Invalid request origin."},403);const p=cookieValue(request,pendingCookie);if(!p)return json({error:"Google registration expired."},401);const body=await readJson(request);const k=key("google.pending",await sha256(p)),v=await lookup(env,k);if(!v||v.expires<=Date.now())return json({error:"Google registration expired."},401);const result=await makeWaiting(env,{...body,mode:body.mode==="join"?"join":"wait"},v);if(result.ok)await consume(env,k);return result}
   return null;
  }
 }
