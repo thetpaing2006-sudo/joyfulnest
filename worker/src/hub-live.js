@@ -7,6 +7,13 @@ export class FamilyHubLive {
  }
  fetch(request){
   if(request.method==="POST"){
+   const url=new URL(request.url);
+   if(url.pathname==="/revoke"){
+    const tag=url.searchParams.get("tag");
+    if(!tag||! /^(session|family|user|waiting):[a-zA-Z0-9_-]{1,80}$/.test(tag))return new Response(null,{status:400});
+    for(const socket of this.ctx.getWebSockets(tag)){try{socket.close(1008,"Access changed")}catch{}}
+    return new Response(null,{status:204});
+   }
    for(const socket of this.ctx.getWebSockets()){
     try{const url=new URL(request.url),path=url.pathname;if(path==="/signals"){for(const kind of url.searchParams.getAll("kind"))if(["refresh","hub","room-memories"].includes(kind))socket.send(kind);continue;}socket.send(path==="/hub-change"?"hub":/^\/room-(calendar|calendar-private|kitchen|personal|memories)$/.test(path)?path.slice(1):"refresh")}catch{/* disconnected */}
    }
@@ -14,7 +21,9 @@ export class FamilyHubLive {
   }
   if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return new Response(null,{status:426});
   const [client,server]=Object.values(new WebSocketPair());
-  this.ctx.acceptWebSocket(server);
+  const tags=(request.headers.get("X-JN-Live-Tags")||"").split(",").filter(Boolean);
+  if(!tags.length)return new Response(null,{status:403});
+  this.ctx.acceptWebSocket(server,tags);
   return new Response(null,{status:101,webSocket:client});
  }
  webSocketMessage(socket){socket.close(1008,"Receive only")}
@@ -25,7 +34,7 @@ export class FamilyHubLive {
 export async function connectHub(request,env,session){
  if(!session?.family_id||session.role==="guest")return new Response(null,{status:403});
  if(!env.HUB_LIVE)return new Response(null,{status:503});
- return liveChannel(env,"family",session.family_id).fetch(request);
+ return liveChannel(env,"family",session.family_id).fetch(taggedRequest(request,session));
 }
 export async function notifyHub(env,familyId){
  if(!env.HUB_LIVE)return;
@@ -39,10 +48,10 @@ async function notifyAccount(env,id){
 }
 
 // The identity is resolved from the session cookie, never from a URL parameter.
-export function connectInbox(request,env,uid){
+export function connectInbox(request,env,uid,session,waitingHash){
  if(!uid)return new Response(null,{status:401});
  if(!env.HUB_LIVE)return new Response(null,{status:503});
- return liveChannel(env,"account",uid).fetch(request);
+ return liveChannel(env,"account",uid).fetch(taggedRequest(request,session,waitingHash));
 }
 export async function notifyInboxes(env,ids){
  if(!env.HUB_LIVE)return;
@@ -82,4 +91,23 @@ export async function notifyDeliveredEvents(env,ids,signals){
   }));
   if(results.some(r=>r.status==="rejected"))console.warn("Account live event signal failed; reconnect sync available");
  }
+}
+
+function taggedRequest(request,session,waitingHash){
+ const headers=new Headers(request.headers);
+ const tags=session?["user:"+session.user_id,"family:"+session.family_id,"session:"+session.session_id]:waitingHash?["waiting:"+waitingHash]:[];
+ headers.set("X-JN-Live-Tags",tags.join(","));
+ return new Request(request,{headers});
+}
+export async function revokeLiveAccess(env,{userId,familyId,sessionId,waitingHash}){
+ if(!env.HUB_LIVE||!userId)return;
+ const close=async(scope,id,tag)=>{
+  const url=new URL("https://hub.internal/revoke");url.searchParams.set("tag",tag);
+  const response=await liveChannel(env,scope,id).fetch(url.toString(),{method:"POST"});
+  if(!response.ok)throw Error("Live revocation unavailable");
+ };
+ const accountTag=waitingHash?"waiting:"+waitingHash:sessionId?"session:"+sessionId:familyId?"family:"+familyId:null;
+ const jobs=accountTag?[close("account",userId,accountTag)]:[];
+ if(familyId)jobs.push(close("family",familyId,sessionId?"session:"+sessionId:"user:"+userId));
+ if((await Promise.allSettled(jobs)).some(result=>result.status==="rejected"))console.warn("Live revocation failed; HTTP authorization remains enforced");
 }
