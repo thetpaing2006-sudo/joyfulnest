@@ -33,14 +33,14 @@ function open(room,opts={}){
  load(room,opts)
 }
 async function load(room,opts={}){
- const seq=++token;roomData=null;host().replaceChildren(status(T("Loading your room…","ဖတ်နေပါသည်…")));
+ const seq=++token;if(!opts.silent){roomData=null;host().replaceChildren(status(T("Loading your room…","ဖတ်နေပါသည်…")));}
  try{
   const range=room==="calendar"?eventRange():null;
   const data=await request(room,range?"?from="+range[0]+"&to="+range[1]:"");
   if(seq!==token||active!==room||!user())return;roomData=data;
   room==="calendar"?renderCalendar():renderItems(room);
   if(opts.create)room==="calendar"?editEvent(opts.kind||"family"):editItem(room,opts.kind);
- }catch(err){if(seq!==token||active!==room)return;roomData=null;room==="calendar"?renderCalendar(err):renderItems(room,err)}
+ }catch(err){if(seq!==token||active!==room||opts.silent)return;roomData=null;room==="calendar"?renderCalendar(err):renderItems(room,err)}
 }
 function calendarEventRow(event){const b=button("",()=>showEvent(event),"room-event");const icon=el("span","room-event-icon",event.type==="meal"?"♧":event.type==="bill"?"◈":"◷");const body=el("span","room-event-copy");body.append(el("strong","",event.title),el("small","",[event.time||T("All day","တစ်နေ့လုံး"),event.location,event.visibility==="private"?T("Private","ကိုယ်ပိုင်"):T("Family","မိသားစု")].filter(Boolean).join(" · ")));b.append(icon,body,el("span","","↗"));return b}
 function renderCalendar(err){
@@ -108,6 +108,22 @@ async function loadHub(){const u=user(),seq=++hubToken;if(!u||u.role==="guest")r
  if(cal.status==="fulfilled"){const shared=cal.value.events.filter(e=>e.visibility==="family");window.JoyfulnestEditorial?.agenda(shared);for(const [h,items] of [[todayHost,shared.filter(e=>e.date===today)],[upcoming,shared.filter(e=>e.date>today)]]){h.replaceChildren();items.forEach(e=>{const b=button(niceDate(dateAt(e.date))+" · "+(e.time||"All day")+" · "+e.title+" ↗",()=>open("calendar"),"room-hub-row");h.append(b)});if(!items.length)h.append(status(T("No shared plans yet. Make time for a little togetherness.","မျှဝေထားသည့်အစီအစဉ်မရှိသေးပါ။")))}}else for(const h of [todayHost,upcoming])h.replaceChildren(status(noStorage(cal.reason)?T("Calendar connection pending.","Calendar ချိတ်ဆက်ရန် လိုအပ်ပါသည်။"):T("Calendar unavailable.","Calendar ဖတ်၍မရပါ။")));
  if(kitchen.status==="fulfilled"){const plans=kitchen.value.items.filter(i=>i.kind==="meal"&&i.dueDate===today);meal.replaceChildren(...(plans.length?plans.map(i=>button(i.title+" ↗",()=>open("kitchen"),"room-hub-row")):[status(T("No meal plan for tonight.","ညစာအစီအစဉ် မရှိသေးပါ။"))]))}else meal.replaceChildren(status(T("Kitchen data not connected.","စားသောက်ရေး data မချိတ်ဆက်ရသေးပါ။")))
 }
+// Only refresh visible content, coalesce bursts, and never replace an open editor.
+let liveTimer, pending=new Set();
+function flushLive(){
+ clearTimeout(liveTimer);
+ if(document.hidden||!user()||user().role==="guest"){pending.clear();return}
+ const scopes=new Set(pending);pending.clear();
+ const roomVisible=active&&!page().hidden;
+ const relevant=roomVisible&&(scopes.has("all")||scopes.has(active)||active==="calendar"&&scopes.has("calendar-private"));
+ if(relevant){
+  if(document.getElementById("roomDialog")?.open){for(const scope of scopes)pending.add(scope);return}
+  load(active,{silent:true});
+ }
+ if(!document.getElementById("dashboard").hidden&&(scopes.has("all")||scopes.has("calendar")||scopes.has("kitchen")))loadHub();
+}
+window.addEventListener("jn-live-room",e=>{pending.add(e.detail);clearTimeout(liveTimer);liveTimer=setTimeout(flushLive,350)});
+document.getElementById("roomDialog")?.addEventListener("close",()=>{if(pending.size){clearTimeout(liveTimer);liveTimer=setTimeout(flushLive,350)}});
 function restore(){const memory=location.hash.match(/^#family\/memories(?:\/(all|videos)|\/album\/([^/]+))?$/);if(memory&&user()&&user().role!=="guest"){let albumId;try{albumId=memory[2]?decodeURIComponent(memory[2]):undefined}catch{}window.showMemories({restore:true,tab:memory[1]||"albums",albumId});return true}const settings=location.hash.match(/^#family\/settings(?:\/(general|members|invitations|permissions|appearance))?$/);if(settings)return !!window.openFamilySettings?.(settings[1]||"general",true);const route=location.hash.match(/^#family\/(calendar|kitchen|personal|memories|finance|notes)$/)?.[1];if(!user()||user().role==="guest")return false;if(routeLabels[route])open(route);else if(route==="memories")window.showMemories();else if(route==="finance"){if(!window.homeCanFinance(user()))return false;window.showFamilyFinance();}else if(route==="notes")window.showFamilyHub();else return false;return true}
 window.JoyfulnestRooms={open,hide,loadHub,restore,refresh:()=>{if(active){document.getElementById("familyRoomTitle").textContent=T(...routeLabels[active]);document.getElementById("portalCurrentRoom").textContent=T(...routeLabels[active]);load(active)}},setURL};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-room-open]");if(!b)return;open(b.dataset.roomOpen,{create:b.dataset.roomCreate==="true",kind:b.dataset.roomKind})});

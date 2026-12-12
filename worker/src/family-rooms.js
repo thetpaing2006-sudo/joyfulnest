@@ -1,3 +1,4 @@
+import {notifyRoomAccounts} from "./hub-live.js";
 // Live room API uses the existing validated session; client family/user IDs are never trusted.
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 const str=(v,n=200)=>typeof v==="string"?v.trim().slice(0,n):"";
@@ -9,13 +10,21 @@ const eventFields="id, created_by AS createdBy, title, type, event_date AS date,
 const itemFields="id, created_by AS createdBy, room, kind, title, detail, due_date AS dueDate, completed, related_id AS relatedId, created_at AS createdAt, updated_at AS updatedAt";
 function unpack(row){if(!row)return null;return {...row,participantIds:JSON.parse(row.participantIds||"[]")}}
 async function readBody(req){const raw=await req.text();if(raw.length>12000)throw Error("invalid body");return JSON.parse(raw)}
-async function activeMembers(db,family){return (await db.prepare("SELECT u.id,u.display_name AS displayName FROM family_members fm JOIN users u ON u.id=fm.user_id WHERE fm.family_id=? AND fm.status='active' AND u.status='active'").bind(family).all()).results||[]}
-export async function handleFamilyRooms(req,env,session){
+async function activeMembers(db,family){return (await db.prepare("SELECT u.id,u.display_name AS displayName,fm.role FROM family_members fm JOIN users u ON u.id=fm.user_id WHERE fm.family_id=? AND fm.status='active' AND u.status='active'").bind(family).all()).results||[]}
+export async function handleFamilyRooms(req,env,session,ctx){
  if(!session)return json({error:"Unauthorized."},401);
  if(session.role==="guest")return json({error:"Family directory access only."},403);
  const url=new URL(req.url), m=url.pathname.match(/^\/api\/family\/rooms\/(calendar|kitchen|personal)(?:\/([^/]+))?$/);
  if(!m)return json({error:"Not found."},404);
  const [,room,id]=m,db=env.DB,family=session.family_id,user=session.user_id,method=req.method,now=new Date().toISOString();
+ function signal(scope,knownMembers){
+  if(!ctx||!env.HUB_LIVE)return;
+  ctx.waitUntil((async()=>{
+   const privateScope=scope==="personal"||scope==="calendar-private";
+   const ids=privateScope?[user]:knownMembers?knownMembers.filter(m=>m.role!=="guest").map(m=>m.id):(await db.prepare("SELECT fm.user_id AS id FROM family_members fm JOIN users u ON u.id=fm.user_id WHERE fm.family_id=? AND fm.status='active' AND fm.role<>'guest' AND u.status='active'").bind(family).all()).results.map(m=>m.id);
+   await notifyRoomAccounts(env,ids,scope);
+  })().catch(()=>console.warn("Room live signal unavailable; retry on reconnect")));
+ }
  try{
   if(room==="calendar"){
    if(method==="GET"&&!id){
@@ -23,7 +32,7 @@ export async function handleFamilyRooms(req,env,session){
     if(!day(from)||!day(to)||from>to||Date.parse(to)-Date.parse(from)>100*86400000)return json({error:"Choose a date range up to 100 days."},400);
     const rows=await db.prepare("SELECT "+eventFields+" FROM family_calendar_events WHERE family_id=? AND deleted_at IS NULL AND (visibility='family' OR created_by=?) AND event_date BETWEEN ? AND ? ORDER BY event_date,time,id LIMIT 1000").bind(family,user,from,to).all();
     const members=await activeMembers(db,family);
-    return json({events:(rows.results||[]).map(unpack),members});
+    return json({events:(rows.results||[]).map(unpack),members:members.map(({id,displayName})=>({id,displayName}))});
    }
    if(method==="POST"&&!id){
     const body=await readBody(req),title=str(body.title),type=str(body.type),date=body.date,visibility=body.visibility==="private"?"private":"family",time=body.time||"",end=body.endTime||"";
@@ -36,11 +45,13 @@ export async function handleFamilyRooms(req,env,session){
     if(linkedRoom==="Finance"&&!["owner","family_admin","parent","adult","admin"].includes(session.role))return json({error:"Finance is not available to this member."},403);
     const eventId=crypto.randomUUID();
     await db.prepare("INSERT INTO family_calendar_events(id,family_id,created_by,title,type,event_date,time,end_time,timezone,visibility,location,notes,participant_ids,linked_album_id,linked_room,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(eventId,family,user,title,type,date,time||null,end||null,timezone,visibility,str(body.location),str(body.notes,2000),JSON.stringify(participants),album||null,linkedRoom||null,now,now).run();
+    signal(visibility==='private'?'calendar-private':'calendar',members);
     return json({id:eventId},201);
    }
    if(method==="DELETE"&&id){
-    const res=await db.prepare("UPDATE family_calendar_events SET deleted_at=?,updated_at=? WHERE id=? AND family_id=? AND created_by=? AND deleted_at IS NULL").bind(now,now,id,family,user).run();
-    return res.meta?.changes?json({ok:true}):json({error:"Event not found or not yours."},404);
+    const res=await db.prepare("UPDATE family_calendar_events SET deleted_at=?,updated_at=? WHERE id=? AND family_id=? AND created_by=? AND deleted_at IS NULL RETURNING visibility").bind(now,now,id,family,user).first();
+    if(res)signal(res.visibility==="private"?"calendar-private":"calendar");
+    return res?json({ok:true}):json({error:"Event not found or not yours."},404);
    }
    return json({error:"Method not allowed."},405);
   }
@@ -57,15 +68,18 @@ export async function handleFamilyRooms(req,env,session){
     const row=await db.prepare("SELECT id FROM family_room_items WHERE id=? AND family_id=? AND room='kitchen' AND kind='recipe' AND deleted_at IS NULL").bind(related,family).first();if(!row)return json({error:"Recipe not found."},404);}
    const itemId=crypto.randomUUID();
    await db.prepare("INSERT INTO family_room_items(id,family_id,created_by,room,kind,title,detail,due_date,related_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(itemId,family,user,room,kind,title,str(body.detail,4000),date,related||null,now,now).run();
+   signal(room);
    return json({id:itemId},201);
   }
   if(method==="PATCH"&&id){
    const body=await readBody(req);if(typeof body.completed!=="boolean")return json({error:"Invalid completion state."},400);
    const res=await db.prepare("UPDATE family_room_items SET completed=?,updated_at=? WHERE id=? AND family_id=? AND room=? AND deleted_at IS NULL"+(personal?" AND created_by=?":" AND kind='grocery'")).bind(...(personal?[+body.completed,now,id,family,room,user]:[+body.completed,now,id,family,room])).run();
+   if(res.meta?.changes)signal(room);
    return res.meta?.changes?json({ok:true}):json({error:"Item not found."},404);
   }
   if(method==="DELETE"&&id){
    const res=await db.prepare("UPDATE family_room_items SET deleted_at=?,updated_at=? WHERE id=? AND family_id=? AND room=? AND created_by=? AND deleted_at IS NULL").bind(now,now,id,family,room,user).run();
+   if(res.meta?.changes)signal(room);
    return res.meta?.changes?json({ok:true}):json({error:"Item not found or not yours."},404);
   }
   return json({error:"Method not allowed."},405);
