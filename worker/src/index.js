@@ -10,6 +10,7 @@ import {registrationHandlers} from "./registration.js";
 import {validCrop} from "./photo-crop.js";
 import { handleFamilyRooms } from "./family-rooms.js";
 import { handlePlatformAppearance } from "./platform-appearance.js";
+import {storageConsistencyAudit} from "./storage-audit.js";
 import {handlePortalCopy,handleSpaceCustomization,memberProfilePhotos,readProfileAsset,saveUploadedProfile} from "./space-customization.js";
 import { cleanLocation,validTime,readMemoryMetadata,writeMemoryMetadata,readMemoryMetadataMap,importDriveMetadata,memoryIntelligenceEnabled,getAdminMemoryAccess,publicMemoryLocation,setManualPhotoLocation,resolvePhotoPlace } from "./memory-metadata.js";
 const SESSION_COOKIE = "jn_session";
@@ -2353,6 +2354,7 @@ export default {
       }
       if (url.pathname === "/api/platform/appearance") return await handlePlatformAppearance(request,env);
       if (url.pathname === "/api/admin/appearance") return await handlePlatformAppearance(request,env,await getSession(request,env));
+      if (url.pathname === "/api/admin/storage/audit") return await storageConsistencyAudit(request,env,await getSession(request,env));
       if (url.pathname === "/api/admin/storage") return await storageAdmin(request,env,await getSession(request,env));
       if (url.pathname === "/api/admin/memory-intelligence") return await getAdminMemoryAccess(request,env,await getSession(request,env));
       // Private routes require an active non-guest membership, including signed media links.

@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+const source=(await readFile(new URL("../src/storage-audit.js",import.meta.url),"utf8")).replace(/^import .*;$/gm,"const isAppearanceAdmin=async(e,s)=>s?.admin===true;");
+const {summarizeAudit,storageConsistencyAudit}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+const data=[{cursor:"a",finding:"ok"},{cursor:"b",finding:"album_missing"},{cursor:"c",finding:"ok"}];
+assert.deepEqual(summarizeAudit(data,2),{scanned:2,counts:{ok:1,album_missing:1},nextCursor:"b"});
+assert.equal(summarizeAudit([],2).nextCursor,null);
+let calls=[];
+const env={DB:{prepare(sql){return {bind(...args){calls.push(args);return {first:async()=>({id:"f"}),all:async()=>({results:data})}}}}}};
+const req=new Request("https://test/api/admin/storage/audit?familyId=f&limit=2&mode=media");
+assert.equal((await storageConsistencyAudit(req,env,{})).status,403);assert.equal(calls.length,0);
+const res=await storageConsistencyAudit(req,env,{admin:true});assert.equal(res.status,200);assert.equal((await res.json()).nextCursor,"b");assert.deepEqual(calls,[["f"],["f","",3]]);
+assert.equal((await storageConsistencyAudit(new Request("https://test/api/admin/storage/audit?familyId=f&limit=999"),env,{admin:true})).status,400);
+console.log("Storage audit scope, pagination and permission tests passed");
