@@ -2341,6 +2341,15 @@ export default {
       if (url.pathname === "/api/family/hub/posts" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
+        if(url.searchParams.get("head")==="1"){
+          if(session.role==="guest")return json({error:"Family members only."},403);
+          const latest=await env.DB.prepare(`SELECT p.id FROM family_hub_posts p
+            JOIN users u ON u.id=p.author_user_id AND u.status='active'
+            JOIN family_members fm ON fm.family_id=p.family_id AND fm.user_id=p.author_user_id AND fm.status='active'
+            WHERE p.family_id=? AND p.deleted_at IS NULL AND p.visibility='family'
+            ORDER BY p.created_at DESC LIMIT 1`).bind(session.family_id).first();
+          return json({id:latest?.id||null});
+        }
         return await handleListFamilyHubPosts(env, session, url.searchParams.get('postId'));
       }
       if (url.pathname === "/api/family/hub/posts" && request.method === "POST") {

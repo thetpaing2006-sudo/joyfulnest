@@ -379,21 +379,75 @@ function mergeHubPosts(posts){
  if(!ids.size)host.replaceChildren();
  host.prepend(fragment);
 }
-async function syncVisibleHub(items){
+async function syncVisibleHub(items,mode="auto"){
  const u=window.currentJoyfulnestUser,identity=hubIdentity(),version=hubVersion;
- if(!u||u.role==="guest"||document.hidden||document.getElementById("familyHubPage").hidden||hubSyncing||hubTarget)return;
+ if(!u||u.role==="guest"||document.hidden||document.getElementById("familyHubPage").hidden||hubSyncing||document.getElementById("hubFeed").getAttribute("aria-busy")==="true")return false;
  const latest=items?.find(n=>n.type==="family_post"&&n.familyId===(u.familyId||u.family_id));
  if(items&&(!latest||hubSignal===latest.id))return;
  if(latest&&Array.from(document.querySelectorAll("#hubFeed [data-post-id]")).some(el=>el.dataset.postId===latest.resourceId)){hubSignal=latest.id;return}
  hubSyncing=true;
  try{
-  const posts=await window.JoyfulnestAPI.listFamilyHubPosts();
+  const signal=globalThis.AbortSignal?.timeout?.(12000);
+  if(mode==="check"){
+   const head=await window.JoyfulnestAPI.request("/family/hub/posts?head=1",{signal});
+   if(version!==hubVersion||identity!==hubIdentity()||document.hidden||document.getElementById("familyHubPage").hidden)return false;
+   if(!head.id||document.querySelector("#hubFeed [data-post-id]")?.dataset.postId===head.id)return true;
+  }
+  const {posts}=await window.JoyfulnestAPI.request("/family/hub/posts",{signal});
   if(version!==hubVersion||identity!==hubIdentity()||document.getElementById("familyHubPage").hidden)return;
-  mergeHubPosts(posts);
+  if(hubTarget&&mode!=="manual"){
+   const index=posts.findIndex(p=>p.id===hubTarget);
+   mergeHubPosts(index<0?posts:posts.slice(0,index));
+  }else{
+   hubTarget=null;
+   mergeHubPosts(posts);
+  }
   if(latest&&posts.some(p=>p.id===latest.resourceId))hubSignal=latest.id;
- }catch{/* Keep the feed and retry on the next signal. */}
+  return true;
+ }catch{return false;}
  finally{hubSyncing=false}
 }
+// Notification delivery can lag, and the uploader never receives a self notification.
+setInterval(()=>syncVisibleHub(null,"check"),20000);
+function installHubRefresh(){
+ const page=document.getElementById("familyHubPage"),button=document.getElementById("hubRefresh");
+ if(!page||!button)return;
+ const hint=document.createElement("div");
+ hint.setAttribute("role","status");
+ hint.style.cssText="position:fixed;top:calc(env(safe-area-inset-top,0px) + 16px);left:50%;transform:translateX(-50%);padding:10px 20px;background:#203349eb;color:white;border:1px solid #ffffff55;border-radius:28px;box-shadow:0 6px 20px #0002;z-index:1500;pointer-events:none;white-space:nowrap";
+ hint.hidden=true;page.append(hint);
+ let start=null,ready=false,timer;
+ function show(message){clearTimeout(timer);hint.textContent=message;hint.hidden=false}
+ function reset(){start=null;ready=false;if(!button.disabled)hint.hidden=true}
+ async function refresh(){
+  if(button.disabled)return;
+  button.disabled=true;
+  show(homeText("Refreshing…","ပို့စ်များ ပြန်ယူနေပါတယ်…"));
+  const ok=await syncVisibleHub(null,"manual");
+  button.disabled=false;
+  show(ok?homeText("Up to date","နောက်ဆုံးပို့စ်များ ပြထားပါတယ်"):homeText("Please try again","ထပ်စမ်းကြည့်ပါ"));
+  timer=setTimeout(reset,1500);
+ }
+ button.onclick=refresh;
+ page.addEventListener("touchstart",e=>{
+  reset();
+  if(button.disabled||e.touches.length!==1||e.target.closest("textarea,input,select,button,video,dialog,[contenteditable]"))return;
+  for(let el=e.target;el;el=el.parentElement)if(el.scrollTop>1)return;
+  start=e.touches[0];
+ },{passive:true});
+ page.addEventListener("touchmove",e=>{
+  if(!start)return;
+  if(e.touches.length!==1)return reset();
+  const dy=e.touches[0].clientY-start.clientY,dx=Math.abs(e.touches[0].clientX-start.clientX);
+  if(dy<0||dx>Math.max(8,dy))return reset();
+  if(e.cancelable)e.preventDefault();
+  ready=dy>=72;
+  if(dy>8)show(ready?homeText("Release to refresh","လွှတ်လိုက်ပါ"):homeText("Pull down to refresh","အောက်ကို ဆွဲပါ"));
+ },{passive:false});
+ page.addEventListener("touchcancel",reset);
+ page.addEventListener("touchend",()=>{const trigger=ready;reset();if(trigger)refresh()});
+}
+installHubRefresh();
 window.addEventListener("jn-hub-inbox",e=>syncVisibleHub(e.detail));
 window.addEventListener("online",()=>syncVisibleHub());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncVisibleHub()});
