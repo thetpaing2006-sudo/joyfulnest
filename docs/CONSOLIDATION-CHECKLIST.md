@@ -1,0 +1,51 @@
+# Joyfulnest consolidation — master checklist
+Baseline: main `969f13d4cb212b0c254da9f24a7abe6bc509ed77` (PR #163), 2026-12-12.
+This is the active delivery checklist; older plans are historical where they conflict. No rewrite. Pause feature expansion while stabilizing core journeys. Product owner accepts customer experience; technical lead owns consistency, security, verification and deployment.
+
+## Status and evidence
+Pending = not inspected; In progress = actively investigated; Needs fix = observed defect or gap; Verified = explicit test evidence; Accepted = product owner acceptance in production. Build success alone is not visual or functional acceptance. Record PR, test evidence and remaining limitations for each item.
+
+## Phase 1 — audit
+- [x] Pin baseline and verify build checks (GitHub JavaScript + Cloudflare Workers Builds success).
+- [x] Initial source inventory and risk triage: [audit findings](CONSOLIDATION-AUDIT.md).
+- [ ] Complete actual desktop/mobile screen inventory and reproduce reported defects (no production data edits).
+- [ ] Audit CSS cascade and shared components, documenting canonical owners before removing overrides.
+- [ ] Audit existing role/API enforcement and tenant isolation; reconcile historical docs.
+- [ ] Inventory existing tests and run isolated fixtures; identify recovery gaps.
+- [ ] Agree prioritized fixes and acceptance criteria; no feature expansion.
+
+## Phase 2 — shared design foundation
+- [ ] Review established tokens, typography and palette; preserve Warm Premium identity.
+- [ ] Establish canonical buttons, icon buttons, cards, inputs, dropdowns, dialogs, status states.
+- [ ] Establish desktop and mobile layout/navigation patterns with accessible focus/touch controls.
+- [ ] Ensure Myanmar and English plus light/dark variants.
+- [ ] Document component ownership and add regression checks before broad rollout.
+
+## Phase 3 — core journeys (each requires desktop/mobile, EN/MY, light/dark and applicable role checks)
+- [ ] Landing, login, registration, waiting lobby.
+- [ ] Family Selector and invitation entry; no automatic confusing guest modal.
+- [ ] Home and navigation; no duplicate greetings or placeholder cards.
+- [ ] Settings; compact desktop, relationship dropdown and viewer-relative popup.
+- [ ] Living Room; shared post cards, reactions/comments.
+- [ ] Memories; same album cards for guests and members, authorized upload/delete, media viewer.
+- [ ] Calendar, Kitchen, personal rooms, notifications; verify actual integrations and empty states.
+- [ ] Family Finance; hide unconnected summaries, verify external boundary.
+
+## Phase 4 — security
+- [ ] Role matrix Owner/Admin/Adult/Child/Guest, default-deny API and cross-family access tests.
+- [ ] Guest visiting UX, explicit sharing, collaborative albums, own-content deletion, notification eligibility.
+- [ ] Relationship privacy; ownership request/recovery and race conditions (automatic 30-day transfer not assumed implemented; requires safe policy validation).
+- [ ] Session, invitation, OAuth/Drive, media proxy authorization.
+
+## Phase 5 — reliability / performance
+- [ ] Drive upload/retry/reconnect, cache misses, partial failures, idempotency and deletion recovery.
+- [ ] Notification outbox and Durable Object delivery/recovery.
+- [ ] Measure performance and infrastructure costs; avoid unnecessary new services.
+
+## Phase 6 — production readiness
+- [ ] Automated API/contract and browser regression; fixture-only write tests.
+- [ ] Verify builds, production read-only smoke checks and actual user acceptance.
+- [ ] Record rollback path and unresolved defects before release.
+
+## Working agreement
+One scoped PR at a time; inspect existing behavior first. No preview database use: preview currently points at production D1. Never run data-writing tests against either environment. Use isolated in-memory/local fixtures only, no real family data. Build checks may run without database access. Merge verified changes to main; check production deployment. Do not delete real test-looking content without explicit approval. Update checklist and findings with each PR.
