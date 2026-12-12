@@ -2317,7 +2317,7 @@ export default {
       // Member-specific restrictions only subtract access; they never grant a role new privileges.
       if(!["GET","HEAD","OPTIONS"].includes(request.method)){
         const p=url.pathname;
-        const permission=p.startsWith("/api/family/rooms/calendar")?"calendarWrite":p.startsWith("/api/family/rooms/kitchen")?"kitchenWrite":p.startsWith("/api/family/hub/posts")?"hubPost":p==="/api/memories/upload"||p.startsWith("/api/memories/upload-sessions")?"memoryUpload":null;
+        const permission=p.startsWith("/api/family/rooms/calendar")?"calendarWrite":p.startsWith("/api/family/rooms/kitchen")?"kitchenWrite":p.startsWith("/api/family/hub/posts")&&request.method==="POST"?"hubPost":p==="/api/memories/upload"||p.startsWith("/api/memories/upload-sessions")?"memoryUpload":null;
         if(permission){const member=await getSession(request,env);if(member&&["parent","child"].includes(member.role)){const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform'").bind("auth.permissions."+member.family_id+"."+member.user_id).first();let denied=[];try{denied=JSON.parse(row?.value_json||"{}").denied||[]}catch{}if(Array.isArray(denied)&&denied.includes(permission))return json({error:"Your family owner has restricted this action."},403);}}
       }
       if (url.pathname === "/api/platform/appearance") return await handlePlatformAppearance(request,env);
@@ -2372,6 +2372,15 @@ export default {
           return json({id:latest?.id||null});
         }
         return await handleListFamilyHubPosts(env, session, url.searchParams.get('postId'),url.searchParams.get('after'));
+      }
+      if (url.pathname === "/api/family/hub/posts" && request.method === "DELETE") {
+        const session = await getSession(request, env);
+        if (!session) return json({ error: "Unauthorized." }, 401);
+        const id = url.searchParams.get("postId");
+        if (!id || id.length > 128) return json({error:"Invalid post."},400);
+        const result = await env.DB.prepare("UPDATE family_hub_posts SET deleted_at=?,updated_at=? WHERE id=? AND family_id=? AND author_user_id=? AND deleted_at IS NULL")
+          .bind(new Date().toISOString(),new Date().toISOString(),id,session.family_id,session.user_id).run();
+        return result.meta?.changes ? json({ok:true}) : json({error:"Post not found."},404);
       }
       if (url.pathname === "/api/family/hub/posts" && request.method === "POST") {
         const session = await getSession(request, env);
