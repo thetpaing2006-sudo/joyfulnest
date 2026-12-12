@@ -1,7 +1,7 @@
 import {storagePolicy,reserveR2Operation} from "./storage-policy.js";
 import {countKpis} from './drive-budget.js';
 // Private, Drive-backed, byte-bounded cache. Never stores the only copy.
-const MAX=2*1024*1024, DAY=86400000;
+const MAX=2*1024*1024, DAY=86400000, CACHE_LEASE=2*3600000;
 export const enabled=env=>!!env.PHOTOS&&env.PHOTO_R2_PILOT==="true";
 export function photoKey(family,id,kind,driveId){return ["families",family,id,kind,driveId].map(encodeURIComponent).join("/");}
 // Exact counters replaced the redundant 1-in-16 sample writes.
@@ -21,7 +21,8 @@ export async function savePhoto(env,family,id,kind,file,driveId){
  if(!enabled(env)||!driveId||!file||!["thumbnail","viewer"].includes(kind)||!["image/jpeg","image/webp"].includes(file.type)||file.size>MAX||!file.size)return false;
  const policy=await storagePolicy(env);if(!policy.cacheWrites)return false;
  const key=photoKey(family,id,kind,driveId),now=Date.now(),familyCap=policy.familyMB*1000000,kindCap=(kind==="thumbnail"?policy.thumbnailMB:policy.r2MB-policy.thumbnailMB)*1000000;
- const admit=()=>env.DB.prepare("INSERT INTO photo_r2_pilot_objects(object_key,family_id,media_id,kind,bytes,drive_file_id,state,expires_at) SELECT ?,?,?,?,?,?,'pending',? WHERE NOT EXISTS (SELECT 1 FROM photo_r2_pilot_archives WHERE family_id=?) AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects)+?<=? AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE family_id=?)+?<=? AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE kind=?)+?<=? ON CONFLICT(object_key) DO NOTHING").bind(key,family,id,kind,file.size,driveId,now+(kind==="thumbnail"?policy.thumbnailHours:policy.viewerHours)*3600000,family,file.size,policy.r2MB*1000000,family,file.size,familyCap,kind,file.size,kindCap).run();
+ const lease=now+CACHE_LEASE,readyExpiry=now+(kind==="thumbnail"?policy.thumbnailHours:policy.viewerHours)*3600000;
+ const admit=()=>env.DB.prepare("INSERT INTO photo_r2_pilot_objects(object_key,family_id,media_id,kind,bytes,drive_file_id,state,expires_at) SELECT ?,?,?,?,?,?,'pending',? WHERE NOT EXISTS (SELECT 1 FROM photo_r2_pilot_archives WHERE family_id=?) AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects)+?<=? AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE family_id=?)+?<=? AND (SELECT COALESCE(SUM(bytes),0) FROM photo_r2_pilot_objects WHERE kind=?)+?<=? ON CONFLICT(object_key) DO NOTHING").bind(key,family,id,kind,file.size,driveId,lease,family,file.size,policy.r2MB*1000000,family,file.size,familyCap,kind,file.size,kindCap).run();
  let reserve=await admit();
  if(!reserve.meta?.changes){
   if(file.size>familyCap||file.size>kindCap||await env.DB.prepare("SELECT family_id FROM photo_r2_pilot_archives WHERE family_id=?").bind(family).first())return false;
@@ -31,10 +32,10 @@ export async function savePhoto(env,family,id,kind,file,driveId){
   for(const row of rows.results||[]){await release(env,row);reserve=await admit();if(reserve.meta?.changes)break;}}
  }
  if(!reserve.meta?.changes)return false;
- if(!await reserveR2Operation(env,"write",policy)){await env.DB.prepare("DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND state='pending'").bind(key).run();return false;}
+ if(!await reserveR2Operation(env,"write",policy)){await env.DB.prepare("DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND state='pending' AND expires_at=?").bind(key,lease).run();return false;}
  // On an ambiguous write failure keep the reservation; never undercount R2 bytes.
  await env.PHOTOS.put(key,file.stream(),{httpMetadata:{contentType:file.type}});
- await env.DB.prepare("UPDATE photo_r2_pilot_objects SET state='ready' WHERE object_key=? AND state='pending'").bind(key).run();return true;
+ await env.DB.prepare("UPDATE photo_r2_pilot_objects SET state='ready',expires_at=? WHERE object_key=? AND state='pending' AND expires_at=?").bind(readyExpiry,key,lease).run();return true;
 }
 export async function cacheResponse(env,family,id,kind,driveId,response){
  if(!enabled(env)||!driveId||response.status!==200||!["thumbnail","viewer"].includes(kind)){void response.body?.cancel();return;}
@@ -43,11 +44,28 @@ export async function cacheResponse(env,family,id,kind,driveId,response){
  const reader=response.body.getReader(),parts=[];let size=0;try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>MAX){void reader.cancel().catch(()=>{});return;}parts.push(value);}}catch{void reader.cancel().catch(()=>{});return;}
  if(!size||(length&&size!==length))return;await savePhoto(env,family,id,kind,new Blob(parts,{type}),driveId);
 }
-async function release(env,row){
- const claimed=await env.DB.prepare("UPDATE photo_r2_pilot_objects SET state='deleting' WHERE object_key=? AND state='ready'").bind(row.object_key).run();
+async function release(env,row,recovery=false){
+ const now=Date.now(),lease=now+CACHE_LEASE;
+ const claimed=recovery
+  ?await env.DB.prepare("UPDATE photo_r2_pilot_objects SET state='deleting',expires_at=? WHERE object_key=? AND state IN ('pending','deleting') AND expires_at<=?").bind(lease,row.object_key,now).run()
+  :await env.DB.prepare("UPDATE photo_r2_pilot_objects SET state='deleting',expires_at=? WHERE object_key=? AND state='ready'").bind(lease,row.object_key).run();
  if(!claimed.meta?.changes)return false;
- try{await env.PHOTOS.delete(row.object_key);await env.DB.prepare("DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND state='deleting'").bind(row.object_key).run();return true;}
- catch{await env.DB.prepare("UPDATE photo_r2_pilot_objects SET state='ready' WHERE object_key=? AND state='deleting'").bind(row.object_key).run();return false;}
+ try{
+  await env.PHOTOS.delete(row.object_key);
+  await env.DB.prepare("DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND state='deleting' AND expires_at=?").bind(row.object_key,lease).run();
+  return true;
+ }catch{
+  // Keep unavailable and reserved until the bounded recovery job retries.
+  return false;
+ }
+}
+// No bucket-wide enumeration, no Drive operations, only expired cache claims.
+export async function recoverPendingCache(env){
+ if(!env.PHOTOS)return;
+ let rows;
+ try{rows=await env.DB.prepare("SELECT object_key FROM photo_r2_pilot_objects WHERE state IN ('pending','deleting') AND expires_at<=? ORDER BY expires_at LIMIT 10").bind(Date.now()).all();}
+ catch(error){if(/no such table.*photo_r2_pilot_objects/i.test(String(error?.message)))return;throw error;}
+ for(const row of rows.results||[])await release(env,row,true);
 }
 export async function expireCache(env,includeInactive=true){
  if(!enabled(env))return;
@@ -83,7 +101,7 @@ export async function purgeDeletedMediaCache(env,family,id){
  try{rows=await env.DB.prepare("SELECT object_key,state FROM photo_r2_pilot_objects WHERE family_id=? AND media_id=? LIMIT 100").bind(family,id).all();}
  catch(error){if(/no such table.*photo_r2_pilot_objects/i.test(String(error?.message)))return;throw error;}
  for(const row of rows.results||[]){
-  if(row.state!=="ready"||!await release(env,row))throw Error("Memory cache cleanup deferred");
+  if(!await release(env,row,row.state!=="ready"))throw Error("Memory cache cleanup deferred");
  }
  if((rows.results||[]).length===100)throw Error("Memory cache cleanup continuation");
 }

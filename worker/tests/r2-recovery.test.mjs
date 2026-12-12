@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+const source=(await readFile(new URL("../src/photo-r2-pilot.js",import.meta.url),"utf8")).replace(/^import .*;$/gm,"");
+const {recoverPendingCache}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+const now=Date.now(),rows=new Map([["stale",{state:"pending",expires_at:now-1000}],["fresh",{state:"pending",expires_at:now+100000}],["retry",{state:"deleting",expires_at:now-1000}],["ready",{state:"ready",expires_at:now-1000}]]);
+const deleted=[];
+const env={DB:{prepare(sql){return {bind(...args){return {async all(){return {results:[...rows].filter(([,r])=>r.state!=="ready"&&r.expires_at<=args[0]).map(([object_key])=>({object_key}))}},async run(){if(sql.startsWith("UPDATE")){const [lease,key,t]=args,r=rows.get(key);if(!r||r.state==="ready"||r.expires_at>t)return {meta:{changes:0}};rows.set(key,{state:"deleting",expires_at:lease});return {meta:{changes:1}};}const [key,lease]=args;if(rows.get(key)?.expires_at===lease)rows.delete(key);return {meta:{changes:1}};}}}}}},PHOTOS:{async delete(key){deleted.push(key);if(key==="retry")throw Error("temporary")}}};
+await recoverPendingCache(env);
+assert.deepEqual(deleted,["stale","retry"]);assert(!rows.has("stale"));assert.equal(rows.get("retry").state,"deleting");assert(rows.get("retry").expires_at>now);assert(rows.has("fresh"));assert(rows.has("ready"));
+await recoverPendingCache(env);assert.equal(deleted.length,2);
+console.log("R2 stale claim recovery tests passed");
