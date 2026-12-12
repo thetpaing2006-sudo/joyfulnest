@@ -248,3 +248,11 @@ test("JN-003 shared content controls load after mobile rules and preserve scoped
  assert.ok(css.includes("grid-template-columns:minmax(0,1fr) auto"));
  assert.ok(css.includes('html:root[lang="en"]'));
  });
+
+ test("desktop Settings retains the guarded Home route when floating navigation is hidden",()=>{
+ const nav=readFileSync(new URL("assets/css/portal-navigation.css",root),"utf8");
+ assert.ok(html.includes("portal-navigation.css?v=jn-003-3"));
+ assert.ok(nav.includes("#familySettingsPage .portal-breadcrumb{display:flex!important"));
+ assert.ok(html.includes('id="backFromFamilySettings"'));
+ assert.ok(app.includes('getElementById("backFromFamilySettings").addEventListener("click",()=>{if(window.currentJoyfulnestUser){if(!settingsCanLeave())return'));
+ });
