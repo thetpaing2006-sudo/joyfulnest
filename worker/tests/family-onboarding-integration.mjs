@@ -34,3 +34,9 @@ console.log('PASS: account-first registration, D1-schema search, duplicate reque
 const user=me.data.user.id;assert.throws(()=>db.prepare("INSERT INTO family_members VALUES(?,?,?,?,?,?)").run('duplicate-primary',family2,user,'parent','active',now));db.prepare("INSERT INTO family_members VALUES(?,?,?,?,?,?)").run('guest-secondary',family2,user,'guest','active',now);console.log('PASS: one primary membership constraint allows additional guest membership');
 
 assert.equal(db.prepare('SELECT preferred_language FROM account_profiles WHERE user_id=?').get(user).preferred_language,'my');console.log('PASS: account profile persisted');
+
+const pid='managed-test';db.prepare("INSERT INTO family_persons(id,family_id,display_name,biography,created_at,updated_at) VALUES(?,?,?,?,?,?)").run(pid,family,'Grandparent','Preserved biography',now,now);
+const invite=await call('invitations',{session:'owner',method:'POST',body:{email:'claim@example.com',role:'parent',personId:pid}});assert.equal(invite.status,201);
+const claimReg=await call('register',{method:'POST',body:{email:'claim@example.com',displayName:'Claimant',password:'long-password',acceptTerms:true,birthDate:'1980-01-01',gender:'prefer_not_to_say',preferredLanguage:'en',mode:'join',inviteCode:invite.data.code}});assert.equal(claimReg.status,201);assert.equal(claimReg.data.inviteInvalid,false);
+const pending=db.prepare("SELECT m.id,m.user_id FROM family_members m JOIN users u ON u.id=m.user_id WHERE u.email='claim@example.com'").get();assert.equal((await call('invitations',{session:'owner',method:'PATCH',body:{id:pending.id,status:'active',role:'parent'}})).status,200);
+const linked=db.prepare('SELECT user_id,biography FROM family_persons WHERE id=?').get(pid);assert.equal(linked.user_id,pending.user_id);assert.equal(linked.biography,'Preserved biography');console.log('PASS: managed profile links on approval without overwriting profile data');
