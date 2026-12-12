@@ -678,11 +678,12 @@ function sync(){if(mq.matches){if(!home.isConnected){hero.before(home);home.appe
 function measure(){host.style.setProperty("--jn-landing-header-height",(Math.ceil(header.getBoundingClientRect().height)+12)+"px")}
 new ResizeObserver(measure).observe(header);mq.addEventListener("change",sync);sync();
 const links=[...nav.querySelectorAll('a[href="#our-space"],a[href="#about"]')];
-function activate(target){for(const a of links){if(a.getAttribute("href")===target)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current")}}
+function activate(target){const homeLink=nav.querySelector(".jn-nav-home");if(!target)homeLink.setAttribute("aria-current","location");else homeLink.removeAttribute("aria-current");for(const a of links){if(a.getAttribute("href")===target)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current")}}
 function jump(target){const node=target==="#about"?story:spaces;measure();node.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});activate(target)}
 for(const a of links)a.addEventListener("click",e=>{if(!mq.matches)return;e.preventDefault();const hash=a.getAttribute("href");history.replaceState(null,"",hash);jump(hash)});
 header.querySelector(".brand").addEventListener("click",e=>{if(!mq.matches)return;e.preventDefault();history.replaceState(null,"",location.pathname+location.search);home.scrollIntoView({block:"start",behavior:"instant"});activate("")});
 let queued=false;function track(){if(!mq.matches||host.hidden||queued)return;queued=true;requestAnimationFrame(()=>{queued=false;const y=header.getBoundingClientRect().bottom+12;activate(story.getBoundingClientRect().top<=y?"#about":spaces.getBoundingClientRect().top<=y?"#our-space":"")})}window.addEventListener("scroll",track,{passive:true});document.querySelector(".page-shell").addEventListener("scroll",track,{passive:true});
+if(mq.matches)activate(["#our-space","#about"].includes(location.hash)?location.hash:"");
 if(mq.matches&&["#our-space","#about"].includes(location.hash))window.addEventListener("load",()=>jump(location.hash),{once:true});
 })();
 </script>
@@ -698,5 +699,18 @@ html:root body #publicContent :is(.jn-header-policy,.jn-nav-home):focus-visible{
 @media(max-width:650px){html:root body #publicContent>.topbar{border-radius:20px!important;padding:10px!important;gap:6px!important;justify-content:space-between!important}html:root body #publicContent .jn-header-policy{order:2;flex:1 0 100%;min-height:44px;border-radius:12px}html:root body #publicContent .top-actions{order:1;min-width:0;flex-shrink:1!important}html:root body #publicContent .public-nav{order:3;flex-wrap:wrap;gap:4px!important}html:root body #publicContent .public-nav a{padding:6px 9px!important;min-height:44px!important}html:root body #publicContent.mobile-home-view .jn-nav-home{display:none!important}html:root body #publicContent.mobile-home-view>.public-nav a+a:not(.nav-login)::before{display:none}}
 @media(prefers-reduced-transparency:reduce){html:root body #publicContent>.topbar{background:var(--jn-paper)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 </style>
-<script>document.querySelector("#publicContent .jn-nav-home").addEventListener("click",event=>{event.preventDefault();document.querySelector("#publicContent .brand").click();if(matchMedia("(min-width:651px)").matches)window.scrollTo({top:0,behavior:"instant"});});</script></body>
+<script>document.querySelector("#publicContent .jn-nav-home").addEventListener("click",event=>{event.preventDefault();document.querySelector("#publicContent .brand").click();if(matchMedia("(min-width:651px)").matches)window.scrollTo({top:0,behavior:"instant"});});</script><style id="jn-text-navigation">
+html:root body #publicContent .public-nav{gap:0!important;align-items:center!important}
+html:root body #publicContent .public-nav a:not(.nav-login){position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px clamp(12px,1.25vw,20px)!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-decoration:none!important;font-weight:500!important;color:var(--jn-muted-ink)!important;white-space:nowrap!important}
+html:root body #publicContent .public-nav a:not(.nav-login)+a:not(.nav-login){border-inline-start:1px solid transparent!important}
+html:root body #publicContent .public-nav a:not(.nav-login)+a:not(.nav-login)::before{content:""!important;position:absolute;display:block!important;inset-inline-start:-1px;top:50%;transform:translateY(-50%);width:1px;height:16px;background:var(--jn-line);margin:0!important}
+html:root body #publicContent .public-nav a:not(.nav-login)::after{content:"";position:absolute;bottom:3px;left:50%;width:24px;height:2px;border-radius:2px;background:var(--portal-gold);transform:translateX(-50%) scaleX(0);transition:transform .18s ease}
+html:root body #publicContent .public-nav a:not(.nav-login):is([aria-current="location"],.is-current,:hover,:focus-visible){color:var(--portal-gold)!important}
+html:root body #publicContent .public-nav a:not(.nav-login):is([aria-current="location"],.is-current,:hover,:focus-visible)::after{transform:translateX(-50%) scaleX(1)}
+html:root body #publicContent .public-nav a:not(.nav-login):focus:not(:focus-visible){outline:none!important}
+html:root body #publicContent .public-nav a:not(.nav-login):focus-visible{outline:2px solid var(--portal-accent)!important;outline-offset:2px;border-radius:5px!important}
+html:root body #publicContent .public-nav .nav-login{margin-inline-start:12px}
+@media(max-width:650px){html:root body #publicContent .public-nav a:not(.nav-login){padding:7px 9px!important;font-size:12px!important}html:root body #publicContent.mobile-home-view>.public-nav a[href="#our-space"]::before{display:none!important}html:root body #publicContent.mobile-home-view .public-nav a[aria-current="location"]:not(.is-current){color:var(--jn-muted-ink)!important}html:root body #publicContent.mobile-home-view .public-nav a[aria-current="location"]:not(.is-current)::after{transform:translateX(-50%) scaleX(0)}}
+@media(prefers-reduced-motion:reduce){html:root body #publicContent .public-nav a:not(.nav-login)::after{transition:none}}
+</style></body>
 </html>
