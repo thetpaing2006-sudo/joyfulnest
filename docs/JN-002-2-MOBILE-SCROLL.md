@@ -1,0 +1,6 @@
+# JN-002.2 — Mobile scroll recovery
+Baseline: 4e0d5dab522740fb197ca06af94bea2d4c2bdc61 (PR #167). User UAT reported 25/32 pass. Home navigation 7/7, Living Room 0/3, Memories 6/6, Calendar/Kitchen 4/4, Settings 1/5, Other 7/7. Failed cases #8–10 (feed scrolling, jumps, keyboard), #21–24 (General, Members, Invitations/Permissions, Appearance). User reports Settings bottom content obscured by dock.
+Source findings: legacy fixed-height Hub shell and nested scroll feed conflict with mobile block layout; Settings has capped height while overflow is visible and insufficient bottom clearance. Auto-prepending posts can shift reading position.
+Expected: a single document scroll in Hub and Settings; 100px plus safe-area dock clearance; preserve reading anchor on new posts; input focus can scroll into view without dock obstruction; existing Home, Memories, guest and desktop behavior unchanged.
+Actual: mobile-scoped CSS, Hub prepend anchor on document scroll, pull-to-refresh guard, cache versions and source contract. No API or DB changes. Browser/keyboard behavior must be retested on device; source inspection is not proof of functional fix. No preview DB accessed.
+Retest seven failures, plus Home and Memories regression spot checks. Status not accepted until UAT.

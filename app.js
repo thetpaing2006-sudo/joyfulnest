@@ -381,9 +381,14 @@ function mergeHubPosts(posts){
  const fragment=document.createDocumentFragment();
  renderFamilyHubPosts(fresh,fragment);
  if(!ids.size)host.replaceChildren();
- const atTop=host.scrollTop<=4;
+ const documentScroll=document.body.classList.contains("jn-mobile-dock-active")&&getComputedStyle(host).overflowY==="visible";
+ const scroller=documentScroll?document.scrollingElement:host;
+ const atTop=(scroller?.scrollTop||0)<=4;
+ const anchor=documentScroll&&!atTop&&Array.from(host.querySelectorAll("[data-post-id]")).find(el=>el.getBoundingClientRect().bottom>0);
+ const before=anchor?.getBoundingClientRect().top;
  host.prepend(fragment);
- if(atTop)host.scrollTop=0;
+ if(atTop){if(scroller)scroller.scrollTop=0;}
+ else if(anchor&&scroller&&Number.isFinite(before))scroller.scrollTop+=anchor.getBoundingClientRect().top-before;
 }
 async function syncVisibleHub(items,mode="auto"){
  const u=window.currentJoyfulnestUser,identity=hubIdentity(),version=hubVersion;
@@ -462,6 +467,7 @@ function installHubRefresh(){
  page.addEventListener("touchstart",e=>{
   reset();
   if(button.disabled||e.touches.length!==1||e.target.closest("textarea,input,select,button,video,dialog,[contenteditable]"))return;
+  if((document.scrollingElement?.scrollTop||0)>1)return;
   for(let el=e.target;el;el=el.parentElement)if(el.scrollTop>1)return;
   start=e.touches[0];
  },{passive:true});
