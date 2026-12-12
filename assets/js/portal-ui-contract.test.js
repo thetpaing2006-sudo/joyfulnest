@@ -232,7 +232,7 @@ test("JN-002.2 mobile Hub and Settings use document scroll with dock clearance",
 
 test("JN-003 shared content controls load after mobile rules and preserve scoped ownership", () => {
   const shared = readFileSync(new URL("assets/css/portal-shared-controls.css",root),"utf8");
-  assert.ok(html.indexOf("portal-shared-controls.css?v=jn-003-1") > html.indexOf("mobile-viewport.css?v="));
+  assert.ok(html.indexOf("portal-shared-controls.css?v=jn-003-2") > html.indexOf("mobile-viewport.css?v="));
   assert.ok(shared.includes('html:root[lang="my"]'));
   assert.ok(shared.includes("letter-spacing: normal !important"));
   assert.ok(shared.includes(".jn-hub-interactions button.auth-secondary"));
@@ -240,3 +240,11 @@ test("JN-003 shared content controls load after mobile rules and preserve scoped
   assert.ok(shared.includes("max(16px,calc(16px * var(--jn-type-body-scale,1)))"));
   assert.ok(shared.includes(":focus-visible"));
 });
+
+ test("JN-003.2 desktop controls preserve scroll chaining and a separate comment form grid",()=>{
+ const css=readFileSync(new URL("assets/css/portal-shared-controls.css",root),"utf8");
+ assert.ok(css.includes("@media (min-width:901px) and (pointer:fine)"));
+ assert.ok(css.includes("overscroll-behavior-y: auto"));
+ assert.ok(css.includes("grid-template-columns:minmax(0,1fr) auto"));
+ assert.ok(css.includes('html:root[lang="en"]'));
+ });
