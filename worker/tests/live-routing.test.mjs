@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+const source=await readFile(new URL("../src/live-routing.js",import.meta.url),"utf8");
+const {liveRoute,liveChannel,LIVE_LOGICAL_SHARDS}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+assert.equal(liveRoute("family","family-a").objectName,"family-a");
+assert.equal(liveRoute("account","user-a").objectName,"inbox:user-a");
+assert.deepEqual(liveRoute("account","user-a"),liveRoute("account","user-a"));
+assert.throws(()=>liveRoute("invalid","x"));
+assert.throws(()=>liveRoute("family",""));
+const buckets=new Set(Array.from({length:4096},(_,i)=>liveRoute("account","user-"+i).shardId));
+assert.equal(buckets.size,LIVE_LOGICAL_SHARDS);
+let calls=[];
+const env={HUB_LIVE:{idFromName:n=>(calls.push(n),n),get:n=>n}};
+assert.equal(liveChannel(env,"account","user-a"),"inbox:user-a");
+assert.equal(liveChannel(env,"family","family-a"),"family-a");
+assert.deepEqual(calls,["inbox:user-a","family-a"]);
+console.log("Live routing compatibility and deterministic bucket tests passed");
