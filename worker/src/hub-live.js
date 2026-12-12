@@ -7,7 +7,7 @@ export class FamilyHubLive {
  fetch(request){
   if(request.method==="POST"){
    for(const socket of this.ctx.getWebSockets()){
-    try{socket.send("refresh")}catch{/* disconnected */}
+    try{socket.send(new URL(request.url).pathname==="/hub-change"?"hub":"refresh")}catch{/* disconnected */}
    }
    return new Response(null,{status:204});
   }
@@ -47,4 +47,11 @@ export async function notifyInboxes(env,ids){
   const results=await Promise.allSettled(recipients.slice(i,i+5).map(id=>notifyHub(env,"inbox:"+id)));
   if(results.some(r=>r.status==="rejected"))console.warn("Inbox signal unavailable; recover on next sync");
  }
+}
+
+// The author's other devices need a feed update even though no self-notification is stored.
+export async function notifyAuthorHub(env,uid){
+ if(!env.HUB_LIVE||!uid)return;
+ const response=await channel(env,"inbox:"+uid).fetch("https://hub.internal/hub-change",{method:"POST"});
+ if(!response.ok)throw Error("Author hub signal unavailable");
 }

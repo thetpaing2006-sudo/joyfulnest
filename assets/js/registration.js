@@ -49,7 +49,7 @@
    deadline=setTimeout(()=>{if(socket===ws)reconnect()},12000);
    ws.onopen=()=>{
     if(socket!==ws)return;
-    clearTimeout(deadline);delay=2000;pong=Date.now();update();
+    clearTimeout(deadline);delay=2000;pong=Date.now();update();if(!inline)window.dispatchEvent(new Event("jn-live-hub"));
     heartbeat=setInterval(()=>{
      if(!active()||key!==identity()){start();return}
      if(Date.now()-pong>75000){reconnect();return}
@@ -62,6 +62,7 @@
     if(socket!==ws)return;
     if(e.data==="pong")pong=Date.now();
     if(e.data==="refresh")update();
+    if(e.data==="hub"&&!inline)window.dispatchEvent(new Event("jn-live-hub"));
    };
    ws.onerror=ws.onclose=()=>{if(socket===ws)reconnect()};
   }
