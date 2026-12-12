@@ -11,11 +11,11 @@ export class FamilyHubLive {
    if(url.pathname==="/revoke"){
     const tag=url.searchParams.get("tag");
     if(!tag||! /^(session|family|user|waiting):[a-zA-Z0-9_-]{1,80}$/.test(tag))return new Response(null,{status:400});
-    for(const socket of this.ctx.getWebSockets(tag)){try{socket.close(1008,"Access changed")}catch{}}
+    for(const socket of this.ctx.getWebSockets()){try{const tags=this.ctx.getTags(socket);if(!tags.length||tags.includes(tag))socket.close(1008,"Access changed")}catch{}}
     return new Response(null,{status:204});
    }
    for(const socket of this.ctx.getWebSockets()){
-    try{const url=new URL(request.url),path=url.pathname;if(path==="/signals"){for(const kind of url.searchParams.getAll("kind"))if(["refresh","hub","room-memories"].includes(kind))socket.send(kind);continue;}socket.send(path==="/hub-change"?"hub":/^\/room-(calendar|calendar-private|kitchen|personal|memories)$/.test(path)?path.slice(1):"refresh")}catch{/* disconnected */}
+    try{if(socket.readyState!==1)continue;if(!this.ctx.getTags(socket).length){socket.close(1008,"Reconnect required");continue;}const url=new URL(request.url),path=url.pathname;if(path==="/signals"){for(const kind of url.searchParams.getAll("kind"))if(["refresh","hub","room-memories"].includes(kind))socket.send(kind);continue;}socket.send(path==="/hub-change"?"hub":/^\/room-(calendar|calendar-private|kitchen|personal|memories)$/.test(path)?path.slice(1):"refresh")}catch{/* disconnected */}
    }
    return new Response(null,{status:204});
   }
