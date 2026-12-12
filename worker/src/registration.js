@@ -1,4 +1,4 @@
-import {connectInbox,notifyInboxes} from "./hub-live.js";
+import {connectInbox,notifyInboxes,revokeLiveAccess} from "./hub-live.js";
 // Account registration and Google identity are separate from Google Drive authorization.
 export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual}){
  function admins(env,familyId){
@@ -63,7 +63,7 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
    if(!validOrigin(request,env))return json({error:"Invalid origin."},403);
    const b=await readJson(request),target=String(b.familyId||"");
    const m=await env.DB.prepare("SELECT family_id FROM family_members WHERE user_id=? AND family_id=? AND status='active'").bind(session.user_id,target).first();if(!m)return json({error:"Family access unavailable."},403);
-   const token=await createSession(env.DB,session.user_id,target);if(session.session_id)await env.DB.prepare("DELETE FROM sessions WHERE id=? AND user_id=?").bind(session.session_id,session.user_id).run();return respond({ok:true},[sessionCookie(token)]);
+   const token=await createSession(env.DB,session.user_id,target);if(session.session_id){await env.DB.prepare("DELETE FROM sessions WHERE id=? AND user_id=?").bind(session.session_id,session.user_id).run();await revokeLiveAccess(env,{userId:session.user_id,familyId:session.family_id,sessionId:session.session_id});}return respond({ok:true},[sessionCookie(token)]);
   }
   if(path==="/api/auth/guest-invitation"&&request.method==="POST"){
    const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
@@ -78,7 +78,8 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
   if(path==="/api/auth/notifications/live"&&request.method==="GET"){
    if(!validOrigin(request,env)||request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return json({error:"Invalid connection."},403);
    const session=await getSession(request,env);
-   return connectInbox(request,env,session?.user_id||(await waitingUser(request,env))?.id);
+   const waiting=session?null:await waitingUser(request,env);
+   return connectInbox(request,env,session?.user_id||waiting?.id,session,waiting?await sha256(cookieValue(request,waitingCookie)):null);
   }
   if(path==="/api/auth/notifications"){
    const session=await getSession(request,env),waiting=session?null:await waitingUser(request,env),uid=session?.user_id||waiting?.id;if(!uid)return json({error:"Unauthorized."},401);
@@ -140,7 +141,7 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
   }
   if(path==="/api/auth/waiting"&&request.method==="GET"){const u=await waitingUser(request,env);return u?waitingResult(env,u,request):json({error:"Sign in again."},401)}
   if(path==="/api/auth/waiting/join"&&request.method==="POST"){if(!validOrigin(request,env))return json({error:"Invalid origin."},403);const u=await waitingUser(request,env);if(!u)return json({error:"Sign in again."},401);if(await activeUser(env,u.id))return waitingResult(env,u,request);const b=await readJson(request);return await claim(env,u,String(b.code||"").trim())?waitingResult(env,u,request):json({error:"Invalid, expired or used code, or email does not match."},400)}
-  if(path==="/api/auth/waiting/logout"&&request.method==="POST"){if(!validOrigin(request,env))return json({error:"Invalid origin."},403);const t=cookieValue(request,waitingCookie);if(t)await env.DB.prepare("DELETE FROM app_settings WHERE key=?").bind(key("waiting",await sha256(t))).run();return respond({ok:true},[clear(waitingCookie)])}
+  if(path==="/api/auth/waiting/logout"&&request.method==="POST"){if(!validOrigin(request,env))return json({error:"Invalid origin."},403);const t=cookieValue(request,waitingCookie);if(t){const waiting=await waitingUser(request,env),hash=await sha256(t);await env.DB.prepare("DELETE FROM app_settings WHERE key=?").bind(key("waiting",hash)).run();if(waiting)await revokeLiveAccess(env,{userId:waiting.id,waitingHash:hash});}return respond({ok:true},[clear(waitingCookie)])}
   if(path==="/api/auth/invite-preview"&&request.method==="POST"){
    if(!validOrigin(request,env))return json({error:"Invalid origin."},403);
    const b=await readJson(request),code=String(b.code||"").toLowerCase();if(!/^[a-f0-9]{32}$/.test(code))return json({error:"Invalid invitation."},400);
@@ -184,6 +185,7 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
     if(m.status==="invited"&&b.status==="active"){profileClaim=await env.DB.prepare("SELECT p.id,p.user_id FROM family_profile_claims c JOIN invitations i ON i.id=c.invitation_id JOIN users u ON u.email=i.email JOIN family_persons p ON p.family_id=c.family_id AND p.id=c.person_id WHERE c.family_id=? AND u.id=? AND i.accepted_at IS NOT NULL AND i.revoked_at IS NULL ORDER BY i.accepted_at DESC LIMIT 1").bind(session.family_id,m.user_id).first();if(profileClaim&&(profileClaim.user_id&&profileClaim.user_id!==m.user_id||await env.DB.prepare("SELECT id FROM family_persons WHERE family_id=? AND user_id=? AND id<>?").bind(session.family_id,m.user_id,profileClaim.id).first()))return json({error:"Profile already linked or conflicting profile exists."},409);}
     const membershipChange=await env.DB.batch([env.DB.prepare("UPDATE family_members SET role=?,status=? WHERE id=? AND family_id=? AND role=? AND status=? AND (? IS NULL OR EXISTS(SELECT 1 FROM family_persons p WHERE p.family_id=family_members.family_id AND p.id=? AND (p.user_id IS NULL OR p.user_id=family_members.user_id))) AND (?<>\'active\' OR ?=\'guest\' OR NOT EXISTS(SELECT 1 FROM family_members other WHERE other.user_id=family_members.user_id AND other.id<>family_members.id AND other.role<>\'guest\' AND other.status IN (\'active\',\'suspended\')))").bind(b.role||m.role,b.status||m.status,m.id,session.family_id,m.role,m.status,profileClaim?.id||null,profileClaim?.id||null,b.status||m.status,b.role||m.role),...(b.status==="removed"||m.status==="invited"&&b.status==="active"||b.role!==undefined&&b.role!==m.role?[env.DB.prepare("DELETE FROM family_guest_permissions WHERE family_id=? AND user_id=? AND changes()=1").bind(session.family_id,m.user_id)]:[]),env.DB.prepare("DELETE FROM sessions WHERE user_id=? AND family_id=? AND EXISTS(SELECT 1 FROM family_members WHERE id=? AND status<>'active')").bind(m.user_id,session.family_id,m.id),...(profileClaim?[env.DB.prepare("UPDATE family_persons SET user_id=?,updated_at=? WHERE family_id=? AND id=? AND user_id IS NULL AND EXISTS(SELECT 1 FROM family_members WHERE id=? AND status=\'active\')").bind(m.user_id,now,session.family_id,profileClaim.id,m.id)]:[])]);
     if(!membershipChange[0].meta?.changes)return json({error:"Membership changed or another primary family exists."},409);
+    if(b.status==="removed"||b.status==="suspended"||(b.role!==undefined&&b.role!==m.role))await revokeLiveAccess(env,{userId:m.user_id,familyId:session.family_id});
     if(m.status==="invited"&&["active","removed"].includes(b.status)){await store(env,key("notification",m.user_id+"."+crypto.randomUUID()),{type:b.status==="active"?"join_approved":"join_declined",familyId:session.family_id,familyName:session.family_name,createdAt:now,read:false}).run();ctx.waitUntil(notifyInboxes(env,[m.user_id]));admins(env,session.family_id);}
     return json({ok:true});
    }
