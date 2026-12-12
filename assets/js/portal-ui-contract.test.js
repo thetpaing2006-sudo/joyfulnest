@@ -60,7 +60,9 @@ test("Family Hub feed and composer use live authenticated post APIs", () => {
   assert.ok(html.includes('id="hubFeed"'));
   assert.ok(html.includes('id="hubPostDraft"'));
   assert.ok(app.includes("loadFamilyHubPosts()"));
-  assert.ok(app.includes("window.JoyfulnestAPI.createFamilyHubPost(body,document.getElementById('hubPostAudience')?.value||'family')"));
+  assert.ok(app.includes("audience=document.getElementById('hubPostAudience')?.value||'family'"));
+  assert.ok(app.includes("window.JoyfulnestAPI.createFamilyHubPost(body,audience)"));
+  assert.ok(app.includes("mergeHubPosts([{...result.post,audience}])"));
   assert.ok(worker.includes('url.pathname === "/api/family/hub/posts"'));
   assert.ok(worker.includes("WHERE p.family_id = ? AND p.deleted_at IS NULL"));
   assert.ok(worker.includes("VALUES (?, ?, ?, ?, 'family', ?, ?)"));
