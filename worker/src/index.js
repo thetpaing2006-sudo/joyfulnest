@@ -276,7 +276,7 @@ async function handleFamilyHome(request, env, session) {
 }
 
 async function guestAllowed(env,session,permission){if(session.role!=="guest")return true;const row=await env.DB.prepare("SELECT enabled FROM family_guest_permissions WHERE family_id=? AND user_id=? AND permission=?").bind(session.family_id,session.user_id,permission).first();return row?.enabled===1;}
-async function handleListFamilyHubPosts(env, session, postId = null) {
+async function handleListFamilyHubPosts(env, session, postId = null, after = null) {
   if(!await guestAllowed(env,session,"living_room_read"))return json({error:"Shared living room access is restricted."},403);
   const rows = await env.DB.prepare(`
     SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
@@ -290,9 +290,10 @@ async function handleListFamilyHubPosts(env, session, postId = null) {
     JOIN family_members fm ON fm.user_id = u.id AND fm.family_id = p.family_id AND fm.status = 'active'
     WHERE p.family_id = ? AND p.deleted_at IS NULL AND p.visibility = 'family' AND u.status = 'active' AND (?=0 OR (a.key IS NOT NULL AND (l.key IS NULL OR (m.id IS NOT NULL AND ma.key IS NOT NULL AND ?=1))))
     AND (? IS NULL OR p.id = ?)
+    ${after?`AND p.created_at >= COALESCE((SELECT created_at FROM family_hub_posts WHERE id=? AND family_id=?),'') AND p.id<>?`:''}
     ORDER BY p.created_at DESC
     LIMIT 100
-  `).bind(session.family_id,session.role==='guest'?1:0,await guestAllowed(env,session,'memories_read')?1:0,postId,postId).all();
+  `).bind(session.family_id,session.role==='guest'?1:0,await guestAllowed(env,session,'memories_read')?1:0,postId,postId,...(after?[after,session.family_id,after]:[])).all();
   return json({ posts: rows.results || [] });
 }
 
@@ -2350,7 +2351,7 @@ export default {
             ORDER BY p.created_at DESC LIMIT 1`).bind(session.family_id).first();
           return json({id:latest?.id||null});
         }
-        return await handleListFamilyHubPosts(env, session, url.searchParams.get('postId'));
+        return await handleListFamilyHubPosts(env, session, url.searchParams.get('postId'),url.searchParams.get('after'));
       }
       if (url.pathname === "/api/family/hub/posts" && request.method === "POST") {
         const session = await getSession(request, env);

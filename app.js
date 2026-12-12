@@ -377,7 +377,9 @@ function mergeHubPosts(posts){
  const fragment=document.createDocumentFragment();
  renderFamilyHubPosts(fresh,fragment);
  if(!ids.size)host.replaceChildren();
+ const atTop=host.scrollTop<=4;
  host.prepend(fragment);
+ if(atTop)host.scrollTop=0;
 }
 async function syncVisibleHub(items,mode="auto"){
  const u=window.currentJoyfulnestUser,identity=hubIdentity(),version=hubVersion;
@@ -388,12 +390,9 @@ async function syncVisibleHub(items,mode="auto"){
  hubSyncing=true;
  try{
   const signal=globalThis.AbortSignal?.timeout?.(12000);
-  if(mode==="check"){
-   const head=await window.JoyfulnestAPI.request("/family/hub/posts?head=1",{signal});
-   if(version!==hubVersion||identity!==hubIdentity()||document.hidden||document.getElementById("familyHubPage").hidden)return false;
-   if(!head.id||document.querySelector("#hubFeed [data-post-id]")?.dataset.postId===head.id)return true;
-  }
-  const {posts}=await window.JoyfulnestAPI.request("/family/hub/posts",{signal});
+  const first=document.querySelector("#hubFeed [data-post-id]")?.dataset.postId;
+  const cursor=mode==="check"&&first&&!hubTarget?"?after="+encodeURIComponent(first):"";
+  const {posts}=await window.JoyfulnestAPI.request("/family/hub/posts"+cursor,{signal});
   if(version!==hubVersion||identity!==hubIdentity()||document.getElementById("familyHubPage").hidden)return;
   if(hubTarget&&mode!=="manual"){
    const index=posts.findIndex(p=>p.id===hubTarget);
@@ -403,12 +402,19 @@ async function syncVisibleHub(items,mode="auto"){
    mergeHubPosts(posts);
   }
   if(latest&&posts.some(p=>p.id===latest.resourceId))hubSignal=latest.id;
+  hubSyncStatus(true);
   return true;
- }catch{return false;}
+ }catch(error){if(version===hubVersion&&identity===hubIdentity())hubSyncStatus(false,error?.status);return false;}
  finally{hubSyncing=false}
 }
 // Notification delivery can lag, and the uploader never receives a self notification.
+function hubSyncStatus(ok,status){
+ const el=document.getElementById("hubSyncStatus");
+ if(!el)return;
+ el.textContent=ok?"✓ "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}):homeText("Retrying","ပြန်စစ်နေပါတယ်")+(status?" ("+status+")":"");
+}
 setInterval(()=>syncVisibleHub(null,"check"),20000);
+window.addEventListener("pageshow",()=>syncVisibleHub(null,"check"));
 function installHubRefresh(){
  const page=document.getElementById("familyHubPage"),button=document.getElementById("hubRefresh");
  if(!page||!button)return;
@@ -463,9 +469,11 @@ async function loadFamilyHubPosts(postId=null){
  loading.textContent=language==="my"?"မိသားစု Post များကို ဖတ်ရှုနေပါသည်…":"Loading family posts…";
  host.append(loading);
  try{
-  const posts=await window.JoyfulnestAPI.listFamilyHubPosts(postId);
+  const posts=await window.JoyfulnestAPI.listFamilyHubPosts(postId,globalThis.AbortSignal?.timeout?.(15000));
   if(version!==hubVersion||identity!==hubIdentity())return false;
   renderFamilyHubPosts(posts);
+  host.scrollTop=0;
+  hubSyncStatus(true);
   if(postId){const target=Array.from(host.querySelectorAll('[data-post-id]')).find(el=>el.dataset.postId===postId);if(!target){host.textContent=homeText('This post is no longer available.','ဤပို့စ်ကို ကြည့်ရှု၍မရတော့ပါ။');return false;}target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'});target.style.outline='2px solid currentColor';setTimeout(()=>target.style.outline='',2500);return true;}
  }catch(error){
   if(version!==hubVersion||identity!==hubIdentity())return false;
