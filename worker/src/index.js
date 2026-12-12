@@ -1091,6 +1091,22 @@ async function handleOriginalStatus(env,session,mediaId){
   originalStatusCache.set(key,{at:Date.now(),status});
   return json({status},200,{"Cache-Control":"no-store"});
 }
+async function handleAlbumAudience(request,env,session,albumId){
+ if(!session||!["owner","family_admin"].includes(session.role))return json({error:"Owner or Admin required."},403);
+ const f=session.family_id,k="album.audience."+albumId,db=env.DB;
+ if(!await db.prepare("SELECT id FROM family_memory_albums WHERE id=? AND family_id=?").bind(albumId,f).first())return json({error:"Album not found."},404);
+ if(request.method==="GET"){const row=await db.prepare("SELECT value_json FROM app_settings WHERE key=? AND family_id=? AND scope='family'").bind(k,f).first();return json({audience:row?.value_json==="true"?"guests":"family"})}
+ if(request.method!=="PATCH")return json({error:"Method not allowed."},405);const b=await readJson(request);if(!["family","guests"].includes(b?.audience))return json({error:"Invalid audience."},400);
+ await db.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,'family',?,?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_by=excluded.updated_by,updated_at=excluded.updated_at WHERE family_id=excluded.family_id AND scope='family'").bind(k,b.audience==="guests"?"true":"false",f,session.user_id,new Date().toISOString()).run();return json({ok:true,audience:b.audience});
+}
+async function handleGuestMemories(request,env,session,mediaId){
+ if(!session||session.role!=="guest"||!await guestAllowed(env,session,"memories_read"))return json({error:"Shared memory access restricted."},403);
+ const db=env.DB,f=session.family_id;
+ const base=" FROM family_media m JOIN family_memory_albums a ON a.id=m.album_id AND a.family_id=m.family_id JOIN app_settings s ON s.key='album.audience.'||a.id AND s.family_id=a.family_id AND s.scope='family' AND s.value_json='true' WHERE m.family_id=? AND m.moderation_status='approved'";
+ if(mediaId){const row=await db.prepare("SELECT m.id"+base+" AND m.id=?").bind(f,mediaId).first();if(!row)return json({error:"Memory not found."},404);const r=await handleServeApprovedMemory(request,env,session,mediaId);const h=new Headers(r.headers);h.set("Cache-Control","private, no-store");return new Response(r.body,{status:r.status,headers:h})}
+ const offset=Number(new URL(request.url).searchParams.get("offset")||0);if(!Number.isSafeInteger(offset)||offset<0)return json({error:"Invalid offset."},400);
+ const rows=await db.prepare("SELECT m.id,m.caption,m.media_type AS mediaType,a.name AS albumName"+base+" ORDER BY m.created_at DESC,m.id LIMIT 51 OFFSET ?").bind(f,offset).all();const items=rows.results||[];return json({memories:items.slice(0,50),hasMore:items.length>50});
+}
 async function handleServeApprovedMemory(request, env, session, mediaId) {
   const media = await env.DB.prepare("SELECT album_id, drive_file_id, mime_type, file_name, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
@@ -2280,7 +2296,7 @@ export default {
       if (url.pathname !== "/api/drive/callback" && /^\/(?:api\/(?:memories|memory-albums|drive|family\/hub)(?:\/|$)|media\/family\/)/.test(url.pathname)) {
         const access = await getSession(request, env);
         if (!access) return json({ error: "Unauthorized." }, 401);
-        if (access.role === "guest") return json({ error: "Family directory access only." }, 403);
+        if (access.role === "guest" && url.pathname !== "/api/family/hub/posts") return json({ error: "Family directory access only." }, 403);
         if (url.pathname.startsWith("/media/family/") && url.pathname.split("/")[3] !== access.family_id) return json({ error: "Memory not found." }, 404);
       }
       if (["/api/platform/content","/api/admin/content"].includes(url.pathname)) return await handlePortalCopy(request,env,url.pathname==="/api/admin/content"?await getSession(request,env):null);
@@ -2288,6 +2304,8 @@ export default {
       const profileAssetMatch=url.pathname.match(/^\/api\/family\/appearance\/photo\/([a-f0-9-]{36})$/);
       if(profileAssetMatch&&request.method==="GET")return await handleProfilePhotoContent(request,env,await getSession(request,env),profileAssetMatch[1]);
       if (url.pathname==="/api/family/appearance") return await handleSpaceCustomization(request,env,await getSession(request,env));
+      const audienceMatch=url.pathname.match(/^\/api\/family\/album-audience\/([^/]+)$/);if(audienceMatch)return await handleAlbumAudience(request,env,await getSession(request,env),audienceMatch[1]);
+      const guestMemoryMatch=url.pathname.match(/^\/api\/family\/shared-memories(?:\/([^/]+))?$/);if(guestMemoryMatch&&request.method==="GET")return await handleGuestMemories(request,env,await getSession(request,env),guestMemoryMatch[1]);
       if (url.pathname === "/api/family/relations") return await handleFamilyRelations(request,env,await getSession(request,env),{json,readJson});
       if (url.pathname === "/api/family/persons") return await handleFamilyPersons(request,env,await getSession(request,env),{json,readJson});
       if (url.pathname.startsWith("/api/family/rooms/")) {
