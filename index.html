@@ -85,7 +85,14 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
 .jn-family-selector{max-width:440px!important;width:calc(100% - 32px)!important;padding:24px!important}.jn-family-selector[open]{display:grid;gap:16px}.jn-family-selector [hidden]{display:none!important}.jn-family-selector h2,.jn-family-selector h3{margin:0}.jn-family-options{display:grid;gap:10px}.jn-family-option{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:12px;border:1px solid var(--jn-line,currentColor);border-radius:14px;background:transparent;color:inherit;cursor:pointer}.jn-family-option[aria-current=true]{border-color:var(--jn-accent,#c8a46b)}.jn-family-option-avatar{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;background:rgba(128,128,128,.15);font-weight:700}.jn-family-option-copy{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}.jn-family-option-copy small{opacity:.75}.jn-family-option-state{font-size:1.25rem}.jn-family-join{margin-top:8px}.jn-family-selector .registration-form{gap:12px}
 .jn-family-switcher{white-space:nowrap;min-width:0;padding-inline:10px!important;font-size:.8rem!important}
 @media(max-width:600px){.jn-guest-visit .family-space-room-grid{grid-template-columns:1fr!important}.jn-guest-visit .family-space-room{min-height:120px}.dashboard-top-controls.jn-guest-header{flex-wrap:wrap!important;overflow:visible!important;gap:6px!important}.jn-family-switcher{flex:0 0 auto}}
-</style></head>
+</style><style>
+@media(max-width:760px), (pointer:coarse) and (max-width:900px){
+ body.jn-keyboard-open #familyMobileNav{visibility:hidden;pointer-events:none}
+ #hubFeed textarea,.jn-guest-room textarea,#hubPostDraft{font-size:16px;scroll-margin-block:16px;max-width:100%;box-sizing:border-box}
+ .jn-hub-interactions{min-width:0;overflow-wrap:anywhere}
+}
+</style>
+</head>
 <body class="app-auth-pending">
   <div class="app-startup" id="appStartup" role="status" aria-live="polite"><img class="jn-startup-logo" src="./assets/brand/joyfulnest-logo.png?v=20261207-2" alt="Joyfulnest" fetchpriority="high"><span class="app-startup-loader" aria-hidden="true"></span><span class="jn-loading-label">Loading…</span></div>
   <main class="page-shell">
@@ -512,10 +519,10 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
   <script src="./assets/js/space-customization.js?v=theme-first-paint-3"></script>
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=biography-2"></script>
-  <script src="./app.js?v=jn-002-3-recovery-1"></script>
+  <script src="./app.js?v=jn-002-3-recovery-2"></script>
 
   <script src="./assets/js/registration.js?v=jn-002-3-recovery-1"></script>
-  <script src="./assets/js/mobile-viewport.js?v=mobile-screen-fit-7"></script>
+  <script src="./assets/js/mobile-viewport.js?v=jn-002-3-recovery-2"></script>
 <style id="family-settings-layout-fix">
 html:root body #familySettingsPage #familySettingsTabs{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch;justify-content:flex-start;gap:4px;width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:5px 0 8px;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);margin:0 0 22px;box-sizing:border-box}
 html:root body #familySettingsPage #familySettingsTabs>button{flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:none!important;min-height:44px;padding:9px 18px!important;white-space:nowrap!important;overflow-wrap:normal!important;border:0!important;border-radius:10px!important;background:transparent!important;color:inherit!important;box-shadow:none!important;position:relative;line-height:1.8}
