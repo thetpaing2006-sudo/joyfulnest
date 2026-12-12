@@ -34,11 +34,20 @@ test('post interactions enforce session, family, audience, origin and idempotenc
  const req=(id,method='GET',body,authenticated=true,origin='https://fixture.test')=>worker.fetch(new Request('https://fixture.test/api/family/hub/interactions?postId='+id,{method,headers:{origin,'content-type':'application/json',...(authenticated?{cookie:'jn_session='+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})}),env,{});
  assert.equal((await req('shared','GET',undefined,false)).status,401);
  assert.equal((await req('shared','POST',{body:'bad'},true,'https://other.test')).status,403);
- for(const id of ['private','foreign','deleted','linked','missing']){
+ for(const id of ['private','foreign','deleted','missing']){
   assert.equal((await req(id)).status,404);
   assert.equal((await req(id,'POST',{body:'denied'})).status,404);
   assert.equal((await req(id,'PUT',{active:true})).status,404);
  }
+ // A guest-shared post grants access to its approved attachment, not its source album.
+ assert.equal((await req('linked')).status,200);
+ assert.equal((await req('linked','POST',{body:'Shared photo'})).status,200);
+ assert.equal((await req('linked','PUT',{active:true})).status,200);
+ raw.exec("UPDATE family_media SET moderation_status='pending' WHERE id='media'");
+ assert.equal((await req('linked')).status,404);
+ raw.exec("UPDATE family_media SET moderation_status='approved' WHERE id='media'");
+ raw.exec("DELETE FROM app_settings WHERE key='hub.audience.linked'");
+ assert.equal((await req('linked')).status,404);
  assert.equal((await req('shared','POST',{body:' '})).status,400);
  assert.equal((await req('shared','POST',{body:'x'.repeat(2001)})).status,400);
  assert.equal((await req('shared','PUT',{active:'true'})).status,400);
@@ -51,6 +60,6 @@ test('post interactions enforce session, family, audience, origin and idempotenc
  assert.equal((await req('shared')).status,404);
  raw.exec("UPDATE family_members SET status='removed' WHERE user_id='g'");
  assert.equal((await req('shared')).status,401);
- assert.equal(raw.prepare('SELECT COUNT(*) AS n FROM hub_post_comments').get().n,1);
+ assert.equal(raw.prepare('SELECT COUNT(*) AS n FROM hub_post_comments').get().n,2);
  }finally{raw.close()}
 });
