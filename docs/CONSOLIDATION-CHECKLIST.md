@@ -6,7 +6,7 @@ This is the active delivery checklist; older plans are historical where they con
 Pending = not inspected; In progress = actively investigated; Needs fix = observed defect or gap; Verified = explicit test evidence; Accepted = product owner acceptance in production. Build success alone is not visual or functional acceptance. Record PR, test evidence and remaining limitations for each item.
 
 ## Current checkpoint — 2026-12-12
-Historical baseline PR #163 is not the current release. GitHub confirms PRs #164–174 merged; latest observed merge #174 (`b916e47df03a8437190c4638c758260de72b7caf`). Production deployment not independently rechecked in this reconciliation.
+Historical baseline PR #163 is not the current release. PR #176 merged as `d6265d7`; owner production UAT recorded 10/10 Pass on 2026-12-12.
 
 | Task | Evidence | Status |
 | --- | --- | --- |
@@ -14,12 +14,13 @@ Historical baseline PR #163 is not the current release. GitHub confirms PRs #164
 | JN-002 | PR #166; owner UAT 8/8 pass | Verified functional navigation |
 | JN-002.1 | PR #167; mobile UAT 25/32 pass | Seven failures tracked |
 | JN-002.2 | PR #168; feed, four Settings sections and two regressions passed; reading stability and comment keyboard initially blocked | Seven retest passes, two superseded by JN-002.3 |
-| JN-002.3 | PRs #169–174: post interactions, guest recovery, scoped shared photo access, guest settings, language/card artwork | Merged; final card fix user confirmed working; full interaction regression acceptance not established |
-| JN-002.4 | Interaction stability: multi-session reaction fixture, keyboard-aware refresh, refresh on window focus | Implemented on branch; CI and targeted production UAT required |
+| JN-002.3 | PRs #169–174: post interactions, guest recovery, scoped shared photo access, guest settings, language/card artwork | Merged; final card fix user confirmed working; targeted interaction regression accepted in JN-002.4 |
+| JN-002.4 | PR #176; owner production UAT 10/10 Pass | Accepted |
+| JN-003 | Typography, buttons and forms — scoped shared-control foundation | In progress |
 
 Earlier JN-002.3 UAT flagged multi-member reaction persistence and mobile reading/keyboard stability; do not mark these passed without explicit later evidence. Guest final recovery reported shared photo viewing, return to Living Room, private album denial and shared-photo access despite private album all passed. Home card artwork follow-up #174 reported working by owner. Preserve these results; do not request a full repeat UAT unless a regression requires it.
 
-Next: verify JN-002.4 CI and deployment, then targeted UAT for multi-member counts/persistence, mobile keyboard and reading stability. Existing accepted Guest/Home fixes are outside this scope. This checkpoint is the handoff for future conversations. Update it after every merged PR and UAT; distinguish merged, verified and accepted.
+Next: JN-003 typography, buttons and forms; see [PROJECT-STATUS.md](PROJECT-STATUS.md). JN-002 recovery acceptance is closed; broader visual and security audits remain open.
 
 ## Phase 1 — audit
 - [x] Pin baseline and verify build checks (GitHub JavaScript + Cloudflare Workers Builds success).

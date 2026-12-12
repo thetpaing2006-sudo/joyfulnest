@@ -228,3 +228,15 @@ test("JN-002.2 mobile Hub and Settings use document scroll with dock clearance",
  assert.ok(app.includes("scroller.scrollTop+=anchor.getBoundingClientRect().top-before"));
  assert.ok(app.includes("document.scrollingElement?.scrollTop"));
 });
+
+
+test("JN-003 shared content controls load after mobile rules and preserve scoped ownership", () => {
+  const shared = readFileSync(new URL("assets/css/portal-shared-controls.css",root),"utf8");
+  assert.ok(html.indexOf("portal-shared-controls.css?v=jn-003-1") > html.indexOf("mobile-viewport.css?v="));
+  assert.ok(shared.includes('html:root[lang="my"]'));
+  assert.ok(shared.includes("letter-spacing: normal !important"));
+  assert.ok(shared.includes(".jn-hub-interactions button.auth-secondary"));
+  assert.ok(shared.includes("min-height: 44px"));
+  assert.ok(shared.includes("max(16px,calc(16px * var(--jn-type-body-scale,1)))"));
+  assert.ok(shared.includes(":focus-visible"));
+});

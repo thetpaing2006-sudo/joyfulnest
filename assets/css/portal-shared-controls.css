@@ -1,0 +1,38 @@
+/* JN-003: shared content controls. Existing theme and typography tokens remain authoritative.
+   Deliberately exclude navigation, album/viewer controls and full-width authentication actions. */
+html:root[lang="my"] body .page-shell :is(#dashboard,#familySettingsPage,#familyHubPage,#familyRoomPage) :is(.card-kicker,.family-setting-help,.hub-post p,.family-home-feature-copy p) {
+  letter-spacing: normal !important;
+  line-height: 1.75;
+}
+html:root body :is(.jn-hub-interactions,.registration-form) :is(button.auth-secondary,button.family-save-button) {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+html:root[lang="my"] body :is(.jn-hub-interactions,.registration-form) :is(button,label,textarea,input,select) {
+  letter-spacing: normal !important;
+  line-height: 1.75;
+}
+html:root body .jn-hub-interactions button.auth-secondary {
+  width: auto !important;
+  min-width: 44px;
+  flex: 0 0 auto;
+  padding: 8px 14px;
+}
+html:root body :is(.jn-hub-interactions,.registration-form) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),textarea,select) {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  font-family: var(--jn-type-ui,var(--portal-ui));
+}
+html:root body :is(.jn-hub-interactions,.registration-form) :is(button,input,textarea,select):focus-visible {
+  outline: 2px solid var(--portal-gold,#ad9863);
+  outline-offset: 2px;
+}
+@media (max-width:760px), (pointer:coarse) and (max-width:900px) {
+  html:root body :is(.jn-hub-interactions,.registration-form) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),textarea,select) {
+    font-size: max(16px,calc(16px * var(--jn-type-body-scale,1))) !important;
+  }
+}

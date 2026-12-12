@@ -1,0 +1,21 @@
+# Joyfulnest project status
+
+2026-12-12 | Existing product consolidation; no rewrite.
+
+## Latest accepted checkpoint
+PR #176, main merge `d6265d700e750c3762ec4539256462bc8aecdc91`. GitHub CI passed. Product owner reported production UAT 10/10 Pass:
+1. Create post
+2. Send comment
+3. Add/remove reaction
+4. Two accounts aggregate correctly
+5. Reaction and comment persist after refresh
+6. Reading position stable
+7. Keyboard leaves input and Send visible
+8. Sending preserves scroll
+9. Guest shared-post reaction/comment
+10. Guest private-post denial
+
+JN-002.4 accepted; no repeat UAT unless regression. Earlier PRs #173–175 remain merged. Broader audit tasks are not automatically accepted.
+
+## Next: JN-003 — Typography, Buttons & Forms
+Inspect existing typography scales, Myanmar tracking, control sizing and responsive forms. Preserve approved colors, font selection, navigation, roles and album/viewer styles. Start with scoped shared controls; visual verification required before acceptance. No preview DB or production data writes. See [master checklist](CONSOLIDATION-CHECKLIST.md).
