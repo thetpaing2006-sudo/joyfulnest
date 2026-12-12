@@ -265,6 +265,7 @@ async function handleFamilyHome(request, env, session) {
 }
 
 async function handleListFamilyHubPosts(env, session) {
+  if(session.role==='guest')return json({error:'Guest access to private posts is restricted.'},403);
   const rows = await env.DB.prepare(`
     SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
            u.id AS authorId, u.display_name AS authorName
@@ -279,6 +280,7 @@ async function handleListFamilyHubPosts(env, session) {
 }
 
 async function handleCreateFamilyHubPost(request, env, session) {
+  if(session.role==='guest')return json({error:'Guest posting is restricted.'},403);
   const body = await readJson(request);
   const text = String(body.body || "").trim();
   if (!text || text.length > 5000) {
