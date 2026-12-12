@@ -278,9 +278,8 @@ async function handleFamilyHome(request, env, session) {
   return json({ featured:album||null, activity });
 }
 
-async function guestAllowed(env,session,permission){if(session.role!=="guest")return true;const row=await env.DB.prepare("SELECT enabled FROM family_guest_permissions WHERE family_id=? AND user_id=? AND permission=?").bind(session.family_id,session.user_id,permission).first();return row?.enabled===1;}
+async function guestAllowed(env,session,permission){if(session.role!=="guest"||["living_room_read","memories_read"].includes(permission))return true;const row=await env.DB.prepare("SELECT enabled FROM family_guest_permissions WHERE family_id=? AND user_id=? AND permission=?").bind(session.family_id,session.user_id,permission).first();return row?.enabled===1;}
 async function handleListFamilyHubPosts(env, session, postId = null, after = null) {
-  if(!await guestAllowed(env,session,"living_room_read"))return json({error:"Shared living room access is restricted."},403);
   const rows = await env.DB.prepare(`
     SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
            u.id AS authorId, u.display_name AS authorName, CASE WHEN a.key IS NULL THEN 'family' ELSE 'guests' END AS audience, m.id AS memoryId, m.media_type AS memoryType
@@ -297,7 +296,7 @@ async function handleListFamilyHubPosts(env, session, postId = null, after = nul
     ORDER BY p.created_at DESC
     LIMIT 100
   `).bind(session.family_id,session.role==='guest'?1:0,await guestAllowed(env,session,'memories_read')?1:0,postId,postId,...(after?[after,session.family_id,after]:[])).all();
-  return json({ posts: rows.results || [] });
+  return json({ posts: rows.results || [], canPost:await guestAllowed(env,session,"living_room_post") });
 }
 
 async function handleCreateFamilyHubPost(request, env, session, ctx) {
@@ -1113,7 +1112,7 @@ async function handleAlbumAudience(request,env,session,albumId){
  await db.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,'family',?,?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_by=excluded.updated_by,updated_at=excluded.updated_at WHERE family_id=excluded.family_id AND scope='family'").bind(k,b.audience==="guests"?"true":"false",f,session.user_id,new Date().toISOString()).run();return json({ok:true,audience:b.audience});
 }
 async function handleGuestMemories(request,env,session,mediaId){
- if(!session||session.role!=="guest"||!await guestAllowed(env,session,"memories_read"))return json({error:"Shared memory access restricted."},403);
+ if(!session||session.role!=="guest")return json({error:"Shared memory access restricted."},403);
  const db=env.DB,f=session.family_id;
  const base=" FROM family_media m JOIN family_memory_albums a ON a.id=m.album_id AND a.family_id=m.family_id JOIN app_settings s ON s.key='album.audience.'||a.id AND s.family_id=a.family_id AND s.scope='family' AND s.value_json='true' WHERE m.family_id=? AND m.moderation_status='approved'";
  if(mediaId){const row=await db.prepare("SELECT m.id"+base+" AND m.id=?").bind(f,mediaId).first();if(!row)return json({error:"Memory not found."},404);const r=await handleServeApprovedMemory(request,env,session,mediaId);const h=new Headers(r.headers);h.set("Cache-Control","private, no-store");return new Response(r.body,{status:r.status,headers:h})}
