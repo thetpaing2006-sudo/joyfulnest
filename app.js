@@ -337,6 +337,7 @@ function renderFamilyHubPosts(posts){
  posts.forEach(post=>{
   const article=document.createElement("article");
   article.className="hub-post";
+  article.dataset.postId=post.id;
   const header=document.createElement("div");
   header.className="hub-post-header";
   const avatar=document.createElement("div");
@@ -364,7 +365,7 @@ function renderFamilyHubPosts(posts){
   host.append(article);
  });
 }
-async function loadFamilyHubPosts(){
+async function loadFamilyHubPosts(postId=null){
  const host=document.getElementById("hubFeed");
  if(!host)return;
  host.setAttribute("aria-busy","true");
@@ -374,8 +375,9 @@ async function loadFamilyHubPosts(){
  loading.textContent=language==="my"?"မိသားစု Post များကို ဖတ်ရှုနေပါသည်…":"Loading family posts…";
  host.append(loading);
  try{
-  const posts=await window.JoyfulnestAPI.listFamilyHubPosts();
+  const posts=await window.JoyfulnestAPI.listFamilyHubPosts(postId);
   renderFamilyHubPosts(posts);
+  if(postId){const target=Array.from(host.querySelectorAll('[data-post-id]')).find(el=>el.dataset.postId===postId);if(!target){host.textContent=homeText('This post is no longer available.','ဤပို့စ်ကို ကြည့်ရှု၍မရတော့ပါ။');return false;}target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'});target.style.outline='2px solid currentColor';setTimeout(()=>target.style.outline='',2500);return true;}
  }catch(error){
   host.replaceChildren();
   const notice=document.createElement("div");
@@ -384,6 +386,7 @@ async function loadFamilyHubPosts(){
    ?(language==="my"?"ပြန်လည်ဝင်ရောက်ရန် လိုအပ်ပါသည်။":"Please sign in again.")
    :(language==="my"?"Family Hub ကို ယခုဖွင့်၍မရသေးပါ။ ပြန်ကြိုးစားပါ။":"Family Hub could not be loaded. Please try again.");
   host.append(notice);
+  return false;
  }finally{
   host.setAttribute("aria-busy","false");
  }
@@ -439,7 +442,7 @@ function openMemoryConversation(record){
  async function mutate(method,body){if(busy)return;busy=true;send.disabled=heart.disabled=true;try{await window.JoyfulnestAPI.request(path,{method,body});if(method==="POST"){input.value="";clear.click()}await load();status.textContent=""}catch(e){status.textContent=e.message;heart.disabled=false}finally{busy=false;send.disabled=false}}
  heart.onclick=()=>mutate("PUT",{active:!mine});form.onsubmit=e=>{e.preventDefault();mutate("POST",{body:input.value,parentId})};load().catch(e=>{status.textContent=e.message;heart.disabled=send.disabled=true});
 }
-function showFamilyHub(){
+function showFamilyHub(postId=null){
   if(!window.currentJoyfulnestUser||window.currentJoyfulnestUser.role==="guest")return;
   window.JoyfulnestRooms.hide();window.JoyfulnestRooms.setURL("notes");
   document.getElementById("publicContent").hidden=true;
@@ -451,8 +454,9 @@ function showFamilyHub(){
   document.getElementById("hubFamilyName").textContent=window.currentJoyfulnestUser.familyName||"Family";
   document.getElementById("hubComposerName").textContent=window.currentJoyfulnestUser.displayName||"Share a moment";
   document.getElementById("hubComposerAvatar").textContent=(window.currentJoyfulnestUser.displayName||"J").trim().charAt(0).toUpperCase();window.JoyfulnestSpace?.apply();
-  loadFamilyHubPosts();
+  return loadFamilyHubPosts(typeof postId==='string'?postId:null);
 }
+window.JoyfulnestNotificationRouter={async open(n){if(n.type==='family_post'&&n.resourceId){const user=window.currentJoyfulnestUser;if(!user||user.role==='guest'||(n.familyId&&n.familyId!==(user.familyId||user.family_id)))throw Error(homeText('This post is not available in your current family.','လက်ရှိမိသားစုတွင် ဤပို့စ်ကို ကြည့်၍မရပါ။'));return await showFamilyHub(n.resourceId)===true;}if(n.actionRequired){window.openFamilySettings?.('invitations');return true;}return false;}};
 let memoryIntelligenceAccess=false;
 async function showMemories(target={}){
   const user=window.currentJoyfulnestUser;
