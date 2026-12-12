@@ -28,7 +28,7 @@ test("Album collection includes real family, year filter, and search hosts", () 
 test("Album UI uses authenticated data and Manus editorial components", () => {
   assert.ok(app.includes("window.JoyfulnestAPI.listMemories({fresh})"));
   assert.ok(app.includes("await loadApprovedMemories({fresh:true})"));
-  assert.ok(app.includes('window.JoyfulnestAPI.request("/memory-albums")'));
+  assert.ok(app.includes('window.JoyfulnestAPI.request("/memory-albums"+(fresh?"?fresh=1":""))'));
   assert.ok(app.includes("window.JoyfulnestAPI.listFamilyMembers()"));
   assert.ok(app.includes("renderManusAlbumFilters(albums)"));
   assert.ok(app.includes('card.className="manus-album-card memory-uploaded-album-card'));
