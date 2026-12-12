@@ -278,7 +278,7 @@ async function handleFamilyHome(request, env, session) {
   return json({ featured:album||null, activity });
 }
 
-async function guestAllowed(env,session,permission){if(session.role!=="guest"||["living_room_read","memories_read"].includes(permission))return true;const row=await env.DB.prepare("SELECT enabled FROM family_guest_permissions WHERE family_id=? AND user_id=? AND permission=?").bind(session.family_id,session.user_id,permission).first();return row?.enabled===1;}
+async function guestAllowed(env,session,permission){if(session.role!=="guest"||["living_room_read","memories_read","memories_comment","memories_react"].includes(permission))return true;const row=await env.DB.prepare("SELECT enabled FROM family_guest_permissions WHERE family_id=? AND user_id=? AND permission=?").bind(session.family_id,session.user_id,permission).first();return row?.enabled===1;}
 async function handleListFamilyHubPosts(env, session, postId = null, after = null) {
   const rows = await env.DB.prepare(`
     SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
