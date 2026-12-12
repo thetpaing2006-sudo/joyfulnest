@@ -296,7 +296,9 @@ function renderDashboard(user){
 function showDashboard(user,restoreRoute=false){
   if(!document.getElementById("familySettingsPage").hidden){for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();}
   window.JoyfulnestRooms.hide();
+  const inboxChanged=window.currentJoyfulnestUser?.id!==user.id||window.currentJoyfulnestUser?.familyId!==user.familyId;
   window.currentJoyfulnestUser=user;
+  if(inboxChanged)window.dispatchEvent(new Event("jn-session-change"));
   if(!restoreRoute)window.JoyfulnestRooms.setURL("home");
   document.getElementById("publicContent").hidden=true;
   document.getElementById("loginPage").hidden=true;
@@ -3971,7 +3973,7 @@ document.getElementById("homeAddNote").addEventListener("click",()=>{showFamilyH
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   if(jnAppFullscreenAttempted&&document.fullscreenElement===document.documentElement)document.exitFullscreen?.().catch(()=>{});
   const button=document.getElementById("logoutButton");button.disabled=true;
-  try{await window.JoyfulnestAPI.logout();}finally{sendFamilyFinanceLogout();window.currentJoyfulnestUser=null;window.JoyfulnestSpace?.reset();window.location.reload();}
+  try{await window.JoyfulnestAPI.logout();}finally{sendFamilyFinanceLogout();window.currentJoyfulnestUser=null;window.dispatchEvent(new Event("jn-session-change"));window.JoyfulnestSpace?.reset();window.location.reload();}
 });
 document.getElementById("forgotLink").addEventListener("click",event=>event.preventDefault());
 document.getElementById("year").textContent=new Date().getFullYear();

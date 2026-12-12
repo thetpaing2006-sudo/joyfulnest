@@ -33,3 +33,18 @@ export async function notifyHub(env,familyId){
  const response=await channel(env,familyId).fetch("https://hub.internal/change",{method:"POST"});
  if(!response.ok)throw Error("Hub broadcast unavailable");
 }
+
+// The identity is resolved from the session cookie, never from a URL parameter.
+export function connectInbox(request,env,uid){
+ if(!uid)return new Response(null,{status:401});
+ if(!env.HUB_LIVE)return new Response(null,{status:503});
+ return channel(env,"inbox:"+uid).fetch(request);
+}
+export async function notifyInboxes(env,ids){
+ if(!env.HUB_LIVE)return;
+ const recipients=[...new Set(ids.filter(Boolean))];
+ for(let i=0;i<recipients.length;i+=5){
+  const results=await Promise.allSettled(recipients.slice(i,i+5).map(id=>notifyHub(env,"inbox:"+id)));
+  if(results.some(r=>r.status==="rejected"))console.warn("Inbox signal unavailable; recover on next sync");
+ }
+}

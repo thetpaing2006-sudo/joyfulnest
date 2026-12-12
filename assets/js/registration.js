@@ -18,6 +18,71 @@
  }
 
  // Shared notification interface, also usable from the waiting lobby.
+ function watchInbox(host,inline,load,panel){
+  let socket,key,deadline,retry,heartbeat,refresh,delay=2000,lastRead=0;
+  const identity=()=>inline?"waiting":window.currentJoyfulnestUser?.id;
+  const active=()=>host.isConnected&&identity()&&!document.hidden&&navigator.onLine!==false;
+  function stop(){
+   clearTimeout(deadline);clearTimeout(retry);clearTimeout(refresh);clearInterval(heartbeat);
+   const old=socket;socket=null;key=null;old?.close();
+  }
+  function update(){
+   clearTimeout(refresh);
+   refresh=setTimeout(()=>{if(active()){lastRead=Date.now();load()}},250);
+  }
+  function reconnect(){
+   stop();if(!active())return;
+   if(Date.now()-lastRead>45000)update();
+   retry=setTimeout(start,delay+Math.random()*750);
+   delay=Math.min(60000,delay*2);
+  }
+  function start(){
+   if(!active()){stop();return}
+   if(socket&&identity()===key)return;
+   stop();key=identity();
+   let ws,pong=Date.now();
+   try{
+    const url=new URL("/api/auth/notifications/live",location.href);
+    url.protocol=location.protocol==="https:"?"wss:":"ws:";
+    ws=socket=new WebSocket(url);
+   }catch{reconnect();return}
+   deadline=setTimeout(()=>{if(socket===ws)reconnect()},12000);
+   ws.onopen=()=>{
+    if(socket!==ws)return;
+    clearTimeout(deadline);delay=2000;pong=Date.now();update();
+    heartbeat=setInterval(()=>{
+     if(!active()||key!==identity()){start();return}
+     if(Date.now()-pong>75000){reconnect();return}
+     try{ws.send("ping")}catch{reconnect()}
+     // Recover a missed live signal without polling every 30 seconds.
+     if(Date.now()-lastRead>=300000)update();
+    },30000);
+   };
+   ws.onmessage=e=>{
+    if(socket!==ws)return;
+    if(e.data==="pong")pong=Date.now();
+    if(e.data==="refresh")update();
+   };
+   ws.onerror=ws.onclose=()=>{if(socket===ws)reconnect()};
+  }
+  function changed(){
+   stop();closeAndClear();lastRead=0;start();
+  }
+  function closeAndClear(){
+   panel.hidden=true;panel.querySelector(".registration-form")?.replaceChildren();
+   const bell=host.querySelector(".jn-notification-launch");
+   if(bell){bell.textContent="🔔";bell.setAttribute("aria-expanded","false")}
+  }
+  const events=[[document,"visibilitychange",start],[window,"online",start],[window,"offline",stop],[window,"pageshow",start],[window,"pagehide",stop]];
+  if(!inline)events.push([window,"jn-session-change",changed]);
+  for(const [target,name,fn] of events)target.addEventListener(name,fn);
+  function dispose(){
+   stop();for(const [target,name,fn] of events)target.removeEventListener(name,fn);
+   panel.remove();
+  }
+  if(inline)host.closest("dialog")?.addEventListener("close",dispose,{once:true});
+  start();
+ }
  function notificationInbox(host,inline=false){
   if(host.querySelector(".jn-notification-launch"))return;
   const launch=E("button","auth-secondary jn-notification-launch","🔔");launch.type="button";launch.setAttribute("aria-label",T("Notifications","အသိပေးချက်များ"));
@@ -25,9 +90,9 @@
   function closePanel(){panel.hidden=true;launch.setAttribute("aria-expanded","false")}
   function positionPanel(){if(inline||panel.hidden)return;const r=launch.getBoundingClientRect();panel.style.left=Math.max(12,Math.min(r.right-panel.offsetWidth,window.innerWidth-panel.offsetWidth-12))+"px";panel.style.top=Math.max(12,Math.min(r.bottom+8,window.innerHeight-panel.offsetHeight-12))+"px"}
   if(!inline){document.addEventListener("pointerdown",e=>{if(!panel.hidden&&!panel.contains(e.target)&&!launch.contains(e.target))closePanel()});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden){closePanel();launch.focus()}});window.addEventListener("resize",positionPanel);window.addEventListener("scroll",closePanel,{passive:true});}
-  let pending=false;
-  async function load(show=false){if(pending||!host.isConnected||(!inline&&!window.currentJoyfulnestUser))return;pending=true;try{const data=await request("/auth/notifications");if(!inline)window.dispatchEvent(new CustomEvent("jn-hub-inbox",{detail:data.items}));launch.textContent="🔔"+(data.unread?" "+data.unread:"");if(!show&&panel.hidden)return;list.replaceChildren();for(const n of data.items){const title=n.type==="family_post"?(n.familyName+" · "+n.actorName+" · "+T("New family post","မိသားစု ပို့စ်အသစ်")):n.type==="memory_upload"?(n.familyName+" · "+n.actorName+" · "+T("New memories in","အမှတ်တရအသစ်များ တင်ခဲ့သည် —")+" "+n.albumName):n.type==="memory_comment"?(n.familyName?n.familyName+" · ":"")+T("New memory comment","အမှတ်တရတွင် မှတ်ချက်အသစ်"):n.type==="join_request"?n.actorName+" · "+T("Family join request","မိသားစုဝင်ခွင့် တောင်းဆိုမှု"):n.type==="join_approved"?T("Your request was approved","ဝင်ခွင့် အတည်ပြုပြီးပါပြီ"):n.type==="join_declined"?T("Your request was declined","ဝင်ခွင့် တောင်းဆိုမှု ငြင်းပယ်ခံရပါသည်"):T("New notification","အသိပေးချက်အသစ်");const row=E("button","auth-secondary",(!n.read?"● ":"")+title);row.type="button";row.onclick=async()=>{try{if(!inline&&(n.type==="family_post"||n.type==="memory_upload"||n.actionRequired)){const opened=await window.JoyfulnestNotificationRouter?.open(n);if(!opened)return;closePanel();}await request("/auth/notifications",{method:"PATCH",body:{id:n.id,relatedIds:n.relatedIds}});await load(true)}catch(e){list.append(E("p","",e.message))}};list.append(row)}if(!data.items.length)list.append(E("p","",T("You're all caught up.","အသိပေးချက်အသစ် မရှိပါ။")))}catch(e){if(show)list.replaceChildren(E("p","",e.message))}finally{pending=false;positionPanel()}}
-  launch.onclick=()=>{if(!panel.hidden){closePanel();return}panel.hidden=false;launch.setAttribute("aria-expanded","true");positionPanel();load(true)};load();const timer=setInterval(()=>{if(!host.isConnected){clearInterval(timer);panel.remove();return}if(!document.hidden)load()},30000);
+  let pending=false,queued=false;
+  async function load(show=false){if(pending){queued=true;return}if(!host.isConnected||(!inline&&!window.currentJoyfulnestUser))return;pending=true;const owner=window.currentJoyfulnestUser?.id;try{const data=await request("/auth/notifications",{signal:globalThis.AbortSignal?.timeout?.(12000)});if(!host.isConnected||(!inline&&owner!==window.currentJoyfulnestUser?.id))return;if(!inline)window.dispatchEvent(new CustomEvent("jn-hub-inbox",{detail:data.items}));launch.textContent="🔔"+(data.unread?" "+data.unread:"");if(!show&&panel.hidden)return;list.replaceChildren();for(const n of data.items){const title=n.type==="family_post"?(n.familyName+" · "+n.actorName+" · "+T("New family post","မိသားစု ပို့စ်အသစ်")):n.type==="memory_upload"?(n.familyName+" · "+n.actorName+" · "+T("New memories in","အမှတ်တရအသစ်များ တင်ခဲ့သည် —")+" "+n.albumName):n.type==="memory_comment"?(n.familyName?n.familyName+" · ":"")+T("New memory comment","အမှတ်တရတွင် မှတ်ချက်အသစ်"):n.type==="join_request"?n.actorName+" · "+T("Family join request","မိသားစုဝင်ခွင့် တောင်းဆိုမှု"):n.type==="join_approved"?T("Your request was approved","ဝင်ခွင့် အတည်ပြုပြီးပါပြီ"):n.type==="join_declined"?T("Your request was declined","ဝင်ခွင့် တောင်းဆိုမှု ငြင်းပယ်ခံရပါသည်"):T("New notification","အသိပေးချက်အသစ်");const row=E("button","auth-secondary",(!n.read?"● ":"")+title);row.type="button";row.onclick=async()=>{try{if(!inline&&(n.type==="family_post"||n.type==="memory_upload"||n.actionRequired)){const opened=await window.JoyfulnestNotificationRouter?.open(n);if(!opened)return;closePanel();}await request("/auth/notifications",{method:"PATCH",body:{id:n.id,relatedIds:n.relatedIds}});await load(true)}catch(e){list.append(E("p","",e.message))}};list.append(row)}if(!data.items.length)list.append(E("p","",T("You're all caught up.","အသိပေးချက်အသစ် မရှိပါ။")))}catch(e){if(show)list.replaceChildren(E("p","",e.message))}finally{pending=false;positionPanel();if(queued){queued=false;load()}}}
+  launch.onclick=()=>{if(!panel.hidden){closePanel();return}panel.hidden=false;launch.setAttribute("aria-expanded","true");positionPanel();load(true)};watchInbox(host,inline,load,panel);
  }
  async function waiting(invalid=false,initialData=null){
  if(dialog?.open)return;
