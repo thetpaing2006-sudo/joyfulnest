@@ -192,3 +192,9 @@ html:root body #dashboard #jnHomeHeaderGroup>.dashboard-top-controls :is(.jn-not
     min-height:40px!important;padding:8px 16px!important;
   }
 }
+
+/* JN-003.3: desktop Settings hides the floating dock; keep its existing guarded Home action visible. */
+@media(min-width:1024px){
+ html:root body .page-shell #familySettingsPage .portal-breadcrumb{display:flex!important;align-items:center;gap:8px;margin:0 0 12px;min-width:0;flex-wrap:wrap}
+ html:root body .page-shell #familySettingsPage #backFromFamilySettings{display:inline-flex!important;width:auto!important;min-width:0!important;min-height:36px!important;padding:6px 12px!important;gap:6px;align-items:center;white-space:nowrap}
+}
