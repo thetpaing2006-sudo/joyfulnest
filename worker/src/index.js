@@ -1,3 +1,4 @@
+import {familyPostEvent,dispatchEvents} from "./event-engine.js";
 import {storageAdmin,storagePolicy} from "./storage-policy.js";
 import {budgetedDriveFetch,driveUsage,expireDriveBudget,countKpis} from "./drive-budget.js";
 import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus} from "./photo-r2-pilot.js";
@@ -294,7 +295,7 @@ async function handleListFamilyHubPosts(env, session) {
   return json({ posts: rows.results || [] });
 }
 
-async function handleCreateFamilyHubPost(request, env, session) {
+async function handleCreateFamilyHubPost(request, env, session, ctx) {
   if(!await guestAllowed(env,session,'living_room_read')||!await guestAllowed(env,session,'living_room_post'))return json({error:'Guest posting is restricted.'},403);
   const body = await readJson(request);
   const text = String(body.body || "").trim();
@@ -308,7 +309,8 @@ async function handleCreateFamilyHubPost(request, env, session) {
   await env.DB.batch([env.DB.prepare(`
     INSERT INTO family_hub_posts (id, family_id, author_user_id, body, visibility, created_at, updated_at)
     VALUES (?, ?, ?, ?, 'family', ?, ?)
-  `).bind(id, session.family_id, session.user_id, text, now, now),...(shared?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,'true','family',?,?,?)").bind('hub.audience.'+id,session.family_id,session.user_id,now)]:[]),...(memoryId?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,'family',?,?,?)").bind('hub.memory.'+id,JSON.stringify(memoryId),session.family_id,session.user_id,now)]:[]),env.DB.prepare("INSERT OR IGNORE INTO notifications(id,recipient_user_id,family_id,actor_user_id,event_type,resource_id,created_at) SELECT lower(hex(randomblob(16))),m.user_id,m.family_id,?,'family_post',?,? FROM family_members m JOIN users u ON u.id=m.user_id AND u.status='active' WHERE m.family_id=? AND m.status='active' AND m.role<>'guest' AND m.user_id<>?").bind(session.user_id,id,now,session.family_id,session.user_id)]);
+  `).bind(id, session.family_id, session.user_id, text, now, now),...(shared?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,'true','family',?,?,?)").bind('hub.audience.'+id,session.family_id,session.user_id,now)]:[]),...(memoryId?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,'family',?,?,?)").bind('hub.memory.'+id,JSON.stringify(memoryId),session.family_id,session.user_id,now)]:[]),familyPostEvent(env.DB,{familyId:session.family_id,actorId:session.user_id,resourceId:id,now})]);
+  ctx.waitUntil(dispatchEvents(env.DB).catch(()=>console.warn("Event dispatch deferred to scheduled retry")));
   return json({
     ok: true,
     post: {
@@ -2274,7 +2276,7 @@ export default {
   async scheduled(controller, env, ctx) {
     // Keep deletion retries responsive; disposable cache and old budget rows need less frequent maintenance.
     const minute = Math.floor(controller.scheduledTime / 60000);
-    const jobs = [processMemoryDeleteJobs(env)];
+    const jobs = [processMemoryDeleteJobs(env),dispatchEvents(env.DB)];
     if (minute % 15 === 0) jobs.push(expireCache(env,minute % 60 === 0));
     if (minute % 60 === 0) jobs.push(expireDriveBudget(env));
     const results = await Promise.allSettled(jobs);
@@ -2335,7 +2337,7 @@ export default {
       if (url.pathname === "/api/family/hub/posts" && request.method === "POST") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
-        return await handleCreateFamilyHubPost(request, env, session);
+        return await handleCreateFamilyHubPost(request, env, session, ctx);
       }
       if (url.pathname === "/api/family/presence" && request.method==="POST") return await handleFamilyPresence(request,env,await getSession(request,env));
       if (url.pathname === "/api/family/members" && request.method === "GET") {
