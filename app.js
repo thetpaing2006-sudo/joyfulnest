@@ -360,7 +360,7 @@ function renderFamilyHubPosts(posts){
   const privateLabel=document.createElement("small");
   privateLabel.textContent=language==="my"?"သီးသန့် မိသားစု Feed":"Private family feed";
   footer.append(privateLabel);
-  article.append(header,text,footer);
+  article.append(header,text);if(post.memoryId){const media=document.createElement(post.memoryType==="video"?"video":"img");media.style.maxWidth="100%";media.style.maxHeight="420px";if(post.memoryType==="video"){media.controls=true;media.preload="none";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/content"}else{media.loading="lazy";media.alt="";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/thumbnail";media.onerror=()=>{media.remove()}}article.append(media)}article.append(footer);
   host.append(article);
  });
 }
@@ -426,6 +426,9 @@ function showFamilyFinance(){
   }else{
     sendFamilyFinanceContext();
   }
+}
+function shareMemoryToHub(record){
+ const d=document.createElement("dialog");d.className="registration-dialog";const h=document.createElement("h2");h.textContent=homeText("Share memory to Family Hub","အမှတ်တရကို Family Hub သို့ မျှဝေရန်");const form=document.createElement("form"),text=document.createElement("textarea"),audience=document.createElement("select"),submit=document.createElement("button"),close=document.createElement("button"),status=document.createElement("p");text.required=true;text.maxLength=5000;text.value=record.caption||"";text.placeholder=homeText("Write a post…","စာရေးရန်…");for(const [k,n] of [["family",homeText("Primary family only","အဓိကမိသားစုသာ")],["guests",homeText("Family & guests","မိသားစုနှင့် Guest")]]){const o=document.createElement("option");o.value=k;o.textContent=n;audience.append(o)}submit.type="submit";submit.textContent=homeText("Post to Family Hub","Family Hub သို့ တင်ရန်");close.type="button";close.textContent=homeText("Cancel","ပယ်ဖျက်ရန်");close.onclick=()=>d.close();form.append(text,audience,submit,status,close);d.append(h,form);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{await window.JoyfulnestAPI.request("/family/hub/posts",{method:"POST",body:{body:text.value,audience:audience.value,memoryId:record.id}});status.textContent=homeText("Shared successfully.","မျှဝေပြီးပါပြီ။");submit.textContent=homeText("Posted","တင်ပြီး");}catch(e){status.textContent=e.message;submit.disabled=false}};
 }
 function openMemoryConversation(record){
  if(!record?.id)return;
@@ -2965,7 +2968,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     const updateDetails=()=>{
     viewer.querySelector(".memory-lightbox-count").textContent="MEMORY "+String(activeIndex+1).padStart(2,"0")+" / "+String(items.length).padStart(2,"0");
     viewer.querySelector(".memory-lightbox-privacy").textContent=homeText("Shared privately with your family","မိသားစုအတွင်း သီးသန့်မျှဝေထားပါသည်");
-    let conversation=viewer.querySelector(".jn-memory-conversation-launch");if(!conversation){conversation=document.createElement("button");conversation.type="button";conversation.className="auth-secondary jn-memory-conversation-launch";viewer.querySelector(".memory-lightbox-meta").append(conversation)}conversation.textContent=homeText("♡  Comments & reactions","♡  မှတ်ချက်နှင့် တုံ့ပြန်မှု");conversation.onclick=()=>openMemoryConversation(record);
+    let conversation=viewer.querySelector(".jn-memory-conversation-launch");if(!conversation){conversation=document.createElement("button");conversation.type="button";conversation.className="auth-secondary jn-memory-conversation-launch";viewer.querySelector(".memory-lightbox-meta").append(conversation)}conversation.textContent=homeText("♡  Comments & reactions","♡  မှတ်ချက်နှင့် တုံ့ပြန်မှု");conversation.onclick=()=>openMemoryConversation(record);let share=viewer.querySelector(".jn-memory-share");if(!share){share=document.createElement("button");share.type="button";share.className="auth-secondary jn-memory-share";conversation.after(share)}share.textContent=homeText("Share to Family Hub","Family Hub သို့ မျှဝေရန်");share.onclick=()=>shareMemoryToHub(record);
     const title=viewer.querySelector(".memory-lightbox-caption");fitMemoryTitle(title,record?.caption||"",18,24,false);title.hidden=!title.textContent;
     const story=viewer.querySelector(".memory-lightbox-story");story.textContent=record?.story||"";story.hidden=!story.textContent;
     const meta=viewer.querySelector(".memory-lightbox-context");meta.replaceChildren();
