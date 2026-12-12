@@ -361,7 +361,7 @@ function renderFamilyHubPosts(posts){
   const privateLabel=document.createElement("small");
   privateLabel.textContent=language==="my"?"သီးသန့် မိသားစု Feed":"Private family feed";
   footer.append(privateLabel);
-  article.append(header,text);if(post.memoryId){const media=document.createElement(post.memoryType==="video"?"video":"img");media.style.maxWidth="100%";media.style.maxHeight="420px";if(post.memoryType==="video"){media.controls=true;media.preload="none";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/content"}else{media.loading="lazy";media.alt="";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/thumbnail";media.onerror=()=>{media.remove()}}article.append(media)}article.append(footer);
+  article.append(header,text);if(post.memoryId){const media=document.createElement(post.memoryType==="video"?"video":"img");media.style.maxWidth="100%";media.style.maxHeight="420px";if(post.memoryType==="video"){media.controls=true;media.preload="none";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/content"}else{media.loading="lazy";media.alt="";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/thumbnail";media.onerror=()=>{media.remove()}}const open=document.createElement("button");open.type="button";open.className="auth-secondary";open.textContent=homeText("Open memory","အမှတ်တရ ဖွင့်ရန်");open.onclick=async()=>{open.disabled=true;try{await window.JoyfulnestOpenSharedMemory(post.memoryId)}catch(e){open.textContent=e.message}finally{open.disabled=false}};if(post.memoryType!=="video"){media.style.cursor="pointer";media.onclick=()=>open.click()}article.append(media,open)}article.append(footer);
   host.append(article);
  });
 }
@@ -3116,6 +3116,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     showItem();
   }
   for(const host of [gallery,document.getElementById("memoryAlbumDetailGallery"),document.getElementById("memoryVideosGallery"),document.getElementById("memorySearchGrid"),document.getElementById("onThisDayGrid")])host?.addEventListener("keydown",event=>{if(event.target.matches(".memory-photo-card")&&["Enter"," "].includes(event.key)){event.preventDefault();handleMemoryGalleryClick(event);}});
+  window.JoyfulnestOpenSharedMemory=async id=>{const result=await window.JoyfulnestAPI.request("/memories?mediaId="+encodeURIComponent(id));const record=result.memories?.[0];if(!record||record.id!==id)throw Error(homeText("Memory unavailable","အမှတ်တရ ကြည့်၍မရပါ"));const source=document.createElement("div"),card=document.createElement("article"),img=document.createElement("img");card.className="memory-photo-card";card._memoryItem=record;img.dataset.originalSrc=record.contentUrl;img.dataset.viewerSrc=record.viewerUrl||record.contentUrl;card.append(img);source.append(card);handleMemoryGalleryClick({target:card,currentTarget:source});};
   gallery.addEventListener("click",handleMemoryGalleryClick);
   document.getElementById("memoryAlbumDetailGallery")?.addEventListener("click",handleMemoryGalleryClick);
   document.getElementById("memoryVideosGallery")?.addEventListener("click",handleMemoryGalleryClick);
