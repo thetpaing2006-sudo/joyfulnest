@@ -276,7 +276,7 @@ async function handleFamilyHome(request, env, session) {
 }
 
 async function guestAllowed(env,session,permission){if(session.role!=="guest")return true;const row=await env.DB.prepare("SELECT enabled FROM family_guest_permissions WHERE family_id=? AND user_id=? AND permission=?").bind(session.family_id,session.user_id,permission).first();return row?.enabled===1;}
-async function handleListFamilyHubPosts(env, session) {
+async function handleListFamilyHubPosts(env, session, postId = null) {
   if(!await guestAllowed(env,session,"living_room_read"))return json({error:"Shared living room access is restricted."},403);
   const rows = await env.DB.prepare(`
     SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
@@ -289,9 +289,10 @@ async function handleListFamilyHubPosts(env, session) {
     JOIN users u ON u.id = p.author_user_id
     JOIN family_members fm ON fm.user_id = u.id AND fm.family_id = p.family_id AND fm.status = 'active'
     WHERE p.family_id = ? AND p.deleted_at IS NULL AND p.visibility = 'family' AND u.status = 'active' AND (?=0 OR (a.key IS NOT NULL AND (l.key IS NULL OR (m.id IS NOT NULL AND ma.key IS NOT NULL AND ?=1))))
+    AND (? IS NULL OR p.id = ?)
     ORDER BY p.created_at DESC
     LIMIT 100
-  `).bind(session.family_id,session.role==='guest'?1:0,await guestAllowed(env,session,'memories_read')?1:0).all();
+  `).bind(session.family_id,session.role==='guest'?1:0,await guestAllowed(env,session,'memories_read')?1:0,postId,postId).all();
   return json({ posts: rows.results || [] });
 }
 
@@ -2332,7 +2333,7 @@ export default {
       if (url.pathname === "/api/family/hub/posts" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
-        return await handleListFamilyHubPosts(env, session);
+        return await handleListFamilyHubPosts(env, session, url.searchParams.get('postId'));
       }
       if (url.pathname === "/api/family/hub/posts" && request.method === "POST") {
         const session = await getSession(request, env);
