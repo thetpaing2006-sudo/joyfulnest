@@ -2334,7 +2334,7 @@ export default {
       if (url.pathname !== "/api/drive/callback" && /^\/(?:api\/(?:memories|memory-albums|drive|family\/hub)(?:\/|$)|media\/family\/)/.test(url.pathname)) {
         const access = await getSession(request, env);
         if (!access) return json({ error: "Unauthorized." }, 401);
-        if (access.role === "guest" && url.pathname !== "/api/family/hub/posts") return json({ error: "Family directory access only." }, 403);
+        if (access.role === "guest" && !["/api/family/hub/posts","/api/family/hub/interactions"].includes(url.pathname)) return json({ error: "Family directory access only." }, 403);
         if (url.pathname.startsWith("/media/family/") && url.pathname.split("/")[3] !== access.family_id) return json({ error: "Memory not found." }, 404);
       }
       if (["/api/platform/content","/api/admin/content"].includes(url.pathname)) return await handlePortalCopy(request,env,url.pathname==="/api/admin/content"?await getSession(request,env):null);
@@ -2363,6 +2363,28 @@ export default {
       if(url.pathname==="/api/family/hub/live"&&request.method==="GET"){
         if(!validOrigin(request,env)||request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return json({error:"Invalid connection."},403);
         return connectHub(request,env,await getSession(request,env));
+      }
+      if (url.pathname === "/api/family/hub/interactions") {
+        const session=await getSession(request,env);
+        if(!session)return json({error:"Unauthorized."},401);
+        const id=url.searchParams.get("postId");
+        if(!id||id.length>128)return json({error:"Invalid post."},400);
+        const visible=await (await handleListFamilyHubPosts(env,session,id)).json();
+        if(!visible.posts?.some(p=>p.id===id))return json({error:"Post not found."},404);
+        if(request.method==="POST"){
+          const data=await readJson(request);
+          const body=typeof data.body==="string"?data.body.trim():"";
+          if(!body||body.length>2000)return json({error:"A comment must contain 1–2000 characters."},400);
+          await env.DB.prepare("INSERT INTO hub_post_comments(id,family_id,post_id,author_user_id,body,created_at) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),session.family_id,id,session.user_id,body,new Date().toISOString()).run();
+        }else if(request.method==="PUT"){
+          const data=await readJson(request);
+          if(typeof data.active!=="boolean")return json({error:"Invalid reaction."},400);
+          if(data.active)await env.DB.prepare("INSERT OR IGNORE INTO hub_post_reactions(family_id,post_id,user_id,created_at) VALUES(?,?,?,?)").bind(session.family_id,id,session.user_id,new Date().toISOString()).run();
+          else await env.DB.prepare("DELETE FROM hub_post_reactions WHERE family_id=? AND post_id=? AND user_id=?").bind(session.family_id,id,session.user_id).run();
+        }else if(request.method!=="GET")return json({error:"Method not allowed."},405);
+        const comments=await env.DB.prepare("SELECT c.id,c.body,c.created_at AS createdAt,u.display_name AS authorName FROM hub_post_comments c JOIN users u ON u.id=c.author_user_id JOIN family_members fm ON fm.user_id=u.id AND fm.family_id=c.family_id AND fm.status='active' WHERE c.family_id=? AND c.post_id=? AND u.status='active' ORDER BY c.created_at DESC,c.id DESC LIMIT 100").bind(session.family_id,id).all();
+        const reactions=await env.DB.prepare("SELECT COUNT(*) AS count,COALESCE(MAX(r.user_id=?),0) AS mine FROM hub_post_reactions r JOIN family_members fm ON fm.user_id=r.user_id AND fm.family_id=r.family_id AND fm.status='active' JOIN users u ON u.id=r.user_id AND u.status='active' WHERE r.family_id=? AND r.post_id=?").bind(session.user_id,session.family_id,id).first();
+        return json({comments:(comments.results||[]).reverse(),count:reactions.count,mine:!!reactions.mine});
       }
       if (url.pathname === "/api/family/hub/posts" && request.method === "GET") {
         const session = await getSession(request, env);
