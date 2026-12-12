@@ -1203,7 +1203,7 @@ function showAlbumEditor(album,options={}){
      open.onclick=async()=>{
       open.disabled=true;rename.disabled=true;save.disabled=true;
       try{
-       await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
+       await Promise.all([loadApprovedMemories({fresh:true}),loadMemoryAlbums()]);
        const existingId=result.existingAlbum.id,existingName=result.existingAlbum.name;
        const hasMedia=Boolean(overlay.querySelector(".album-editor-media")&&document.getElementById("memoryFileInput").files.length);
        if(hasMedia){
@@ -1655,7 +1655,20 @@ async function loadApprovedMemories({fresh=false}={}){
     activeMemoryAlbum=currentAlbum;
     activeMemoryAlbumItems=resolveBoundMemoryAlbumItems(currentAlbum,gallery);
     updateMemoryAlbumBindPanel(currentAlbum);
-    if(!document.getElementById("memoryAlbumDetailInline").hidden)renderMemoryAlbumDetailPhotos();
+    if(!document.getElementById("memoryAlbumDetailInline").hidden){
+     const items=grouped.get(currentAlbum.id)||[],videos=items.filter(isMemoryVideo).length;
+     document.getElementById("archivePhotos").textContent=items.length-videos;
+     document.getElementById("archiveVideos").textContent=videos;
+     document.getElementById("memoryAlbumStoryTitle").textContent=currentAlbum.name;
+     document.getElementById("memoryAlbumStoryNotes").textContent=currentAlbum.aboutNotes||currentAlbum.story||"";
+     renderMemoryAlbumDetailPhotos();
+    }
+   }else if(!albumsError&&!document.getElementById("memoriesPage").hidden&&!document.getElementById("memoryAlbumDetailInline").hidden){
+    activeMemoryAlbumId=null;activeMemoryAlbum=null;activeMemoryAlbumItems=[];
+    document.getElementById("memoryAlbumDetailInline").hidden=true;
+    document.getElementById("memoryAlbumsOverview").hidden=false;
+    document.getElementById("memoryAlbumsHeading").hidden=false;
+    window.JoyfulnestRooms.setURL("memories");
    }
   }
   setupMobileMemoryScrollFocus(gallery);setupMobileMemoryScrollFocus(vg);
@@ -1664,6 +1677,23 @@ async function loadApprovedMemories({fresh=false}={}){
   showMemoryLoadError("Family memories could not be loaded because the request failed. Check your connection and refresh. Your uploaded files have not been deleted by this display error.");
  }finally{finishAlbumCollectionLoading(collectionVersion);}
 }
+// The shared account socket invalidates only the visible gallery; no new polling.
+let memoryLiveTimer, memoryLivePending=false, memoryLiveRunning=false;
+function scheduleMemoryLive(){
+ clearTimeout(memoryLiveTimer);
+ if(!memoryLivePending)return;
+ memoryLiveTimer=setTimeout(async()=>{
+  const u=window.currentJoyfulnestUser;
+  if(!u||u.role==="guest"||document.hidden||document.getElementById("memoriesPage").hidden){memoryLivePending=false;return;}
+  if(memoryLiveRunning||document.querySelector("dialog[open],.memory-lightbox")||document.body.classList.contains("memory-composer-open")||!document.getElementById("memory-book-modal").hidden)return;
+  memoryLivePending=false;memoryLiveRunning=true;
+  try{await loadApprovedMemories({fresh:true});}finally{memoryLiveRunning=false;if(memoryLivePending)scheduleMemoryLive();}
+ },400);
+}
+window.addEventListener("jn-live-room",e=>{if(e.detail==="memories"||e.detail==="all"){memoryLivePending=true;scheduleMemoryLive();}});
+document.addEventListener("close",scheduleMemoryLive,true);
+document.addEventListener("click",()=>{if(memoryLivePending)scheduleMemoryLive();},true);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&memoryLivePending)scheduleMemoryLive();});
 let activeMemoryAlbumId=null;
 let activeMemoryAlbum=null;
 let activeMemoryAlbumItems=[];

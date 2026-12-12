@@ -8,7 +8,7 @@ export class FamilyHubLive {
  fetch(request){
   if(request.method==="POST"){
    for(const socket of this.ctx.getWebSockets()){
-    try{const path=new URL(request.url).pathname;socket.send(path==="/hub-change"?"hub":/^\/room-(calendar|calendar-private|kitchen|personal)$/.test(path)?path.slice(1):"refresh")}catch{/* disconnected */}
+    try{const path=new URL(request.url).pathname;socket.send(path==="/hub-change"?"hub":/^\/room-(calendar|calendar-private|kitchen|personal|memories)$/.test(path)?path.slice(1):"refresh")}catch{/* disconnected */}
    }
    return new Response(null,{status:204});
   }
@@ -62,7 +62,7 @@ export async function notifyAuthorHub(env,uid){
 
 // Account-scoped invalidation only; no private payload or resource ID leaves the API.
 export async function notifyRoomAccounts(env,ids,scope){
- if(!env.HUB_LIVE||!["calendar","calendar-private","kitchen","personal"].includes(scope))return;
+ if(!env.HUB_LIVE||!["calendar","calendar-private","kitchen","personal","memories"].includes(scope))return;
  const recipients=[...new Set(ids.filter(Boolean))];
  for(let i=0;i<recipients.length;i+=5){
   await Promise.allSettled(recipients.slice(i,i+5).map(id=>liveChannel(env,"account",id).fetch("https://hub.internal/room-"+scope,{method:"POST"})));
