@@ -2,6 +2,7 @@ import {storageAdmin,storagePolicy} from "./storage-policy.js";
 import {budgetedDriveFetch,driveUsage,expireDriveBudget,countKpis} from "./drive-budget.js";
 import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus} from "./photo-r2-pilot.js";
 import {handleFamilyPersons,handleFamilyRelations} from "./family-persons.js";
+import {handleMemoryInteractions} from './memory-interactions.js';
 import {registrationHandlers} from "./registration.js";
 import {validCrop} from "./photo-crop.js";
 import { handleFamilyRooms } from "./family-rooms.js";
@@ -2304,6 +2305,7 @@ export default {
       const profileAssetMatch=url.pathname.match(/^\/api\/family\/appearance\/photo\/([a-f0-9-]{36})$/);
       if(profileAssetMatch&&request.method==="GET")return await handleProfilePhotoContent(request,env,await getSession(request,env),profileAssetMatch[1]);
       if (url.pathname==="/api/family/appearance") return await handleSpaceCustomization(request,env,await getSession(request,env));
+      const interactionMatch=url.pathname.match(/^\/api\/family\/memory-interactions\/([^/]+)$/);if(interactionMatch)return await handleMemoryInteractions(request,env,await getSession(request,env),interactionMatch[1],{json,readJson,guestAllowed});
       const audienceMatch=url.pathname.match(/^\/api\/family\/album-audience\/([^/]+)$/);if(audienceMatch)return await handleAlbumAudience(request,env,await getSession(request,env),audienceMatch[1]);
       const guestMemoryMatch=url.pathname.match(/^\/api\/family\/shared-memories(?:\/([^/]+))?$/);if(guestMemoryMatch&&request.method==="GET")return await handleGuestMemories(request,env,await getSession(request,env),guestMemoryMatch[1]);
       if (url.pathname === "/api/family/relations") return await handleFamilyRelations(request,env,await getSession(request,env),{json,readJson});

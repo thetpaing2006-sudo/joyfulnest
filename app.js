@@ -427,6 +427,15 @@ function showFamilyFinance(){
     sendFamilyFinanceContext();
   }
 }
+function openMemoryConversation(record){
+ if(!record?.id)return;
+ const d=document.createElement("dialog");d.className="registration-dialog jn-memory-conversation";
+ const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
+ const title=el("h2",homeText("Memory conversation","အမှတ်တရ စကားဝိုင်း")),close=el("button",homeText("Close","ပိတ်ရန်")),heart=el("button","♡"),list=el("section"),form=el("form"),input=el("textarea"),send=el("button",homeText("Comment","မှတ်ချက်ပေးရန်")),reply=el("p"),status=el("p");close.type=heart.type="button";send.type="submit";input.maxLength=2000;input.required=true;input.placeholder=homeText("Write a comment…","မှတ်ချက် ရေးရန်…");let parentId=null;const clear=el("button",homeText("Cancel reply","ပြန်စာ ပယ်ဖျက်ရန်"));clear.type="button";clear.hidden=true;clear.onclick=()=>{parentId=null;reply.textContent="";clear.hidden=true};form.append(reply,clear,input,send);d.append(title,close,heart,list,form,status);close.onclick=()=>d.close();d.addEventListener("close",()=>d.remove(),{once:true});document.body.append(d);d.showModal();
+ const path="/family/memory-interactions/"+encodeURIComponent(record.id);let busy=false,mine=false;async function load(){const data=await window.JoyfulnestAPI.request(path);if(!d.isConnected)return;mine=data.mine;heart.textContent=(mine?"♥":"♡")+" "+data.count;heart.disabled=!data.canReact;form.hidden=!data.canComment;list.replaceChildren();const names=new Map(data.comments.map(c=>[c.id,c.authorName]));for(const c of data.comments){const item=el("article");item.className="jn-memory-comment";const author=el("strong",c.authorName),body=el("p",c.body);item.append(author);if(c.parentId)item.append(el("small",homeText("Reply to ","ပြန်စာ — ")+(names.get(c.parentId)||homeText("earlier comment","အရင်မှတ်ချက်"))));item.append(body);if(data.canComment){const b=el("button",homeText("Reply","ပြန်စာ"));b.type="button";b.onclick=()=>{parentId=c.id;reply.textContent=homeText("Reply to ","ပြန်စာ — ")+c.authorName;clear.hidden=false;input.focus()};item.append(b)}list.append(item)}if(!data.comments.length)list.append(el("p",homeText("No comments yet.","မှတ်ချက် မရှိသေးပါ။")))}
+ async function mutate(method,body){if(busy)return;busy=true;send.disabled=heart.disabled=true;try{await window.JoyfulnestAPI.request(path,{method,body});if(method==="POST"){input.value="";clear.click()}await load();status.textContent=""}catch(e){status.textContent=e.message;heart.disabled=false}finally{busy=false;send.disabled=false}}
+ heart.onclick=()=>mutate("PUT",{active:!mine});form.onsubmit=e=>{e.preventDefault();mutate("POST",{body:input.value,parentId})};load().catch(e=>{status.textContent=e.message;heart.disabled=send.disabled=true});
+}
 function showFamilyHub(){
   if(!window.currentJoyfulnestUser||window.currentJoyfulnestUser.role==="guest")return;
   window.JoyfulnestRooms.hide();window.JoyfulnestRooms.setURL("notes");
@@ -2956,6 +2965,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     const updateDetails=()=>{
     viewer.querySelector(".memory-lightbox-count").textContent="MEMORY "+String(activeIndex+1).padStart(2,"0")+" / "+String(items.length).padStart(2,"0");
     viewer.querySelector(".memory-lightbox-privacy").textContent=homeText("Shared privately with your family","မိသားစုအတွင်း သီးသန့်မျှဝေထားပါသည်");
+    let conversation=viewer.querySelector(".jn-memory-conversation-launch");if(!conversation){conversation=document.createElement("button");conversation.type="button";conversation.className="auth-secondary jn-memory-conversation-launch";viewer.querySelector(".memory-lightbox-meta").append(conversation)}conversation.textContent=homeText("♡  Comments & reactions","♡  မှတ်ချက်နှင့် တုံ့ပြန်မှု");conversation.onclick=()=>openMemoryConversation(record);
     const title=viewer.querySelector(".memory-lightbox-caption");fitMemoryTitle(title,record?.caption||"",18,24,false);title.hidden=!title.textContent;
     const story=viewer.querySelector(".memory-lightbox-story");story.textContent=record?.story||"";story.hidden=!story.textContent;
     const meta=viewer.querySelector(".memory-lightbox-context");meta.replaceChildren();
