@@ -456,7 +456,7 @@ function showFamilyHub(postId=null){
   document.getElementById("hubComposerAvatar").textContent=(window.currentJoyfulnestUser.displayName||"J").trim().charAt(0).toUpperCase();window.JoyfulnestSpace?.apply();
   return loadFamilyHubPosts(typeof postId==='string'?postId:null);
 }
-window.JoyfulnestNotificationRouter={async open(n){if(n.type==='family_post'&&n.resourceId){const user=window.currentJoyfulnestUser;if(!user||user.role==='guest'||(n.familyId&&n.familyId!==(user.familyId||user.family_id)))throw Error(homeText('This post is not available in your current family.','လက်ရှိမိသားစုတွင် ဤပို့စ်ကို ကြည့်၍မရပါ။'));return await showFamilyHub(n.resourceId)===true;}if(n.actionRequired){window.openFamilySettings?.('invitations');return true;}return false;}};
+window.JoyfulnestNotificationRouter={async open(n){if(n.type==='family_post'&&n.resourceId){const user=window.currentJoyfulnestUser;if(!user||user.role==='guest'||(n.familyId&&n.familyId!==(user.familyId||user.family_id)))throw Error(homeText('This post is not available in your current family.','လက်ရှိမိသားစုတွင် ဤပို့စ်ကို ကြည့်၍မရပါ။'));return await showFamilyHub(n.resourceId)===true;}if(n.type==='memory_upload'&&n.albumId){const user=window.currentJoyfulnestUser;if(!user||user.role==='guest'||n.familyId!==(user.familyId||user.family_id))throw Error(homeText('This album is not available in your current family.','လက်ရှိမိသားစုတွင် ဤအယ်လ်ဘမ်ကို ကြည့်၍မရပါ။'));await showMemories({albumId:n.albumId});return activeMemoryAlbumId===n.albumId&&!document.getElementById("memoryAlbumDetailInline").hidden;}if(n.actionRequired){window.openFamilySettings?.('invitations');return true;}return false;}};
 let memoryIntelligenceAccess=false;
 async function showMemories(target={}){
   const user=window.currentJoyfulnestUser;
@@ -3386,8 +3386,8 @@ async function uploadThroughWorkerRelay(file,uploadSession,onProgress){
  if(state.complete&&state.driveFileId)return state.driveFileId;
  throw new Error("Google Drive has not confirmed the completed upload.");
 }
-async function finalizeDriveUpload(sessionId,driveFileId,thumbnail,viewerImage,story=""){
- const form=new FormData();form.append("driveFileId",driveFileId);form.append("story",story);
+async function finalizeDriveUpload(sessionId,driveFileId,thumbnail,viewerImage,story="",batchId=null){
+ const form=new FormData();form.append("driveFileId",driveFileId);form.append("story",story);if(batchId)form.append("uploadBatchId",batchId);
  if(thumbnail)form.append("thumbnail",thumbnail,thumbnail.name||"thumbnail.jpg");
  if(viewerImage)form.append("viewerImage",viewerImage,viewerImage.name||"viewer.jpg");
  const response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(sessionId)+"/complete",{method:"POST",credentials:"same-origin",body:form});
@@ -3396,8 +3396,8 @@ async function finalizeDriveUpload(sessionId,driveFileId,thumbnail,viewerImage,s
  if(!response.ok)throw new Error(result.error||"Drive upload could not be finalized.");
  return result;
 }
-async function uploadMemoryViaWorker(file,albumName,caption,thumbnail,viewerImage,story=""){
- const form=new FormData();const mime=memoryFileMime(file);const normalizedFile=file.type===mime?file:new File([file],file.name,{type:mime,lastModified:file.lastModified});form.append("file",normalizedFile,file.name);form.append("albumName",albumName);form.append("caption",caption);form.append("story",story);
+async function uploadMemoryViaWorker(file,albumName,caption,thumbnail,viewerImage,story="",batchId=null){
+ const form=new FormData();const mime=memoryFileMime(file);const normalizedFile=file.type===mime?file:new File([file],file.name,{type:mime,lastModified:file.lastModified});form.append("file",normalizedFile,file.name);form.append("albumName",albumName);form.append("caption",caption);form.append("story",story);if(batchId)form.append("uploadBatchId",batchId);
  if(thumbnail)form.append("thumbnail",thumbnail,thumbnail.name);
  if(viewerImage)form.append("viewerImage",viewerImage,viewerImage.name||"viewer.jpg");
  const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
@@ -3472,6 +3472,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
   if(invalid){status.textContent=invalid.name+" is not supported or exceeds the limit (photos 25 MB, videos 1 GB).";if(editorStatus)throw new Error(status.textContent);return;}
   button.disabled=true;
   const meter=document.createElement("progress");meter.className="memory-transfer-progress";meter.max=100;meter.value=0;meter.setAttribute("aria-label","Upload transfer progress");status.parentElement.before(meter);Object.assign(meter.style,{display:"block",width:"100%",maxWidth:"100%"});status.classList.add("is-uploading");
+  const batchId=crypto.randomUUID();
   let uploaded=0,failed=0,completed=0;
   const errors=[],progress=files.map(()=>0),totalBytes=files.reduce((sum,file)=>sum+file.size,0);
   const captions=memoryDrafts.map(d=>d.caption.trim());
@@ -3494,7 +3495,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
         if(file.size>16*1024*1024)throw new Error(startError.message||"Could not start a large-file Drive upload.");
         const thumbnail=await thumbnailPromise;
         const viewerImage=await viewerPromise;
-        await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail,viewerImage,stories[index]);
+        await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail,viewerImage,stories[index],batchId);
         progress[index]=file.size;
         uploaded++;
         return;
@@ -3509,7 +3510,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       }
       const thumbnail=await thumbnailPromise;
       const viewerImage=await viewerPromise;
-      await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail,viewerImage,stories[index]);
+      await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail,viewerImage,stories[index],batchId);
       uploaded++;
     }catch(error){
       failed++;
@@ -3525,6 +3526,8 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
     for(let start=0;start<files.length;start+=3){
       await Promise.all(files.slice(start,start+3).map((file,offset)=>uploadOne(file,start+offset)));
     }
+    // Release only the saved batch. A failed request leaves the durable fallback queued.
+    try{await fetch("/api/memories/upload-batch/complete",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({batchId}),keepalive:true});}catch{}
     meter.removeAttribute("value");
     if(errors.length)console.warn("Memory upload issues",errors);
     status.textContent=failed?homeText("Some memories could not be saved. Check your album before trying again.","အချို့အမှတ်တရများ မသိမ်းနိုင်ပါ။ ထပ်မတင်မီ အယ်လ်ဘမ်ကို စစ်ဆေးပါ။"):homeText("Memories saved successfully.","အမှတ်တရများ သိမ်းပြီးပါပြီ။");

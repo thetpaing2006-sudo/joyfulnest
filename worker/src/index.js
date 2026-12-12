@@ -1,4 +1,4 @@
-import {familyPostEvent,dispatchEvents} from "./event-engine.js";
+import {familyPostEvent,memoryUploadEvent,finishMemoryUploadBatch,uploadBatchId,dispatchEvents} from "./event-engine.js";
 import {storageAdmin,storagePolicy} from "./storage-policy.js";
 import {budgetedDriveFetch,driveUsage,expireDriveBudget,countKpis} from "./drive-budget.js";
 import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus} from "./photo-r2-pilot.js";
@@ -734,8 +734,9 @@ async function handleMemoryUploadSessionChunk(request, env, session, sessionId) 
   return json({ error: "Google Drive could not accept this upload chunk (" + response.status + ")." }, 502);
 }
 
-async function handleCompleteMemoryUploadSession(request, env, session, sessionId) {
+async function handleCompleteMemoryUploadSession(request, env, session, sessionId, ctx) {
   const form = await request.formData();
+  const batchId=uploadBatchId(form.get("uploadBatchId"));
   const driveFileId = String(form.get("driveFileId") || "").trim();
   const thumbnail = form.get("thumbnail");
   const viewerImage = form.get("viewerImage");
@@ -805,13 +806,15 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
       metadata.name || uploadSession.file_name, uploadSession.caption, String(form.get("story") || "").trim().slice(0, 5000) || null, uploadSession.mime_type,
       uploadSession.mime_type.startsWith("video/") ? "video" : "image", now, now),
     env.DB.prepare("UPDATE memory_upload_sessions SET status = 'complete', media_id = ?, updated_at = ? WHERE id = ? AND family_id = ? AND user_id = ?")
-      .bind(mediaId, now, sessionId, session.family_id, session.user_id)
+      .bind(mediaId, now, sessionId, session.family_id, session.user_id),
+    memoryUploadEvent(env.DB,{familyId:session.family_id,actorId:session.user_id,albumId:uploadSession.album_id,mediaId,batchId,now})
   ]);
   } catch (error) {
     const winner = await albumHashExisting(env,session.family_id,uploadSession.album_id,hash);
     if (winner) return finishDuplicate(winner,[thumbnailDriveFileId,viewerDriveFileId]);
     throw error;
   }
+  if(!batchId)ctx.waitUntil(dispatchEvents(env.DB).catch(()=>console.warn("Memory event dispatch deferred")));
   const avoided=[...(thumbnail instanceof File&&thumbnail.size>0&&thumbnail.size<=700*1024&&["image/jpeg","image/webp"].includes(thumbnail.type)?["drive:avoided-thumbnail-upload"]:[]),...(viewerImage instanceof File&&viewerImage.size>0&&viewerImage.size<=1024*1024&&viewerImage.type==="image/jpeg"?["drive:avoided-viewer-upload"]:[])];if(avoided.length)await countKpis(env,avoided);
   if(photoPilotEnabled(env)){await Promise.allSettled([savePilotPhoto(env,session.family_id,mediaId,"thumbnail",thumbnail,driveFileId),savePilotPhoto(env,session.family_id,mediaId,"viewer",viewerImage,driveFileId)]);}
   if(uploadSession.mime_type.startsWith("image/"))try{await importDriveMetadata(env,session,{id:mediaId,photo_date:null},metadata.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
@@ -896,11 +899,12 @@ async function handleBackfillAlbumHashes(request,env,session) {
 async function albumHashExisting(env, familyId, albumId, hash) {
   return env.DB.prepare("SELECT m.id FROM album_upload_hashes h JOIN family_media m ON m.id=h.media_id AND m.family_id=h.family_id AND m.album_id=h.album_id WHERE h.family_id=? AND h.album_id=? AND h.sha256=? AND m.moderation_status='approved'").bind(familyId,albumId,hash).first();
 }
-async function handleMemoryUpload(request, env, session) {
+async function handleMemoryUpload(request, env, session, ctx) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
     return json({ error: "Google Drive is not configured yet. Upload is disabled." }, 503);
   }
   const form = await request.formData();
+  const batchId=uploadBatchId(form.get("uploadBatchId"));
   const file = form.get("file");
   const albumName = String(form.get("albumName") || "Everyday moments").trim();
   const caption = String(form.get("caption") || "").trim().slice(0, 500) || null;
@@ -953,7 +957,8 @@ async function handleMemoryUpload(request, env, session) {
        moderation_status, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
   `).bind(id, session.family_id, session.user_id, uploaded.id, thumbnailDriveFileId, viewerDriveFileId, album.albumId,
-    uploaded.name || file.name || "Family memory", caption, String(form.get("story") || "").trim().slice(0, 5000) || null, mimeType, mediaType, now, now)
+    uploaded.name || file.name || "Family memory", caption, String(form.get("story") || "").trim().slice(0, 5000) || null, mimeType, mediaType, now, now),
+    memoryUploadEvent(env.DB,{familyId:session.family_id,actorId:session.user_id,albumId:album.albumId,mediaId:id,batchId,now})
   ]);
   } catch (error) {
     const winner = await albumHashExisting(env,session.family_id,album.albumId,hash);
@@ -961,6 +966,7 @@ async function handleMemoryUpload(request, env, session) {
     await Promise.allSettled([uploaded.id,thumbnailDriveFileId,viewerDriveFileId].filter(Boolean).map(fileId => googleApi(env,session.family_id,accessToken,"/files/"+encodeURIComponent(fileId),{method:"DELETE"})));
     return json({ok:true,mediaId:winner.id,duplicate:true,visibleInGallery:true});
   }
+  if(!batchId)ctx.waitUntil(dispatchEvents(env.DB).catch(()=>console.warn("Memory event dispatch deferred")));
   const avoided=[...(thumbnail instanceof File&&thumbnail.size>0&&thumbnail.size<=700*1024&&["image/jpeg","image/webp"].includes(thumbnail.type)?["drive:avoided-thumbnail-upload"]:[]),...(viewerImage instanceof File&&viewerImage.size>0&&viewerImage.size<=1024*1024&&viewerImage.type==="image/jpeg"?["drive:avoided-viewer-upload"]:[])];if(avoided.length)await countKpis(env,avoided);
   if(photoPilotEnabled(env)){await Promise.allSettled([savePilotPhoto(env,session.family_id,id,"thumbnail",thumbnail,uploaded.id),savePilotPhoto(env,session.family_id,id,"viewer",viewerImage,uploaded.id)]);}
   if(mediaType==="image")try{await importDriveMetadata(env,session,{id,photo_date:null},uploaded.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
@@ -2402,6 +2408,15 @@ export default {
         const processed=(rows.results||[]).length;
         return json({processed,updated,failed,placeStats,nextOffset:processed===5?offset+5:null});
       }
+      if(url.pathname==="/api/memories/upload-batch/complete"&&request.method==="POST"){
+        const session=await getSession(request,env);
+        if(!session||session.role==="guest")return json({error:"Unauthorized."},403);
+        const batchId=uploadBatchId((await readJson(request)).batchId);
+        if(!batchId)return json({error:"Invalid upload batch."},400);
+        const result=await finishMemoryUploadBatch(env.DB,{familyId:session.family_id,actorId:session.user_id,batchId,now:new Date().toISOString()});
+        if(result.meta?.changes)ctx.waitUntil(dispatchEvents(env.DB).catch(()=>console.warn("Memory event dispatch deferred")));
+        return json({ok:true});
+      }
       if (url.pathname === "/api/memories/upload-sessions" && request.method === "POST") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
@@ -2421,7 +2436,7 @@ export default {
       if (uploadSessionMatch && request.method === "POST" && uploadSessionMatch[2] === "complete") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
-        return await handleCompleteMemoryUploadSession(request, env, session, uploadSessionMatch[1]);
+        return await handleCompleteMemoryUploadSession(request, env, session, uploadSessionMatch[1], ctx);
       }
       if(url.pathname==="/api/memories/on-this-day"&&request.method==="GET"){
         const session=await getSession(request,env);if(!session||session.role==="guest")return json({error:"Unauthorized."},403);
@@ -2434,7 +2449,7 @@ export default {
       if (url.pathname === "/api/memories/upload" && request.method === "POST") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
-        return await handleMemoryUpload(request, env, session);
+        return await handleMemoryUpload(request, env, session, ctx);
       }
       if (url.pathname === "/api/memories" && request.method === "GET") {
         const session = await getSession(request, env);
