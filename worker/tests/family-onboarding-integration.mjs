@@ -40,3 +40,14 @@ const invite=await call('invitations',{session:'owner',method:'POST',body:{email
 const claimReg=await call('register',{method:'POST',body:{email:'claim@example.com',displayName:'Claimant',password:'long-password',acceptTerms:true,birthDate:'1980-01-01',gender:'prefer_not_to_say',preferredLanguage:'en',mode:'join',inviteCode:invite.data.code}});assert.equal(claimReg.status,201);assert.equal(claimReg.data.inviteInvalid,false);
 const pending=db.prepare("SELECT m.id,m.user_id FROM family_members m JOIN users u ON u.id=m.user_id WHERE u.email='claim@example.com'").get();assert.equal((await call('invitations',{session:'owner',method:'PATCH',body:{id:pending.id,status:'active',role:'parent'}})).status,200);
 const linked=db.prepare('SELECT user_id,biography FROM family_persons WHERE id=?').get(pid);assert.equal(linked.user_id,pending.user_id);assert.equal(linked.biography,'Preserved biography');console.log('PASS: managed profile links on approval without overwriting profile data');
+
+// Existing account can accept a guest invite without changing primary membership.
+sessions.set('existing',{user_id:pending.user_id,family_id:family,role:'parent',email:'claim@example.com'});
+const gi=await call('invitations',{session:'owner2',method:'POST',body:{email:'claim@example.com',role:'guest'}});assert.equal(gi.status,201);
+assert.equal((await call('guest-invitation',{session:'existing',method:'POST',body:{code:gi.data.code}})).status,200);
+const gm=db.prepare("SELECT id FROM family_members WHERE family_id=? AND user_id=?").get(family2,pending.user_id);
+assert.equal((await call('families',{session:'existing',method:'POST',body:{familyId:family2}})).status,403);
+assert.equal((await call('invitations',{session:'owner2',method:'PATCH',body:{id:gm.id,status:'active',role:'guest'}})).status,200);
+const spaces=await call('families',{session:'existing'});assert.equal(spaces.data.families.length,2);assert.equal(spaces.data.families[0].id,family);
+assert.equal((await call('families',{session:'existing',method:'POST',body:{familyId:family2}})).status,200);
+console.log('PASS: existing account guest invitation, approval and family switching');
