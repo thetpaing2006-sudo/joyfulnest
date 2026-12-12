@@ -21,7 +21,7 @@ function fixture(){
  INSERT INTO family_memory_albums VALUES ('album','f');
  INSERT INTO family_hub_posts VALUES ('post','f',NULL,'family');`);
  const db={
-  prepare(query){return {bind(...params){return {run:async()=>({meta:{changes:raw.prepare(query).run(...params).changes}}),all:async()=>({results:raw.prepare(query).all(...params)})}}}},
+  prepare(query){return {bind(...params){return {run:async()=>query.includes('RETURNING recipient_user_id')?{results:raw.prepare(query).all(...params)}:{meta:{changes:raw.prepare(query).run(...params).changes}},all:async()=>({results:raw.prepare(query).all(...params)})}}}},
   async batch(stmts){raw.exec('BEGIN');try{const result=[];for(const s of stmts)result.push(await s.run());raw.exec('COMMIT');return result}catch(e){raw.exec('ROLLBACK');throw e}}
  };
  return {db,raw};
@@ -32,10 +32,12 @@ test('20 files in one batch produce one notification per eligible recipient; com
  for(let i=0;i<20;i++)await memoryUploadEvent(db,{...args,mediaId:crypto.randomUUID()}).run();
  assert.equal(raw.prepare("SELECT count(*) n FROM event_outbox").get().n,1);
  assert.equal(await dispatchEvents(db),0);
+ const signals=[];
  await finishMemoryUploadBatch(db,args);
- await dispatchEvents(db);
+ await dispatchEvents(db,20,ids=>signals.push(...ids));
  await finishMemoryUploadBatch(db,args);
- await dispatchEvents(db);
+ await dispatchEvents(db,20,ids=>signals.push(...ids));
+ assert.deepEqual(signals,['other']);
  const rows=raw.prepare("SELECT recipient_user_id,event_type,resource_id FROM notifications WHERE event_type='memory_upload'").all();
  assert.equal(rows.length,1);
  assert.equal(rows[0].recipient_user_id,'other');

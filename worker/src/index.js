@@ -1,4 +1,4 @@
-import {connectHub,notifyHub} from "./hub-live.js";
+import {connectHub,notifyHub,notifyInboxes} from "./hub-live.js";
 export {FamilyHubLive} from "./hub-live.js";
 import {familyPostEvent,memoryUploadEvent,finishMemoryUploadBatch,uploadBatchId,dispatchEvents} from "./event-engine.js";
 import {storageAdmin,storagePolicy} from "./storage-policy.js";
@@ -315,7 +315,7 @@ async function handleCreateFamilyHubPost(request, env, session, ctx) {
     VALUES (?, ?, ?, ?, 'family', ?, ?)
   `).bind(id, session.family_id, session.user_id, text, now, now),...(shared?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,'true','family',?,?,?)").bind('hub.audience.'+id,session.family_id,session.user_id,now)]:[]),...(memoryId?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,'family',?,?,?)").bind('hub.memory.'+id,JSON.stringify(memoryId),session.family_id,session.user_id,now)]:[]),familyPostEvent(env.DB,{familyId:session.family_id,actorId:session.user_id,resourceId:id,now})]);
   ctx.waitUntil(notifyHub(env,session.family_id).catch(()=>console.warn("Hub live signal deferred to inbox sync")));
-  ctx.waitUntil(dispatchEvents(env.DB).catch(()=>console.warn('Event dispatch deferred to scheduled retry')));
+  ctx.waitUntil(dispatchEvents(env.DB,20,ids=>notifyInboxes(env,ids)).catch(()=>console.warn('Event dispatch deferred to scheduled retry')));
   return json({
     ok: true,
     post: {
@@ -818,7 +818,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
     if (winner) return finishDuplicate(winner,[thumbnailDriveFileId,viewerDriveFileId]);
     throw error;
   }
-  if(!batchId)ctx.waitUntil(dispatchEvents(env.DB).catch(()=>console.warn("Memory event dispatch deferred")));
+  if(!batchId)ctx.waitUntil(dispatchEvents(env.DB,20,ids=>notifyInboxes(env,ids)).catch(()=>console.warn("Memory event dispatch deferred")));
   const avoided=[...(thumbnail instanceof File&&thumbnail.size>0&&thumbnail.size<=700*1024&&["image/jpeg","image/webp"].includes(thumbnail.type)?["drive:avoided-thumbnail-upload"]:[]),...(viewerImage instanceof File&&viewerImage.size>0&&viewerImage.size<=1024*1024&&viewerImage.type==="image/jpeg"?["drive:avoided-viewer-upload"]:[])];if(avoided.length)await countKpis(env,avoided);
   if(photoPilotEnabled(env)){await Promise.allSettled([savePilotPhoto(env,session.family_id,mediaId,"thumbnail",thumbnail,driveFileId),savePilotPhoto(env,session.family_id,mediaId,"viewer",viewerImage,driveFileId)]);}
   if(uploadSession.mime_type.startsWith("image/"))try{await importDriveMetadata(env,session,{id:mediaId,photo_date:null},metadata.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
@@ -970,7 +970,7 @@ async function handleMemoryUpload(request, env, session, ctx) {
     await Promise.allSettled([uploaded.id,thumbnailDriveFileId,viewerDriveFileId].filter(Boolean).map(fileId => googleApi(env,session.family_id,accessToken,"/files/"+encodeURIComponent(fileId),{method:"DELETE"})));
     return json({ok:true,mediaId:winner.id,duplicate:true,visibleInGallery:true});
   }
-  if(!batchId)ctx.waitUntil(dispatchEvents(env.DB).catch(()=>console.warn("Memory event dispatch deferred")));
+  if(!batchId)ctx.waitUntil(dispatchEvents(env.DB,20,ids=>notifyInboxes(env,ids)).catch(()=>console.warn("Memory event dispatch deferred")));
   const avoided=[...(thumbnail instanceof File&&thumbnail.size>0&&thumbnail.size<=700*1024&&["image/jpeg","image/webp"].includes(thumbnail.type)?["drive:avoided-thumbnail-upload"]:[]),...(viewerImage instanceof File&&viewerImage.size>0&&viewerImage.size<=1024*1024&&viewerImage.type==="image/jpeg"?["drive:avoided-viewer-upload"]:[])];if(avoided.length)await countKpis(env,avoided);
   if(photoPilotEnabled(env)){await Promise.allSettled([savePilotPhoto(env,session.family_id,id,"thumbnail",thumbnail,uploaded.id),savePilotPhoto(env,session.family_id,id,"viewer",viewerImage,uploaded.id)]);}
   if(mediaType==="image")try{await importDriveMetadata(env,session,{id,photo_date:null},uploaded.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
@@ -2289,7 +2289,7 @@ export default {
   async scheduled(controller, env, ctx) {
     // Keep deletion retries responsive; disposable cache and old budget rows need less frequent maintenance.
     const minute = Math.floor(controller.scheduledTime / 60000);
-    const jobs = [processMemoryDeleteJobs(env),dispatchEvents(env.DB)];
+    const jobs = [processMemoryDeleteJobs(env),dispatchEvents(env.DB,20,ids=>notifyInboxes(env,ids))];
     if (minute % 15 === 0) jobs.push(expireCache(env,minute % 60 === 0));
     if (minute % 60 === 0) jobs.push(expireDriveBudget(env));
     const results = await Promise.allSettled(jobs);
@@ -2324,7 +2324,7 @@ export default {
       const profileAssetMatch=url.pathname.match(/^\/api\/family\/appearance\/photo\/([a-f0-9-]{36})$/);
       if(profileAssetMatch&&request.method==="GET")return await handleProfilePhotoContent(request,env,await getSession(request,env),profileAssetMatch[1]);
       if (url.pathname==="/api/family/appearance") return await handleSpaceCustomization(request,env,await getSession(request,env));
-      const interactionMatch=url.pathname.match(/^\/api\/family\/memory-interactions\/([^/]+)$/);if(interactionMatch)return await handleMemoryInteractions(request,env,await getSession(request,env),interactionMatch[1],{json,readJson,guestAllowed});
+      const interactionMatch=url.pathname.match(/^\/api\/family\/memory-interactions\/([^/]+)$/);if(interactionMatch)return await handleMemoryInteractions(request,env,await getSession(request,env),interactionMatch[1],{notify:ids=>ctx.waitUntil(notifyInboxes(env,ids)),json,readJson,guestAllowed});
       const audienceMatch=url.pathname.match(/^\/api\/family\/album-audience\/([^/]+)$/);if(audienceMatch)return await handleAlbumAudience(request,env,await getSession(request,env),audienceMatch[1]);
       const guestMemoryMatch=url.pathname.match(/^\/api\/family\/shared-memories(?:\/([^/]+))?$/);if(guestMemoryMatch&&request.method==="GET")return await handleGuestMemories(request,env,await getSession(request,env),guestMemoryMatch[1]);
       if (url.pathname === "/api/family/relations") return await handleFamilyRelations(request,env,await getSession(request,env),{json,readJson});
@@ -2338,7 +2338,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleFamilyHome(request, env, session);
       }
-      if (url.pathname.startsWith("/api/auth/")) {const result=await registrationHandlers({json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual})(request,env);if(result)return result;}
+      if (url.pathname.startsWith("/api/auth/")) {const result=await registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual})(request,env);if(result)return result;}
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);
@@ -2431,7 +2431,7 @@ export default {
         const batchId=uploadBatchId((await readJson(request)).batchId);
         if(!batchId)return json({error:"Invalid upload batch."},400);
         const result=await finishMemoryUploadBatch(env.DB,{familyId:session.family_id,actorId:session.user_id,batchId,now:new Date().toISOString()});
-        if(result.meta?.changes)ctx.waitUntil(dispatchEvents(env.DB).catch(()=>console.warn("Memory event dispatch deferred")));
+        if(result.meta?.changes)ctx.waitUntil(dispatchEvents(env.DB,20,ids=>notifyInboxes(env,ids)).catch(()=>console.warn("Memory event dispatch deferred")));
         return json({ok:true});
       }
       if (url.pathname === "/api/memories/upload-sessions" && request.method === "POST") {
