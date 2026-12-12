@@ -25,3 +25,28 @@ export async function handleFamilyPersons(request,env,session,{json,readJson}){
  ]);
  return json({id,displayName:name},201);
 }
+
+// Relations describe the target from the viewer's point of view.
+export function resolveRelation(viewer,target,edges){
+ if(viewer===target)return "self";
+ const direct=edges.find(e=>e.related_person_id===viewer&&e.person_id===target);
+ if(direct)return direct.relation;
+ const patterns={"parent,parent":"grandparent","child,child":"grandchild","parent,child":"sibling","parent,sibling":"aunt_uncle","sibling,child":"niece_nephew","parent,sibling,child":"cousin","parent,parent,child":"aunt_uncle","parent,parent,child,child":"cousin","spouse,parent":"in_law","spouse,sibling":"in_law","child,spouse":"in_law","sibling,spouse":"in_law","parent,spouse":"parent"};
+ const found=new Set();
+ function walk(id,path,seen){if(path.length>4)return;if(id===target){if(patterns[path.join(",")])found.add(patterns[path.join(",")]);return}for(const e of edges){if(e.related_person_id!==id||seen.has(e.person_id))continue;walk(e.person_id,[...path,e.relation],new Set([...seen,e.person_id]))}}
+ walk(viewer,[],new Set([viewer]));return found.size===1?[...found][0]:null;
+}
+export async function handleFamilyRelations(request,env,session,{json,readJson}){
+ if(!session)return json({error:"Unauthorized."},401);
+ if(session.role==="guest")return json({error:"Family relation tree is private."},403);
+ const db=env.DB,f=session.family_id;
+ await db.prepare("INSERT OR IGNORE INTO family_persons(id,family_id,user_id,display_name,created_at,updated_at) SELECT 'member:'||fm.id,fm.family_id,fm.user_id,u.display_name,fm.created_at,fm.created_at FROM family_members fm JOIN users u ON u.id=fm.user_id WHERE fm.family_id=? AND fm.status='active'").bind(f).run();
+ const viewer=await db.prepare("SELECT id FROM family_persons WHERE family_id=? AND user_id=?").bind(f,session.user_id).first();if(!viewer)return json({error:"Profile unavailable."},404);
+ const people=(await db.prepare("SELECT p.id,p.user_id,p.display_name,COALESCE(p.gender,a.gender) AS gender,COALESCE(p.birth_date,a.birth_date) AS birth_date FROM family_persons p LEFT JOIN account_profiles a ON a.user_id=p.user_id AND EXISTS(SELECT 1 FROM family_members m WHERE m.family_id=p.family_id AND m.user_id=p.user_id AND m.role<>'guest') WHERE p.family_id=? AND (p.user_id IS NULL OR EXISTS(SELECT 1 FROM family_members m WHERE m.family_id=p.family_id AND m.user_id=p.user_id AND m.status='active'))").bind(f).all()).results||[];
+ const ids=new Set(people.map(p=>p.id));
+ if(request.method==="GET"){const edges=(await db.prepare("SELECT person_id,related_person_id,relation FROM family_relationships WHERE family_id=?").bind(f).all()).results.filter(e=>ids.has(e.person_id)&&ids.has(e.related_person_id));const labels=(await db.prepare("SELECT target_person_id,label FROM family_relationship_labels WHERE family_id=? AND viewer_person_id=?").bind(f,viewer.id).all()).results;const map=new Map(labels.map(l=>[l.target_person_id,l.label]));return json({viewerId:viewer.id,people:people.map(p=>({id:p.id,userId:p.user_id,displayName:p.display_name,gender:p.gender,relation:resolveRelation(viewer.id,p.id,edges),customLabel:map.get(p.id)||null,older:p.birth_date&&people.find(x=>x.id===viewer.id)?.birth_date?p.birth_date<people.find(x=>x.id===viewer.id).birth_date:null}))})}
+ const b=await readJson(request);const target=String(b.personId||"");if(!ids.has(target)||(request.method==="PUT"&&target===viewer.id))return json({error:"Invalid person."},400);
+ if(request.method==="PUT"){const label=String(b.label||"").trim();if(label.length>80)return json({error:"Label too long."},400);if(label)await db.prepare("INSERT INTO family_relationship_labels(family_id,viewer_person_id,target_person_id,label) VALUES(?,?,?,?) ON CONFLICT(family_id,viewer_person_id,target_person_id) DO UPDATE SET label=excluded.label").bind(f,viewer.id,target,label).run();else await db.prepare("DELETE FROM family_relationship_labels WHERE family_id=? AND viewer_person_id=? AND target_person_id=?").bind(f,viewer.id,target).run();return json({ok:true})}
+ if(request.method==="PATCH"){if(!["owner","family_admin"].includes(session.role))return json({error:"Owner or Admin required."},403);const related=String(b.relatedPersonId||""),relation=String(b.relation||"");if(!ids.has(related)||related===target||!Object.hasOwn(relations,relation))return json({error:"Invalid relationship."},400);await db.batch([db.prepare("INSERT INTO family_relationships VALUES(?,?,?,?) ON CONFLICT(family_id,person_id,related_person_id) DO UPDATE SET relation=excluded.relation").bind(f,target,related,relation),db.prepare("INSERT INTO family_relationships VALUES(?,?,?,?) ON CONFLICT(family_id,person_id,related_person_id) DO UPDATE SET relation=excluded.relation").bind(f,related,target,relations[relation])]);return json({ok:true})}
+ return json({error:"Method not allowed."},405);
+}
