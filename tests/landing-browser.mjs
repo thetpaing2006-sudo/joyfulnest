@@ -21,6 +21,17 @@ try {
           if (url.origin !== origin) return route.abort();
           if (url.pathname.startsWith('/api/')) {
             if (url.pathname === '/api/auth/families' && route.request().method()==='GET') return route.fulfill({status:200,json:{currentFamilyId:'home',families:[{id:'visit',name:'Fixture guest family',role:'guest',relationshipKind:'spouse_parents',relationshipOverride:'auto',suggestedRelationshipKind:'spouse_parents',nickname:'Fixture grandparents'},{id:'home',name:'Fixture home',role:'owner'}]}});
+            if (route.request().method()==='GET') {
+              const people=[{id:'member:dad',user_id:'dad',display_name:'Fixture Dad'},{id:'member:mom',user_id:'mom',display_name:'Fixture Mom'}];
+              const edges=[{person_id:'member:dad',related_person_id:'member:mom',relation:'spouse'},{person_id:'member:mom',related_person_id:'member:dad',relation:'spouse'}];
+              if(url.pathname==='/api/family/persons')return route.fulfill({status:200,json:{people,relationships:edges}});
+              if(url.pathname==='/api/family/relations')return route.fulfill({status:200,json:{viewerId:'member:dad',edges,people:[{id:'member:dad',userId:'dad',displayName:'Fixture Dad',relation:'self'},{id:'member:mom',userId:'mom',displayName:'Fixture Mom',relation:'spouse'}]}});
+              if(url.pathname==='/api/auth/members')return route.fulfill({status:200,json:{members:[{id:'dad',userId:'dad',name:'Fixture Dad',email:'dad@example.test',role:'owner',status:'active'},{id:'mom',userId:'mom',name:'Fixture Mom',email:'mom@example.test',role:'parent',status:'active'}]}});
+              if(url.pathname==='/api/auth/invitations')return route.fulfill({status:200,json:{requests:[],invitations:[]}});
+              if(url.pathname==='/api/auth/ownership-request')return route.fulfill({status:200,json:{requests:[]}});
+              if(url.pathname==='/api/family/members')return route.fulfill({status:200,json:{members:[]}});
+              if(url.pathname==='/api/family/appearance')return route.fulfill({status:200,json:{family:{},member:{},canManage:true}});
+            }
             if (!['GET','HEAD'].includes(route.request().method())) return route.fulfill({status:403,body:'Fixture writes forbidden'});
             return route.fulfill({status:200,json:{authenticated:false}});
           }
@@ -171,6 +182,33 @@ try {
           await tree.locator('button').first().click();
           await tree.waitFor({state:'hidden'});
           await page.locator('#treeFixture').evaluate(el=>el.remove());
+          // Actual settings view with a synthetic owner and no production access.
+          await page.evaluate(()=>{
+            window.currentJoyfulnestUser={id:'dad',familyId:'home',familyName:'Fixture Home',displayName:'Fixture Dad',role:'owner'};
+            window.openFamilySettings('general');
+          });
+          const settings=page.locator('#familySettingsPage');
+          await settings.waitFor({state:'visible'});
+          assert.equal(await settings.locator('#familySettingsTabs button').count(),3);
+          assert.ok(await settings.locator('#personalPreferencesCard').isVisible());
+          await page.screenshot({path:out+'/'+label+'-settings.png'});
+          await page.evaluate(()=>window.openFamilySettings('invitations'));
+          const claim=page.locator('#jnInvitationPanel select').filter({has:page.locator('option[value="__new_profile__"]')});
+          await claim.waitFor({state:'visible'});await claim.selectOption('__new_profile__');
+          const inviteProfileForm=page.locator('#jnInvitationPanel .jn-invite-profile');await inviteProfileForm.waitFor({state:'visible'});
+          await inviteProfileForm.locator('input').fill('Fixture child');
+          await inviteProfileForm.locator('select').nth(0).selectOption('member:dad');
+          await inviteProfileForm.locator('select').nth(1).selectOption('child');
+          await inviteProfileForm.locator('select').nth(2).selectOption('member:mom');
+          assert.ok(await inviteProfileForm.locator('select').nth(2).isVisible());
+          const profileBounds=await inviteProfileForm.boundingBox();
+          assert.ok(profileBounds.x>=-2&&profileBounds.x+profileBounds.width<=width+2,'Invitation profile is inside viewport');
+          await page.screenshot({path:out+'/'+label+'-invitation-relationship.png'});
+          await page.evaluate(()=>{window.currentJoyfulnestUser.role='guest';window.openFamilySettings('members')});
+          assert.equal(await settings.getAttribute('data-settings-tab'),'personal');
+          assert.ok(await settings.locator('#personalPreferencesCard').isVisible());
+          assert.ok(!(await settings.locator('#familyStorageCard').isVisible()));
+          assert.ok(!(await settings.locator('#jnInvitationPanel').isVisible()));
           console.log('PASS',label);
         } catch (error) {
           failures++;

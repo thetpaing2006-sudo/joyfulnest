@@ -1,3 +1,4 @@
+import {prepareManagedPerson} from "./family-persons.js";
 import {listSelectorFamilies,saveSelectorLabel} from "./family-selector-labels.js";
 import {connectInbox,notifyInboxes,revokeLiveAccess} from "./hub-live.js";
 // Account registration and Google identity are separate from Google Drive authorization.
@@ -216,8 +217,18 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
     if(existing&&existing.status!=="removed")return json({error:"This person already belongs to the family or has a pending request."},409);
     let personId=String(b.personId||"");if(request.method==="PATCH"){const prior=await env.DB.prepare("SELECT person_id FROM family_profile_claims WHERE invitation_id=? AND family_id=?").bind(String(b.id),session.family_id).first();personId=prior?.person_id||""}
     if(personId&&!await env.DB.prepare("SELECT id FROM family_persons WHERE id=? AND family_id=? AND user_id IS NULL").bind(personId,session.family_id).first())return json({error:"Managed profile unavailable."},409);
+    let newProfile=null;
+    if(request.method==="POST"&&b.newPerson!==undefined){
+     if(personId)return json({error:"Choose an existing profile or create a new one, not both."},400);
+     const previous=await env.DB.prepare("SELECT p.id FROM family_profile_claims c JOIN invitations i ON i.id=c.invitation_id AND i.family_id=c.family_id JOIN family_persons p ON p.id=c.person_id AND p.family_id=c.family_id WHERE c.family_id=? AND i.email=? AND p.user_id IS NULL LIMIT 1").bind(session.family_id,email).first();
+     if(previous)return json({error:"An unlinked profile already exists for this email. Choose the existing profile instead."},409);
+     newProfile=await prepareManagedPerson(env.DB,session.family_id,b.newPerson,now);
+     if(newProfile.error)return json({error:newProfile.error},newProfile.status);
+     personId=newProfile.id;
+    }
+
     const invitationId=crypto.randomUUID(),code=toHex(randomBytes(16)),expiresAt=new Date(Date.now()+7*86400000).toISOString();
-    await env.DB.batch([env.DB.prepare("UPDATE invitations SET revoked_at=? WHERE family_id=? AND email=? AND accepted_at IS NULL AND revoked_at IS NULL AND role IN ("+roles.map(()=>"?").join(",")+")").bind(now,session.family_id,email,...roles),env.DB.prepare("INSERT INTO invitations(id,family_id,email,role,token_hash,invited_by,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(invitationId,session.family_id,email,role,await sha256(code),session.user_id,expiresAt,now),...(personId?[env.DB.prepare("INSERT INTO family_profile_claims(invitation_id,family_id,person_id) VALUES(?,?,?)").bind(invitationId,session.family_id,personId)]:[])]);
+    await env.DB.batch([...(newProfile?.statements||[]),env.DB.prepare("UPDATE invitations SET revoked_at=? WHERE family_id=? AND email=? AND accepted_at IS NULL AND revoked_at IS NULL AND role IN ("+roles.map(()=>"?").join(",")+")").bind(now,session.family_id,email,...roles),env.DB.prepare("INSERT INTO invitations(id,family_id,email,role,token_hash,invited_by,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(invitationId,session.family_id,email,role,await sha256(code),session.user_id,expiresAt,now),...(personId?[env.DB.prepare("INSERT INTO family_profile_claims(invitation_id,family_id,person_id) VALUES(?,?,?)").bind(invitationId,session.family_id,personId)]:[])]);
     return json({code,expiresAt,expiresInDays:7},201);
    }
    return json({error:"Method not allowed."},405);
