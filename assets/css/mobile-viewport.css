@@ -203,7 +203,8 @@ html:root body .page-shell #familySettingsPage .family-profile-placeholder{width
 html:root body .page-shell #familySettingsPage .family-profile-placeholder img{width:100%!important;height:100%!important;object-fit:cover!important}
 html:root body .page-shell #familySettingsPage .space-photo-actions{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
 html:root body .page-shell #familySettingsPage .space-photo-actions button{flex:1 1 130px!important;min-height:44px!important;font-size:12px!important}
-html:root body .page-shell #familySettingsPage .space-theme-controls{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+/* Retired family palette controls must remain hidden on mobile as on desktop. */
+html:root body .page-shell #familySettingsPage .space-theme-controls{display:none!important}
 html:root body .page-shell #familyRoomPage .room-title{margin:8px 0 15px!important;padding:0!important}
 html:root body .page-shell #familyRoomPage .room-title h1{font-size:32px!important;line-height:1.13!important;margin:4px 0!important}
 html:root body .page-shell #familyRoomPage .room-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
