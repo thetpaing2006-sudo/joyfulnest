@@ -11,7 +11,7 @@ export async function handleMemoryInteractions(request,env,session,mediaId,{json
  }
  if(!["POST","PUT"].includes(request.method))return json({error:"Method not allowed."},405);
  const b=await readJson(request),now=new Date().toISOString();
- if(request.method==="PUT"){if(!await guestAllowed(env,session,"memories_react"))return json({error:"Reaction restricted."},403);if(typeof b?.active!=="boolean")return json({error:"Invalid reaction."},400);if(b.active)await db.prepare("INSERT INTO memory_reactions(family_id,media_id,user_id,reaction,created_at) VALUES(?,?,?,'heart',?) ON CONFLICT(family_id,media_id,user_id) DO NOTHING").bind(f,mediaId,u,now).run();else await db.prepare("DELETE FROM memory_reactions WHERE family_id=? AND media_id=? AND user_id=?").bind(f,mediaId,u).run();signal();return json({ok:true})}
+ if(request.method==="PUT"){if(!await guestAllowed(env,session,"memories_react"))return json({error:"Reaction restricted."},403);if(typeof b?.active!=="boolean")return json({error:"Invalid reaction."},400);const result=b.active?await db.prepare("INSERT INTO memory_reactions(family_id,media_id,user_id,reaction,created_at) VALUES(?,?,?,'heart',?) ON CONFLICT(family_id,media_id,user_id) DO NOTHING").bind(f,mediaId,u,now).run():await db.prepare("DELETE FROM memory_reactions WHERE family_id=? AND media_id=? AND user_id=?").bind(f,mediaId,u).run();if(result.meta?.changes!==0)signal();return json({ok:true})}
  if(!await guestAllowed(env,session,"memories_comment"))return json({error:"Comment restricted."},403);
  const body=String(b?.body||"").trim(),parentId=b?.parentId?String(b.parentId):null;
  if(!body||body.length>2000)return json({error:"Comment must be 1–2000 characters."},400);
