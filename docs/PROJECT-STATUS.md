@@ -35,3 +35,6 @@ JN-004.1 PR #180 merged (`a06c6a0`), visual UAT pending. JN-004.2 aligns member/
 
 ## JN-004 combined UAT and recovery — 2026-12-13
 PR #182 merged (`1c7a273`); owner UAT 57/62 Pass, 5 Fail, 0 Pending. Failures: desktop family profile and cover action placement; mobile invitation keyboard and photo picker; guest personal Settings. Additional: mobile selector placement, photo frame clipping, guest profile photos absent. JN-004.4 addresses the five failures and first two additional visual defects. Guest appearance endpoint and member profile photos explicitly deny guest access; do not widen existing privacy policy without a separate scoped authorization design. Retest required. No preview DB or production test writes.
+
+## JN-004.5 — 2026-12-13
+PR #183 merged (e6e9b3f). JN-004.4 retest: 4 Pass (desktop profile/cover alignment, invitation keyboard, guest admin denial), 3 Fail (mobile picker scroll, rounded frame, selector wrapping), 2 Pending (guest personal settings desktop/mobile). JN-004.5 targets mobile picker geometry and scroll and single-row selector. Shared personal settings architecture requested; guest-specific UI remains a separate open recovery task requiring role-safe authorization and account photo ownership review. No preview DB or production test writes. CI and device retest required.
