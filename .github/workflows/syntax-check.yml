@@ -59,6 +59,8 @@ jobs:
         run: node tests/landing-browser.mjs
       - name: Verify targeted Home calendar and card layout with fixtures
         run: node tests/home-calendar-browser.cjs
+      - name: Verify memory grid and localization fixtures
+        run: node tests/memory-polish-browser.cjs
       - name: Save public landing screenshot evidence
         if: always()
         uses: actions/upload-artifact@v4
