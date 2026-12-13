@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { handleFamilyPersons, handleFamilyRelations, createsParentCycle } from './family-persons.js';
+import { handleFamilyPersons, handleFamilyRelations, createsParentCycle, defaultRelationshipLabels } from './family-persons.js';
 
 const edge=(person_id,related_person_id,relation='parent')=>({person_id,related_person_id,relation});
 test('reject self and transitive ancestry loops; ignore unrelated pre-existing cycles',()=>{
@@ -45,4 +45,11 @@ test('two explicit parents are reciprocal and each sees the child; foreign paren
  assert.equal(sqlite.prepare("SELECT count(*) n FROM family_relationships WHERE family_id='home'").get().n,6);
  assert.equal((await call(handleFamilyRelations,'PATCH',null)).status,400);
  }finally{sqlite.close();}
+});
+
+test('viewer-relative defaults use explicit gender and known sibling birth order',()=>{
+ const people=[{id:'dad',gender:'male'},{id:'mom',gender:'female'},{id:'a',gender:'female',birth_date:'2010-01-01'},{id:'b',gender:'female',birth_date:'2015-01-01'}];
+ const edges=[edge('mom','dad','spouse'),edge('dad','mom','spouse'),edge('a','dad','child'),edge('b','dad','child'),edge('dad','a','parent'),edge('dad','b','parent')];
+ const d=defaultRelationshipLabels('dad',people,edges);assert.equal(d.get('dad').my,'မိမိ');assert.equal(d.get('mom').my,'ဇနီး');assert.equal(d.get('a').my,'သမီးကြီး');assert.equal(d.get('b').my,'သမီးငယ်');assert.equal(defaultRelationshipLabels('a',people,edges).get('dad').my,'ဖေဖေ');
+ people[2].birth_date=null;assert.equal(defaultRelationshipLabels('dad',people,edges).get('b').my,'သမီး');
 });
