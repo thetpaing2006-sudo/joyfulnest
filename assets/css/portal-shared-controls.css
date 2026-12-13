@@ -243,3 +243,15 @@ html:root body dialog.jn-visual-tree .registration-heading button{width:auto;fle
 /* Settings audit — status belongs to photo settings, not member or invitation tabs. */
 html:root body #familySettingsPage:not([data-settings-tab='general']):not([data-settings-tab='personal']) #spaceCustomizationStatusCard{display:none!important;}
 @media(min-width:1024px){html:root body #familySettingsPage[data-settings-tab='general'] #spaceSharedSettings:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,auto)!important;align-items:center;gap:10px 16px;}html:root body #familySettingsPage[data-settings-tab='general'] #spaceSharedSettings>.space-photo-actions{grid-column:2!important;justify-content:flex-end!important;}html:root body #familySettingsPage[data-settings-tab='general'] #spaceSharedSettings>.family-profile-preview{grid-column:1!important;}}
+
+/* Simplified family settings: retain account linking, remove redundant preference controls. */
+html:root body #familySettingsPage .space-theme-controls{display:none!important;}
+html:root body #familySettingsPage[data-settings-tab="general"] #personalPreferencesCard{display:grid!important;gap:8px;}
+html:root body #familySettingsPage #personalPreferencesCard>label,html:root body #familySettingsPage #personalPreferencesCard>p{display:none!important;}
+html:root body #familySettingsPage #personalPreferencesCard>strong{font-size:14px;}
+html:root body #familySettingsPage #personalPreferencesCard>a{justify-self:start;min-height:44px;}
+html:root body #familySettingsPage .jn-compact-member{padding:12px!important;box-shadow:none!important;gap:8px!important;}
+html:root body #familySettingsPage .jn-member-details{min-width:0;}
+html:root body #familySettingsPage .jn-member-details>summary{cursor:pointer;padding:10px 0;font-size:14px;}
+html:root body #familySettingsPage .jn-member-details[open]>:not(summary){margin-block:8px;}
+html:root body #familySettingsPage .jn-member-details button{min-height:40px;max-width:100%;}
