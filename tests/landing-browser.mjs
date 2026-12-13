@@ -55,6 +55,13 @@ try {
           // UX-002: exercise actual registration navigation without submitting account creation.
           await page.locator('.jn-landing-login').click();
           await page.locator('#loginPage').waitFor({state:'visible'});
+          const fieldHeight = async id => (await page.locator(id).boundingBox()).height;
+          assert.ok(Math.abs(await fieldHeight('#email')-await fieldHeight('#password'))<=1,'Login input heights match');
+          assert.ok(await fieldHeight('#password')>=48,'Login input touch height');
+          await page.locator('#showPassword').click();
+          assert.equal(await page.locator('#password').getAttribute('type'),'text');
+          assert.ok(Math.abs(await fieldHeight('#email')-await fieldHeight('#password'))<=1,'Revealed password maintains input height');
+          await page.locator('#showPassword').click();
           await page.locator('#openRegistration').click();
           const registration=page.locator('dialog.jn-auth-registration[open]');
           await registration.waitFor();
