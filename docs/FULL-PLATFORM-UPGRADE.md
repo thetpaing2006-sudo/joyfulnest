@@ -1,0 +1,34 @@
+# Full-platform upgrade — audit and execution checkpoint
+Date: 2026-12-13. Scope: existing Joyfulnest, not a replacement. Base PR #197 head bf1ec73; main at PR #196 (15ef23e) as observed from GitHub. The supplied full-platform product brief and QA report inform this roadmap; earlier accepted UAT remains valid.
+  
+## Audit (initial, not full certification)
+| Priority | Evidence | User impact | Fix / gate |
+|---|---|---|---|
+| P0 | Source: family-persons.js PATCH allowed new parent edges without transitive cycle check; both sides created in a D1 batch. | Impossible ancestry and misleading tree. | Reject newly introduced cycles; isolated SQL test. Concurrent opposite edits still need an atomic database-level integrity strategy. |
+| P0 validation | Source: wrangler.toml preview D1 binding points to the same database as configured DB. | Environment confusion could cause production writes. | Never use preview DB for QA; local fixtures only. No configuration change in this PR. |
+| P0 validation | Source: encrypted Drive refresh tokens (AES-GCM), original status and authenticated media handlers, same-origin mutation guard. | Family isolation and originals are essential. | Verify role and family scope, stale OAuth, signed URL/media cache boundaries, deletion semantics, export/deletion, abuse limits, and Limited Use evidence in isolated tests; no security certification claimed. |
+| P1 | PR #197 simplifies Settings tabs and moves member actions into details; source showed old hash could still select removed tab. Prior owner reported clutter and parent mismatch. | Confusing navigation and inconsistent relationship management. | Canonical tab normalization; preserve guest account access and existing roles; validate visual and keyboard flows. |
+| P1 | Live joyfulnest.life browser (Chrome 1363x936, Myanmar/light): primary Join Joyfulnest and Login displayed, room cards are names/outcomes but no interactive demo, no waitlist or separate create/join actions visible. | New visitors lack guided conversion. | Separate create/join/sign-in flows, storage explanation, real persisted opt-in waitlist; preserve approved hero/logo/header. |
+| P1 | Same live desktop page: no horizontal overflow (scrollWidth 1348 vs viewport 1363). Loads app.js, registration and portal modules plus 14 local stylesheets and external font stylesheets on public landing. | Unnecessary public load, especially on mobile. | Measure bytes and timings, split public/auth shell without breaking OAuth, APK, hash links or routing. |
+| P1 | Existing registration has confirm password, Google linking and waiting lobby; earlier owner accepted UI. | Do not regress proven flows. | Test intent return, invite error, recovery, waitlist dedup and keyboard; no production submissions. |
+| P1 | Home tree groups viewer/spouse and confirmed parent edges; cross-family naming/links remain unimplemented. | Incorrect household names or incomplete tree. | Explicit consent and family-local link model; viewer-private custom names, no guessed spouse-as-parent or disclosure of another household graph. |
+| P1 | Existing room pages, photo cache, upload and album handlers present; QA report requests daily quick actions, album chapters/search, calendar, finance, kitchen and personal privacy. | Navigation and feature usefulness remain uneven. | Audit every actual authenticated screen with role fixtures before feature additions. Preserve working data model and guest card parity. |
+| P2 | Accessibility, offline recovery, Core Web Vitals, and real-device keyboard/screen reader remain unverified. | Mobile interaction and recovery quality uncertain. | Automated responsive + manual device/accessibility release gates. |
+  
+Evidence boundaries: desktop public page observed read-only; current checked PR is not deployed. Full mobile production and private screen re-audit, assets/routes inventory and handler/schema audit are still incomplete; earlier live audit is linked in UX-LIVE-AUDIT.md. Existing family relation GET handlers may backfill missing people, so avoid using live private calls for fixture writes or validation. No production or preview DB mutations performed by this work. 
+  
+## Implementation order
+1. Close current UX-003 Settings/relationship repair, CI, production release verification; retain global admin visual defaults and account link. Add isolated ancestry and role tests. Resolve explicit cross-family naming / invitation links and viewer-centric tree through separately scoped PRs after schema review.
+2. Public/auth: product explanation, distinct CTAs, real opt-in waitlist, route/bundle split, trust copy and accessible first-use path. Preserve approved authentication and APK download; no fake social proof.
+3. Family shell/Home and per-room mobile journeys in UX-ROADMAP.md; clear role/permission and system states, shared tokens. Review proposed nav against already-approved UAT rather than silently replacing it.
+4. Memories/Drive: album-first gallery, story and metadata; safe separate reference removal vs original deletion design; demonstrate auth boundaries and reconnect/missing file states. Drive originals remain in authorized Drive, R2 only disposable cache. No new paid infrastructure.
+5. Calendar, Hub, Kitchen, Finance, Personal Spaces and notifications: real existing handlers and privacy checks first, then incremental useful additions. No placeholder functionality.
+6. Release: CI, local 320/360/390/414/768/1366 browser matrix EN/MY light/dark; real device keyboard, accessibility, slow/offline network, multi-role authorization, recovery and cost evidence. Production deploy and owner acceptance separately tracked.
+  
+## Current patch evidence
+- family-persons.js: reject parent cycles and malformed relationship request body; same family scope and existing role guard preserved. No schema change.
+- family-relationship-integrity.test.mjs: in-memory SQLite + real family-person foundation migration; two explicit parents, reciprocal relationship, each parent's perspective, foreign family denial, guest/adult denial, transitive cycle denial and malformed input. Local Node 24: 2/2 tests pass.
+- app.js and registration.js: normalize deprecated/unauthorized settings tabs before navigation; index asset version updated.
+- CI workflow adds DB-free-of-production relationship test and browser test expands to 360/414 and checks settings tab policy. New CI results pending at write time. Existing PR #197 head CI #1181 succeeded before these changes. Local syntax checked; complete local UI contract suite unavailable with partial checkout. No production deployment or UAT claim.
+  
+Next: confirm updated head CI + review rendered settings; then verify production version after merge. Do not claim full-platform completion or start unrelated WOW features before their relevant gates.

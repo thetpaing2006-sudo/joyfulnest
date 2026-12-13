@@ -51,3 +51,6 @@ PR #184 merged (0f71fb9). Shared Personal Settings tab for all roles, guest navi
 
 ## JN-AUTH-001 — Existing Google identity linking (P0)
 Mobile UAT: existing password account with matching Google email could not sign in. Preserve existing user ID, family and role; require verified Google OAuth plus one-time existing password proof, same-origin POST, atomic identity link and audit. No preview database; isolated fixture CI and production UAT required.
+
+## Full-platform upgrade — 2026-12-13
+Baseline main PR #196; PR #197 Settings/relationship cleanup open as observed, initial CI #1181 successful. [FULL-PLATFORM-UPGRADE.md](FULL-PLATFORM-UPGRADE.md) captures the supplied product brief, initial live desktop/source findings, priorities and evidence limits. Current scoped follow-up adds ancestry-cycle prevention, isolated in-memory SQL coverage, canonical settings route mapping and expanded responsive CI. Updated CI, visual review, merge and deployment pending. Existing architecture, roles and storage unchanged; no preview or production DB test writes.

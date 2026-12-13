@@ -141,8 +141,9 @@
  if(initialData)show(initialData);else await check();if(invalid)msg.textContent=T("Account saved, but the invitation code was invalid. Try again.","အကောင့် သိမ်းပြီးပါပြီ။ ဖိတ်ကြားကုဒ် မှားနေ၍ ပြန်ထည့်ပါ။");
 }
  const settingsTabs=[["general","Family settings","မိသားစုဆက်တင်"],["members","Family members","မိသားစုဝင်များ"],["invitations","Add member","မိသားစုဝင် ထည့်ရန်"]];
- function selectSettingsTab(tab){const page=document.getElementById("familySettingsPage"),nav=document.getElementById("familySettingsTabs"),manage=["owner","family_admin"].includes(window.currentJoyfulnestUser?.role),guest=window.currentJoyfulnestUser?.role==="guest";if(guest)tab="personal";else if(!manage||!settingsTabs.some(x=>x[0]===tab))tab="general";page.dataset.settingsTab=tab;nav.replaceChildren();if(manage&&!guest)for(const [id,en,my] of settingsTabs){const b=E("button","auth-secondary",T(en,my));b.type="button";if(id===tab)b.setAttribute("aria-current","page");b.onclick=()=>window.openFamilySettings(id);nav.append(b)}page.scrollTop=0;if(!guest)document.getElementById("jnInvitationPanel")?.selectTab?.(tab)}
- window.JoyfulnestRegistration={waiting,selectSettingsTab};
+ function normalizeSettingsTab(tab,role){if(role==="guest")return "personal";return ["owner","family_admin"].includes(role)&&settingsTabs.some(x=>x[0]===tab)?tab:"general";}
+ function selectSettingsTab(tab){const page=document.getElementById("familySettingsPage"),nav=document.getElementById("familySettingsTabs"),manage=["owner","family_admin"].includes(window.currentJoyfulnestUser?.role),guest=window.currentJoyfulnestUser?.role==="guest";tab=normalizeSettingsTab(tab,window.currentJoyfulnestUser?.role);page.dataset.settingsTab=tab;nav.replaceChildren();if(manage&&!guest)for(const [id,en,my] of settingsTabs){const b=E("button","auth-secondary",T(en,my));b.type="button";if(id===tab)b.setAttribute("aria-current","page");b.onclick=()=>window.openFamilySettings(id);nav.append(b)}page.scrollTop=0;if(!guest)document.getElementById("jnInvitationPanel")?.selectTab?.(tab)}
+ window.JoyfulnestRegistration={waiting,selectSettingsTab,normalizeSettingsTab};
  // Fixed version 6-L QR, byte mode; generated entirely on this device.
  function inviteQR(value){
   const bytes=new TextEncoder().encode(value);if(bytes.length>134)return null;
