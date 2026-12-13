@@ -204,7 +204,7 @@ test("JN-002 family header uses a shared responsive navigation owner", () => {
   assert.ok(registration.includes('unread>99?"99+":String(unread)'));
   assert.ok(registration.includes("delete bell.dataset.unread"));
   assert.ok(html.includes("portal-navigation.css?v=jn-003-3"));
-  assert.ok(html.includes("registration.js?v=jn-auth-001"));
+  assert.ok(html.includes("registration.js?v=jn-auth-002"));
 });
 
 test("JN-002.1 mobile dock is a single surface with active-only highlight",()=>{
@@ -301,3 +301,5 @@ test("JN-004.5 bounded image frames and single-row mobile selector",()=>{
 });
 
 test("JN-004.6 guest uses common personal settings and exits before family reads",()=>{const registration=readFileSync(new URL("assets/js/registration.js",root),"utf8");assert.ok(html.includes('id="personalPreferencesCard"'));assert.ok(registration.includes('window.openFamilySettings?.("personal")'));assert.ok(app.indexOf('if(guest){window.JoyfulnestGuestDestination="settings"')<app.indexOf('refreshFamilyStorage(user);',app.indexOf('function openFamilySettings')));});
+
+test("Google linking password reveal is opt-in and accessible",()=>{const registration=readFileSync(new URL("assets/js/registration.js",root),"utf8");assert.ok(registration.includes('password.id="jnGoogleLinkPassword"'));assert.ok(registration.includes('reveal.setAttribute("aria-controls",password.id)'));assert.ok(registration.includes('password.type=password.type==="password"?"text":"password"'));assert.ok(registration.includes('password.autocomplete="current-password"'));});
