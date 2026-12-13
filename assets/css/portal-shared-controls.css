@@ -291,3 +291,23 @@ html:root body .page-shell #dashboard .family-identity-header #dashboardMemberAv
  display:block!important;width:100%!important;height:100%!important;aspect-ratio:1!important;object-fit:cover!important;border-radius:50%!important;
 }
 @media(max-width:760px){html:root body .page-shell #dashboard .family-identity-header #dashboardMemberAvatar{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;flex-basis:34px!important}}
+
+/* Home card containment and consistent action spacing. */
+html:root body .page-shell #dashboard #familyHomeContent :is(.family-home-panel,.family-home-feature,.family-space-room,.family-space-top,.family-space-bottom,.family-home-side,.family-home-panel-heading,.family-home-member,.family-home-activity,.room-hub-row){min-width:0!important;max-width:100%;box-sizing:border-box}
+html:root body .page-shell #dashboard #familyHomeContent :is(h2,h3,h4,p,small,strong,span,button){min-width:0;overflow-wrap:anywhere}
+html:root body .page-shell #dashboard #familyHomeContent .room-hub-row{display:block!important;width:100%!important;white-space:normal!important;text-align:start;overflow-wrap:anywhere!important;line-height:1.6!important;padding:9px 12px!important}
+html:root body .page-shell #dashboard #familyHomeContent .home-agenda-group{display:grid;gap:6px;padding:8px 0;border-bottom:1px solid var(--jn-line)}
+html:root body .page-shell #dashboard #familyHomeContent .home-agenda-group:last-child{border-bottom:0}
+html:root body .page-shell #dashboard #familyHomeContent .home-agenda-group h4{font-size:13px;margin:0;color:var(--jn-muted-ink)}
+html:root body .page-shell #dashboard #familyHomeContent .home-assignee-badge{display:block;width:fit-content;max-width:100%;margin-top:4px;padding:2px 8px;border:1px solid var(--jn-line);border-radius:999px;font-size:11px;color:var(--jn-muted-ink);white-space:normal}
+html:root body .page-shell #dashboard #homeQuickPost{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+html:root body .page-shell #dashboard #homeQuickPost #homeQuickPostDraft{width:100%!important;min-width:0!important;max-width:100%!important}
+html:root body .page-shell #dashboard #familyHomeMembers{display:grid;gap:8px}
+html:root body .page-shell #dashboard #familyHomeMembers>button,html:root body .page-shell #dashboard #familyHomeMembers+button{width:100%!important;min-height:40px;justify-content:center;margin:0!important}
+html:root body .page-shell #dashboard #familyHomeMembers+button{margin-top:8px!important}
+html:root body #familyRoomPage .home-calendar-picker{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html:root body #familyRoomPage .home-calendar-picker :is(input,select){width:auto;min-width:0;max-width:100%;min-height:40px;padding:6px 9px;border-radius:10px;border:1px solid var(--jn-line);background:var(--jn-paper);color:var(--jn-ink)}
+html:root body #familyRoomPage .home-calendar-picker input{width:84px}
+html:root body #familyRoomPage .home-calendar-day{border:0;background:transparent;color:inherit;min-width:0;padding:5px;min-height:28px;border-radius:8px;font:inherit}
+html:root body #familyRoomPage .home-calendar-day[aria-pressed="true"]{background:var(--jn-ink);color:var(--jn-paper)}
+html:root body #familyRoomPage .home-calendar-selected{margin-top:16px;display:grid;gap:8px}
