@@ -335,3 +335,13 @@ html:root body .page-shell #dashboard #homeQuickPost button::after{content:none!
 @media(max-width:760px){html:root body .page-shell #dashboard #homeTodayCard #homeTodayEvents{max-height:200px}html:root body .page-shell #dashboard #homeQuickPost{gap:4px!important}html:root body .page-shell #dashboard #homeQuickPost #homeQuickPostDraft{padding-inline:8px!important}}
 
 @media(max-width:760px){html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-space-brand-logo{width:118px!important;height:55px!important;flex:0 1 118px!important}}
+
+/* Home typography: consistent roles in both languages, no decorative diagonal arrows. */
+html:root body .page-shell #dashboard #familyHomeContent .family-home-panel h3{font-size:20px!important;line-height:1.5!important}
+html:root body .page-shell #dashboard #familyHomeContent :is(.family-home-panel,.family-home-feature,.family-space-room) .card-kicker{font-size:11px!important;line-height:1.5!important}
+html:root body .page-shell #dashboard #familyHomeContent :is(.room-hub-row,.family-home-link,.family-home-action,.home-feed-message,.family-home-member>span,.family-space-room>strong){font-size:14px!important;line-height:1.6!important}
+html:root body .page-shell #dashboard #familyHomeContent :is(.home-agenda-group h4,.home-assignee-badge,.home-feed-meta,.home-feed-meta strong,.home-feed-meta small,.family-home-muted,.room-muted,.family-home-member small,.family-space-room small){font-size:12px!important;line-height:1.6!important}
+html:root body .page-shell #dashboard #familyHomeContent :is(.family-home-link,.family-home-action,.family-space-room-link,.room-hub-row)::after{content:none!important;display:none!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-home-arrow{display:none!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-space-room-link{font-size:0!important}
+@media(max-width:760px){html:root body .page-shell #dashboard #familyHomeContent .family-home-panel h3{font-size:18px!important}}
