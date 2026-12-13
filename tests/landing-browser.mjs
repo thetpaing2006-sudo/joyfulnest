@@ -183,7 +183,7 @@ try {
           const end=treeSource.indexOf(' const manage=document.createElement',start);
           assert.ok(start>=0&&end>start,'Tree renderer source exists');
           await page.evaluate(({js,lang})=>{
-            const memberHost=document.createElement('div');memberHost.id='treeFixture';document.body.append(memberHost);
+            const memberHost=document.createElement('div');memberHost.id='treeFixture';document.body.append(memberHost);const memberActions=memberHost;
             const rows=[],members={value:[]},isMy=lang==='my',caption=p=>p.relation;
             const rel={viewerId:'dad',people:[{id:'mom',displayName:'Fixture mother',relation:'spouse'},{id:'dad',displayName:'Fixture father',relation:'self'},{id:'child',displayName:'Fixture daughter',relation:'child'}],edges:[{person_id:'dad',related_person_id:'child',relation:'parent'},{person_id:'mom',related_person_id:'child',relation:'parent'},{person_id:'dad',related_person_id:'mom',relation:'spouse'}]};
             eval(js);
