@@ -58,6 +58,8 @@
    const open=!!el&&baseline-vv.height>100;
    document.body.classList.toggle("jn-keyboard-open",open);
    if(!open||!el)return;
+   // Settings uses document scrolling; let the native keyboard focus adjustment settle.
+   if(el.closest('#familySettingsPage[data-settings-tab="invitations"]'))return;
    const rect=el.getBoundingClientRect(),bottom=vv.offsetTop+vv.height-16;
    if(rect.bottom>bottom||rect.top<vv.offsetTop+8)el.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
   });
