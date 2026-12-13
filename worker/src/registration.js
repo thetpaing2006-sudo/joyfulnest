@@ -226,9 +226,10 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
   }
   if(path==="/api/auth/google/start"&&request.method==="GET"){
    const c=credentials(env);if(!c.id||!c.secret)return error("google_setup");
+   let linkSession=null;if(url.searchParams.get("mode")==="link"){const session=await getSession(request,env);if(!session||!await env.DB.prepare("SELECT id FROM sessions WHERE id=? AND user_id=? AND created_at>?").bind(session.session_id,session.user_id,new Date(Date.now()-15*60000).toISOString()).first())return error("google_link_relogin");linkSession={id:session.session_id,userId:session.user_id,email:session.email.toLowerCase()};}
    const state=toHex(randomBytes(32)),verifier=toHex(randomBytes(48)),digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)),challenge=btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
    const stateId=await sha256(state);await env.DB.prepare("DELETE FROM app_settings WHERE scope='platform' AND (key LIKE 'auth.google.state.%' OR key LIKE 'auth.google.pending.%') AND updated_at<?").bind(new Date(Date.now()-15*60000).toISOString()).run();
-   await store(env,key("google.state",stateId),{verifier,expires:Date.now()+600000}).run();
+   await store(env,key("google.state",stateId),{verifier,linkSession,expires:Date.now()+600000}).run();
    const params=new URLSearchParams({client_id:c.id,redirect_uri:cb(request),response_type:"code",scope:"openid email profile",state,code_challenge:challenge,code_challenge_method:"S256",prompt:"select_account"});
    return redirect("https://accounts.google.com/o/oauth2/v2/auth?"+params.toString(),[cookie(stateCookie,state)]);
   }
@@ -239,19 +240,37 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
    const tokens=await tokenResponse.json();if(!tokens.access_token)return error("google_token");
    const profileResponse=await fetch("https://openidconnect.googleapis.com/v1/userinfo",{headers:{Authorization:"Bearer "+tokens.access_token}});if(!profileResponse.ok)return error("google_profile");
    const p=await profileResponse.json();if(p.email_verified!==true||typeof p.sub!=="string"||!p.sub||p.sub.length>255||!validEmail(p.email))return error("google_unverified");
+   if(stored.linkSession){
+    const target=stored.linkSession;if(p.email.toLowerCase()!==target.email)return error("google_link_email_mismatch");
+    const identity=await lookup(env,key("google.identity",p.sub));if(identity&&identity.userId!==target.userId)return error("google_link_conflict");
+    const pending=toHex(randomBytes(32));await store(env,key("google.pending",await sha256(pending)),{sub:p.sub,email:target.email,name:String(p.name||"").slice(0,100),linkUserId:target.userId,linkSessionId:target.id,expires:Date.now()+600000}).run();
+    return redirect("/?auth=google_link_session#loginPage",[clear(stateCookie),cookie(pendingCookie,pending)]);
+   }
    const linked=await lookup(env,key("google.identity",p.sub));if(linked){const user=await activeUser(env,linked.userId);if(!user){const w=await env.DB.prepare("SELECT id FROM users WHERE id=? AND status='active' AND NOT EXISTS (SELECT 1 FROM family_members WHERE user_id=users.id AND status='active')").bind(linked.userId).first();if(!w||!await lookup(env,key("standalone",w.id)))return error("google_disabled");return redirect("/?auth=waiting#loginPage",[await waitingSession(env,w.id),clear(stateCookie),clear(pendingCookie)])}const token=await createSession(env.DB,user.id,user.family_id);return redirect("/",[sessionCookie(token),clear(stateCookie),clear(pendingCookie)])}
    const existing=await env.DB.prepare("SELECT id,status FROM users WHERE email=?").bind(p.email.toLowerCase()).first();if(existing&&existing.status!=="active")return error("google_disabled");
    const pending=toHex(randomBytes(32));await store(env,key("google.pending",await sha256(pending)),{sub:p.sub,email:p.email.toLowerCase(),name:String(p.name||"").slice(0,100),linkUserId:existing?.id||null,expires:Date.now()+600000}).run();
    return redirect("/?auth="+(existing?"google_link":"google_register")+"#loginPage",[clear(stateCookie),cookie(pendingCookie,pending)]);
   }
   if(path==="/api/auth/google/pending"&&request.method==="GET"){const p=cookieValue(request,pendingCookie);if(!p)return json({error:"Google registration expired."},401);const v=await lookup(env,key("google.pending",await sha256(p)));return v&&v.expires>Date.now()?json({email:v.email,name:v.name}):json({error:"Google registration expired."},401)}
+  if(path==="/api/auth/google/link-session"&&request.method==="POST"){
+   if(!validOrigin(request,env))return json({error:"Invalid request origin."},403);
+   const session=await getSession(request,env),pending=cookieValue(request,pendingCookie);
+   if(!session||!pending||pending.length!==64)return json({error:"Sign in again before linking Google."},401);
+   const k=key("google.pending",await sha256(pending)),v=await lookup(env,k);
+   if(!v?.linkSessionId||v.expires<=Date.now()||v.linkSessionId!==session.session_id||v.linkUserId!==session.user_id||v.email!==session.email.toLowerCase())return json({error:"Google linking session does not match. Sign in again."},403);
+   if(!await env.DB.prepare("SELECT id FROM sessions WHERE id=? AND user_id=? AND created_at>?").bind(session.session_id,session.user_id,new Date(Date.now()-15*60000).toISOString()).first())return json({error:"For security, sign out and sign in again before linking Google."},401);
+   if(!await consume(env,k))return json({error:"Google linking expired. Try again."},401);
+   const identity=await lookup(env,key("google.identity",v.sub));if(identity&&identity.userId!==session.user_id)return respond({error:"Google identity is linked to another account."},[clear(pendingCookie)],409);
+   if(!identity){try{await env.DB.batch([store(env,key("google.identity",v.sub),{userId:session.user_id}),env.DB.prepare("INSERT INTO audit_logs(id,actor_user_id,action,target_type,target_id,metadata_json,created_at) VALUES(?,?,'google_identity_linked','user',?,?,?)").bind(crypto.randomUUID(),session.user_id,session.user_id,JSON.stringify({method:"recent_authenticated_session"}),new Date().toISOString())]);}catch{return respond({error:"Google identity could not be linked. Try again."},[clear(pendingCookie)],409)}}
+   return respond({ok:true},[clear(pendingCookie)]);
+  }
   if(path==="/api/auth/google/link"&&request.method==="POST"){
    if(!validOrigin(request,env))return json({error:"Invalid request origin."},403);
    const pending=cookieValue(request,pendingCookie);if(!pending||pending.length!==64)return json({error:"Google sign-in expired. Try again."},401);
    const body=await readJson(request),password=String(body.password||"");if(!password||password.length>128)return json({error:"Enter your existing Joyfulnest password."},400);
    // One password attempt per verified OAuth transaction; never accept a client-selected account ID.
    const v=await consume(env,key("google.pending",await sha256(pending)));
-   if(!v?.linkUserId)return json({error:"Google linking expired. Start Google sign-in again."},401);
+   if(!v?.linkUserId||v.linkSessionId)return json({error:"Google linking expired. Start Google sign-in again."},401);
    const account=await env.DB.prepare("SELECT id,password_hash,password_salt FROM users WHERE id=? AND email=? AND status='active'").bind(v.linkUserId,v.email).first();
    const candidate=await passwordHash(password,account?.password_salt||"00000000000000000000000000000000");
    if(!account||!safeEqual(candidate,account.password_hash))return respond({error:"Incorrect password. Start Google sign-in again."},[clear(pendingCookie)],401);
