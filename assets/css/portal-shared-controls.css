@@ -173,8 +173,9 @@ html:root body #loginPage .auth-registration-actions .auth-google{order:-1}
 html:root body #loginPage .form-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 html:root body #loginPage .form-meta .remember{display:flex;align-items:center;gap:8px}
 html:root body #loginPage .password-wrap{position:relative}
-html:root body #loginPage .password-wrap input{padding-inline-end:52px!important;min-height:48px;box-sizing:border-box}
-html:root body #loginPage #showPassword{width:44px;min-height:44px;display:grid;place-items:center}
+html:root body #loginPage .login-card :is(#email,#password){box-sizing:border-box;width:100%;height:48px!important;min-height:48px!important;max-height:48px!important;padding-block:0!important;border-radius:11px}
+html:root body #loginPage .password-wrap input{padding-inline-end:52px!important}
+html:root body #loginPage #showPassword{position:absolute;top:50%;right:2px;transform:translateY(-50%);width:44px!important;height:44px!important;min-height:44px!important;display:grid;place-items:center;padding:0}
 html:root body dialog.jn-auth-registration{width:min(460px,calc(100% - 24px));padding:clamp(16px,4vw,28px);scroll-padding:16px}
 html:root body dialog.jn-auth-registration .registration-heading{flex-wrap:nowrap;gap:12px}
 html:root body dialog.jn-auth-registration .registration-heading button{width:auto;flex:none}
@@ -190,3 +191,8 @@ html:root body dialog.jn-auth-registration .form-message:empty{display:none}
 html:root body :is(#loginPage,dialog.jn-auth-registration,dialog.jn-waiting-lobby) :is(button,a,input,select):focus-visible{outline:2px solid var(--portal-gold,#ad9863);outline-offset:2px}
 html:root[lang="my"] body :is(#loginPage,dialog.jn-auth-registration,dialog.jn-waiting-lobby) :is(h2,p,label,button,a){letter-spacing:normal!important;line-height:1.7}
 @media(max-width:760px){html:root body #loginPage input:not([type=checkbox]){font-size:16px!important}}
+
+/* UX-002.1: eye button belongs inside each registration password field. */
+html:root body dialog.jn-auth-registration .jn-auth-password-wrap{position:relative;min-width:0;width:100%}
+html:root body dialog.jn-auth-registration .jn-auth-password-wrap input{padding-inline-end:52px!important;min-height:48px!important}
+html:root body dialog.jn-auth-registration .jn-auth-password-eye{position:absolute;inset-inline-end:2px;top:50%;transform:translateY(-50%);width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;display:grid!important;place-items:center;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;cursor:pointer}

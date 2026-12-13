@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=cover-no-flash-2">
   <link rel="stylesheet" href="./assets/css/portal-typography.css?v=album-language-4">
   <link rel="stylesheet" href="./assets/css/mobile-viewport.css?v=jn-002-2">
-  <link rel="stylesheet" href="./assets/css/portal-shared-controls.css?v=ux-002-auth">
+  <link rel="stylesheet" href="./assets/css/portal-shared-controls.css?v=ux-002-1-field-height">
 <style>.memory-original-status{padding:10px 12px;border:1px solid rgba(211,153,73,.4);border-radius:10px;color:inherit;background:rgba(211,153,73,.12);font-size:.85rem;line-height:1.75;overflow-wrap:anywhere}.memory-original-status[hidden]{display:none!important}.drive-reconnect-warning{color:inherit!important;background:rgba(211,153,73,.18)!important;border-color:rgba(211,153,73,.5)!important}.memory-preview-unavailable{padding:12px;text-align:center;max-width:100%;overflow-wrap:anywhere}</style>
 <style>
 .jn-startup-logo{display:block;width:min(210px,65vw);height:auto;max-height:106px;object-fit:contain}
@@ -524,7 +524,7 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
   <script src="./assets/js/family-editorial.js?v=guest-art-1"></script>
   <script src="./app.js?v=jn-004-6"></script>
 
-  <script src="./assets/js/registration.js?v=ux-002-confirm"></script>
+  <script src="./assets/js/registration.js?v=ux-002-1-google-logo"></script>
   <script src="./assets/js/mobile-viewport.js?v=jn-002-3-recovery-2"></script>
 <style id="family-settings-layout-fix">
 html:root body #familySettingsPage #familySettingsTabs{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch;justify-content:flex-start;gap:4px;width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:5px 0 8px;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);margin:0 0 22px;box-sizing:border-box}
@@ -776,7 +776,7 @@ html[lang="my"]:root body #dashboard #familyHomeContent .family-home-feature-cop
 </style>
 
 <style id="ux-002-public-brand">
-html:root body #publicContent>.topbar .brand img{width:142px!important;height:76px!important;object-fit:contain}
+html:root body #publicContent>.topbar .brand img{width:170px!important;height:86px!important;object-fit:contain}
 html:root body #publicContent .top-actions{align-self:center!important;align-items:center!important;gap:8px!important}
 html:root body #publicContent .top-actions .language-switch{display:inline-flex!important;flex:none!important;gap:2px!important;padding:3px!important}
 html:root body #publicContent .top-actions .language-button{font-size:0!important;line-height:1!important;min-width:36px!important;min-height:40px!important;padding:0 5px!important}
@@ -784,11 +784,20 @@ html:root body #publicContent .top-actions .language-button::after{font-size:12p
 html:root body #publicContent .top-actions .language-button[data-language="my"]::after{content:"MM"}
 html:root body #publicContent .top-actions .language-button[data-language="en"]::after{content:"EN"}
 @media(max-width:650px){
-html:root body #publicContent>.topbar .brand img{width:clamp(94px,30vw,132px)!important;height:64px!important}
-html:root body #publicContent>.topbar .top-actions{margin-top:4px;gap:6px!important}
+html:root body #publicContent>.topbar .brand img{width:clamp(112px,35vw,150px)!important;height:74px!important}
+html:root body #publicContent>.topbar .top-actions{margin-top:0;gap:8px!important}
 html:root body #publicContent>.topbar .jn-header-policy{border-top:1px solid var(--jn-line)!important;border-radius:0!important;padding-top:8px!important;margin-top:2px!important;min-height:36px}
 }
-@media(max-width:360px){html:root body #publicContent>.topbar .brand img{width:90px!important;height:60px!important}html:root body #publicContent>.topbar .top-actions{gap:4px!important}}
+@media(max-width:360px){html:root body #publicContent>.topbar .brand img{width:106px!important;height:70px!important}html:root body #publicContent>.topbar .top-actions{gap:4px!important}}
+@media(max-width:650px){
+html:root body:has(#publicContent:not([hidden])) .page-shell{padding-top:max(16px,env(safe-area-inset-top))!important}
+html:root body #publicContent>.topbar{padding:24px 10px 12px 8px!important;align-items:center!important;margin-top:0!important}
+html:root body #publicContent.mobile-home-view .public-hero{margin-block-start:16px!important}
+html:root body #publicContent>.topbar .top-actions .language-switch{min-height:36px!important;max-height:36px!important;padding:2px!important;align-items:center}
+html:root body #publicContent>.topbar .top-actions .language-button{min-height:32px!important;min-width:30px!important;padding:0 3px!important}
+html:root body #publicContent>.topbar #themeToggle{width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;flex:0 0 36px!important}
+html:root body #publicContent>.topbar .top-actions{min-height:44px}
+}
 </style>
 <style id="jn-desktop-family-settings">
 @media(min-width:1024px){

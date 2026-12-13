@@ -55,11 +55,19 @@ try {
           // UX-002: exercise actual registration navigation without submitting account creation.
           await page.locator('.jn-landing-login').click();
           await page.locator('#loginPage').waitFor({state:'visible'});
+          const fieldHeight = async id => (await page.locator(id).boundingBox()).height;
+          assert.ok(Math.abs(await fieldHeight('#email')-await fieldHeight('#password'))<=1,'Login input heights match');
+          assert.ok(await fieldHeight('#password')>=48,'Login input touch height');
+          await page.locator('#showPassword').click();
+          assert.equal(await page.locator('#password').getAttribute('type'),'text');
+          assert.ok(Math.abs(await fieldHeight('#email')-await fieldHeight('#password'))<=1,'Revealed password maintains input height');
+          await page.locator('#showPassword').click();
           await page.locator('#openRegistration').click();
           const registration=page.locator('dialog.jn-auth-registration[open]');
           await registration.waitFor();
           const account=registration.locator('fieldset').nth(0),profile=registration.locator('fieldset').nth(1);
           assert.ok(await account.isVisible());
+          assert.equal(await account.locator('a.auth-google svg').count(),1,'Registration Google action retains brand icon');
           assert.ok(!(await profile.isVisible()));
           await account.locator('input[name="displayName"]').fill('Fixture Name');
           await account.locator('input[name="email"]').fill('fixture@example.test');
@@ -69,9 +77,11 @@ try {
           assert.ok(await account.isVisible(),'Mismatch must not advance registration');
           assert.equal(await account.locator('input[name="confirmPassword"]').evaluate(e=>e.validity.customError),true);
           await account.locator('input[name="confirmPassword"]').fill('Fixture-password-123');
-          await account.locator('button[aria-pressed]').click();
+          await account.locator('button[aria-controls="jnRegistrationPassword"]').click();
           assert.equal(await account.locator('input[name="password"]').getAttribute('type'),'text');
-          await account.locator('button[aria-pressed]').click();
+          assert.equal(await account.locator('input[name="confirmPassword"]').getAttribute('type'),'password');
+          assert.equal(await account.locator('button[aria-controls="jnRegistrationPassword"]').evaluate(el=>el.parentElement.classList.contains('jn-auth-password-wrap')),true);
+          await account.locator('button[aria-controls="jnRegistrationPassword"]').click();
           await page.screenshot({path:out+'/'+label+'-registration-account.png'});
           await account.locator('button[type="submit"]').click();
           await profile.waitFor({state:'visible'});
