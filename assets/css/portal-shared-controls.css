@@ -428,3 +428,18 @@ html:root body #familySettingsPage #personalGoogleLink[hidden]{display:none!impo
 
 /* English card headings already identify the room; avoid duplicated headings. */
 html[lang="en"] #familyHomeRooms .family-space-room:not([data-my-family]) > .card-kicker{visibility:hidden!important;}
+
+/* Account information and profile editing share one compact card. */
+html:root body .page-shell #familySettingsPage #personalPreferencesCard{order:-4;align-content:start;gap:12px!important}
+html:root body .page-shell #familySettingsPage .jn-account-identity{display:flex;align-items:center;gap:12px;min-width:0}
+html:root body .page-shell #familySettingsPage .jn-account-identity .family-profile-placeholder{width:54px;height:54px;flex:0 0 54px}
+html:root body .page-shell #familySettingsPage .jn-account-copy{display:grid;gap:4px;min-width:0}
+html:root body .page-shell #familySettingsPage .jn-account-copy p{margin:0;font-size:13px;line-height:1.5}
+html:root body .page-shell #familySettingsPage #spaceMemberSettings:not([hidden]){display:block!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+html:root body .page-shell #familySettingsPage #spaceMemberSettings .space-photo-actions{display:flex!important;flex-wrap:wrap;justify-content:flex-start!important;gap:8px;max-width:none}
+html:root body .page-shell #familySettingsPage #spaceMemberSettings .space-photo-actions button{flex:1 1 auto;min-width:0;white-space:normal;min-height:40px}
+html:root body .page-shell #familySettingsPage :is(#spaceMemberSettings,#primaryFamilySetupButton,#personalGoogleLink)[hidden]{display:none!important}
+html:root body .page-shell #familySettingsPage[data-settings-scope="account"] .family-settings-grid>section:not(#personalPreferencesCard){display:none!important}
+html:root body .page-shell #familySettingsPage #spaceCustomizationStatus:empty{display:none!important}
+html:root body .page-shell #familySettingsPage #spaceCustomizationStatus{font-size:13px;margin:0}
+html:root body .page-shell #familySettingsPage .family-settings-tabs:empty{display:none!important}

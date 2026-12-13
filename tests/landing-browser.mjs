@@ -213,6 +213,8 @@ try {
           await settings.waitFor({state:'visible'});
           assert.equal(await settings.locator('#familySettingsTabs button').count(),3);
           assert.ok(await settings.locator('#personalPreferencesCard').isVisible());
+          assert.ok(await settings.locator('#personalPreferencesCard #personalProfilePreview').isVisible());
+          assert.ok(await settings.locator('#personalPreferencesCard #personalSettingsName').isVisible());
           await page.screenshot({path:out+'/'+label+'-settings.png'});
           await page.evaluate(()=>window.openFamilySettings('invitations'));
           const claim=page.locator('#jnInvitationPanel select').filter({has:page.locator('option[value="__new_profile__"]')});
@@ -234,6 +236,8 @@ try {
           assert.equal(await settings.getAttribute('data-settings-tab'),'general');
           assert.equal(await settings.getAttribute('data-settings-scope'),'account');
           assert.ok(await settings.locator('#personalPreferencesCard').isVisible());
+          assert.ok(await settings.locator('#primaryFamilySetupButton').isVisible());
+          assert.ok(!(await settings.locator('#spaceMemberSettings').isVisible()));
           assert.ok(!(await settings.locator('#familyStorageCard').isVisible()));
           assert.ok(!(await settings.locator('#spaceSharedSettings').isVisible()));
           assert.deepEqual(fixtureSwitches,[]);
