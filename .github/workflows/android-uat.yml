@@ -1,0 +1,97 @@
+name: Android UAT APK
+on:
+  pull_request:
+    paths:
+      - 'android-uat/**'
+      - '.github/workflows/android-uat.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'android-uat/**'
+      - '.github/workflows/android-uat.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-uat-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Build signed UAT APK
+        env:
+          UAT_KEYSTORE_B64: ${{ secrets.ANDROID_UAT_KEYSTORE_B64 }}
+          UAT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UAT_KEYSTORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME"
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager"
+          "$sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+          bt="$sdk/build-tools/35.0.0"
+          mkdir -p out
+          gradle -p android-uat assembleRelease --no-daemon
+          "$bt/zipalign" -f 4 android-uat/build/outputs/apk/release/android-uat-release-unsigned.apk out/aligned.apk
+          if [[ -n "$UAT_KEYSTORE_B64" && -n "$UAT_KEYSTORE_PASSWORD" ]]; then
+            printf %s "$UAT_KEYSTORE_B64" | base64 -d > out/uat.jks
+          else
+            UAT_KEYSTORE_PASSWORD=android
+            keytool -genkeypair -keystore out/uat.jks -storepass android -keypass android -alias uat -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Joyfulnest UAT"
+          fi
+          export UAT_KEYSTORE_PASSWORD
+          "$bt/apksigner" sign --ks out/uat.jks --ks-pass env:UAT_KEYSTORE_PASSWORD --key-pass env:UAT_KEYSTORE_PASSWORD --ks-key-alias uat --out out/Joyfulnest-UAT.apk out/aligned.apk
+          "$bt/apksigner" verify --verbose out/Joyfulnest-UAT.apk
+          sha256sum out/Joyfulnest-UAT.apk > out/Joyfulnest-UAT.apk.sha256
+          "$bt/apksigner" verify --print-certs out/Joyfulnest-UAT.apk > out/cert.txt
+          python3 -c 'import json,re; h=re.search(r"certificate SHA-256 digest: ([0-9a-fA-F]{64})",open("out/cert.txt").read()).group(1).upper(); print(json.dumps([{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.joyfulnest.uat","sha256_cert_fingerprints":[":".join(h[i:i+2] for i in range(0,64,2))]}}],indent=2))' > out/assetlinks.json
+          rm -f out/uat.jks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Joyfulnest-Android-UAT
+          path: |
+            out/Joyfulnest-UAT.apk
+            out/Joyfulnest-UAT.apk.sha256
+            out/assetlinks.json
+          retention-days: 14
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: Joyfulnest-Android-UAT
+          path: out
+      - name: Publish only the first UAT APK or a same-certificate update
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f downloads/Joyfulnest-UAT.apk ]]; then
+            cmp -s .well-known/assetlinks.json out/assetlinks.json || { echo "Signing certificate changed; existing APK retained."; exit 0; }
+          fi
+          mkdir -p downloads .well-known
+          cp out/Joyfulnest-UAT.apk downloads/
+          cp out/Joyfulnest-UAT.apk.sha256 downloads/
+          cp out/assetlinks.json .well-known/assetlinks.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads/Joyfulnest-UAT.apk downloads/Joyfulnest-UAT.apk.sha256 .well-known/assetlinks.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified Joyfulnest Android UAT APK"
+            git push origin HEAD:main
+          fi

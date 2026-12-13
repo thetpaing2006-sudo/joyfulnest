@@ -1,0 +1,8 @@
+plugins { id 'com.android.application' version '8.12.1' }
+android {
+ namespace 'com.joyfulnest.uat'
+ compileSdk 36
+ defaultConfig { applicationId 'com.joyfulnest.uat'; minSdk 24; targetSdk 35; versionCode 1; versionName '1.0-uat' }
+ sourceSets { main { manifest.srcFile 'AndroidManifest.xml'; java.srcDirs = ['src']; res.srcDirs = ['res'] } }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.2' }
