@@ -3904,7 +3904,7 @@ function updateFamilySaveState(){
 }
 function openFamilySettings(tab="general",restore=false){
   const user=window.currentJoyfulnestUser;if(!user)return false;
-  const guest=user.role==="guest";if(guest)tab="personal";
+  const guest=user.role==="guest";tab=window.JoyfulnestRegistration?.normalizeSettingsTab(tab,user.role)||(guest?"personal":"general");
   window.JoyfulnestRooms.hide();document.getElementById("familyIdentityActions").open=false;
   for(const id of ["publicContent","loginPage","familyHubPage","memoriesPage","familyFinancePage"])document.getElementById(id).hidden=true;
   document.getElementById("dashboard").hidden=false;

@@ -11,7 +11,7 @@ await mkdir(out, {recursive:true});
 const browser = await chromium.launch({headless:true});
 let failures = 0;
 try {
-  for (const [width,height] of [[320,568],[390,844],[768,1024],[1366,900]]) {
+  for (const [width,height] of [[320,568],[360,800],[390,844],[414,896],[768,1024],[1366,900]]) {
     for (const lang of ['my','en']) {
       for (const theme of ['light','dark']) {
         const label = width+'-'+lang+'-'+theme;
@@ -133,6 +133,12 @@ try {
           await selector.locator('button').last().click();
           await selector.locator('.jn-family-option[aria-current=true]').click();
           await selector.waitFor({state:'hidden'});
+          // Verify the actual settings tab normalization for every existing role.
+          const tabPolicy=await page.evaluate(()=>{
+            const normalize=window.JoyfulnestRegistration.normalizeSettingsTab;
+            return ['owner','family_admin','parent','child','guest'].map(role=>[role,normalize('members',role),normalize('appearance',role),normalize('invitations',role)]);
+          });
+          assert.deepEqual(tabPolicy,[['owner','members','general','invitations'],['family_admin','members','general','invitations'],['parent','general','general','general'],['child','general','general','general'],['guest','personal','personal','personal']]);
           // Render the actual private-tree component with synthetic people and no backend access.
           const treeSource=await readFile(path.join(root,'app.js'),'utf8');
           const start=treeSource.indexOf(' const treeButton=document.createElement');

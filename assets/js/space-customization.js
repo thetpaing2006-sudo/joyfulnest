@@ -42,8 +42,8 @@
  function apply(){
   const c=current;if(!c||identity!==userKey())return;
   const u=global.currentJoyfulnestUser;
-  global.JoyfulnestAppearance?.setFamilyPalettes(c.member.lightPalette||c.family.lightPalette,c.member.darkPalette||c.family.darkPalette);
-  document.documentElement.dataset.surfaceStyle=c.member.surfaceStyle||c.family.surfaceStyle||"standard";
+  global.JoyfulnestAppearance?.setFamilyPalettes(null,null);
+  document.documentElement.dataset.surfaceStyle="standard";
   global.JoyfulnestAppearance?.rememberTheme(identity,document.documentElement.dataset.surfaceStyle);
   media($("familySpaceAvatar"),c.family.familyPhoto?.url,"✿");media($("familyProfilePreview"),c.family.familyPhoto?.url,"✿");
   const initial=(u?.displayName||"J").trim().charAt(0);
