@@ -152,3 +152,10 @@ html:root body #spacePhotoDialog .space-photo-thumb img {position:absolute;inset
  html:root body #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-family-switcher {order:9;flex:0 0 44px!important;width:44px!important;height:44px!important;min-height:44px!important;margin-inline-start:0!important;padding:0!important;font-size:0!important;display:grid!important;place-items:center;}
  html:root body #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-family-switcher::before {content:"⌂";font-size:24px;line-height:1;}
 }
+
+/* JN-004.6: common preferences page, no family-private UI for visitors. */
+html:root body #familySettingsPage:not([data-settings-tab="personal"]) #personalPreferencesCard{display:none!important}
+html:root body #familySettingsPage[data-settings-tab="personal"] .family-settings-grid>section#personalPreferencesCard{display:grid!important;gap:12px;min-width:0}
+html:root body #familySettingsPage[data-settings-tab="personal"] .family-settings-grid>section:not(#personalPreferencesCard),html:root body #familySettingsPage[data-settings-role="guest"] .family-settings-grid>section:not(#personalPreferencesCard){display:none!important}
+html:root body #personalPreferencesCard label{display:grid;gap:6px;min-width:0}
+html:root body #personalPreferencesCard select{width:100%;max-width:100%;min-width:0}

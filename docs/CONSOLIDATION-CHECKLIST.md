@@ -89,3 +89,6 @@ PR #182 merged (`1c7a273`); owner UAT 57/62 Pass, 5 Fail, 0 Pending. Failures: d
 
 ## JN-004.5 — 2026-12-13
 PR #183 merged (e6e9b3f). JN-004.4 retest: 4 Pass (desktop profile/cover alignment, invitation keyboard, guest admin denial), 3 Fail (mobile picker scroll, rounded frame, selector wrapping), 2 Pending (guest personal settings desktop/mobile). JN-004.5 targets mobile picker geometry and scroll and single-row selector. Shared personal settings architecture requested; guest-specific UI remains a separate open recovery task requiring role-safe authorization and account photo ownership review. No preview DB or production test writes. CI and device retest required.
+
+## JN-004.6 — shared personal preferences (2026-12-13)
+PR #184 merged (0f71fb9). Shared Personal Settings tab for all roles, guest navigation into the existing settings shell; guest sees only personal device language/theme preferences, no private family API requests. Existing member appearance and photo settings retained; guest profile photo and account-wide persistence remain open because current photos are family-scoped Drive assets. No authorization expansion or database changes. CI and combined UAT pending; do not mark JN-004 accepted.

@@ -143,7 +143,7 @@ function applyLanguage(next){
 window.JoyfulnestGuestLanguage=applyLanguage;
 window.JoyfulnestGuestTheme=next=>applyTheme(next);
 function applyTheme(next){
-  theme=next;localStorage.setItem("joyfulnest-theme",next);
+  theme=next;localStorage.setItem("joyfulnest-theme",next);syncPersonalPreferences();
   const resolved=next==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):next;
   root.dataset.theme=resolved;
   themeToggles.forEach(toggle=>{
@@ -3883,7 +3883,7 @@ let savedFamilyName="";
 let familyNameSaving=false;
 function settingsNotice(message,type="success"){let box=document.getElementById("settingsToast");if(!box){box=document.createElement("div");box.id="settingsToast";box.setAttribute("role","status");box.setAttribute("aria-live","polite");document.body.append(box)}box.textContent=message;box.dataset.type=type;box.hidden=false;clearTimeout(box.hideTimer);box.hideTimer=setTimeout(()=>box.hidden=true,type==="error"?6500:3600)}
 window.JoyfulnestSettingsNotice=settingsNotice;
-function settingsDirty(){return (!document.getElementById("familyNameSettings").hidden&&document.getElementById("familyNameInput").value.trim()!==savedFamilyName)||!!window.JoyfulnestSpace?.hasChanges?.()||!!document.getElementById("jnInvitationPanel")?.hasChanges?.()}
+function settingsDirty(){if(window.currentJoyfulnestUser?.role==="guest")return false;return (!document.getElementById("familyNameSettings").hidden&&document.getElementById("familyNameInput").value.trim()!==savedFamilyName)||!!window.JoyfulnestSpace?.hasChanges?.()||!!document.getElementById("jnInvitationPanel")?.hasChanges?.()}
 function settingsCanLeave(){if(familyNameSaving||window.JoyfulnestSpace?.isSaving?.()||document.getElementById("jnInvitationPanel")?.isSaving?.()){settingsNotice(language==="my"?"သိမ်းဆည်းနေပါသည်။ ခဏစောင့်ပါ။":"Please wait for saving to finish.","busy");return false}return !settingsDirty()||confirm(language==="my"?"မသိမ်းရသေးသော ပြောင်းလဲမှုများကို စွန့်လွှတ်မည်လား။":"Discard unsaved changes?")}
 window.JoyfulnestSettingsCanLeave=settingsCanLeave;window.JoyfulnestSettingsHasChanges=settingsDirty;
 window.addEventListener("beforeunload",e=>{if(!document.getElementById("familySettingsPage").hidden&&(settingsDirty()||familyNameSaving||window.JoyfulnestSpace?.isSaving?.()||document.getElementById("jnInvitationPanel")?.isSaving?.())){e.preventDefault();e.returnValue=""}});
@@ -3895,14 +3895,17 @@ function updateFamilySaveState(){
   button.classList.toggle("is-dirty",changed);
 }
 function openFamilySettings(tab="general",restore=false){
-  const user=window.currentJoyfulnestUser;if(!user||user.role==="guest")return false;
+  const user=window.currentJoyfulnestUser;if(!user)return false;
+  const guest=user.role==="guest";if(guest)tab="personal";
   window.JoyfulnestRooms.hide();document.getElementById("familyIdentityActions").open=false;
   for(const id of ["publicContent","loginPage","familyHubPage","memoriesPage","familyFinancePage"])document.getElementById(id).hidden=true;
   document.getElementById("dashboard").hidden=false;
   document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=true);
-  const page=document.getElementById("familySettingsPage"),wasOpen=!page.hidden;page.hidden=false;
+  const page=document.getElementById("familySettingsPage"),wasOpen=!page.hidden;page.dataset.settingsRole=guest?"guest":"member";page.hidden=false;
+  document.getElementById("personalSettingsName").textContent=user.displayName||"";syncPersonalPreferences();
   if(!restore&&location.hash!=="#family/settings/"+tab){if(wasOpen)history.replaceState(history.state,"","#family/settings/"+tab);else history.pushState({jnSettings:true},"","#family/settings/"+tab);}
   window.JoyfulnestRegistration?.selectSettingsTab(tab);
+  if(guest){window.JoyfulnestGuestDestination="settings";window.dispatchEvent(new Event("jn-guest-navigation"));page.scrollTop=0;window.scrollTo({top:0,behavior:"instant"});return true;}
   refreshFamilyStorage(user);
   if(wasOpen){page.scrollTop=0;return true;}
   window.JoyfulnestSpace?.load();
@@ -3913,9 +3916,13 @@ function openFamilySettings(tab="general",restore=false){
   page.scrollTop=0;window.scrollTo({top:0,behavior:"instant"});return true;
 }
 window.openFamilySettings=openFamilySettings;
+window.JoyfulnestGuestSettingsExit=()=>{if(window.currentJoyfulnestUser?.role==="guest"&&!document.getElementById("familySettingsPage").hidden){window.JoyfulnestGuestDestination="home";showDashboard(window.currentJoyfulnestUser);}};
+function syncPersonalPreferences(){document.getElementById("personalLanguage").value=language;document.getElementById("personalTheme").value=theme;}
+document.getElementById("personalLanguage").addEventListener("change",e=>applyLanguage(e.target.value));
+document.getElementById("personalTheme").addEventListener("change",e=>applyTheme(e.target.value));
 document.getElementById("openMyProfile").addEventListener("click",()=>openFamilySettings("general"));
 document.getElementById("openFamilySettings").addEventListener("click",()=>openFamilySettings("general"));
-document.getElementById("backFromFamilySettings").addEventListener("click",()=>{if(window.currentJoyfulnestUser){if(!settingsCanLeave())return;window.JoyfulnestSpace?.discardChanges?.();for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();if(history.state?.jnSettings){window.JoyfulnestSettingsLeaving=true;history.back();return;}history.replaceState(null,"","#family/home");showDashboard(window.currentJoyfulnestUser,true);window.scrollTo({top:0,behavior:"instant"});}});
+document.getElementById("backFromFamilySettings").addEventListener("click",()=>{if(window.currentJoyfulnestUser){if(window.currentJoyfulnestUser.role==="guest"){window.JoyfulnestGuestSettingsExit();return;}if(!settingsCanLeave())return;window.JoyfulnestSpace?.discardChanges?.();for(const id of ["spacePhotoDialog","profilePhotoViewer"])if(document.getElementById(id)?.open)document.getElementById(id).close();if(history.state?.jnSettings){window.JoyfulnestSettingsLeaving=true;history.back();return;}history.replaceState(null,"","#family/home");showDashboard(window.currentJoyfulnestUser,true);window.scrollTo({top:0,behavior:"instant"});}});
 const familyDock=document.getElementById("familyFloatingNav");
 if(familyDock){
  document.body.append(familyDock);const home=document.getElementById("floatingSettingsHome"),parent=document.getElementById("floatingFamilyRoot"),detail=document.getElementById("memoryAlbumDetailInline");
