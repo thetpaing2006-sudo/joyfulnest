@@ -204,7 +204,7 @@ test("JN-002 family header uses a shared responsive navigation owner", () => {
   assert.ok(registration.includes('unread>99?"99+":String(unread)'));
   assert.ok(registration.includes("delete bell.dataset.unread"));
   assert.ok(html.includes("portal-navigation.css?v=jn-003-3"));
-  assert.ok(html.includes("registration.js?v=jn-auth-002"));
+  assert.ok(html.includes("registration.js?v=jn-auth-003"));
 });
 
 test("JN-002.1 mobile dock is a single surface with active-only highlight",()=>{
