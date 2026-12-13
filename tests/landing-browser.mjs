@@ -69,9 +69,11 @@ try {
           assert.ok(await account.isVisible(),'Mismatch must not advance registration');
           assert.equal(await account.locator('input[name="confirmPassword"]').evaluate(e=>e.validity.customError),true);
           await account.locator('input[name="confirmPassword"]').fill('Fixture-password-123');
-          await account.locator('button[aria-pressed]').click();
+          await account.locator('button[aria-controls="jnRegistrationPassword"]').click();
           assert.equal(await account.locator('input[name="password"]').getAttribute('type'),'text');
-          await account.locator('button[aria-pressed]').click();
+          assert.equal(await account.locator('input[name="confirmPassword"]').getAttribute('type'),'password');
+          assert.equal(await account.locator('button[aria-controls="jnRegistrationPassword"]').evaluate(el=>el.parentElement.classList.contains('jn-auth-password-wrap')),true);
+          await account.locator('button[aria-controls="jnRegistrationPassword"]').click();
           await page.screenshot({path:out+'/'+label+'-registration-account.png'});
           await account.locator('button[type="submit"]').click();
           await profile.waitFor({state:'visible'});
