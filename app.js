@@ -286,8 +286,11 @@ async function loadFamilyHome(user,{preservePhoto=false}={}){
   homeElement("familyHomeFeatureOpen").textContent=homeText("Open album","အယ်လ်ဘမ်ဖွင့်ရန်");
   homeElement("familyHomeFeatureOpen").onclick=()=>showMemories({albumId:featured.id,year:familyAlbumYear(featured)});
  }else{window.JoyfulnestEditorial.featureFallback();homeElement("familyHomeFeatureStory").textContent=homeText("Start your collection by creating an album.","အယ်လ်ဘမ်တစ်ခု ဖန်တီးပြီး စတင်ပါ။");}
- activity.replaceChildren();
- for(const entry of (data.value.activity||[]).filter(item=>item.kind==="post").slice(0,4)){
+ renderHomeFeed(data.value.activity);
+}
+function renderHomeFeed(entries){
+ const activity=homeElement("familyHomeActivity"); activity.replaceChildren();
+ for(const entry of (entries||[]).filter(item=>item.kind==="post").slice(0,4)){
   const row=document.createElement("button");row.type="button";row.className="family-home-activity";
   const info=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");
   title.textContent=entry.contributorName||homeText("Family member","မိသားစုဝင်");
@@ -297,6 +300,29 @@ async function loadFamilyHome(user,{preservePhoto=false}={}){
  }
  if(!activity.children.length)homeMessage(activity,homeText("No family posts yet.","မျှဝေမှု မရှိသေးပါ။"));
 }
+
+
+// Home feed receives the same account-scoped invalidation as Living Room.
+// Refresh only the feed, not the header, cards or composer.
+let homeFeedTimer,homeFeedBusy=false,homeFeedPending=false,homeFeedLastNotice="";
+function queueHomeFeedRefresh(){
+ clearTimeout(homeFeedTimer);
+ const u=window.currentJoyfulnestUser;
+ if(!u||u.role==="guest"||document.hidden||homeElement("dashboard").hidden||homeElement("familyHomeContent").hidden)return;
+ homeFeedPending=true;
+ homeFeedTimer=setTimeout(async()=>{
+  if(homeFeedBusy)return;
+  if(document.hidden||homeElement("dashboard").hidden||homeElement("familyHomeContent").hidden)return;
+  const identity=hubIdentity(),version=familyHomeLoad;
+  homeFeedPending=false;homeFeedBusy=true;
+  try{const now=new Date(),date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");const data=await window.JoyfulnestAPI.getFamilyHome(date);if(identity===hubIdentity()&&version===familyHomeLoad&&!homeElement("dashboard").hidden&&!homeElement("familyHomeContent").hidden)renderHomeFeed(data.activity)}catch{}finally{homeFeedBusy=false;if(homeFeedPending)queueHomeFeedRefresh()}
+ },300);
+}
+window.addEventListener("jn-live-hub",queueHomeFeedRefresh);
+window.addEventListener("jn-hub-inbox",e=>{const n=e.detail?.find(n=>n.type==="family_post"&&n.familyId===window.currentJoyfulnestUser?.familyId);const key=n&&hubIdentity()+":"+n.id;if(key&&key!==homeFeedLastNotice){homeFeedLastNotice=key;queueHomeFeedRefresh()}});
+window.addEventListener("online",queueHomeFeedRefresh);
+document.addEventListener("visibilitychange",queueHomeFeedRefresh);
+window.addEventListener("pageshow",queueHomeFeedRefresh);
 let homeQuickPosting=false;
 homeElement("homeQuickPost").addEventListener("submit",async event=>{
  event.preventDefault();const user=window.currentJoyfulnestUser,draft=homeElement("homeQuickPostDraft"),status=homeElement("homeQuickPostStatus"),button=event.currentTarget.querySelector("button"),body=draft.value.trim(),identity=hubIdentity();
