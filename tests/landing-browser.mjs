@@ -20,7 +20,7 @@ try {
           const url = new URL(route.request().url());
           if (url.origin !== origin) return route.abort();
           if (url.pathname.startsWith('/api/')) {
-            if (url.pathname === '/api/auth/families' && route.request().method()==='GET') return route.fulfill({status:200,json:{currentFamilyId:'home',families:[{id:'visit',name:'Fixture guest family',role:'guest'},{id:'home',name:'Fixture home',role:'owner'}]}});
+            if (url.pathname === '/api/auth/families' && route.request().method()==='GET') return route.fulfill({status:200,json:{currentFamilyId:'home',families:[{id:'visit',name:'Fixture guest family',role:'guest',relationshipKind:'spouse_parents',nickname:'Fixture grandparents'},{id:'home',name:'Fixture home',role:'owner'}]}});
             if (!['GET','HEAD'].includes(route.request().method())) return route.fulfill({status:403,body:'Fixture writes forbidden'});
             return route.fulfill({status:200,json:{authenticated:false}});
           }
@@ -125,6 +125,15 @@ try {
           assert.equal(await selector.locator('.jn-family-option').count(),2);
           assert.equal(await selector.locator('.jn-family-option').first().getAttribute('aria-current'),'true');
           assert.ok((await selector.boundingBox()).width<=width);
+          assert.equal(await selector.locator('.jn-family-option strong').nth(1).innerText(),'Fixture grandparents');
+          await selector.locator('.jn-family-label-edit').nth(1).click();
+          const labelForm=selector.locator('.jn-family-label-form');
+          assert.ok(await labelForm.isVisible());
+          assert.equal(await labelForm.locator('select').inputValue(),'spouse_parents');
+          assert.equal(await labelForm.locator('input').inputValue(),'Fixture grandparents');
+          await labelForm.locator('input').fill('Unsaved edit');
+          await labelForm.locator('button').last().click();
+          assert.equal(await selector.locator('.jn-family-option strong').nth(1).innerText(),'Fixture grandparents');
           await page.screenshot({path:out+'/'+label+'-family-selector.png'});
           await selector.locator('.jn-family-join').click();
           assert.ok(await selector.locator('input').isVisible());
