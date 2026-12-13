@@ -287,7 +287,7 @@ test("JN-003 shared content controls load after mobile rules and preserve scoped
  const registration=readFileSync(new URL("assets/js/registration.js",root),"utf8");
  assert.ok(css.includes(".space-photo-option img {display:block;max-width:100%"));
  assert.ok(css.includes("dialog.jn-family-selector .registration-heading {position:sticky"));
- assert.ok(registration.includes('header.append(title,close);d.append(header,list,join,f,msg)'));
+ assert.ok(registration.includes('header.append(title,close)')&&registration.includes('d.append(header,list,setup,join,f,msg)'));
  assert.ok(registration.includes('window.openFamilySettings?.("personal")'));
  });
 
