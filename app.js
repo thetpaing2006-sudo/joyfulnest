@@ -3948,7 +3948,7 @@ function openFamilySettings(tab="general",restore=false){
   document.getElementById("dashboard").hidden=false;
   document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=true);
   const page=document.getElementById("familySettingsPage"),wasOpen=!page.hidden;page.dataset.settingsRole=guest?"guest":"member";page.hidden=false;
-  document.getElementById("personalSettingsName").textContent=user.displayName||"";syncPersonalPreferences();
+  document.getElementById("personalSettingsName").textContent=user.displayName||"";syncPersonalPreferences();refreshPersonalGoogleStatus(user);
   if(!restore&&location.hash!=="#family/settings/"+tab){if(wasOpen)history.replaceState(history.state,"","#family/settings/"+tab);else history.pushState({jnSettings:true},"","#family/settings/"+tab);}
   window.JoyfulnestRegistration?.selectSettingsTab(tab);
   if(guest){window.JoyfulnestGuestDestination="settings";window.dispatchEvent(new Event("jn-guest-navigation"));page.scrollTop=0;window.scrollTo({top:0,behavior:"instant"});return true;}
@@ -3963,7 +3963,27 @@ function openFamilySettings(tab="general",restore=false){
 }
 window.openFamilySettings=openFamilySettings;
 window.JoyfulnestGuestSettingsExit=()=>{if(window.currentJoyfulnestUser?.role==="guest"&&!document.getElementById("familySettingsPage").hidden){window.JoyfulnestGuestDestination="home";showDashboard(window.currentJoyfulnestUser);}};
-function syncPersonalPreferences(){document.getElementById("personalLanguage").value=language;document.getElementById("personalTheme").value=theme;}
+let personalGoogleStatusRequest=0;
+let personalGoogleState="loading";
+function renderPersonalGoogleStatus(){
+ const status=document.getElementById("personalGoogleStatus"),link=document.getElementById("personalGoogleLink");
+ link.hidden=personalGoogleState!=="unlinked";
+ link.style.display=link.hidden?"none":"";
+ const labels={loading:["Checking Google account…","Google အကောင့် စစ်ဆေးနေပါသည်…"],linked:["Google account connected","Google အကောင့် ချိတ်ဆက်ထားပြီးပါပြီ"],unlinked:["Google account not connected","Google အကောင့် မချိတ်ဆက်ရသေးပါ"],error:["Google account status unavailable. Reopen Settings to retry.","Google အကောင့် အခြေအနေ စစ်ဆေးမရပါ။ ဆက်တင်ကို ပြန်ဖွင့်ပါ။"]};
+ status.textContent=labels[personalGoogleState][language==="my"?1:0];
+}
+async function refreshPersonalGoogleStatus(user){
+ const token=++personalGoogleStatusRequest;personalGoogleState="loading";renderPersonalGoogleStatus();
+ try{
+  const response=await fetch("/api/auth/google/status",{cache:"no-store",credentials:"same-origin"});
+  if(!response.ok)throw new Error("Google status unavailable");
+  const data=await response.json();if(typeof data.linked!=="boolean")throw new Error("Invalid Google status");
+  if(token!==personalGoogleStatusRequest||window.currentJoyfulnestUser?.id!==user.id)return;
+  personalGoogleState=data.linked?"linked":"unlinked";
+ }catch{if(token!==personalGoogleStatusRequest||window.currentJoyfulnestUser?.id!==user.id)return;personalGoogleState="error";}
+ renderPersonalGoogleStatus();
+}
+function syncPersonalPreferences(){renderPersonalGoogleStatus();document.getElementById("personalLanguage").value=language;document.getElementById("personalTheme").value=theme;}
 document.getElementById("personalLanguage").addEventListener("change",e=>applyLanguage(e.target.value));
 document.getElementById("personalTheme").addEventListener("change",e=>applyTheme(e.target.value));
 document.getElementById("openMyProfile").addEventListener("click",()=>openFamilySettings("general"));
