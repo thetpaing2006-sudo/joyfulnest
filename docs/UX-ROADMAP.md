@@ -53,3 +53,9 @@ See [UX-LIVE-AUDIT.md](UX-LIVE-AUDIT.md) for PR #191 test results and read-only 
 - Android UAT: user reports Xiaomi Pad 5 app opens after fix and Google login success after existing-account linking. User confirmed password login/link recovery; do not re-test with real credentials automatically.
 - Owner transfer/recovery: design safe request/accept or audited recovery; do not automatically transfer after 30 days without policy validation, notifications and reauthentication.
 - Preserve security matrix, storage cache policy, outbox recovery, collaborative permissions and all unfinished checklist phases.
+
+## UX-003.1 relationship audit (2026-12-13)
+- Existing family-person graph and viewer-specific labels are family-local by design; /family/relations excludes guests. /auth/families returns membership IDs, names and roles only. Do not expose another household's private tree or infer kinship from membership, names, age or gender.
+- Existing resolver handles direct and bounded multi-hop paths; target profile gender and birth dates specialize display, custom viewer labels override defaults. Equal birth dates now have unknown seniority rather than younger. Unknown profile attributes remain neutral.
+- Selector UI refinement: transparent heading, matching invitation controls. Pending CI and visual acceptance.
+- Remaining cross-family integration: explicitly authorized link between a viewer's own relationship graph and a visited household, viewer-private household nickname, invitation/manage-member editing and fallback acquaintance label. Reuse verified family-local edges wherever possible; design explicit link and persistence before implementation, with access-revocation and cross-family isolation tests. Do not treat a family-local person label as a household identifier. No production migration or preview DB testing performed.
