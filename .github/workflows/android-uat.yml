@@ -77,12 +77,15 @@ jobs:
         with:
           name: Joyfulnest-Android-UAT
           path: out
-      - name: Publish only the first UAT APK or a same-certificate update
+      - name: Publish UAT APK (one-time v1 recovery certificate rotation)
         shell: bash
         run: |
           set -euo pipefail
           if [[ -f downloads/Joyfulnest-UAT.apk ]]; then
-            cmp -s .well-known/assetlinks.json out/assetlinks.json || { echo "Signing certificate changed; existing APK retained."; exit 0; }
+            if ! cmp -s .well-known/assetlinks.json out/assetlinks.json; then
+              # Explicit one-time recovery from the original disposable v1 UAT key only.
+              grep -Fq "3D:DB:0D:F2:7E:3A:33:9B:65:4E:B9:6B:0B:C2:68:31:63:60:51:4F:95:3C:2F:49:5F:42:47:B3:FF:6A:57:0B" .well-known/assetlinks.json || { echo "Signing certificate changed; existing APK retained."; exit 1; }
+            fi
           fi
           mkdir -p downloads .well-known
           cp out/Joyfulnest-UAT.apk downloads/
