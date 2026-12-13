@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {registrationHandlers} from "./registration.js";
+const hex=a=>Buffer.from(a).toString("hex");
+const digest=async s=>hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))));
+test("verified Google identity links only to existing password-proven account; pending is single-use",async()=>{
+ const db=new DatabaseSync(":memory:");
+ db.exec("CREATE TABLE users(id PRIMARY KEY,email UNIQUE,display_name,password_hash,password_salt,status);CREATE TABLE families(id PRIMARY KEY,name);CREATE TABLE family_members(user_id,family_id,role,status);CREATE TABLE app_settings(key PRIMARY KEY,value_json,scope,updated_at);CREATE TABLE audit_logs(id PRIMARY KEY,actor_user_id,action,target_type,target_id,metadata_json,created_at);INSERT INTO users VALUES('u1','person@gmail.com','Person','correct','salt','active');INSERT INTO families VALUES('f1','Family');INSERT INTO family_members VALUES('u1','f1','child','active');");
+ const env={DB:{prepare(sql){return{bind(...args){return{first:async()=>db.prepare(sql).get(...args),run:async()=>db.prepare(sql).run(...args)}}}},async batch(stmts){db.exec("BEGIN");try{for(const s of stmts)await s.run();db.exec("COMMIT")}catch(e){db.exec("ROLLBACK");throw e}}}};
+ const json=(v,status=200)=>new Response(JSON.stringify(v),{status});
+ const route=registrationHandlers({json,readJson:r=>r.json(),validOrigin:r=>r.headers.get("Origin")==="https://fixture.test",sha256:digest,passwordHash:async p=>p,safeEqual:(a,b)=>a===b,createSession:async(db,id,f)=>id+":"+f,sessionCookie:t=>"session="+t,cookieValue:(r,n)=>r.headers.get("Cookie")?.split("; ").find(x=>x.startsWith(n+"="))?.split("=")[1]});
+ const makePending=async(token,sub="google-sub")=>db.prepare("INSERT INTO app_settings VALUES(?,?, 'platform', '')").run("auth.google.pending."+await digest(token),JSON.stringify({sub,email:"person@gmail.com",linkUserId:"u1",expires:Date.now()+60000}));
+ const link=(token,password,origin="https://fixture.test")=>route(new Request("https://fixture.test/api/auth/google/link",{method:"POST",headers:{Origin:origin,Cookie:"jn_google_pending="+token,"Content-Type":"application/json"},body:JSON.stringify({password,userId:"attacker"})}),env);
+ const a="a".repeat(64),b="b".repeat(64),c="c".repeat(64);await makePending(a);await makePending(b);await makePending(c);
+ assert.equal((await link(a,"correct","https://evil.test")).status,403);
+ assert.equal((await link(a,"wrong")).status,401);
+ assert.equal((await link(a,"correct")).status,401);
+ assert.equal(db.prepare("SELECT count(*) AS n FROM app_settings WHERE key LIKE 'auth.google.identity.%'").get().n,0);
+ const result=await link(b,"correct");assert.equal(result.status,200);assert.equal((await result.json()).user.id,"u1");
+ assert.equal(JSON.parse(db.prepare("SELECT value_json FROM app_settings WHERE key='auth.google.identity.google-sub'").get().value_json).userId,"u1");
+ assert.equal((await link(b,"correct")).status,401);assert.equal((await link(c,"correct")).status,409);
+ assert.equal(db.prepare("SELECT count(*) AS n FROM users").get().n,1);assert.equal(db.prepare("SELECT role FROM family_members").get().role,"child");db.close();
+});
