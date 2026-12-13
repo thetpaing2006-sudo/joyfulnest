@@ -137,3 +137,18 @@ html:root body dialog.jn-family-selector .registration-heading button {flex:0 0 
  html:root body dialog.jn-family-selector:focus-within {max-height:calc(100dvh - 24px);overflow-y:auto;scroll-padding-top:64px;}
  html:root body #spacePhotoDialog {max-height:calc(100dvh - 24px);overflow-y:auto;touch-action:pan-y;}
 }
+
+/* JN-004.5: keep image geometry independent of intrinsic image size. */
+html:root body #spacePhotoDialog .space-photo-option {display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;min-width:0;min-height:0!important;height:auto!important;padding:6px!important;gap:6px;}
+html:root body #spacePhotoDialog .space-photo-thumb {display:block;position:relative;aspect-ratio:1;width:100%;min-width:0;overflow:hidden;border-radius:8px;padding:0;}
+html:root body #spacePhotoDialog .space-photo-thumb img {position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover;max-width:100%;border-radius:inherit;}
+@media(max-width:760px), (pointer:coarse) and (max-width:900px){
+ html:root body #spacePhotoDialog[open] {display:flex!important;flex-direction:column;box-sizing:border-box;height:min(720px,calc(100dvh - 24px));max-height:calc(100dvh - 24px);overflow:hidden!important;}
+ html:root body #spacePhotoDialog .space-photo-grid {flex:1 1 auto;min-height:0;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));}
+ html:root body #spacePhotoDialog :is(.space-picker-heading,#spacePhotoSearch,#spacePhotoMore) {flex:0 0 auto;}
+ html:root body.jn-mobile-dock-active .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls {display:flex!important;flex-wrap:nowrap!important;gap:4px!important;padding-inline:4px!important;}
+ html:root body #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .language-switch {flex:1 1 auto!important;min-width:0!important;max-width:100%;}
+ html:root body #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .language-switch button {min-width:0!important;padding-inline:4px!important;font-size:12px!important;}
+ html:root body #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-family-switcher {order:9;flex:0 0 44px!important;width:44px!important;height:44px!important;min-height:44px!important;margin-inline-start:0!important;padding:0!important;font-size:0!important;display:grid!important;place-items:center;}
+ html:root body #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-family-switcher::before {content:"⌂";font-size:24px;line-height:1;}
+}

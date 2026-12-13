@@ -204,7 +204,7 @@ test("JN-002 family header uses a shared responsive navigation owner", () => {
   assert.ok(registration.includes('unread>99?"99+":String(unread)'));
   assert.ok(registration.includes("delete bell.dataset.unread"));
   assert.ok(html.includes("portal-navigation.css?v=jn-003-3"));
-  assert.ok(html.includes("registration.js?v=jn-004-4"));
+  assert.ok(html.includes("registration.js?v=jn-004-5"));
 });
 
 test("JN-002.1 mobile dock is a single surface with active-only highlight",()=>{
@@ -232,7 +232,7 @@ test("JN-002.2 mobile Hub and Settings use document scroll with dock clearance",
 
 test("JN-003 shared content controls load after mobile rules and preserve scoped ownership", () => {
   const shared = readFileSync(new URL("assets/css/portal-shared-controls.css",root),"utf8");
-  assert.ok(html.indexOf("portal-shared-controls.css?v=jn-004-4") > html.indexOf("mobile-viewport.css?v="));
+  assert.ok(html.indexOf("portal-shared-controls.css?v=jn-004-5") > html.indexOf("mobile-viewport.css?v="));
   assert.ok(shared.includes('html:root[lang="my"]'));
   assert.ok(shared.includes("letter-spacing: normal !important"));
   assert.ok(shared.includes(".jn-hub-interactions button.auth-secondary"));
@@ -289,3 +289,13 @@ test("JN-003 shared content controls load after mobile rules and preserve scoped
  assert.ok(registration.includes('header.append(title,close);d.append(header,list,join,f,msg)'));
  assert.ok(registration.includes('room.scrollIntoView({block:"start"});return;}'));
  });
+
+test("JN-004.5 bounded image frames and single-row mobile selector",()=>{
+ const css=readFileSync(new URL("assets/css/portal-shared-controls.css",root),"utf8");
+ const picker=readFileSync(new URL("assets/js/space-customization.js",root),"utf8");
+ assert.ok(picker.includes('frame.className="space-photo-thumb";frame.append(image)'));
+ assert.ok(css.includes(".space-photo-thumb img {position:absolute;inset:0"));
+ assert.ok(css.includes("#spacePhotoDialog[open]"));
+ assert.ok(css.includes("flex-wrap:nowrap!important"));
+ assert.ok(css.includes(".jn-family-switcher::before"));
+});
