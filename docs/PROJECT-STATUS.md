@@ -29,3 +29,6 @@ PRs #178 and #179 merged (main `3a521f2`); JN-003.2/3 visual acceptance not comp
 
 ## JN-004.2 — 2026-12-13
 JN-004.1 PR #180 merged (`a06c6a0`), visual UAT pending. JN-004.2 aligns member/guest Home room-card spacing, responsive two-column mobile grids, stretching and text containment, keeping existing artwork and role gating. No runtime JS or DB changes. Source contract and visual UAT required.
+
+## JN-004.3
+2026-12-13: PR #181 merged (`0ddd534`), visual acceptance pending. Settings grid now uses border-box bounds, semantic photo-action placement, full-width theme rows, responsive action wrapping. Preserve existing navigation, dialog behavior and permission checks. Source contracts and combined JN-004 visual UAT required; no JS/backend/database changes.
