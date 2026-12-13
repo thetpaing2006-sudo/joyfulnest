@@ -52,6 +52,34 @@ try {
           assert.notEqual(bounds.joinBg,bounds.loginBg,'Primary and secondary action hierarchy');
           if(width<=650){const icon=await page.locator('#themeToggle').evaluate(el=>{const s=getComputedStyle(el,'::after');return {content:s.content,display:s.display};});assert.ok(icon.display!=='none'&&icon.content.includes(theme==='dark'?'☀':'☾'),'Visible mobile theme glyph: '+JSON.stringify(icon));}
           await page.screenshot({path:out+'/'+label+'.png'});
+          // UX-002: exercise actual registration navigation without submitting account creation.
+          await page.locator('.jn-landing-login').click();
+          await page.locator('#loginPage').waitFor({state:'visible'});
+          await page.locator('#openRegistration').click();
+          const registration=page.locator('dialog.jn-auth-registration[open]');
+          await registration.waitFor();
+          const account=registration.locator('fieldset').nth(0),profile=registration.locator('fieldset').nth(1);
+          assert.ok(await account.isVisible());
+          assert.ok(!(await profile.isVisible()));
+          await account.locator('input[name="displayName"]').fill('Fixture Name');
+          await account.locator('input[name="email"]').fill('fixture@example.test');
+          await account.locator('input[name="password"]').fill('Fixture-password-123');
+          await account.locator('button[aria-pressed]').click();
+          assert.equal(await account.locator('input[name="password"]').getAttribute('type'),'text');
+          await account.locator('button[aria-pressed]').click();
+          await page.screenshot({path:out+'/'+label+'-registration-account.png'});
+          await account.locator('button[type="submit"]').click();
+          await profile.waitFor({state:'visible'});
+          assert.equal(await profile.locator('input[name="displayName"]').inputValue(),'Fixture Name');
+          assert.ok(!(await account.isVisible()));
+          await page.screenshot({path:out+'/'+label+'-registration-profile.png'});
+          await profile.locator('button[type="button"]').click();
+          await account.waitFor({state:'visible'});
+          assert.equal(await account.locator('input[name="email"]').inputValue(),'fixture@example.test');
+          await page.keyboard.press('Escape');
+          await registration.waitFor({state:'hidden'});
+          await page.locator('#backToSite').click();
+          await page.locator('#publicContent .public-hero').waitFor({state:'visible'});
           // No registration submission, OAuth, account changes or real API requests.
           if(lang==='en'&&theme==='light'){
             await page.locator('[data-landing-join]').click();
