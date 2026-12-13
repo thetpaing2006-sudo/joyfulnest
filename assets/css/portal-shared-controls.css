@@ -156,7 +156,7 @@ html:root body #spacePhotoDialog .space-photo-thumb img {position:absolute;inset
 /* JN-004.6: common preferences page, no family-private UI for visitors. */
 html:root body #familySettingsPage:not([data-settings-tab="personal"]) #personalPreferencesCard{display:none!important}
 html:root body #familySettingsPage[data-settings-tab="personal"] .family-settings-grid>section#personalPreferencesCard{display:grid!important;gap:12px;min-width:0}
-html:root body #familySettingsPage[data-settings-tab="personal"] .family-settings-grid>section:not(#personalPreferencesCard),html:root body #familySettingsPage[data-settings-role="guest"] .family-settings-grid>section:not(#personalPreferencesCard){display:none!important}
+html:root body #familySettingsPage[data-settings-tab="personal"] .family-settings-grid>section:not(#personalPreferencesCard){display:none!important}
 html:root body #personalPreferencesCard label{display:grid;gap:6px;min-width:0}
 html:root body #personalPreferencesCard select{width:100%;max-width:100%;min-width:0}
 
@@ -247,7 +247,7 @@ html:root body #familySettingsPage:not([data-settings-tab='general']):not([data-
 /* Simplified family settings: retain account linking, remove redundant preference controls. */
 html:root body #familySettingsPage .space-theme-controls{display:none!important;}
 html:root body #familySettingsPage[data-settings-tab="general"] #personalPreferencesCard{display:grid!important;gap:8px;}
-html:root body #familySettingsPage #personalPreferencesCard>label,html:root body #familySettingsPage #personalPreferencesCard>p{display:none!important;}
+html:root body #familySettingsPage #personalPreferencesCard>label,html:root body #familySettingsPage #personalPreferencesCard>.family-setting-help{display:none!important;}
 html:root body #familySettingsPage #personalPreferencesCard>strong{font-size:14px;}
 html:root body #familySettingsPage #personalPreferencesCard>a{justify-self:start;min-height:44px;}
 html:root body #familySettingsPage .jn-compact-member{padding:12px!important;box-shadow:none!important;gap:8px!important;}
@@ -421,3 +421,10 @@ html:root body .page-shell #dashboard #familyHomeMembers .jn-member-avatar-trigg
 html:root body .page-shell #dashboard #familyHomeMembers .jn-member-avatar-trigger .family-home-avatar{width:36px!important;height:36px!important;min-width:36px!important;max-width:36px!important;border-radius:50%!important;overflow:hidden}
 html:root body .page-shell #dashboard #familyHomeMembers .family-home-member>span:nth-child(2){min-width:0;overflow-wrap:break-word!important;word-break:normal!important;white-space:normal!important}
 html:root body .page-shell #dashboard #familyHomeMembers .family-home-member>:is(small,.home-relationship-badge){min-width:0!important;max-width:100%;width:auto!important;white-space:normal!important;overflow-wrap:break-word!important;text-align:end;justify-self:end}
+
+/* Account-only state is based on the absence of a primary family, not the visited role. */
+html:root body #familySettingsPage[data-settings-scope="account"] .family-settings-grid>section:not(#personalPreferencesCard){display:none!important}
+html:root body #familySettingsPage #personalGoogleLink[hidden]{display:none!important}
+
+/* English card headings already identify the room; avoid duplicated headings. */
+html[lang="en"] #familyHomeRooms .family-space-room:not([data-my-family]) > .card-kicker{visibility:hidden!important;}

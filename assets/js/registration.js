@@ -141,7 +141,7 @@
  if(initialData)show(initialData);else await check();if(invalid)msg.textContent=T("Account saved, but the invitation code was invalid. Try again.","အကောင့် သိမ်းပြီးပါပြီ။ ဖိတ်ကြားကုဒ် မှားနေ၍ ပြန်ထည့်ပါ။");
 }
  const settingsTabs=[["general","Family settings","မိသားစုဆက်တင်"],["members","Family members","မိသားစုဝင်များ"],["invitations","Add member","မိသားစုဝင် ထည့်ရန်"]];
- function normalizeSettingsTab(tab,role){if(role==="guest")return "personal";return ["owner","family_admin"].includes(role)&&settingsTabs.some(x=>x[0]===tab)?tab:"general";}
+ function normalizeSettingsTab(tab,role){if(role==="guest")return "general";return ["owner","family_admin"].includes(role)&&settingsTabs.some(x=>x[0]===tab)?tab:"general";}
  function selectSettingsTab(tab){const page=document.getElementById("familySettingsPage"),nav=document.getElementById("familySettingsTabs"),manage=["owner","family_admin"].includes(window.currentJoyfulnestUser?.role),guest=window.currentJoyfulnestUser?.role==="guest";tab=normalizeSettingsTab(tab,window.currentJoyfulnestUser?.role);page.dataset.settingsTab=tab;nav.replaceChildren();if(manage&&!guest)for(const [id,en,my] of settingsTabs){const b=E("button","auth-secondary",T(en,my));b.type="button";if(id===tab)b.setAttribute("aria-current","page");b.onclick=()=>window.openFamilySettings(id);nav.append(b)}page.scrollTop=0;if(!guest)document.getElementById("jnInvitationPanel")?.selectTab?.(tab)}
  window.JoyfulnestRegistration={waiting,selectSettingsTab,normalizeSettingsTab};
  // Fixed version 6-L QR, byte mode; generated entirely on this device.
@@ -249,7 +249,7 @@ function familySwitcher(host){
  const home=document.getElementById("familyHomeContent"),intro=home.querySelector(".family-home-intro");
  const visit=E("section","jn-guest-visit");visit.hidden=true;intro.after(visit);
  const heading=E("div","jn-guest-welcome"),rooms=E("div","family-space-room-grid"),room=E("section","jn-guest-room");room.hidden=true;visit.append(heading,rooms,room);
- const labels=[["hub","Living Room","မိသားစုဆုံစည်းရာ","Shared family moments","မျှဝေထားသော မိသားစုအမှတ်တရများ","✿"],["memories","Memories","အမှတ်တရများ","Photos and videos shared with you","သင့်နှင့် မျှဝေထားသော ဓာတ်ပုံနှင့် ဗီဒီယိုများ","▧"],["settings","Settings","ဆက်တင်","Language and appearance","ဘာသာစကားနှင့် အသွင်အပြင်","⚙"],["events","Invited Events","ဖိတ်ကြားထားသော အစီအစဉ်များ","Spend time together","အတူတူ အချိန်ဖြုန်းကြမယ်","◷"]];
+ const labels=[["hub","Living Room","မိသားစုဆုံစည်းရာ","Shared family moments","မျှဝေထားသော မိသားစုအမှတ်တရများ","✿"],["memories","Memories","အမှတ်တရများ","Photos and videos shared with you","သင့်နှင့် မျှဝေထားသော ဓာတ်ပုံနှင့် ဗီဒီယိုများ","▧"],["settings","Settings","ဆက်တင်","Account settings","အကောင့်ဆက်တင်","⚙"],["events","Invited Events","ဖိတ်ကြားထားသော အစီအစဉ်များ","Spend time together","အတူတူ အချိန်ဖြုန်းကြမယ်","◷"]];
  let identity="",guestLanguage=document.documentElement.lang,activeRoom="";
  function setDestination(key){window.JoyfulnestGuestDestination=key;window.dispatchEvent(new Event("jn-guest-navigation"))}function closeRoom(){activeRoom="";room.replaceChildren();room.hidden=true;rooms.hidden=false;heading.hidden=false;setDestination("home");}window.JoyfulnestGuestNavigate=key=>{if(window.currentJoyfulnestUser?.role!=="guest")return;if(key!=="settings")window.JoyfulnestGuestSettingsExit?.();if(key==="home")closeRoom();else if(key==="family"||key==="memories"||key==="settings")showRoom(key==="family"?"hub":key)};
  function showRoom(key){

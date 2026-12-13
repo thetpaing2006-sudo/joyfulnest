@@ -3940,14 +3940,33 @@ function updateFamilySaveState(){
   button.disabled=familyNameSaving||!changed||input.value.trim().length<2||input.value.trim().length>80;
   button.classList.toggle("is-dirty",changed);
 }
-function openFamilySettings(tab="general",restore=false){
+let primarySettingsLookup=false;
+async function openPrimaryFamilySettings(tab,restore,user){
+ if(primarySettingsLookup)return;
+ primarySettingsLookup=true;
+ try{
+  const response=await fetch("/api/auth/families",{credentials:"same-origin",cache:"no-store"});
+  if(!response.ok)throw new Error("Family lookup failed");
+  const data=await response.json();
+  if(window.currentJoyfulnestUser?.id!==user.id||window.currentJoyfulnestUser?.familyId!==user.familyId)return;
+  const primary=data.families.find(f=>f.role!=="guest");
+  if(primary){
+   const switched=await fetch("/api/auth/families",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({familyId:primary.id})});
+   if(!switched.ok)throw new Error("Family switch failed");
+   location.replace("/#family/settings/general");location.reload();return;
+  }
+  openFamilySettings(tab,restore,true);
+ }catch{settingsNotice(language==="my"?"မူလမိသားစု ဆက်တင် ရယူ၍မရပါ။ ပြန်စမ်းပါ။":"Could not open your family settings. Please retry.","error");}
+ finally{primarySettingsLookup=false;}
+}
+function openFamilySettings(tab="general",restore=false,accountOnly=false){
   const user=window.currentJoyfulnestUser;if(!user)return false;
-  const guest=user.role==="guest";tab=window.JoyfulnestRegistration?.normalizeSettingsTab(tab,user.role)||(guest?"personal":"general");
+  const guest=user.role==="guest";if(guest&&!accountOnly){void openPrimaryFamilySettings(tab,restore,user);return true;}tab=window.JoyfulnestRegistration?.normalizeSettingsTab(tab,user.role)||(guest?"personal":"general");
   window.JoyfulnestRooms.hide();document.getElementById("familyIdentityActions").open=false;
   for(const id of ["publicContent","loginPage","familyHubPage","memoriesPage","familyFinancePage"])document.getElementById(id).hidden=true;
   document.getElementById("dashboard").hidden=false;
   document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=true);
-  const page=document.getElementById("familySettingsPage"),wasOpen=!page.hidden;page.dataset.settingsRole=guest?"guest":"member";page.hidden=false;
+  const page=document.getElementById("familySettingsPage"),wasOpen=!page.hidden;page.dataset.settingsScope=accountOnly?"account":"family";delete page.dataset.settingsRole;page.hidden=false;
   document.getElementById("personalSettingsName").textContent=user.displayName||"";syncPersonalPreferences();refreshPersonalGoogleStatus(user);
   if(!restore&&location.hash!=="#family/settings/"+tab){if(wasOpen)history.replaceState(history.state,"","#family/settings/"+tab);else history.pushState({jnSettings:true},"","#family/settings/"+tab);}
   window.JoyfulnestRegistration?.selectSettingsTab(tab);
