@@ -5506,3 +5506,5 @@ html:lang(my) #memoriesPage .memories-albums-view #memoryAlbumsGallery .memory-a
 .memory-lightbox:not(.is-photo-expanded):not(.is-editing-memory) .memory-lightbox-meta{max-height:48dvh!important;flex:0 1 auto!important;padding:8px;box-sizing:border-box}
 .jn-memory-inline .jn-comment-scroll{max-height:120px}
 }
+
+.jn-guest-album-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,45%),1fr));gap:12px}.jn-guest-album-photo-grid>article{min-width:0}.jn-guest-album-photo-grid img,.jn-guest-album-photo-grid video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}.jn-guest-album-viewer{width:min(960px,94vw);max-height:90dvh;overflow:auto}.jn-guest-album-viewer>img{display:block;max-width:100%;max-height:50dvh;object-fit:contain;margin:auto}.jn-guest-album-viewer textarea{font-size:16px}.jn-guest-album-viewer .jn-comment-scroll{max-height:24dvh;overflow:auto}
