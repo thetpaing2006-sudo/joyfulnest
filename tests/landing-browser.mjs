@@ -50,7 +50,7 @@ try {
           for(const box of bounds.boxes) assert.ok(box.left>=-2&&box.right<=width+2, 'Out of bounds: '+JSON.stringify(box));
           assert.ok(bounds.boxes.filter(b=>String(b.name).includes('jn-landing-')).every(b=>b.height>=44),'CTA touch target');
           assert.notEqual(bounds.joinBg,bounds.loginBg,'Primary and secondary action hierarchy');
-          if(width<=650){const icons=page.locator('#themeToggle .jn-theme-switch-track svg:visible');assert.equal(await icons.count(),1,'Exactly one visible mobile theme icon');}
+          if(width<=650){const icon=await page.locator('#themeToggle').evaluate(el=>{const s=getComputedStyle(el,'::after');return {content:s.content,display:s.display};});assert.ok(icon.display!=='none'&&icon.content.includes(theme==='dark'?'☀':'☾'),'Visible mobile theme glyph: '+JSON.stringify(icon));}
           await page.screenshot({path:out+'/'+label+'.png'});
           // No registration submission, OAuth, account changes or real API requests.
           if(lang==='en'&&theme==='light'){
