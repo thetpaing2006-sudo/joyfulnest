@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=cover-no-flash-2">
   <link rel="stylesheet" href="./assets/css/portal-typography.css?v=album-language-4">
   <link rel="stylesheet" href="./assets/css/mobile-viewport.css?v=jn-002-3">
-  <link rel="stylesheet" href="./assets/css/portal-shared-controls.css?v=album-label-1">
+  <link rel="stylesheet" href="./assets/css/portal-shared-controls.css?v=memory-polish-1">
 <style>.memory-original-status{padding:10px 12px;border:1px solid rgba(211,153,73,.4);border-radius:10px;color:inherit;background:rgba(211,153,73,.12);font-size:.85rem;line-height:1.75;overflow-wrap:anywhere}.memory-original-status[hidden]{display:none!important}.drive-reconnect-warning{color:inherit!important;background:rgba(211,153,73,.18)!important;border-color:rgba(211,153,73,.5)!important}.memory-preview-unavailable{padding:12px;text-align:center;max-width:100%;overflow-wrap:anywhere}</style>
 <style>
 .jn-startup-logo{display:block;width:min(210px,65vw);height:auto;max-height:106px;object-fit:contain}
@@ -354,26 +354,26 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
       <section class="memory-composer" id="memoryUploadNote" hidden aria-label="Add family memories">
         <div class="memory-composer-dialog" role="dialog" aria-modal="true" aria-labelledby="memoryComposerTitle" tabindex="-1">
         <div class="memory-composer-heading">
-          <div><p class="card-kicker">SHARE YOUR MOMENTS</p><h2 id="memoryComposerTitle">Add memory</h2><p>Choose multiple photos or videos and keep them together in an album.</p></div>
+          <div><p class="card-kicker" data-jn-en="SHARE YOUR MOMENTS" data-jn-my="အမှတ်တရများ မျှဝေပါ">SHARE YOUR MOMENTS</p><h2 id="memoryComposerTitle" data-jn-en="Add memory" data-jn-my="အမှတ်တရ ထည့်ရန်">Add memory</h2><p data-jn-en="Choose multiple photos or videos and keep them together in an album." data-jn-my="ဓာတ်ပုံနှင့် ဗီဒီယိုများကို ရွေးချယ်ပြီး အယ်လ်ဘမ်တစ်ခုတွင် သိမ်းထားပါ။">Choose multiple photos or videos and keep them together in an album.</p></div>
           <button type="button" id="closeMemoryUpload" class="memory-composer-close" aria-label="Close">×</button>
         </div>
         <div class="memory-composer-album">
-          <label for="memoryAlbumSelect">Save to album</label>
-          <select id="memoryAlbumSelect"><option value="__new__">+ Create a new album</option></select>
+          <label for="memoryAlbumSelect" data-jn-en="Save to album" data-jn-my="အယ်လ်ဘမ်သို့ သိမ်းရန်">Save to album</label>
+          <select id="memoryAlbumSelect"><option value="__new__" data-jn-en="+ Create a new album" data-jn-my="+ အယ်လ်ဘမ်အသစ် ဖန်တီးရန်">+ Create a new album</option></select>
           <input id="newMemoryAlbumName" type="text" maxlength="80" placeholder="New album name (e.g. December family trip)">
         </div>
         <label class="memory-dropzone" for="memoryFileInput">
           <span class="memory-dropzone-icon">＋</span>
-          <strong>Choose photos or videos</strong>
-          <small>Photos up to 25 MB · Videos up to 1 GB · Choose a few at a time on iPhone</small>
-          <span class="memory-choose-button">Choose files</span>
+          <strong data-jn-en="Choose photos or videos" data-jn-my="ဓာတ်ပုံနှင့် ဗီဒီယို ရွေးရန်">Choose photos or videos</strong>
+          <small data-jn-en="Photos up to 25 MB · Videos up to 1 GB · Choose a few at a time on iPhone" data-jn-my="ဓာတ်ပုံ 25 MB အထိ · ဗီဒီယို 1 GB အထိ · iPhone တွင် အနည်းငယ်စီ ရွေးပါ">Photos up to 25 MB · Videos up to 1 GB · Choose a few at a time on iPhone</small>
+          <span class="memory-choose-button" data-jn-en="Choose files" data-jn-my="ဖိုင်ရွေးရန်">Choose files</span>
           <input id="memoryFileInput" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,image/gif,video/mp4,video/quicktime,video/x-m4v,video/webm,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif,.gif,.mp4,.mov,.m4v,.webm" multiple>
         </label>
-        <div class="memory-selected-heading"><strong>Selected items</strong><span id="memorySelectedCount"></span></div>
+        <div class="memory-selected-heading"><strong data-jn-en="Selected items" data-jn-my="ရွေးချယ်ထားသည်များ">Selected items</strong><span id="memorySelectedCount"></span></div>
         <div class="memory-selected-preview" id="memorySelectedPreview"></div>
         <div class="memory-composer-footer">
           <p id="memoryUploadStatus" aria-live="polite"></p>
-          <button type="button" id="uploadMemoryNow" class="memory-share-button">Share memory</button>
+          <button type="button" id="uploadMemoryNow" class="memory-share-button" data-jn-en="Share memory" data-jn-my="အမှတ်တရ မျှဝေရန်">Share memory</button>
         </div>
         </div>
       </section>
@@ -446,7 +446,7 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
             </div>
             <div id="memoryAlbumDetailGallery" class="memory-album-photo-view" hidden>
               <div class="memory-album-photo-view-heading">
-                <h2 data-jn-en="From the album" data-jn-my="အယ်လ်ဘမ်မှ ပုံများ">From the album</h2>
+                <h2 data-jn-en="From the album" data-jn-my="အယ်လ်ဘမ်မှ ပုံများ">From the album</h2><button type="button" id="albumDetailAddMedia" class="auth-secondary" data-jn-en="+ Add" data-jn-my="+ ထည့်ရန်" hidden>+ Add</button>
               </div>
               <p id="importAlbumMetadataStatus" class="archive-metadata-status" role="status"></p><div class="memory-album-photo-grid" id="memoryAlbumPhotoGrid"></div>
             </div>
@@ -532,7 +532,7 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
   <script src="./assets/js/space-customization.js?v=ux-003-global-theme"></script>
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=guest-art-1"></script>
-  <script src="./app.js?v=home-feed-live-2"></script>
+  <script src="./app.js?v=memory-polish-1"></script>
 
   <script src="./assets/js/registration.js?v=home-live-2"></script>
   <script src="./assets/js/mobile-viewport.js?v=ux-003-6"></script>
