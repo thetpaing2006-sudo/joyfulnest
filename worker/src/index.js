@@ -2343,7 +2343,7 @@ export default {
       const profileAssetMatch=url.pathname.match(/^\/api\/family\/appearance\/photo\/([a-f0-9-]{36})$/);
       if(profileAssetMatch&&request.method==="GET")return await handleProfilePhotoContent(request,env,await getSession(request,env),profileAssetMatch[1]);
       if (url.pathname==="/api/family/appearance") return await handleSpaceCustomization(request,env,await getSession(request,env));
-      const interactionMatch=url.pathname.match(/^\/api\/family\/memory-interactions\/([^/]+)$/);if(interactionMatch)return await handleMemoryInteractions(request,env,await getSession(request,env),interactionMatch[1],{notify:ids=>ctx.waitUntil(notifyInboxes(env,ids)),json,readJson,guestAllowed});
+      const interactionMatch=url.pathname.match(/^\/api\/family\/memory-interactions\/([^/]+)$/);if(interactionMatch)return await handleMemoryInteractions(request,env,await getSession(request,env),interactionMatch[1],{notify:ids=>ctx.waitUntil(notifyInboxes(env,ids)),waitUntil:job=>ctx.waitUntil(job),json,readJson,guestAllowed});
       const audienceMatch=url.pathname.match(/^\/api\/family\/album-audience\/([^/]+)$/);if(audienceMatch)return await handleAlbumAudience(request,env,await getSession(request,env),audienceMatch[1]);
       const guestMemoryMatch=url.pathname.match(/^\/api\/family\/shared-memories(?:\/([^/]+))?$/);if(guestMemoryMatch&&request.method==="GET")return await handleGuestMemories(request,env,await getSession(request,env),guestMemoryMatch[1]);
       if (url.pathname === "/api/family/relations") return await handleFamilyRelations(request,env,await getSession(request,env),{json,readJson});
