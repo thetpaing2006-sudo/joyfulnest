@@ -50,7 +50,25 @@ try {
           await page.locator('body:not(.app-auth-pending)').waitFor();
           await page.locator('#publicContent .public-hero').waitFor({state:'visible'});
           await page.evaluate(()=>document.fonts.ready);
-          await page.locator('#jnAndroidDownload').waitFor({state:'visible'});
+          if(width<=650){
+            const host=page.locator('#publicContent');
+            const explore=host.locator('.public-nav a[href="#our-space"]');
+            const about=host.locator('.public-nav a[href="#about"]');
+            await explore.waitFor({state:'visible',timeout:5000});
+            await about.waitFor({state:'visible',timeout:5000});
+            assert.ok(!(await host.locator('#install-joyfulnest').isVisible()),'Home excludes install');
+            await explore.click();
+            await host.locator('#our-space .feature-card').first().waitFor({state:'visible',timeout:5000});
+            assert.ok(!(await host.locator('#about').isVisible()),'Explore excludes About');
+            await about.click();
+            await host.locator('#install-joyfulnest').waitFor({state:'visible',timeout:5000});
+            assert.ok(!(await host.locator('#our-space').isVisible()),'About excludes Explore');
+            const android=host.locator('#install-joyfulnest details[data-platform="android"]');
+            if(!(await android.evaluate(el=>el.open)))await android.locator('summary').click();
+            await host.locator('#jnAndroidDownload').waitFor({state:'visible',timeout:5000});
+            await host.locator('.brand').click();
+            await host.locator('.public-hero').waitFor({state:'visible',timeout:5000});
+          }else await page.locator('#jnAndroidDownload').waitFor({state:'visible',timeout:5000});
           const bounds = await page.evaluate(()=>{
             const host=document.querySelector('#publicContent');
             const boxes=[...host.querySelectorAll('.topbar,.hero-visual,.hero-copy,.jn-landing-join,.jn-landing-login,.language-switch,#themeToggle')].map(e=>{const r=e.getBoundingClientRect();return {name:e.className||e.id,left:r.left,right:r.right,height:r.height};});
