@@ -56,3 +56,17 @@ assert.equal((await call('guest-permissions',{session:'existing'})).status,403);
 assert.equal((await call('guest-permissions',{session:'owner',method:'PATCH',body:{userId:pending.user_id,permissions:{memories_read:true}}})).status,404);
 assert.equal((await call('guest-permissions',{session:'owner2',method:'PATCH',body:{userId:pending.user_id,permissions:{memories_read:true}}})).status,200);
 const gp=await call('guest-permissions',{session:'owner2'});assert.equal(gp.data.guests.find(g=>g.userId===pending.user_id).permissions.memories_read,true);assert.equal(gp.data.enforced.length,0);console.log('PASS: guest settings family isolation and owner/admin authorization');
+
+// Explicit co-parent links and family-local isolation (in-memory only).
+const {handleFamilyRelations,resolveRelation}=await import('../src/family-persons.js');
+for(const [id,f] of [['child-fixture',family],['second-parent-fixture',family],['foreign-parent-fixture',family2]])db.prepare('INSERT INTO family_persons(id,family_id,display_name,created_at,updated_at) VALUES(?,?,?,?,?)').run(id,f,id,now,now);
+const relationPatch=body=>handleFamilyRelations(new Request('https://test.invalid/api/family/relations',{method:'PATCH',body:JSON.stringify(body)}),{DB},sessions.get('owner'),{json:(v,s=200)=>Response.json(v,{status:s}),readJson:r=>r.json()});
+const firstParent='member:owner-m';
+assert.equal((await relationPatch({personId:'child-fixture',relatedPersonId:firstParent,relation:'child',otherParentId:'foreign-parent-fixture'})).status,400);
+assert.equal((await relationPatch({personId:'child-fixture',relatedPersonId:firstParent,relation:'child',otherParentId:'second-parent-fixture'})).status,200);
+const edges=db.prepare('SELECT person_id,related_person_id,relation FROM family_relationships WHERE family_id=?').all(family);
+assert.equal(resolveRelation('child-fixture',firstParent,edges),'parent');
+assert.equal(resolveRelation('child-fixture','second-parent-fixture',edges),'parent');
+assert.equal(resolveRelation('second-parent-fixture','child-fixture',edges),'child');
+assert.equal(resolveRelation('child-fixture','unconfirmed-spouse',[...edges,{person_id:'unconfirmed-spouse',related_person_id:firstParent,relation:'spouse'}]),null);
+console.log('PASS: explicit two-parent links, reciprocal graph, and cross-family isolation');
