@@ -1,8 +1,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
-<application android:label="Joyfulnest" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:usesCleartextTraffic="false">
-<activity android:name=".MainActivity" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar">
+<uses-permission android:name="android.permission.INTERNET"/>
+<queries><intent><action android:name="android.support.customtabs.action.CustomTabsService"/></intent><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>
+<application android:label="Joyfulnest" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+<meta-data android:name="asset_statements" android:resource="@string/asset_statements"/>
+<activity android:name=".MainActivity" android:exported="true">
 <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://joyfulnest.thetpaing2006.workers.dev/"/>
 <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="customtabs"/>
+<meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY" android:value="com.joyfulnest.uat.fileprovider"/>
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-</activity></application></manifest>
+</activity>
+<activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" android:exported="false"/>
+<provider android:name="androidx.core.content.FileProvider" android:authorities="com.joyfulnest.uat.fileprovider" android:exported="false" android:grantUriPermissions="true">
+<meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/filepaths"/>
+</provider>
+</application></manifest>
