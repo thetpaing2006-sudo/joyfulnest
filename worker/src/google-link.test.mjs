@@ -31,3 +31,12 @@ test("verified Google identity links only to existing password-proven account; p
  assert.equal(JSON.parse(db.prepare("SELECT value_json FROM app_settings WHERE key='auth.google.identity.google-session-sub'").get().value_json).userId,"u1");
  assert.equal(db.prepare("SELECT count(*) AS n FROM users").get().n,1);assert.equal(db.prepare("SELECT role FROM family_members").get().role,"child");db.close();
 });
+
+test("guest can create one primary family without losing guest access",async()=>{
+ const db=new DatabaseSync(":memory:");db.exec("CREATE TABLE families(id PRIMARY KEY,name,created_at);CREATE TABLE family_members(id PRIMARY KEY,family_id,user_id,role,status,created_at,UNIQUE(family_id,user_id));INSERT INTO families VALUES('visit','Visited Family','');INSERT INTO family_members VALUES('guest','visit','u1','guest','active','');");
+ const env={DB:{prepare(sql){return{bind(...args){return{first:async()=>db.prepare(sql).get(...args),run:async()=>({meta:db.prepare(sql).run(...args)})}}}},async batch(stmts){db.exec("BEGIN");try{for(const s of stmts)await s.run();db.exec("COMMIT")}catch(e){db.exec("ROLLBACK");throw e}}}};
+ const route=registrationHandlers({getSession:async()=>({role:"guest",user_id:"u1",email:"fixture@example.test"}),json:(v,status=200)=>new Response(JSON.stringify(v),{status}),readJson:r=>r.json(),validOrigin:r=>r.headers.get("Origin")==="https://fixture.test"});
+ const create=(origin="https://fixture.test",confirm=true)=>route(new Request("https://fixture.test/api/auth/family-setup/create",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({familyName:"My Family",confirmOneFamily:confirm,confirmNewFamily:confirm})}),env);
+ assert.equal((await create("https://evil.test")).status,403);assert.equal((await create("https://fixture.test",false)).status,400);
+ const result=await create();assert.equal(result.status,201);const data=await result.json();assert.ok(data.familyId);assert.equal(db.prepare("SELECT role FROM family_members WHERE family_id=? AND user_id='u1'").get(data.familyId).role,"owner");assert.equal(db.prepare("SELECT status FROM family_members WHERE id='guest'").get().status,"active");assert.equal((await create()).status,409);assert.equal(db.prepare("SELECT count(*) AS n FROM families").get().n,2);db.close();
+});

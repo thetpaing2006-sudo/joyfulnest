@@ -3966,7 +3966,7 @@ function openFamilySettings(tab="general",restore=false,accountOnly=false){
   for(const id of ["publicContent","loginPage","familyHubPage","memoriesPage","familyFinancePage"])document.getElementById(id).hidden=true;
   document.getElementById("dashboard").hidden=false;
   document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=true);
-  const page=document.getElementById("familySettingsPage"),wasOpen=!page.hidden;page.dataset.settingsScope=accountOnly?"account":"family";delete page.dataset.settingsRole;page.hidden=false;
+  const page=document.getElementById("familySettingsPage"),wasOpen=!page.hidden;page.dataset.settingsScope=accountOnly?"account":"family";document.getElementById("primaryFamilySetupButton").hidden=!accountOnly;delete page.dataset.settingsRole;page.hidden=false;
   document.getElementById("personalSettingsName").textContent=user.displayName||"";syncPersonalPreferences();refreshPersonalGoogleStatus(user);
   if(!restore&&location.hash!=="#family/settings/"+tab){if(wasOpen)history.replaceState(history.state,"","#family/settings/"+tab);else history.pushState({jnSettings:true},"","#family/settings/"+tab);}
   window.JoyfulnestRegistration?.selectSettingsTab(tab);
@@ -3981,6 +3981,7 @@ function openFamilySettings(tab="general",restore=false,accountOnly=false){
   page.scrollTop=0;window.scrollTo({top:0,behavior:"instant"});return true;
 }
 window.openFamilySettings=openFamilySettings;
+document.getElementById("primaryFamilySetupButton").onclick=()=>window.JoyfulnestOpenPrimaryFamilySetup?.();
 window.JoyfulnestGuestSettingsExit=()=>{if(window.currentJoyfulnestUser?.role==="guest"&&!document.getElementById("familySettingsPage").hidden){window.JoyfulnestGuestDestination="home";showDashboard(window.currentJoyfulnestUser);}};
 let personalGoogleStatusRequest=0;
 let personalGoogleState="loading";

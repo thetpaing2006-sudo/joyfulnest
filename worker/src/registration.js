@@ -132,8 +132,12 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
    return json({error:"Method not allowed."},405)
   }
   if(path.startsWith("/api/auth/family-setup/")){
-   const u=await waitingUser(request,env);if(!u)return json({error:"Sign in again."},401);
-   if(await activeUser(env,u.id))return waitingResult(env,u,request);
+   const session=await getSession(request,env);
+   const guest=session?.role==="guest";
+   if(session&&!guest)return json({error:"You already have a primary family."},409);
+   const u=guest?{id:session.user_id,email:session.email}:await waitingUser(request,env);if(!u)return json({error:"Sign in again."},401);
+   if(!guest&&await activeUser(env,u.id))return waitingResult(env,u,request);
+   if(guest&&await env.DB.prepare("SELECT 1 FROM family_members WHERE user_id=? AND role<>'guest' AND status IN ('active','suspended','invited')").bind(u.id).first())return json({error:"You already have a primary family or a pending request."},409);
    const action=path.split("/").pop(),now=new Date().toISOString();
    if(request.method!=="GET"&&!validOrigin(request,env))return json({error:"Invalid origin."},403);
    if(action==="search"&&request.method==="GET"){
@@ -144,12 +148,25 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
    }
    if(action==="join"&&request.method==="POST"){
     const b=await readJson(request),id=String(b.code||"").replace(/^JN-/i,"").toLowerCase();if(!/^[a-f0-9-]{36}$/.test(id))return json({error:"Invalid family code."},400);
+    if(guest){
+     const existing=await env.DB.prepare("SELECT role,status FROM family_members WHERE user_id=? AND family_id=?").bind(u.id,id).first();
+     if(existing?.status==="active")return json({error:"You already visit this family. Ask its owner to change your membership to a family member."},409);
+     const result=await env.DB.prepare("INSERT INTO family_members(id,family_id,user_id,role,status,created_at) SELECT ?,f.id,?,'parent','invited',? FROM families f WHERE f.id=? AND EXISTS(SELECT 1 FROM family_members m WHERE m.family_id=f.id AND m.role='owner' AND m.status='active') AND NOT EXISTS(SELECT 1 FROM app_settings a WHERE a.key='auth.family.hidden.'||f.id AND a.value_json='true') AND NOT EXISTS(SELECT 1 FROM family_members WHERE user_id=? AND role<>'guest' AND status IN ('active','invited','suspended')) ON CONFLICT(family_id,user_id) DO UPDATE SET status='invited',role='parent' WHERE family_members.status='removed'").bind(crypto.randomUUID(),u.id,now,id,u.id).run();
+     if(!result.meta?.changes)return json({error:"Family unavailable or a request already exists."},409);
+     admins(env,id);return json({ok:true,pending:true});
+    }
     const result=await env.DB.prepare("INSERT INTO family_members(id,family_id,user_id,role,status,created_at) SELECT ?,f.id,?,'guest','invited',? FROM families f WHERE f.id=? AND EXISTS(SELECT 1 FROM family_members m WHERE m.family_id=f.id AND m.role='owner' AND m.status='active') AND NOT EXISTS(SELECT 1 FROM app_settings a WHERE a.key='auth.family.hidden.'||f.id AND a.value_json='true') AND NOT EXISTS(SELECT 1 FROM family_members WHERE user_id=? AND status IN ('active','invited','suspended')) ON CONFLICT(family_id,user_id) DO UPDATE SET status='invited',role='guest' WHERE family_members.status='removed'").bind(crypto.randomUUID(),u.id,now,id,u.id).run();
     if(!result.meta?.changes)return json({error:"Family unavailable or a request already exists."},409);admins(env,id);return waitingResult(env,u,request);
    }
-   if(action==="cancel"&&request.method==="POST"){const cancelled=await env.DB.prepare("UPDATE family_members SET status='removed' WHERE user_id=? AND status='invited' RETURNING family_id").bind(u.id).all();for(const row of cancelled.results)admins(env,row.family_id);return waitingResult(env,u,request)}
+   if(action==="cancel"&&request.method==="POST"){if(guest)return json({error:"Only waiting accounts can cancel here."},403);const cancelled=await env.DB.prepare("UPDATE family_members SET status='removed' WHERE user_id=? AND status='invited' RETURNING family_id").bind(u.id).all();for(const row of cancelled.results)admins(env,row.family_id);return waitingResult(env,u,request)}
    if(action==="create"&&request.method==="POST"){
     const b=await readJson(request),name=String(b.familyName||"").trim();if(b.confirmOneFamily!==true||b.confirmNewFamily!==true||name.length<2||name.length>80)return json({error:"Confirm that your family does not already have a space."},400);
+    if(guest){
+     const id=crypto.randomUUID();
+     try{await env.DB.batch([env.DB.prepare("INSERT INTO families(id,name,created_at) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM family_members WHERE user_id=? AND role<>'guest' AND status IN ('active','invited','suspended'))").bind(id,name,now,u.id),env.DB.prepare("INSERT INTO family_members(id,family_id,user_id,role,status,created_at) SELECT ?,id,?,'owner','active',? FROM families WHERE id=?").bind(crypto.randomUUID(),u.id,now,id)])}catch{return json({error:"Could not create the family."},409)}
+     if(!await env.DB.prepare("SELECT id FROM family_members WHERE family_id=? AND user_id=? AND role='owner' AND status='active'").bind(id,u.id).first())return json({error:"A primary family or request already exists."},409);
+     return json({ok:true,familyId:id},201);
+    }
     const id=crypto.randomUUID();try{await env.DB.batch([env.DB.prepare("INSERT INTO families(id,name,created_at) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM family_members WHERE user_id=? AND status IN ('active','invited','suspended'))").bind(id,name,now,u.id),env.DB.prepare("INSERT INTO family_members(id,family_id,user_id,role,status,created_at) SELECT ?,id,?,'owner','active',? FROM families WHERE id=?").bind(crypto.randomUUID(),u.id,now,id)])}catch{return json({error:"Could not create the family."},409)}if(!await activeUser(env,u.id))return json({error:"Resolve your existing family request first."},409);return waitingResult(env,u,request);
    }
    return json({error:"Not found."},404);
