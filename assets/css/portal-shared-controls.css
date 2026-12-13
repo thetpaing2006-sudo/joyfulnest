@@ -53,3 +53,36 @@ html:root body :is(.jn-hub-interactions,.registration-form) :is(button,input,tex
 html:root[lang="en"] body :is(#familyHubPage,.jn-guest-room) :is(.hub-post-header strong,.hub-composer-copy strong,.hub-sidebar-card strong) { font-size:calc(14px * var(--jn-type-body-scale,1)); line-height:1.5; }
 html:root[lang="en"] body #familyHubPage :is(.hub-post-header small,.hub-composer-copy span,.hub-sidebar-card small,.hub-post-privacy) { font-size:calc(12px * var(--jn-type-detail-scale,1)); line-height:1.5; }
 html:root[lang="en"] body :is(#familyHubPage .hub-post-text,.jn-hub-interactions p) { font-size:calc(15px * var(--jn-type-body-scale,1)); line-height:1.65; }
+
+
+/* JN-004.1 — bounded native dialogs and content-card containment.
+   Keep approved surface styles, artwork, roles and native dialog semantics. */
+html:root body :is(dialog.registration-dialog,dialog#spacePhotoDialog,dialog.my-family-dialog) {
+  box-sizing:border-box;
+  max-width:calc(100% - 24px);
+  max-height:calc(100dvh - 24px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+}
+html:root body :is(dialog.registration-dialog,dialog#spacePhotoDialog) :is(.registration-heading,.space-picker-heading) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:12px;
+}
+html:root body :is(dialog.registration-dialog,dialog#spacePhotoDialog) :is(.registration-heading,.space-picker-heading) > :is(h2,strong) {
+  flex:1 1 160px; min-width:0; overflow-wrap:anywhere;
+}
+html:root body dialog.registration-dialog .jn-family-option-copy {
+  min-width:0; overflow-wrap:anywhere;
+}
+html:root body dialog.registration-dialog .jn-family-option {
+  box-sizing:border-box; min-width:0; max-width:100%;
+}
+html:root body .page-shell #dashboard :is(.family-home-panel,.family-space-room,.family-home-feature) {
+  box-sizing:border-box; min-width:0; max-width:100%;
+}
+html:root body .page-shell #dashboard :is(.family-home-panel,.family-space-room,.family-home-feature) :is(h2,h3,strong,small,p) {
+  min-width:0; overflow-wrap:anywhere;
+}
+@media(max-width:480px){
+  html:root body dialog.registration-dialog.jn-family-selector {padding:16px!important;}
+}
