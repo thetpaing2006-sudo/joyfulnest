@@ -1882,6 +1882,42 @@ async function memoryMutationResponse(env,session,ctx,result){
  if(result.ok)memoryLiveChange(env,session,ctx);
  return result;
 }
+// Explicit, same-album duplicate consolidation. Drive checks happen before the atomic D1 batch.
+async function handleMergeDuplicateMemory(request,env,session,ctx) {
+  if(!["owner","family_admin","admin"].includes(session.role)||request.headers.get("Origin")!==new URL(request.url).origin)return json({error:"Forbidden."},403);
+  const {mediaId,keepId}=await readJson(request);
+  if(typeof mediaId!=="string"||typeof keepId!=="string"||mediaId===keepId)return json({error:"Invalid duplicate pair."},400);
+  const db=env.DB,f=session.family_id;
+  const get=id=>db.prepare("SELECT id,album_id,drive_file_id FROM family_media WHERE id=? AND family_id=? AND moderation_status='approved' AND media_type='image'").bind(id,f).first();
+  const [drop,keep]=await Promise.all([get(mediaId),get(keepId)]);
+  if(!drop?.album_id||drop.album_id!==keep?.album_id||!drop.drive_file_id||!keep.drive_file_id)return json({error:"Pair must be approved photos in the same album."},409);
+  const token=await getDriveAccessToken(env,f,keep.album_id);
+  const checksum=async row=>{const r=await googleApi(env,f,token,"/files/"+encodeURIComponent(row.drive_file_id)+"?fields=id,trashed,sha256Checksum");if(!r.ok)return null;const m=await r.json();return !m.trashed&&/^[a-f0-9]{64}$/i.test(m.sha256Checksum||"")?m.sha256Checksum.toLowerCase():null;};
+  const [a,b]=await Promise.all([checksum(drop),checksum(keep)]);
+  if(!a||a!==b)return json({error:"Matching original file checksums could not be verified."},409);
+  await ensureAlbumHashIndex(env);
+  const now=new Date().toISOString(),job=crypto.randomUUID();
+  // Claim in the same transaction; every subsequent write depends on this unique job.
+  const guard="EXISTS(SELECT 1 FROM memory_delete_jobs WHERE id=?)";
+  const statements=[
+    db.prepare("INSERT INTO memory_delete_jobs(id,family_id,job_type,media_id,status,attempts,next_attempt_at,created_at,updated_at) SELECT ?,?,'media',?,'pending',0,?,?,? WHERE (SELECT COUNT(*) FROM family_media WHERE family_id=? AND album_id=? AND moderation_status='approved' AND media_type='image' AND ((id=? AND drive_file_id=?) OR (id=? AND drive_file_id=?)))=2").bind(job,f,mediaId,now,now,now,f,keep.album_id,mediaId,drop.drive_file_id,keepId,keep.drive_file_id),
+    db.prepare("UPDATE memory_comments SET media_id=? WHERE family_id=? AND media_id=? AND "+guard).bind(keepId,f,mediaId,job),
+    db.prepare("INSERT INTO memory_reactions(family_id,media_id,user_id,reaction,created_at) SELECT family_id,?,user_id,reaction,created_at FROM memory_reactions WHERE family_id=? AND media_id=? AND "+guard+" ON CONFLICT(family_id,media_id,user_id) DO NOTHING").bind(keepId,f,mediaId,job),
+    db.prepare("DELETE FROM memory_reactions WHERE family_id=? AND media_id=? AND "+guard).bind(f,mediaId,job),
+    db.prepare("UPDATE app_settings SET value_json=json_quote(?) WHERE family_id=? AND scope='family' AND key LIKE 'hub.memory.%' AND value_json=json_quote(?) AND "+guard).bind(keepId,f,mediaId,job),
+    db.prepare("UPDATE app_settings SET value_json=json_set(value_json,'$.id',?) WHERE family_id=? AND scope='family' AND key=? AND json_valid(value_json) AND json_extract(value_json,'$.id')=? AND "+guard).bind(keepId,f,"album_cover:"+f+":"+keep.album_id,mediaId,job),
+    db.prepare("UPDATE app_settings SET value_json=json_quote(?) WHERE family_id=? AND scope='family' AND key=? AND value_json=json_quote(?) AND "+guard).bind(keepId,f,"album_cover:"+f+":"+keep.album_id,mediaId,job),
+    db.prepare("UPDATE app_settings SET value_json=json_set(value_json,'$.mediaId',?) WHERE scope='platform' AND key LIKE 'auth.notification.%' AND json_valid(value_json) AND json_extract(value_json,'$.type')='memory_comment' AND json_extract(value_json,'$.familyId')=? AND json_extract(value_json,'$.mediaId')=? AND "+guard).bind(keepId,f,mediaId,job),
+    db.prepare("DELETE FROM album_upload_hashes WHERE family_id=? AND album_id=? AND media_id=? AND "+guard).bind(f,keep.album_id,mediaId,job),
+    db.prepare("INSERT INTO album_upload_hashes(family_id,album_id,sha256,media_id) SELECT ?,?,?,? WHERE "+guard+" ON CONFLICT(family_id,album_id,sha256) DO UPDATE SET media_id=excluded.media_id").bind(f,keep.album_id,a,keepId,job),
+    db.prepare("UPDATE family_media SET caption=COALESCE(NULLIF(caption,''),(SELECT caption FROM family_media WHERE id=? AND family_id=?)),story=COALESCE(NULLIF(story,''),(SELECT story FROM family_media WHERE id=? AND family_id=?)) WHERE id=? AND family_id=? AND "+guard).bind(mediaId,f,mediaId,f,keepId,f,job),
+    db.prepare("UPDATE family_media SET moderation_status='deleting',updated_at=? WHERE family_id=? AND id=? AND "+guard).bind(now,f,mediaId,job)
+  ];
+  const results=await db.batch(statements);
+  if(!results[0].meta?.changes)return json({error:"Pair changed; scan again."},409);
+  await Promise.all([markMemoryAlbumNeedsBinding(env,f,keep.album_id,"Duplicate memory consolidated"),clearFamilyMediaCache(request,f,mediaId),clearFamilyMemoryListCaches(request,f),purgeFamilyMediaWorkerCache(ctx,f,[mediaId])]);
+  return json({ok:true,queued:true,keepId},202);
+}
 async function handleDeleteMemory(request, env, session, mediaId, ctx) {
   const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
@@ -2560,6 +2596,10 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleSaveMemoryViewerImage(request, env, session, viewerImageMatch[1]);
       }
+      if(url.pathname==="/api/memory-albums/merge-duplicate"&&request.method==="POST"){
+        const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
+        return await memoryMutationResponse(env,session,ctx,await handleMergeDuplicateMemory(request,env,session,ctx));
+      }
       const mediaEditMatch = url.pathname.match(/^\/api\/memories\/([^/]+)$/);
       if (mediaEditMatch && request.method === "PATCH") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); if(session.role==="guest")return json({error:"Forbidden."},403); return await memoryMutationResponse(env,session,ctx,await handleUpdateMemory(request, env, session, mediaEditMatch[1])); }
       if (mediaEditMatch && request.method === "DELETE") { const session = await getSession(request, env); if (!session) return json({ error: "Unauthorized." }, 401); if(session.role==="guest")return json({error:"Forbidden."},403); return await memoryMutationResponse(env,session,ctx,await handleDeleteMemory(request, env, session, mediaEditMatch[1], ctx)); }
@@ -2697,3 +2737,4 @@ export default {
     }
   }
 };
+
