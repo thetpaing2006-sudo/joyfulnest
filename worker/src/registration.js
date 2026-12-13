@@ -1,3 +1,4 @@
+import {listSelectorFamilies,saveSelectorLabel} from "./family-selector-labels.js";
 import {connectInbox,notifyInboxes,revokeLiveAccess} from "./hub-live.js";
 // Account registration and Google identity are separate from Google Drive authorization.
 export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual}){
@@ -70,7 +71,8 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
   }
   if(path==="/api/auth/families"){
    const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
-   if(request.method==="GET"){const rows=await env.DB.prepare("SELECT f.id,f.name,m.role FROM family_members m JOIN families f ON f.id=m.family_id WHERE m.user_id=? AND m.status='active' ORDER BY CASE m.role WHEN 'guest' THEN 1 ELSE 0 END,f.name").bind(session.user_id).all();return json({families:rows.results||[],currentFamilyId:session.family_id})}
+   if(request.method==="GET")return json({families:await listSelectorFamilies(env.DB,session.user_id),currentFamilyId:session.family_id});
+   if(request.method==="PATCH"){if(!validOrigin(request,env))return json({error:"Invalid origin."},403);const {status,...data}=await saveSelectorLabel(env.DB,session.user_id,await readJson(request));return json(data,status);}
    if(request.method!=="POST")return json({error:"Method not allowed."},405);
    if(!validOrigin(request,env))return json({error:"Invalid origin."},403);
    const b=await readJson(request),target=String(b.familyId||"");

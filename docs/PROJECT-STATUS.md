@@ -54,3 +54,7 @@ Mobile UAT: existing password account with matching Google email could not sign 
 
 ## Full-platform upgrade — 2026-12-13
 Baseline main PR #196; PR #197 Settings/relationship cleanup open as observed, initial CI #1181 successful. [FULL-PLATFORM-UPGRADE.md](FULL-PLATFORM-UPGRADE.md) captures the supplied product brief, initial live desktop/source findings, priorities and evidence limits. Current scoped follow-up adds ancestry-cycle prevention, isolated in-memory SQL coverage, canonical settings route mapping and expanded responsive CI. Updated CI, visual review, merge and deployment pending. Existing architecture, roles and storage unchanged; no preview or production DB test writes.
+
+## UX-003 selector naming — 2026-12-13
+PR #197 merged into main at `22071d4156ed106bffb0ed3e7aefb85c668bf97d` following CI #1182 (JavaScript and browser jobs passed; 24/24 EN/MY light/dark viewport fixtures). Full Settings device visual acceptance, production still served the prior asset versions on read-only reload, and concurrent parent-edit integrity remain open.
+Next scoped slice: private household labels and optional nicknames, built on existing D1 app_settings and authenticated active membership; no new schema or storage service. No implied relationship inferred from spouse/gender, name or another family's data. Explicit category is the first layer; automatic verified family-graph links and invitation workflow remain open.

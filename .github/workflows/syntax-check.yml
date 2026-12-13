@@ -41,7 +41,7 @@ jobs:
         run: node --experimental-default-type=module --test worker/src/google-link.test.mjs
 
       - name: Test family relationship integrity using in-memory SQLite
-        run: node --experimental-default-type=module --test worker/src/family-relationship-integrity.test.mjs
+        run: node --experimental-default-type=module --test worker/src/family-relationship-integrity.test.mjs worker/src/family-selector-labels.test.mjs
 
   landing-browser:
     runs-on: ubuntu-24.04
