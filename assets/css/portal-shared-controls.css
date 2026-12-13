@@ -190,3 +190,8 @@ html:root body dialog.jn-auth-registration .form-message:empty{display:none}
 html:root body :is(#loginPage,dialog.jn-auth-registration,dialog.jn-waiting-lobby) :is(button,a,input,select):focus-visible{outline:2px solid var(--portal-gold,#ad9863);outline-offset:2px}
 html:root[lang="my"] body :is(#loginPage,dialog.jn-auth-registration,dialog.jn-waiting-lobby) :is(h2,p,label,button,a){letter-spacing:normal!important;line-height:1.7}
 @media(max-width:760px){html:root body #loginPage input:not([type=checkbox]){font-size:16px!important}}
+
+/* UX-002.1: eye button belongs inside each registration password field. */
+html:root body dialog.jn-auth-registration .jn-auth-password-wrap{position:relative;min-width:0;width:100%}
+html:root body dialog.jn-auth-registration .jn-auth-password-wrap input{padding-inline-end:52px!important;min-height:48px!important}
+html:root body dialog.jn-auth-registration .jn-auth-password-eye{position:absolute;inset-inline-end:2px;top:50%;transform:translateY(-50%);width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;display:grid!important;place-items:center;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;cursor:pointer}
