@@ -11,9 +11,9 @@ Decision 2026-12-13: continue the existing portal, page by page. Preserve its id
 ## Core journey order
 | ID | Scope | Acceptance focus | Status |
 |---|---|---|---|
-| UX-001 | Public landing | clear join/login, compact header, responsive sections, app install, navigation | PR #191 merged; 16/16 offline browser matrix; production version/UAT pending |
-| UX-002 | Login, registration, waiting lobby | account linking, password reveal, clear next step, no loops | pending journey review |
-| UX-003 | Family Selector | one familiar selector, separate invitation interaction, guest vs member entry | pending |
+| UX-001 | Public landing | clear join/login, compact header, responsive sections, app install, navigation | PR #191 merged; 16/16 offline browser matrix; production landing confirmed |
+| UX-002 | Login, registration, waiting lobby | account linking, password reveal, clear next step, no loops | PR #193/#194 merged; user accepted auth UI; production verification pending |
+| UX-003 | Family Selector | one familiar selector, separate invitation interaction, guest vs member entry | candidate: scoped selector UI and fixture checks; CI and production UAT pending |
 | UX-004 | Family Home | clear hierarchy, compact nav, consistent cards, viewer-relative family | pending |
 | UX-005 | Living Room | composer, feed scroll, comment keyboard, reaction consistency | pending; preserve JN-002.4 accepted behavior |
 | UX-006 | Memories album list | album-first guest/member UI, cover images, empty states | pending |
