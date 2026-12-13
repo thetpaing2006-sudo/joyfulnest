@@ -141,7 +141,7 @@ try {
           await page.evaluate(({js,lang})=>{
             const memberHost=document.createElement('div');memberHost.id='treeFixture';document.body.append(memberHost);
             const rows=[],members={value:[]},isMy=lang==='my',caption=p=>p.relation;
-            const rel={viewerId:'dad',people:[{id:'dad',displayName:'Fixture father',relation:'self'},{id:'mom',displayName:'Fixture mother',relation:'spouse'},{id:'child',displayName:'Fixture daughter',relation:'child'}],edges:[{person_id:'dad',related_person_id:'child',relation:'parent'},{person_id:'mom',related_person_id:'child',relation:'parent'},{person_id:'dad',related_person_id:'mom',relation:'spouse'}]};
+            const rel={viewerId:'dad',people:[{id:'mom',displayName:'Fixture mother',relation:'spouse'},{id:'dad',displayName:'Fixture father',relation:'self'},{id:'child',displayName:'Fixture daughter',relation:'child'}],edges:[{person_id:'dad',related_person_id:'child',relation:'parent'},{person_id:'mom',related_person_id:'child',relation:'parent'},{person_id:'dad',related_person_id:'mom',relation:'spouse'}]};
             eval(js);
           },{js:treeSource.slice(start,end),lang});
           await page.locator('#treeFixture button').evaluate(el=>el.click());
@@ -149,6 +149,7 @@ try {
           await tree.waitFor();
           await page.waitForFunction(()=>document.querySelectorAll('.jn-tree-lines path').length===3);
           assert.equal(await tree.locator('.jn-tree-avatar').count(),3);
+          assert.ok(await tree.locator('.jn-tree-node').first().evaluate(el=>el.classList.contains('is-viewer')),'Viewer appears before spouse regardless of source order');
           const treeBounds=await tree.boundingBox();
           assert.ok(treeBounds.x>=-1&&treeBounds.x+treeBounds.width<=width+1,'Tree dialog horizontal bounds');
           await page.screenshot({path:out+'/'+label+'-family-tree.png'});
