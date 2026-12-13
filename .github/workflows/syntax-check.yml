@@ -54,7 +54,7 @@ jobs:
       - name: Install isolated browser test dependency
         run: npm install --no-save --no-package-lock playwright@1.51.1
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Verify landing without production access
         run: node tests/landing-browser.mjs
       - name: Verify targeted Home calendar and card layout with fixtures
