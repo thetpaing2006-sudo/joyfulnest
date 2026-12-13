@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=DM+Serif+Display&family=Playfair+Display:wght@500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Serif+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=photo-crop-1">
+  <link rel="stylesheet" href="./styles.css?v=ux-001-login-scroll">
   <link rel="stylesheet" href="./memory-book.css?v=20261210-preview-refresh-v2">
   <link rel="stylesheet" href="./assets/css/manus-design-tokens.css?v=20261210-preview-refresh-v2">
   <link rel="stylesheet" href="./assets/css/manus-album-portal.css?v=20261210-manus-albums-v1">
@@ -147,7 +147,7 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
         <div class="about-copy"><p class="section-kicker" data-i18n="aboutKicker" data-portal-copy="aboutKicker">A LITTLE MORE CONNECTED</p><h2 data-i18n="aboutTitle" data-portal-copy="aboutTitle">Closer in the little things.<br><em>Together in the big ones.</em></h2><p data-i18n="aboutText1" data-portal-copy="aboutText1">From everyday conversations to memories worth keeping, Joyfulnest is a digital home made for your family.</p><p data-i18n="aboutText2" data-portal-copy="aboutText2">Sign in with your own account to join an existing family or create a new one.</p><a class="text-cta" href="#loginPage" data-open-login>Login <svg class="jn-landing-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3m12-9h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/></svg></a></div>
       </section>
 
-      <section id="install-joyfulnest" class="family-setting-card" style="max-width:760px;margin:24px auto;padding:20px;line-height:1.75"><h2 data-jn-en="Install Joyfulnest" data-jn-my="Joyfulnest ထည့်သွင်းရန်">Joyfulnest ထည့်သွင်းရန်</h2><p data-jn-en="iPhone / iPad: Open in Safari, tap Share, then Add to Home Screen." data-jn-my="iPhone / iPad: Safari ဖြင့်ဖွင့်ပြီး Share မှ Add to Home Screen ကို ရွေးပါ။">iPhone / iPad: Safari ဖြင့်ဖွင့်ပြီး Share မှ Add to Home Screen ကို ရွေးပါ။</p><a id="jnAndroidDownload" href="/downloads/Joyfulnest-UAT.apk" download hidden data-jn-en="Download Android UAT APK" data-jn-my="Android UAT APK ရယူရန်">Android UAT APK ရယူရန်</a><p id="jnAndroidPending" data-jn-en="Android APK is not published yet. You can install the website from your browser menu." data-jn-my="Android APK မထုတ်ရသေးပါ။ Browser menu မှ ဝက်ဘ်ဆိုက်ကို Install လုပ်နိုင်ပါသည်။">Android APK မထုတ်ရသေးပါ။ Browser menu မှ ဝက်ဘ်ဆိုက်ကို Install လုပ်နိုင်ပါသည်။</p></section><script>fetch("/downloads/Joyfulnest-UAT.apk",{method:"HEAD",cache:"no-store"}).then(r=>{if(r.ok&&/application\/(?:vnd\.android\.package-archive|octet-stream)/i.test(r.headers.get("content-type")||"")){document.getElementById("jnAndroidDownload").hidden=false;document.getElementById("jnAndroidPending").hidden=true;}}).catch(()=>{});</script>
+      <section id="install-joyfulnest" class="family-setting-card" style="box-sizing:border-box;width:100%;max-width:760px;margin:24px auto;padding:20px;line-height:1.75;flex:none"><h2 data-jn-en="Install Joyfulnest" data-jn-my="Joyfulnest ထည့်သွင်းရန်">Joyfulnest ထည့်သွင်းရန်</h2><p data-jn-en="iPhone / iPad: Open in Safari, tap Share, then Add to Home Screen." data-jn-my="iPhone / iPad: Safari ဖြင့်ဖွင့်ပြီး Share မှ Add to Home Screen ကို ရွေးပါ။">iPhone / iPad: Safari ဖြင့်ဖွင့်ပြီး Share မှ Add to Home Screen ကို ရွေးပါ။</p><a id="jnAndroidDownload" href="/downloads/Joyfulnest-UAT.apk" download hidden data-jn-en="Download Android UAT APK" data-jn-my="Android UAT APK ရယူရန်">Android UAT APK ရယူရန်</a><p id="jnAndroidPending" data-jn-en="Android APK is not published yet. You can install the website from your browser menu." data-jn-my="Android APK မထုတ်ရသေးပါ။ Browser menu မှ ဝက်ဘ်ဆိုက်ကို Install လုပ်နိုင်ပါသည်။">Android APK မထုတ်ရသေးပါ။ Browser menu မှ ဝက်ဘ်ဆိုက်ကို Install လုပ်နိုင်ပါသည်။</p></section><script>fetch("/downloads/Joyfulnest-UAT.apk",{method:"HEAD",cache:"no-store"}).then(r=>{if(r.ok&&/application\/(?:vnd\.android\.package-archive|octet-stream)/i.test(r.headers.get("content-type")||"")){document.getElementById("jnAndroidDownload").hidden=false;document.getElementById("jnAndroidPending").hidden=true;}}).catch(()=>{});</script>
       <footer class="footer" id="siteFooter"><a class="jn-support-email" href="mailto:support@joyfulnest.life">support@joyfulnest.life</a><a href="/data-usage.html" data-jn-en="Data Usage Policy" data-jn-my="ဒေတာအသုံးပြုမှုမူဝါဒ">ဒေတာအသုံးပြုမှုမူဝါဒ</a><span>© <span id="year"></span> Joyfulnest</span><span data-i18n="footer">မိသားစုအတူတကွ ပိုမိုနီးကပ်စေဖို့</span><a href="#loginPage" data-open-login>Login <svg class="jn-landing-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3m12-9h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/></svg></a></footer>
       <button class="home-peek" id="homePeek" type="button" aria-label="Back to home" title="Back to home"><span class="home-peek-icon" aria-hidden="true">⌂</span><span>Home</span></button>
     </div>
@@ -569,18 +569,19 @@ html:root body #publicContent .top-actions{gap:6px}
 html:root body #publicContent .public-nav{order:3;flex:0 0 100%;justify-content:center;gap:12px}
 html:root body #publicContent .public-nav a{flex:0 1 auto;min-height:36px;padding:6px 8px!important;font-size:12px!important}
 html:root body #publicContent.mobile-home-view .nav-login{display:none!important}
-html:root body #publicContent .public-hero{flex:0 0 auto!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:16px!important;padding:13px!important;margin:0 0 10px!important;overflow:visible!important}
+html:root body #publicContent .public-hero{flex:0 0 auto!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:16px!important;padding:16px!important;margin:0 0 10px!important;overflow:visible!important}
 /* Balance the landing card within the space below the header; auto margins collapse on short screens. */
 html:root body #publicContent.mobile-home-view .public-hero{margin-block-start:auto!important;margin-block-end:auto!important}
 html:root body #publicContent.mobile-space-view .public-hero,html:root body #publicContent.mobile-story-view .public-hero{display:none!important}
-html:root body #publicContent .public-hero .hero-visual{grid-row:1;aspect-ratio:16/9!important;max-height:28svh!important}
+html:root body #publicContent .public-hero .hero-visual{grid-row:1;aspect-ratio:16/9!important;max-height:34svh!important}
 html:root body #publicContent .public-hero .hero-copy{grid-row:2;text-align:center!important;align-items:center!important;gap:9px}
 html:root body #publicContent .public-hero h1{font-size:clamp(28px,7vw,35px)!important}
 html:root[lang="my"] body #publicContent .public-hero h1{font-size:clamp(23px,6.1vw,29px)!important;line-height:1.6!important}
-html:root body #publicContent .public-hero .intro{font-size:13px!important;line-height:1.8!important}
+html:root body #publicContent .public-hero .intro{font-size:15px!important;line-height:1.8!important}
 html:root body #publicContent .hero-actions{width:100%;justify-content:center!important;gap:8px!important}
 html:root body #publicContent :is(.jn-landing-join,.jn-landing-login){flex:1 1 auto;padding:10px 12px;font-size:12px}
-html:root body #publicContent .public-hero .brand-line{font-size:9px!important}
+html:root body #publicContent .public-hero .eyebrow{display:none!important}
+html:root body #publicContent .public-hero .brand-line{font-size:10px!important}
 }
 </style>
 <script>
@@ -620,15 +621,18 @@ html:root body #publicContent .brand img{width:clamp(94px,25vw,120px)!important;
 html:root body #publicContent .top-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:7px!important;flex:0 0 auto!important}
 html:root body #publicContent .top-actions .language-switch{min-height:44px!important;padding:3px!important}
 html:root body #publicContent .top-actions .language-button{min-height:36px!important;padding:5px 9px!important;font-size:12px!important}
-html:root body #publicContent #themeToggle{width:80px!important;min-width:80px!important;max-width:80px!important;flex-basis:80px!important;height:46px!important;min-height:46px!important}
+html:root body #publicContent #themeToggle{width:44px!important;min-width:44px!important;max-width:44px!important;flex-basis:44px!important;height:44px!important;min-height:44px!important}
+html:root body #publicContent #themeToggle>.jn-theme-switch-track{display:none!important}
+html:root body #publicContent #themeToggle::after{content:"☾"!important;display:block!important;position:static!important;font:400 24px/1 system-ui,sans-serif!important;opacity:1!important;color:var(--jn-ink)!important;transform:none!important}
+html:root[data-theme="dark"] body #publicContent #themeToggle::after{content:"☀"!important}
 html:root body #publicContent .public-nav{min-height:36px!important;margin:0!important}
 html:root body #publicContent.mobile-home-view .public-hero{margin-block-start:clamp(16px,4vh,38px)!important;margin-block-end:auto!important}
-html:root body #publicContent .hero-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:9px!important;width:100%!important}
-html:root body #publicContent .hero-actions :is(.jn-landing-join,.jn-landing-login){width:100%!important;min-width:0!important;min-height:44px!important;padding:9px 6px!important;font-size:12px!important;gap:6px!important;justify-content:center!important}
+html:root body #publicContent .hero-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;width:100%!important}
+html:root body #publicContent .hero-actions :is(.jn-landing-join,.jn-landing-login){width:100%!important;min-width:0!important;min-height:44px!important;padding:10px 12px!important;font-size:14px!important;gap:6px!important;justify-content:center!important}
 html:root body #publicContent .hero-actions .jn-landing-login .jn-landing-icon{order:2;width:16px;height:16px;flex-basis:16px}
 html:root body #publicContent .hero-actions .jn-landing-join .jn-landing-icon{width:16px;height:16px;flex-basis:16px}
 }
-@media(max-width:360px){html:root body #publicContent .topbar{gap:5px!important}html:root body #publicContent .brand img{width:82px!important;height:60px!important}html:root body #publicContent .top-actions .language-button{padding:5px 6px!important}html:root body #publicContent #themeToggle{width:72px!important;min-width:72px!important;max-width:72px!important;flex-basis:72px!important}}
+@media(max-width:360px){html:root body #publicContent .topbar{gap:5px!important}html:root body #publicContent .brand img{width:68px!important;height:52px!important}html:root body #publicContent .top-actions .language-button{padding:5px 6px!important}html:root body #publicContent .public-hero .hero-visual{max-height:22svh!important}}
 </style>
 <style id="jn-landing-clear-crystal">
 html:root body:has(#publicContent:not([hidden])){background:radial-gradient(ellipse at 12% 12%,color-mix(in srgb,var(--portal-accent) 16%,transparent),transparent 52%),radial-gradient(ellipse at 90% 72%,color-mix(in srgb,var(--portal-gold) 12%,transparent),transparent 55%),var(--jn-paper)!important}
@@ -636,7 +640,8 @@ html:root body:has(#publicContent:not([hidden])) .page-shell,html:root body #pub
 html:root body #publicContent{--landing-glass-edge:var(--crystal-clear-edge,rgba(255,255,255,.64));--landing-glass-rim:var(--crystal-clear-rim,rgba(255,255,255,.95));--landing-glass-reflection:var(--crystal-clear-reflection,rgba(255,255,255,.58));--landing-glass-fill:var(--crystal-clear-fill,rgba(255,255,255,.09));--landing-glass-shade:var(--crystal-clear-shade,rgba(36,52,77,.045));--landing-glass-shadow:var(--crystal-clear-shadow,0 9px 25px -16px rgba(31,49,70,.38))}
 html:root[data-theme="dark"] body #publicContent{--landing-glass-edge:var(--crystal-clear-edge,rgba(224,244,255,.25));--landing-glass-rim:var(--crystal-clear-rim,rgba(235,249,255,.70));--landing-glass-reflection:var(--crystal-clear-reflection,rgba(235,249,255,.27));--landing-glass-fill:var(--crystal-clear-fill,rgba(255,255,255,.025));--landing-glass-shade:var(--crystal-clear-shade,rgba(0,0,0,.045));--landing-glass-shadow:var(--crystal-clear-shadow,0 9px 26px -17px rgba(0,0,0,.7))}
 html:root body #publicContent :is(.public-hero,.feature-card,.about-section){background:radial-gradient(ellipse 82% 8% at 20% 0%,var(--landing-glass-reflection),transparent 85%),linear-gradient(155deg,var(--landing-glass-fill),transparent 43%,transparent 77%,var(--landing-glass-shade))!important;border:1px solid var(--landing-glass-edge)!important;border-top-color:var(--landing-glass-rim)!important;box-shadow:var(--landing-glass-shadow)!important;backdrop-filter:saturate(118%) brightness(1.035)!important;-webkit-backdrop-filter:saturate(118%) brightness(1.035)!important}
-html:root body #publicContent :is(.jn-landing-join,.jn-landing-login,.top-actions .language-switch,#themeToggle){background:linear-gradient(165deg,var(--landing-glass-reflection),transparent 38%),var(--landing-glass-fill)!important;border:1px solid var(--landing-glass-edge)!important;color:var(--jn-ink)!important;box-shadow:none!important}
+html:root body #publicContent :is(.jn-landing-login,.top-actions .language-switch,#themeToggle){background:linear-gradient(165deg,var(--landing-glass-reflection),transparent 38%),var(--landing-glass-fill)!important;border:1px solid var(--landing-glass-edge)!important;color:var(--jn-ink)!important;box-shadow:none!important}
+html:root body #publicContent .jn-landing-join{background:var(--portal-accent)!important;color:var(--portal-on-accent)!important;border:1px solid var(--portal-accent)!important;box-shadow:none!important}
 @media(max-width:650px){
 html:root body #publicContent.mobile-home-view .public-hero{margin-block-start:12px!important;margin-block-end:0!important}
 html:root body #publicContent.mobile-home-view>.public-nav{order:unset!important;flex:0 0 auto!important;display:flex!important;align-items:center;justify-content:center;gap:0!important;margin:10px 0 max(12px,env(safe-area-inset-bottom))!important;padding:0!important;min-height:44px!important}
@@ -644,7 +649,7 @@ html:root body #publicContent.mobile-home-view>.public-nav a{min-height:44px!imp
 html:root body #publicContent.mobile-home-view>.public-nav a+a:not(.nav-login)::before{content:"";width:1px;height:18px;background:var(--jn-line);margin-inline-end:14px}
 html:root body #publicContent.mobile-home-view>.public-nav .nav-login{display:none!important}
 }
-@media(prefers-reduced-transparency:reduce){html:root body #publicContent :is(.public-hero,.feature-card,.about-section,.jn-landing-join,.jn-landing-login){background:var(--jn-cream)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+@media(prefers-reduced-transparency:reduce){html:root body #publicContent :is(.public-hero,.feature-card,.about-section,.jn-landing-login){background:var(--jn-cream)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 </style>
 <script>
 (()=>{const host=document.getElementById("publicContent"),header=host.querySelector(".topbar"),nav=header.querySelector(".public-nav"),hero=host.querySelector(".public-hero"),controls=header.querySelector(".top-actions"),mq=matchMedia("(max-width:650px)");
@@ -660,6 +665,10 @@ html:root body #publicContent .jn-feature-copy{padding:16px 13px 14px;min-width:
 html:root body #publicContent .jn-feature-copy strong{font-size:16px!important;line-height:1.65!important;font-weight:650!important;color:var(--jn-ink)!important;letter-spacing:0!important}
 html:root body #publicContent .jn-feature-copy small{font-size:13px!important;line-height:1.75!important;margin-top:5px!important;color:var(--jn-muted-ink)!important;letter-spacing:0!important}
 @media(max-width:650px){
+html:root body #publicContent.mobile-story-view .about-section{flex:0 0 auto!important;grid-template-rows:auto auto!important;overflow:visible!important}
+html:root body #publicContent.mobile-story-view .about-image{height:auto!important;aspect-ratio:16/10;max-width:100%!important}
+html:root body #publicContent.mobile-story-view .about-copy{overflow:visible!important}
+html:root body #publicContent.mobile-story-view .about-copy>p:not(.section-kicker){font-size:15px!important;line-height:1.8!important}
 html:root body #publicContent.mobile-space-view .spaces-section{display:flex!important;flex:0 0 auto!important;overflow:visible!important;min-height:0!important;padding:12px 0 20px!important}
 html:root body #publicContent.mobile-space-view .section-heading{margin:0 auto 12px!important}
 html:root body #publicContent.mobile-space-view .section-heading h2{text-wrap:balance}
@@ -668,20 +677,20 @@ html:root body #publicContent.mobile-space-view .spaces-section .feature-card{gr
 html:root body #publicContent.mobile-space-view .spaces-section .feature-card-wide{grid-column:1/-1!important;grid-template-columns:minmax(0,.85fr) minmax(0,1fr)!important;grid-template-rows:auto!important;align-items:center!important}
 html:root body #publicContent .jn-feature-photo{aspect-ratio:16/10;border-radius:11px}
 html:root body #publicContent .jn-feature-copy{padding:9px 7px 10px}
-html:root body #publicContent .jn-feature-copy strong{font-size:13px!important;line-height:1.65!important}
-html:root body #publicContent .jn-feature-copy small{font-size:11px!important;line-height:1.7!important;margin-top:3px!important}
+html:root body #publicContent .jn-feature-copy strong{font-size:15px!important;line-height:1.65!important}
+html:root body #publicContent .jn-feature-copy small{font-size:13px!important;line-height:1.7!important;margin-top:3px!important}
 }
 </style>
 <style id="jn-desktop-landing-chapters">
 @media(min-width:651px){
 html:root body #publicContent{--jn-landing-header-height:110px;overflow:visible!important}
 html:root body #publicContent>.topbar{position:sticky!important;top:0!important;z-index:30;margin:0!important;background:color-mix(in srgb,var(--jn-paper) 94%,transparent)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--jn-line)!important}
-html:root body #publicContent .jn-landing-chapter{box-sizing:border-box;min-height:calc(100dvh - var(--jn-landing-header-height));scroll-margin-top:var(--jn-landing-header-height);display:flex;flex-direction:column;justify-content:center;gap:0;min-width:0}
+html:root body #publicContent .jn-landing-chapter{box-sizing:border-box;min-height:0;scroll-margin-top:var(--jn-landing-header-height);display:flex;flex-direction:column;justify-content:center;gap:0;min-width:0}
 html:root body #publicContent>.jn-home-chapter{padding:clamp(12px,2vh,26px) 0 20px}
 html:root body #publicContent .jn-home-chapter .public-hero{margin:0!important;padding:clamp(22px,3.2vw,52px)!important;gap:clamp(24px,3.5vw,58px)!important}
 html:root body #publicContent .jn-home-chapter .hero-visual{max-height:clamp(220px,52dvh,490px)!important;aspect-ratio:16/11!important}
 html:root body #publicContent .jn-home-chapter .welcome-strip{margin:16px 0 0!important}
-html:root body #publicContent #our-space{min-height:calc(100dvh - var(--jn-landing-header-height));box-sizing:border-box;scroll-margin-top:var(--jn-landing-header-height);display:flex!important;flex-direction:column;justify-content:center;gap:0;padding:clamp(24px,4vh,48px) 0!important;margin:0!important;border-top:1px solid var(--jn-line)}
+html:root body #publicContent #our-space{min-height:0;box-sizing:border-box;scroll-margin-top:var(--jn-landing-header-height);display:flex!important;flex-direction:column;justify-content:center;gap:0;padding:clamp(24px,4vh,48px) 0!important;margin:0!important;border-top:1px solid var(--jn-line)}
 html:root body #publicContent #our-space .section-heading{margin:0 auto!important}
 html:root body #publicContent #our-space .feature-grid{margin:20px auto 0!important;max-width:min(1080px,100%)!important}
 html:root body #publicContent #our-space .jn-feature-photo{max-height:clamp(100px,18dvh,180px);aspect-ratio:16/9}
@@ -694,9 +703,9 @@ html:root body #publicContent .public-nav a[aria-current="location"]{color:var(-
 }
 </style>
 <script>
-(()=>{const host=document.getElementById("publicContent"),header=host.querySelector(".topbar"),hero=host.querySelector(".public-hero"),strip=host.querySelector(".welcome-strip"),spaces=host.querySelector("#our-space"),about=host.querySelector("#about"),footer=host.querySelector(".footer"),mq=matchMedia("(min-width:651px)"),nav=header.querySelector(".public-nav")||host.querySelector(".public-nav");
+(()=>{const host=document.getElementById("publicContent"),header=host.querySelector(".topbar"),hero=host.querySelector(".public-hero"),strip=host.querySelector(".welcome-strip"),spaces=host.querySelector("#our-space"),about=host.querySelector("#about"),install=host.querySelector("#install-joyfulnest"),footer=host.querySelector(".footer"),mq=matchMedia("(min-width:651px)"),nav=header.querySelector(".public-nav")||host.querySelector(".public-nav");
 const home=document.createElement("section"),story=document.createElement("section");home.className="jn-landing-chapter jn-home-chapter";home.id="jn-landing-home";story.className="jn-landing-chapter jn-story-chapter";story.id="jn-landing-story";
-function sync(){if(mq.matches){if(!home.isConnected){hero.before(home);home.append(hero,strip);about.before(story);story.append(about,footer)}}else if(home.isConnected){home.before(hero,strip);home.remove();story.before(about,footer);story.remove()}measure()}
+function sync(){if(mq.matches){if(!home.isConnected){hero.before(home);home.append(hero,strip);about.before(story);story.append(about,install,footer)}}else if(home.isConnected){home.before(hero,strip);home.remove();story.before(about,install,footer);story.remove()}measure()}
 function measure(){host.style.setProperty("--jn-landing-header-height",(Math.ceil(header.getBoundingClientRect().height)+12)+"px")}
 new ResizeObserver(measure).observe(header);mq.addEventListener("change",sync);sync();
 const links=[...nav.querySelectorAll('a[href="#our-space"],a[href="#about"]')];
@@ -716,9 +725,9 @@ html:root body #publicContent>.topbar{box-sizing:border-box!important;border:1px
 html:root body #publicContent .jn-header-policy{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:7px 12px;border:1px solid var(--landing-glass-edge);border-radius:999px;color:var(--jn-ink);font-size:13px;line-height:1.6;text-decoration:none;white-space:normal;text-align:center}
 html:root body #publicContent .jn-header-policy svg{color:var(--portal-gold)}
 html:root body #publicContent :is(.jn-header-policy,.jn-nav-home):focus-visible{outline:2px solid var(--portal-accent);outline-offset:3px}
-@media(min-width:1101px){html:root body #publicContent>.topbar{top:10px!important;grid-template-columns:auto minmax(0,1fr) auto auto!important;gap:clamp(8px,1.2vw,20px)!important;min-height:90px!important}html:root body #publicContent .public-nav{gap:clamp(8px,1vw,18px)!important;flex-wrap:wrap}html:root body #publicContent .public-nav a{white-space:normal!important;text-align:center}html:root body #publicContent .brand img{width:132px!important;height:72px!important}}
+@media(min-width:1101px){html:root body #publicContent>.topbar{top:10px!important;grid-template-columns:auto minmax(0,1fr) auto auto!important;gap:clamp(8px,1.2vw,20px)!important;min-height:72px!important}html:root body #publicContent .public-nav{gap:clamp(8px,1vw,18px)!important;flex-wrap:wrap}html:root body #publicContent .public-nav a{white-space:normal!important;text-align:center}html:root body #publicContent .brand img{width:108px!important;height:56px!important}}
 @media(min-width:651px) and (max-width:1100px){html:root body #publicContent>.topbar{top:8px!important;grid-template-columns:auto minmax(0,1fr) auto!important;gap:8px!important;min-height:0!important}html:root body #publicContent .public-nav{grid-column:1/-1;grid-row:2;flex-wrap:wrap;gap:12px!important}html:root body #publicContent .jn-header-policy{grid-column:2;grid-row:1;justify-self:center}html:root body #publicContent .top-actions{grid-column:3;grid-row:1}}
-@media(max-width:650px){html:root body #publicContent>.topbar{border-radius:20px!important;padding:10px!important;gap:6px!important;justify-content:space-between!important}html:root body #publicContent .jn-header-policy{order:2;flex:1 0 100%;min-height:44px;border-radius:12px}html:root body #publicContent .top-actions{order:1;min-width:0;flex-shrink:1!important}html:root body #publicContent .public-nav{order:3;flex-wrap:wrap;gap:4px!important}html:root body #publicContent .public-nav a{padding:6px 9px!important;min-height:44px!important}html:root body #publicContent.mobile-home-view .jn-nav-home{display:none!important}html:root body #publicContent.mobile-home-view>.public-nav a+a:not(.nav-login)::before{display:none}}
+@media(max-width:650px){html:root body #publicContent>.topbar{border-radius:20px!important;padding:10px!important;gap:6px!important;justify-content:space-between!important}html:root body #publicContent .jn-header-policy{order:2;flex:1 0 100%;min-height:32px;padding:4px 8px;border:0;border-radius:0;font-size:12px}html:root body #publicContent .top-actions{order:1;min-width:0;flex-shrink:1!important}html:root body #publicContent .public-nav{order:3;flex-wrap:wrap;gap:4px!important}html:root body #publicContent .public-nav a{padding:6px 9px!important;min-height:44px!important}html:root body #publicContent.mobile-home-view .jn-nav-home{display:none!important}html:root body #publicContent.mobile-home-view>.public-nav a+a:not(.nav-login)::before{display:none}}
 @media(prefers-reduced-transparency:reduce){html:root body #publicContent>.topbar{background:var(--jn-paper)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 </style>
 <script>document.querySelector("#publicContent .jn-nav-home").addEventListener("click",event=>{event.preventDefault();document.querySelector("#publicContent .brand").click();if(matchMedia("(min-width:651px)").matches)window.scrollTo({top:0,behavior:"instant"});});</script><style id="jn-text-navigation">

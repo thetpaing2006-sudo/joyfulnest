@@ -1,0 +1,86 @@
+// Isolated landing browser regression. No requests reach production or Cloudflare.
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { mkdir, readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+const root = process.cwd();
+const origin = 'http://joyfulnest.test';
+const types = { '.html':'text/html', '.js':'application/javascript', '.mjs':'application/javascript', '.css':'text/css', '.json':'application/json', '.webmanifest':'application/manifest+json', '.woff2':'font/woff2', '.woff':'font/woff', '.ttf':'font/ttf', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.svg':'image/svg+xml', '.ico':'image/x-icon' };
+const out = 'artifacts/landing';
+await mkdir(out, {recursive:true});
+const browser = await chromium.launch({headless:true});
+let failures = 0;
+try {
+  for (const [width,height] of [[320,568],[390,844],[768,1024],[1366,900]]) {
+    for (const lang of ['my','en']) {
+      for (const theme of ['light','dark']) {
+        const label = width+'-'+lang+'-'+theme;
+        const ctx = await browser.newContext({viewport:{width,height},serviceWorkers:'block',reducedMotion:'reduce'});
+        await ctx.route('**/*', async route => {
+          const url = new URL(route.request().url());
+          if (url.origin !== origin) return route.abort();
+          if (url.pathname.startsWith('/api/')) {
+            if (!['GET','HEAD'].includes(route.request().method())) return route.fulfill({status:403,body:'Fixture writes forbidden'});
+            return route.fulfill({status:200,json:{authenticated:false}});
+          }
+          if (url.pathname === '/downloads/Joyfulnest-UAT.apk') return route.fulfill({status:200,contentType:'application/vnd.android.package-archive',body:''});
+          const file = path.resolve(root,'.'+decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
+          if (!file.startsWith(root+path.sep)) return route.fulfill({status:403,body:''});
+          try {
+            if (!(await stat(file)).isFile()) throw new Error('not a file');
+            return route.fulfill({status:200,contentType:types[path.extname(file)]||'application/octet-stream',body:await readFile(file)});
+          } catch { return route.fulfill({status:404,body:''}); }
+        });
+        const page = await ctx.newPage();
+        await page.addInitScript(({lang,theme})=>{localStorage.setItem('joyfulnest-language',lang);localStorage.setItem('joyfulnest-theme',theme);},{lang,theme});
+        try {
+          await page.goto(origin);
+          await page.locator('body:not(.app-auth-pending)').waitFor();
+          await page.locator('#publicContent .public-hero').waitFor({state:'visible'});
+          await page.evaluate(()=>document.fonts.ready);
+          await page.locator('#jnAndroidDownload').waitFor({state:'visible'});
+          const bounds = await page.evaluate(()=>{
+            const host=document.querySelector('#publicContent');
+            const boxes=[...host.querySelectorAll('.topbar,.hero-visual,.hero-copy,.jn-landing-join,.jn-landing-login,.language-switch,#themeToggle')].map(e=>{const r=e.getBoundingClientRect();return {name:e.className||e.id,left:r.left,right:r.right,height:r.height};});
+            const join=host.querySelector('.jn-landing-join'),login=host.querySelector('.jn-landing-login');
+            return {lang:document.documentElement.lang,theme:document.documentElement.dataset.theme,viewport:innerWidth,scroll:Math.max(document.documentElement.scrollWidth,host.scrollWidth),boxes,joinBg:getComputedStyle(join).backgroundColor,loginBg:getComputedStyle(login).backgroundColor};
+          });
+          assert.equal(bounds.lang,lang); assert.equal(bounds.theme,theme);
+          assert.ok(bounds.scroll<=width+2, 'Horizontal overflow: '+JSON.stringify(bounds));
+          for(const box of bounds.boxes) assert.ok(box.left>=-2&&box.right<=width+2, 'Out of bounds: '+JSON.stringify(box));
+          assert.ok(bounds.boxes.filter(b=>String(b.name).includes('jn-landing-')).every(b=>b.height>=44),'CTA touch target');
+          assert.notEqual(bounds.joinBg,bounds.loginBg,'Primary and secondary action hierarchy');
+          if(width<=650){const icon=await page.locator('#themeToggle').evaluate(el=>{const s=getComputedStyle(el,'::after');return {content:s.content,display:s.display};});assert.ok(icon.display!=='none'&&icon.content.includes(theme==='dark'?'☀':'☾'),'Visible mobile theme glyph: '+JSON.stringify(icon));}
+          await page.screenshot({path:out+'/'+label+'.png'});
+          // No registration submission, OAuth, account changes or real API requests.
+          if(lang==='en'&&theme==='light'){
+            await page.locator('[data-landing-join]').click();
+            await page.locator('dialog.registration-dialog[open]').waitFor();
+            await page.keyboard.press('Escape');
+            await page.locator('dialog.registration-dialog[open]').waitFor({state:'hidden'});
+            await page.locator('.jn-landing-login').click();
+            await page.locator('#loginPage').waitFor({state:'visible'});
+            await page.locator('#backToSite').click();
+            await page.locator('#publicContent .public-hero').waitFor({state:'visible'});
+            await page.locator('#publicContent .public-nav a[href="#our-space"]').click();
+            await page.locator('#our-space .feature-card').first().waitFor({state:'visible'});
+            await page.locator('#publicContent .public-nav a[href="#about"]').click();
+            await page.locator('#about').waitFor({state:'visible'});
+            await page.locator('#publicContent .brand').click();
+            await page.locator('#publicContent .public-hero').waitFor({state:'visible'});
+            await page.locator('#publicContent [data-language="my"]').click();
+            assert.equal(await page.locator('html').getAttribute('lang'),'my');
+            await page.locator('#themeToggle').click();
+            assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+          }
+          console.log('PASS',label);
+        } catch (error) {
+          failures++;
+          console.error('FAIL',label,error);
+          await page.screenshot({path:out+'/'+label+'-failure.png'}).catch(()=>{});
+        } finally { await ctx.close(); }
+      }
+    }
+  }
+} finally {await browser.close();}
+assert.equal(failures,0,failures+' landing browser cases failed');

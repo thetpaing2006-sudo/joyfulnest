@@ -39,3 +39,25 @@ jobs:
 
       - name: Test isolated Google identity linking
         run: node --experimental-default-type=module --test worker/src/google-link.test.mjs
+
+  landing-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated browser test dependency
+        run: npm install --no-save --no-package-lock playwright@1.51.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify landing without production access
+        run: node tests/landing-browser.mjs
+      - name: Save public landing screenshot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: landing-browser-screenshots
+          path: artifacts/landing/
+          retention-days: 7
