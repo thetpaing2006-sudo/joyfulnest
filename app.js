@@ -125,6 +125,7 @@ let theme=localStorage.getItem("joyfulnest-theme")||"system";
 function applyLanguage(next){
   language=next;localStorage.setItem("joyfulnest-language",next);
   root.lang=next;
+  const newAlbum=document.getElementById("newMemoryAlbumName");if(newAlbum)newAlbum.placeholder=homeText("New album name","အယ်လ်ဘမ်အသစ် အမည်");const newOption=document.querySelector("#memoryAlbumSelect option[value=\"__new__\"]");if(newOption)newOption.textContent=homeText("+ Create a new album","+ အယ်လ်ဘမ်အသစ် ဖန်တီးရန်");if(!document.getElementById("memoryUploadNote")?.hidden&&!document.getElementById("uploadMemoryNow")?.disabled)renderMemoryDrafts();
   document.querySelectorAll("[data-jn-en]").forEach(el=>el.textContent=next==="my"?el.dataset.jnMy:el.dataset.jnEn);
   const search=document.getElementById("manusAlbumSearch");if(search){search.placeholder=next==="my"?"အမှတ်တရ ရှာရန်":"Search memories";search.setAttribute("aria-label",search.placeholder);}
   document.querySelectorAll("[data-room-en]").forEach(el=>el.textContent=next==="my"?el.dataset.roomMy:el.dataset.roomEn);
@@ -772,7 +773,7 @@ async function loadMemoryAlbums(){
     const current=select.value;
     select.replaceChildren();
     const createOption=document.createElement("option");
-    createOption.value="__new__";createOption.textContent="+ Create a new album";
+    createOption.value="__new__";createOption.textContent=homeText("+ Create a new album","+ အယ်လ်ဘမ်အသစ် ဖန်တီးရန်");
     select.append(createOption);
     (result.albums||[]).forEach(album=>{
       const option=document.createElement("option");option.value=album.name;option.textContent=album.name;select.append(option);
@@ -2895,19 +2896,12 @@ function renderMemoryAlbumDetailPhotos({silent=false}={}){
  if(!sourceGallery||!gallery||!photoGrid||!activeMemoryAlbum)return;
  const currentItems=sortMemoryBookItems(sourceGallery._memoryGroups?.get(activeMemoryAlbum.id)||[]);
  if(!silent)photoGrid.replaceChildren();
- if(window.currentJoyfulnestUser && window.currentJoyfulnestUser.role!=="guest"){
-  const add=photoGrid.querySelector(".album-gallery-add")||document.createElement("button");add.type="button";add.className="album-gallery-add";
-  add.replaceChildren();
-  Object.assign(add.style,{width:"100%",minHeight:"150px",border:"2px dashed currentColor",borderRadius:"18px",background:"transparent",color:"inherit",display:"grid",placeContent:"center",justifyItems:"center",gap:"8px",cursor:"pointer",padding:"24px"});
-  const plus=document.createElement("span");plus.textContent="+";plus.style.fontSize="48px";plus.style.lineHeight="1";plus.setAttribute("aria-hidden","true");
-  const label=document.createElement("strong");label.textContent=homeText("Add photos & videos","ဓာတ်ပုံနှင့် ဗီဒီယို ထည့်ရန်");add.append(plus,label);
-  const target=activeMemoryAlbum;add.onclick=()=>openAlbumMemoryComposer(target);if(photoGrid.firstElementChild!==add)photoGrid.prepend(add);
- }
- if(silent){reconcileMemoryCards(photoGrid,currentItems,sourceGallery._memoryAlbums||[],{offset:photoGrid.firstElementChild?.classList.contains("album-gallery-add")?1:0,silent:true});if(!currentItems.length){const empty=document.createElement("p");empty.className="memory-empty-state";empty.textContent="No photos have been added to this album yet.";photoGrid.append(empty);}gallery.hidden=false;return;}
+ const add=document.getElementById("albumDetailAddMedia");if(add){add.hidden=!window.currentJoyfulnestUser||window.currentJoyfulnestUser.role==="guest";const target=activeMemoryAlbum;add.onclick=()=>openAlbumMemoryComposer(target)}
+ if(silent){reconcileMemoryCards(photoGrid,currentItems,sourceGallery._memoryAlbums||[],{offset:0,silent:true});if(!currentItems.length){const empty=document.createElement("p");empty.className="memory-empty-state";empty.textContent=homeText("No photos have been added to this album yet.","ဤအယ်လ်ဘမ်တွင် ဓာတ်ပုံ မထည့်ရသေးပါ။");photoGrid.append(empty);}gallery.hidden=false;return;}
  if(!currentItems.length){
   const empty=document.createElement("p");
   empty.className="memory-empty-state";
-  empty.textContent="No photos have been added to this album yet.";
+  empty.textContent=homeText("No photos have been added to this album yet.","ဤအယ်လ်ဘမ်တွင် ဓာတ်ပုံ မထည့်ရသေးပါ။");
   photoGrid.append(empty);
  }else{
   currentItems.forEach(item=>{
@@ -3728,7 +3722,7 @@ function resetMemoryDrafts(){
 function renderMemoryDrafts(){
  const preview=document.getElementById("memorySelectedPreview"),count=document.getElementById("memorySelectedCount");
  preview.replaceChildren();
- Object.assign(preview.style,{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(135px,100%),1fr))",gap:"12px",alignItems:"start"});
+ Object.assign(preview.style,{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(135px,100%),1fr))",gap:"12px",alignItems:"stretch",gridAutoRows:"1fr"});
  const drop=memoryFileInput.closest(".memory-dropzone");drop.style.display="none";
  count.textContent=memoryDrafts.length+" "+homeText("selected","ရွေးထားသည်");
  const busy=()=>document.getElementById("uploadMemoryNow").disabled;
@@ -3758,7 +3752,7 @@ function renderMemoryDrafts(){
   const size=document.createElement("small");size.textContent=formatMemoryFileSize(draft.file.size);item.append(frame,size,info);preview.append(item);
  });
  const add=document.createElement("button");add.type="button";add.className="memory-draft-add";add.textContent="+ "+homeText(memoryDrafts.length?"Add more":"Choose photos or videos",memoryDrafts.length?"ထပ်ထည့်ရန်":"ပုံနှင့်ဗီဒီယို ရွေးရန်");
- Object.assign(add.style,{aspectRatio:"1",border:"2px dashed currentColor",borderRadius:"12px",background:"transparent",color:"inherit",padding:"12px",font:"inherit"});
+ Object.assign(add.style,{border:"2px dashed currentColor",borderRadius:"12px",background:"transparent",color:"inherit",padding:"12px",font:"inherit"});
  add.onclick=()=>{if(!busy())memoryFileInput.click();};preview.append(add);
 }
 memoryFileInput.addEventListener("change",()=>{
@@ -3775,9 +3769,9 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
   const button=document.getElementById("uploadMemoryNow");
   const albumSelect=document.getElementById("memoryAlbumSelect");
   const albumName=memoryComposerAlbum?.name||lockedAlbumName||(albumSelect.value==="__new__"?document.getElementById("newMemoryAlbumName").value.trim():albumSelect.value);
-  if(!files.length){status.textContent="Please choose one or more photos or videos first.";if(editorStatus)throw new Error(status.textContent);return;}
-  if(!albumName){status.textContent="Please enter a name for your new album.";if(editorStatus)throw new Error(status.textContent);return;}
-  if(files.length>100){status.textContent="Please upload up to 100 files at a time.";if(editorStatus)throw new Error(status.textContent);return;}
+  if(!files.length){status.textContent=homeText("Please choose one or more photos or videos first.","ဓာတ်ပုံ သို့မဟုတ် ဗီဒီယို အရင်ရွေးပါ။");if(editorStatus)throw new Error(status.textContent);return;}
+  if(!albumName){status.textContent=homeText("Please enter a name for your new album.","အယ်လ်ဘမ်အသစ် အမည်ထည့်ပါ။");if(editorStatus)throw new Error(status.textContent);return;}
+  if(files.length>100){status.textContent=homeText("Please upload up to 100 files at a time.","တစ်ကြိမ်လျှင် ဖိုင် ၁၀၀ အထိသာ တင်ပါ။");if(editorStatus)throw new Error(status.textContent);return;}
   const invalid=files.find(file=>{
     const mime=memoryFileMime(file),video=mime.startsWith("video/"),image=mime.startsWith("image/");
     return (!video&&!image)||(video&&file.size>1024*1024*1024)||(image&&file.size>25*1024*1024)||!file.size;
