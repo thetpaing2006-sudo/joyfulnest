@@ -20,6 +20,7 @@ try {
           const url = new URL(route.request().url());
           if (url.origin !== origin) return route.abort();
           if (url.pathname.startsWith('/api/')) {
+            if (url.pathname === '/api/auth/families' && route.request().method()==='GET') return route.fulfill({status:200,json:{currentFamilyId:'home',families:[{id:'visit',name:'Fixture guest family',role:'guest'},{id:'home',name:'Fixture home',role:'owner'}]}});
             if (!['GET','HEAD'].includes(route.request().method())) return route.fulfill({status:403,body:'Fixture writes forbidden'});
             return route.fulfill({status:200,json:{authenticated:false}});
           }
@@ -116,6 +117,22 @@ try {
             await page.locator('#themeToggle').click();
             assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
           }
+          // Exercise the real selector dialog with an isolated API fixture, without authenticating or writing.
+          await page.locator('.jn-family-switcher').evaluate(el=>el.click());
+          const selector=page.locator('dialog.jn-family-selector[open]');
+          await selector.waitFor();
+          await selector.locator('.jn-family-option').first().waitFor();
+          assert.equal(await selector.locator('.jn-family-option').count(),2);
+          assert.equal(await selector.locator('.jn-family-option').first().getAttribute('aria-current'),'true');
+          assert.ok((await selector.boundingBox()).width<=width);
+          await page.screenshot({path:out+'/'+label+'-family-selector.png'});
+          await selector.locator('.jn-family-join').click();
+          assert.ok(await selector.locator('input').isVisible());
+          assert.equal(await selector.locator('input').evaluate(el=>document.activeElement===el),false);
+          assert.ok(!(await selector.locator('.jn-family-options').isVisible()));
+          await selector.locator('button').last().click();
+          await selector.locator('.jn-family-option[aria-current=true]').click();
+          await selector.waitFor({state:'hidden'});
           console.log('PASS',label);
         } catch (error) {
           failures++;
