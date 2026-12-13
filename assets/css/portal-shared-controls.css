@@ -280,3 +280,14 @@ html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls
 html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-notification-launch[data-unread]:not([data-unread=""])::after{content:""!important;position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#c5a15d;box-shadow:0 0 0 2px var(--jn-paper)}
 html:root body .page-shell #dashboard .family-identity-account .jn-family-switcher{width:auto!important;min-width:0!important;min-height:36px!important;padding:4px 9px!important;font-size:12px!important;line-height:1.5;border-radius:999px!important;white-space:nowrap;flex:0 0 auto}
 @media(max-width:380px){html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls{gap:4px!important}html:root body .page-shell #dashboard .jn-home-brand-title{font-size:14px}html:root body .page-shell #dashboard .family-identity-account{gap:4px!important}html:root body .page-shell #dashboard .family-identity-account .jn-family-switcher{padding-inline:5px!important;font-size:11px!important}}
+
+/* Identity photo remains circular regardless of source dimensions or crop. */
+html:root body .page-shell #dashboard .family-identity-header #dashboardMemberAvatar{
+ display:grid!important;place-items:center!important;box-sizing:border-box!important;
+ width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;max-width:40px!important;max-height:40px!important;
+ flex:0 0 40px!important;aspect-ratio:1!important;border-radius:50%!important;overflow:hidden!important;clip-path:circle(50%);
+}
+html:root body .page-shell #dashboard .family-identity-header #dashboardMemberAvatar img{
+ display:block!important;width:100%!important;height:100%!important;aspect-ratio:1!important;object-fit:cover!important;border-radius:50%!important;
+}
+@media(max-width:760px){html:root body .page-shell #dashboard .family-identity-header #dashboardMemberAvatar{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;flex-basis:34px!important}}
