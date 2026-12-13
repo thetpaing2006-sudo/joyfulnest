@@ -1,5 +1,12 @@
 # Joyfulnest project status
 
+## Active execution checkpoint — 2026-12-13
+- Current production baseline: main through PR #190 (`e0d294c86c3c8c4255538c5cc30860ee0c5ced02`); earlier PR #176 10/10 owner UAT remains accepted. Android launch and Google login/link reported working by owner; JN-004.5/6 remain open as documented below.
+- UI execution now follows [UX-ROADMAP.md](UX-ROADMAP.md) in page order. Existing master phases and unaccepted defects remain active. Technical lead inspects and tests first; owner UAT at coherent journey boundaries.
+- UX-001 public landing: production visual audit completed; draft PR #191 contains scoped layout/CTA/readability changes. Initial syntax checks passed on first commit only; updated CI including isolated browser regression is pending. Visual acceptance, merge and deployment NOT yet complete. No production/preview DB use. Next UX-002 only after UX-001 release gate.
+- WOW feature backlog (Magic Memory Story, Question, Check-in, On This Day, fictional demo and first-use journey) recorded as proposals only. Implement after relevant core/security gates, not during consolidation.
+
+
 2026-12-12 | Existing product consolidation; no rewrite.
 
 ## Latest accepted checkpoint
