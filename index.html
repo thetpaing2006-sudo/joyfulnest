@@ -622,9 +622,10 @@ html:root body #publicContent .top-actions{display:flex!important;align-items:ce
 html:root body #publicContent .top-actions .language-switch{min-height:44px!important;padding:3px!important}
 html:root body #publicContent .top-actions .language-button{min-height:36px!important;padding:5px 9px!important;font-size:12px!important}
 html:root body #publicContent #themeToggle{width:44px!important;min-width:44px!important;max-width:44px!important;flex-basis:44px!important;height:44px!important;min-height:44px!important}
-html:root body #publicContent #themeToggle>.theme-icon{display:inline-flex!important;align-items:center;justify-content:center}
-html:root body #publicContent #themeToggle>.theme-icon svg{width:20px;height:20px}
-html:root body #publicContent #themeToggle>.jn-theme-switch-track{display:none!important}
+html:root body #publicContent #themeToggle>.jn-theme-switch-track{display:grid!important;grid-template-columns:1fr;width:24px;height:24px}
+html:root body #publicContent #themeToggle .jn-theme-switch-thumb{display:none!important}
+html:root body #publicContent #themeToggle .jn-theme-switch-track svg{display:none!important;width:20px;height:20px;opacity:1!important;stroke:currentColor!important}
+html:root:not([data-theme="dark"]) body #publicContent #themeToggle .jn-theme-switch-track svg:last-of-type,html:root[data-theme="dark"] body #publicContent #themeToggle .jn-theme-switch-track svg:first-of-type{display:block!important}
 html:root body #publicContent .public-nav{min-height:36px!important;margin:0!important}
 html:root body #publicContent.mobile-home-view .public-hero{margin-block-start:clamp(16px,4vh,38px)!important;margin-block-end:auto!important}
 html:root body #publicContent .hero-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;width:100%!important}
