@@ -70,3 +70,10 @@ assert.equal(resolveRelation('child-fixture','second-parent-fixture',edges),'par
 assert.equal(resolveRelation('second-parent-fixture','child-fixture',edges),'child');
 assert.equal(resolveRelation('child-fixture','unconfirmed-spouse',[...edges,{person_id:'unconfirmed-spouse',related_person_id:firstParent,relation:'spouse'}]),null);
 console.log('PASS: explicit two-parent links, reciprocal graph, and cross-family isolation');
+
+db.prepare('INSERT INTO family_persons(id,family_id,display_name,created_at,updated_at) VALUES(?,?,?,?,?)').run('inverse-child',family,'Inverse child',now,now);
+assert.equal((await relationPatch({personId:firstParent,relatedPersonId:'inverse-child',relation:'parent',otherParentId:'second-parent-fixture'})).status,200);
+const inverseEdges=db.prepare('SELECT person_id,related_person_id,relation FROM family_relationships WHERE family_id=?').all(family);
+assert.equal(resolveRelation('inverse-child',firstParent,inverseEdges),'parent');
+assert.equal(resolveRelation('inverse-child','second-parent-fixture',inverseEdges),'parent');
+assert.equal((await relationPatch({personId:firstParent,relatedPersonId:'inverse-child',relation:'parent',otherParentId:'foreign-parent-fixture'})).status,400);
