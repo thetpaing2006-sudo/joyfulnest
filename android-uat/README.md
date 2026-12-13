@@ -1,0 +1,3 @@
+# Joyfulnest Android UAT APK
+This test-only launcher opens the existing production portal in the system browser (Custom Tabs when supported). No embedded WebView, copied application, new backend, database binding, or credentials. Google sign-in remains in the browser. It is not a Play Store release or a full-screen Trusted Web Activity. Browser support varies.
+Download the Android UAT APK workflow artifact, extract the APK and install only on a test device. The temporary signing key changes each build; uninstall an earlier UAT launcher before installing a new one. Do not use the APK to test native features. The portal updates independently of this APK.
