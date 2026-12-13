@@ -664,7 +664,7 @@ html:root body #publicContent.mobile-home-view>.public-nav .nav-login{display:no
 </style>
 <script>
 (()=>{const host=document.getElementById("publicContent"),header=host.querySelector(".topbar"),nav=header.querySelector(".public-nav"),hero=host.querySelector(".public-hero"),controls=header.querySelector(".top-actions"),mq=matchMedia("(max-width:650px)");
-function sync(){if(mq.matches&&host.classList.contains("mobile-home-view")){if(nav.parentElement!==host)hero.after(nav);}else if(nav.parentElement!==header)header.insertBefore(nav,controls);}
+function sync(){if(mq.matches&&host.classList.contains("mobile-home-view")){if(nav.parentElement!==host||hero.nextElementSibling!==nav)hero.after(nav);}else if(nav.parentElement!==header)header.insertBefore(nav,controls);}
 new MutationObserver(sync).observe(host,{attributes:true,attributeFilter:["class"]});mq.addEventListener("change",sync);sync();})();
 </script>
 <style id="jn-landing-feature-gallery">
@@ -803,7 +803,7 @@ html:root body #publicContent>.topbar .jn-header-policy{border-top:1px solid var
 @media(max-width:650px){
 html:root body:has(#publicContent:not([hidden])) .page-shell{padding-top:max(16px,env(safe-area-inset-top))!important}
 html:root body #publicContent>.topbar{padding:24px 10px 12px 8px!important;align-items:center!important;margin-top:0!important}
-html:root body #publicContent.mobile-home-view .public-hero{margin-block-start:16px!important}
+html:root body #publicContent.mobile-home-view .public-hero{margin-block-start:16px!important;flex:1 0 auto!important;align-content:center;gap:clamp(16px,2.8svh,26px)!important;padding:clamp(16px,2.6svh,24px)!important}
 html:root body #publicContent>.topbar .top-actions .language-switch{min-height:36px!important;max-height:36px!important;padding:2px!important;align-items:center}
 html:root body #publicContent>.topbar .top-actions .language-button{min-height:32px!important;min-width:30px!important;padding:0 3px!important}
 html:root body #publicContent>.topbar #themeToggle{width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;flex:0 0 36px!important}
@@ -882,6 +882,11 @@ html:root body #publicContent #siteFooter{box-sizing:border-box;width:100%;max-w
 @media(min-width:768px){#publicContent #install-joyfulnest h2{margin-bottom:4px}#publicContent .jn-install-options summary{padding:4px 0;min-height:32px}#publicContent .jn-install-options p{margin:2px 0}}
 @media(max-width:650px){
 html:root body #publicContent.mobile-home-view :is(.welcome-strip,#our-space,#about,#install-joyfulnest,#siteFooter,.jn-value-preview){display:none!important}
+html:root body #publicContent.mobile-home-view>.public-nav{display:flex!important;visibility:visible!important;opacity:1!important;position:static!important;flex:0 0 auto!important;min-height:44px!important;height:auto!important;overflow:visible!important;margin:8px 0 max(12px,env(safe-area-inset-bottom))!important}
+html:root body #publicContent.mobile-home-view>.public-nav :is(a[href="#our-space"],a[href="#about"]){display:inline-flex!important;visibility:visible!important;opacity:1!important;min-height:44px!important}
+html:root body #publicContent.mobile-home-view>.public-nav a[href="#about"]::before{display:block!important}
+html:root body #publicContent.mobile-home-view .public-hero .hero-visual{aspect-ratio:16/10!important;max-height:36svh!important}
+html:root body #publicContent.mobile-home-view .public-hero .hero-copy{gap:clamp(9px,1.6svh,16px)}
 html:root body #publicContent.mobile-space-view :is(.welcome-strip,#about,#install-joyfulnest,#siteFooter,.jn-value-preview){display:none!important}
 html:root body #publicContent.mobile-story-view :is(.welcome-strip,#our-space,.jn-value-preview){display:none!important}
 }
