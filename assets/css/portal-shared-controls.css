@@ -86,3 +86,24 @@ html:root body .page-shell #dashboard :is(.family-home-panel,.family-space-room,
 @media(max-width:480px){
   html:root body dialog.registration-dialog.jn-family-selector {padding:16px!important;}
 }
+
+/* JN-004.2 — shared Home room-card rhythm; retain existing artwork and responsive variants. */
+html:root body .page-shell #dashboard :is(#familyHomeContent,.jn-guest-visit) .family-space-room-grid {
+  align-items:stretch; min-width:0; grid-auto-rows:minmax(min-content,auto);
+}
+html:root body .page-shell #dashboard :is(#familyHomeContent,.jn-guest-visit) .family-space-room:not([hidden]) {
+  min-width:0; max-width:100%; box-sizing:border-box; align-self:stretch;
+}
+html:root body .page-shell #dashboard :is(#familyHomeContent,.jn-guest-visit) .family-space-room :is(strong,small,.card-kicker) {
+  max-width:100%; min-width:0; overflow-wrap:anywhere;
+}
+html:root body .page-shell #dashboard .family-home-panel > :not([hidden]) {min-width:0;max-width:100%;box-sizing:border-box;}
+@media(min-width:1024px){
+  html:root body .page-shell #dashboard :is(#familyHomeContent,.jn-guest-visit) .family-space-room-grid {gap:12px!important;}
+  html:root body .page-shell #dashboard :is(#familyHomeContent,.jn-guest-visit) .family-space-room:not([hidden]) {align-content:start;row-gap:8px;}
+  html:root body .page-shell #dashboard :is(#familyHomeContent,.jn-guest-visit) .family-space-room-art {margin:0;}
+}
+@media(max-width:760px), (pointer:coarse) and (max-width:900px){
+  html:root body .page-shell #dashboard :is(#familyHomeContent,.jn-guest-visit) .family-space-room-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;grid-auto-rows:minmax(151px,auto)!important;}
+  html:root body .page-shell #dashboard :is(#familyHomeContent,.jn-guest-visit) .family-space-room:not([hidden]) {height:auto!important;max-height:none!important;}
+}

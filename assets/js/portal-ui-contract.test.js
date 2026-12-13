@@ -232,7 +232,7 @@ test("JN-002.2 mobile Hub and Settings use document scroll with dock clearance",
 
 test("JN-003 shared content controls load after mobile rules and preserve scoped ownership", () => {
   const shared = readFileSync(new URL("assets/css/portal-shared-controls.css",root),"utf8");
-  assert.ok(html.indexOf("portal-shared-controls.css?v=jn-004-1") > html.indexOf("mobile-viewport.css?v="));
+  assert.ok(html.indexOf("portal-shared-controls.css?v=jn-004-2") > html.indexOf("mobile-viewport.css?v="));
   assert.ok(shared.includes('html:root[lang="my"]'));
   assert.ok(shared.includes("letter-spacing: normal !important"));
   assert.ok(shared.includes(".jn-hub-interactions button.auth-secondary"));
@@ -263,4 +263,12 @@ test("JN-003 shared content controls load after mobile rules and preserve scoped
  assert.ok(css.includes("max-height:calc(100dvh - 24px)"));
  assert.ok(css.includes(".family-home-panel,.family-space-room,.family-home-feature"));
  assert.ok(css.includes("overflow-wrap:anywhere"));
+ });
+
+ test("JN-004.2 room cards share member and guest responsive grid bounds",()=>{
+ const css=readFileSync(new URL("assets/css/portal-shared-controls.css",root),"utf8");
+ assert.ok(css.includes(":is(#familyHomeContent,.jn-guest-visit) .family-space-room-grid"));
+ assert.ok(css.includes("align-items:stretch; min-width:0"));
+ assert.ok(css.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"));
+ assert.ok(css.includes(".family-space-room:not([hidden])"));
  });
