@@ -239,3 +239,7 @@ html:root body dialog.jn-visual-tree .registration-heading button{width:auto;fle
 .jn-tree-node strong,.jn-tree-node small{background:transparent;padding:0;}
 .jn-tree-unlinked{margin:0;text-align:center;border-top:1px solid var(--portal-gold,#ad9863);padding-top:16px;font-size:14px;}
 .jn-tree-row{gap:28px;}
+
+/* Settings audit — status belongs to photo settings, not member or invitation tabs. */
+html:root body #familySettingsPage:not([data-settings-tab='general']):not([data-settings-tab='personal']) #spaceCustomizationStatusCard{display:none!important;}
+@media(min-width:1024px){html:root body #familySettingsPage[data-settings-tab='general'] #spaceSharedSettings:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,auto)!important;align-items:center;gap:10px 16px;}html:root body #familySettingsPage[data-settings-tab='general'] #spaceSharedSettings>.space-photo-actions{grid-column:2!important;justify-content:flex-end!important;}html:root body #familySettingsPage[data-settings-tab='general'] #spaceSharedSettings>.family-profile-preview{grid-column:1!important;}}
