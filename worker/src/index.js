@@ -2357,6 +2357,11 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleFamilyHome(request, env, session);
       }
+      if (url.pathname === "/api/auth/google/status" && request.method === "GET") {
+        const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
+        const identity=await env.DB.prepare("SELECT 1 AS linked FROM app_settings WHERE scope='platform' AND key LIKE 'auth.google.identity.%' AND CASE WHEN json_valid(value_json) THEN json_extract(value_json,'$.userId') END=? LIMIT 1").bind(session.user_id).first();
+        return new Response(JSON.stringify({linked:!!identity}),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
       if (url.pathname.startsWith("/api/auth/")) {const result=await registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual})(request,env);if(result)return result;}
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);

@@ -3948,7 +3948,7 @@ function openFamilySettings(tab="general",restore=false){
   document.getElementById("dashboard").hidden=false;
   document.getElementById("dashboard").querySelectorAll(".dashboard-heading,.dashboard-family,.dashboard-section-heading,.dashboard-grid,.dashboard-note,.family-home-content").forEach(el=>el.hidden=true);
   const page=document.getElementById("familySettingsPage"),wasOpen=!page.hidden;page.dataset.settingsRole=guest?"guest":"member";page.hidden=false;
-  document.getElementById("personalSettingsName").textContent=user.displayName||"";syncPersonalPreferences();
+  document.getElementById("personalSettingsName").textContent=user.displayName||"";syncPersonalPreferences();refreshPersonalGoogleStatus(user);
   if(!restore&&location.hash!=="#family/settings/"+tab){if(wasOpen)history.replaceState(history.state,"","#family/settings/"+tab);else history.pushState({jnSettings:true},"","#family/settings/"+tab);}
   window.JoyfulnestRegistration?.selectSettingsTab(tab);
   if(guest){window.JoyfulnestGuestDestination="settings";window.dispatchEvent(new Event("jn-guest-navigation"));page.scrollTop=0;window.scrollTo({top:0,behavior:"instant"});return true;}
@@ -3963,6 +3963,8 @@ function openFamilySettings(tab="general",restore=false){
 }
 window.openFamilySettings=openFamilySettings;
 window.JoyfulnestGuestSettingsExit=()=>{if(window.currentJoyfulnestUser?.role==="guest"&&!document.getElementById("familySettingsPage").hidden){window.JoyfulnestGuestDestination="home";showDashboard(window.currentJoyfulnestUser);}};
+let personalGoogleStatusSeq=0;
+async function refreshPersonalGoogleStatus(user){const seq=++personalGoogleStatusSeq,link=document.getElementById("personalGoogleConnect"),status=document.getElementById("personalGoogleStatus");link.hidden=true;status.textContent=homeText("Checking Google sign-in…","Google အကောင့် စစ်ဆေးနေသည်…");try{const result=await window.JoyfulnestAPI.request("/auth/google/status");if(seq!==personalGoogleStatusSeq||window.currentJoyfulnestUser?.id!==user.id)return;status.dataset.googleLinked=String(result.linked===true);link.hidden=result.linked!==false;status.textContent=result.linked===true?homeText("Google account connected","Google အကောင့် ချိတ်ဆက်ပြီးပါပြီ"):homeText("Google sign-in is not connected","Google အကောင့် မချိတ်ဆက်ရသေးပါ");}catch{if(seq!==personalGoogleStatusSeq||window.currentJoyfulnestUser?.id!==user.id)return;delete status.dataset.googleLinked;status.textContent=homeText("Could not check Google sign-in. Reopen Settings to retry.","Google အကောင့် စစ်ဆေး၍မရပါ။ ဆက်တင်များ ပြန်ဖွင့်ပါ။");}}
 function syncPersonalPreferences(){document.getElementById("personalLanguage").value=language;document.getElementById("personalTheme").value=theme;}
 document.getElementById("personalLanguage").addEventListener("change",e=>applyLanguage(e.target.value));
 document.getElementById("personalTheme").addEventListener("change",e=>applyTheme(e.target.value));
