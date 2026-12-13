@@ -77,3 +77,6 @@ JN-003.3: Desktop Settings return action reported missing. Existing breadcrumb h
 
 ## JN-004.1 — 2026-12-13
 PRs #178 and #179 merged (main `3a521f2`); JN-003.2/3 visual acceptance not complete. Owner elects to continue with minor visual defects retained in backlog; no blanket acceptance. JN-004.1 first scoped slice: normalize native registration/family selector, profile biography and photo picker bounds; wrap dialog headings and long home-card content; retain original theme, artwork and authorization. Source contract and actual visual UAT required; no database changes.
+
+## JN-004.2 — 2026-12-13
+JN-004.1 PR #180 merged (`a06c6a0`), visual UAT pending. JN-004.2 aligns member/guest Home room-card spacing, responsive two-column mobile grids, stretching and text containment, keeping existing artwork and role gating. No runtime JS or DB changes. Source contract and visual UAT required.
