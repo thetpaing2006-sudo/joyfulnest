@@ -120,3 +120,20 @@ html:root body #familySettingsPage .space-theme-controls select {box-sizing:bord
  html:root body #familySettingsPage .space-photo-actions {gap:8px;flex-wrap:wrap;}
  html:root body #familySettingsPage .space-photo-actions button {max-width:100%;min-height:44px;}
 }
+
+/* JN-004.4 — targeted UAT recovery. */
+@media(min-width:1024px){
+ html:root body #familySettingsPage[data-settings-tab="general"] #spaceSharedSettings:not([hidden]) {grid-template-columns:minmax(0,1fr);gap:10px 12px;}
+ html:root body #familySettingsPage[data-settings-tab="general"] #spaceSharedSettings > :is(.family-profile-preview,.space-photo-actions,strong,p,#spaceCoverPreview,.space-theme-controls) {grid-column:1/-1;grid-row:auto;min-width:0;}
+ html:root body #familySettingsPage[data-settings-tab="general"] #spaceSharedSettings > .space-photo-actions {justify-content:flex-start;max-width:100%;}
+}
+html:root body #spacePhotoDialog .space-photo-option {box-sizing:border-box;overflow:hidden;border-radius:12px;align-content:start;}
+html:root body #spacePhotoDialog .space-photo-option img {display:block;max-width:100%;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:8px;}
+html:root body #spacePhotoDialog .space-photo-grid {grid-template-columns:repeat(auto-fill,minmax(min(110px,100%),1fr));min-width:0;}
+html:root body dialog.jn-family-selector .registration-heading {position:sticky;top:0;z-index:2;background:var(--jn-paper);padding-bottom:8px;}
+html:root body dialog.jn-family-selector .registration-heading button {flex:0 0 auto;width:auto;}
+@media(max-width:760px), (pointer:coarse) and (max-width:900px){
+ html:root body #dashboard #jnHomeHeaderGroup > .dashboard-top-controls .jn-family-switcher {order:9;margin-inline-start:auto;max-width:100%;}
+ html:root body dialog.jn-family-selector:focus-within {max-height:calc(100dvh - 24px);overflow-y:auto;scroll-padding-top:64px;}
+ html:root body #spacePhotoDialog {max-height:calc(100dvh - 24px);overflow-y:auto;touch-action:pan-y;}
+}

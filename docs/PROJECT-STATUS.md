@@ -32,3 +32,6 @@ JN-004.1 PR #180 merged (`a06c6a0`), visual UAT pending. JN-004.2 aligns member/
 
 ## JN-004.3
 2026-12-13: PR #181 merged (`0ddd534`), visual acceptance pending. Settings grid now uses border-box bounds, semantic photo-action placement, full-width theme rows, responsive action wrapping. Preserve existing navigation, dialog behavior and permission checks. Source contracts and combined JN-004 visual UAT required; no JS/backend/database changes.
+
+## JN-004 combined UAT and recovery — 2026-12-13
+PR #182 merged (`1c7a273`); owner UAT 57/62 Pass, 5 Fail, 0 Pending. Failures: desktop family profile and cover action placement; mobile invitation keyboard and photo picker; guest personal Settings. Additional: mobile selector placement, photo frame clipping, guest profile photos absent. JN-004.4 addresses the five failures and first two additional visual defects. Guest appearance endpoint and member profile photos explicitly deny guest access; do not widen existing privacy policy without a separate scoped authorization design. Retest required. No preview DB or production test writes.

@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=cover-no-flash-2">
   <link rel="stylesheet" href="./assets/css/portal-typography.css?v=album-language-4">
   <link rel="stylesheet" href="./assets/css/mobile-viewport.css?v=jn-002-2">
-  <link rel="stylesheet" href="./assets/css/portal-shared-controls.css?v=jn-004-3">
+  <link rel="stylesheet" href="./assets/css/portal-shared-controls.css?v=jn-004-4">
 <style>.memory-original-status{padding:10px 12px;border:1px solid rgba(211,153,73,.4);border-radius:10px;color:inherit;background:rgba(211,153,73,.12);font-size:.85rem;line-height:1.75;overflow-wrap:anywhere}.memory-original-status[hidden]{display:none!important}.drive-reconnect-warning{color:inherit!important;background:rgba(211,153,73,.18)!important;border-color:rgba(211,153,73,.5)!important}.memory-preview-unavailable{padding:12px;text-align:center;max-width:100%;overflow-wrap:anywhere}</style>
 <style>
 .jn-startup-logo{display:block;width:min(210px,65vw);height:auto;max-height:106px;object-fit:contain}
@@ -522,7 +522,7 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
   <script src="./assets/js/family-editorial.js?v=guest-art-1"></script>
   <script src="./app.js?v=jn-002-4-interactions-1"></script>
 
-  <script src="./assets/js/registration.js?v=jn-002-3-guest-art-1"></script>
+  <script src="./assets/js/registration.js?v=jn-004-4"></script>
   <script src="./assets/js/mobile-viewport.js?v=jn-002-3-recovery-2"></script>
 <style id="family-settings-layout-fix">
 html:root body #familySettingsPage #familySettingsTabs{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch;justify-content:flex-start;gap:4px;width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:5px 0 8px;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);margin:0 0 22px;box-sizing:border-box}
@@ -789,14 +789,9 @@ html:root body #familySettingsPage #familyNameSettings .family-setting-actions{d
 html:root body #familySettingsPage #saveFamilySettings{grid-column:2;grid-row:2}
 html:root body #familySettingsPage #familySettingsMessage{grid-column:1/-1}
 html:root body #familySettingsPage[data-settings-tab="general"] #spaceMemberSettings:not([hidden]){order:-3;display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
-html:root body #familySettingsPage[data-settings-tab="general"] #spaceSharedSettings:not([hidden]){order:-2;display:grid!important;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:8px 12px}
-html:root body #familySettingsPage[data-settings-tab="general"] #spaceSharedSettings>.family-profile-preview{grid-column:1/3;grid-row:1}
-html:root body #familySettingsPage[data-settings-tab="general"] #spaceSharedSettings>.space-photo-actions:has([data-photo-pick="familyPhoto"]){grid-column:3;grid-row:1}
-html:root body #familySettingsPage[data-settings-tab="general"] #spaceSharedSettings>strong{grid-column:2;grid-row:2;align-self:end;margin-top:12px}
-html:root body #familySettingsPage[data-settings-tab="general"] #spaceSharedSettings>p{grid-column:2;grid-row:3;align-self:start;margin:0}
-html:root body #familySettingsPage[data-settings-tab="general"] #spaceCoverPreview{grid-column:1;grid-row:2/4;width:48px!important;height:48px!important;min-height:48px!important;aspect-ratio:1;border-radius:50%;overflow:hidden}
+html:root body #familySettingsPage[data-settings-tab="general"] #spaceSharedSettings:not([hidden]){order:-2;display:grid!important;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px 12px}
+html:root body #familySettingsPage[data-settings-tab="general"] #spaceCoverPreview{grid-column:1;width:48px!important;height:48px!important;min-height:48px!important;aspect-ratio:1;border-radius:50%;overflow:hidden}
 html:root body #familySettingsPage[data-settings-tab="general"] #spaceCoverPreview span{font-size:9px!important}
-html:root body #familySettingsPage[data-settings-tab="general"] #spaceSharedSettings>.space-photo-actions:has([data-photo-pick="coverPhoto"]){grid-column:3;grid-row:2/4}
 html:root body #familySettingsPage[data-settings-tab="general"] :is(#spaceMemberSettings,#spaceSharedSettings) .family-profile-placeholder{width:48px!important;height:48px!important;flex:0 0 48px!important}
 html:root body #familySettingsPage[data-settings-tab="general"] :is(#spaceMemberSettings,#spaceSharedSettings) .space-photo-actions{display:flex!important;justify-content:flex-end;flex-wrap:wrap;gap:5px;margin:0;max-width:290px}
 html:root body #familySettingsPage[data-settings-tab="general"] #familyStorageCard:not([hidden]){order:1;display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}
