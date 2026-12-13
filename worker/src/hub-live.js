@@ -74,7 +74,7 @@ export async function notifyRoomAccounts(env,ids,scope){
  if(!env.HUB_LIVE||!["calendar","calendar-private","kitchen","personal","memories"].includes(scope))return;
  const recipients=[...new Set(ids.filter(Boolean))];
  for(let i=0;i<recipients.length;i+=5){
-  await Promise.allSettled(recipients.slice(i,i+5).map(id=>liveChannel(env,"account",id).fetch("https://hub.internal/room-"+scope,{method:"POST"})));
+  const results=await Promise.allSettled(recipients.slice(i,i+5).map(async id=>{const response=await liveChannel(env,"account",id).fetch("https://hub.internal/room-"+scope,{method:"POST"});if(!response.ok)throw Error("Room signal rejected");}));if(scope==="memories"&&results.some(r=>r.status==="rejected"))console.warn("Memory live delivery failed",{failed:results.filter(r=>r.status==="rejected").length});
  }
 }
 
