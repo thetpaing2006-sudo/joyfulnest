@@ -425,3 +425,6 @@ html:root body .page-shell #dashboard #familyHomeMembers .family-home-member>:is
 /* Account-only state is based on the absence of a primary family, not the visited role. */
 html:root body #familySettingsPage[data-settings-scope="account"] .family-settings-grid>section:not(#personalPreferencesCard){display:none!important}
 html:root body #familySettingsPage #personalGoogleLink[hidden]{display:none!important}
+
+/* English card headings already identify the room; avoid duplicated headings. */
+html[lang="en"] #familyHomeRooms .family-space-room:not([data-my-family]) > .card-kicker{visibility:hidden!important;}
