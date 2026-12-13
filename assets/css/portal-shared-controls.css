@@ -159,3 +159,34 @@ html:root body #familySettingsPage[data-settings-tab="personal"] .family-setting
 html:root body #familySettingsPage[data-settings-tab="personal"] .family-settings-grid>section:not(#personalPreferencesCard),html:root body #familySettingsPage[data-settings-role="guest"] .family-settings-grid>section:not(#personalPreferencesCard){display:none!important}
 html:root body #personalPreferencesCard label{display:grid;gap:6px;min-width:0}
 html:root body #personalPreferencesCard select{width:100%;max-width:100%;min-width:0}
+
+/* UX-002 — scoped public authentication controls, existing theme tokens. */
+html:root body #loginPage .login-card :is(.submit-button,.auth-google,.auth-secondary),
+html:root body dialog.jn-auth-registration :is(.submit-button,.auth-google,.auth-secondary),
+html:root body dialog.jn-waiting-lobby :is(.submit-button,.auth-secondary) {
+  box-sizing:border-box;min-height:44px;max-width:100%;width:100%;padding:10px 14px;
+  display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;
+  text-align:center;line-height:1.55;white-space:normal;overflow-wrap:anywhere;
+}
+html:root body #loginPage .auth-registration-actions{display:grid;grid-template-columns:1fr;gap:12px}
+html:root body #loginPage .auth-registration-actions .auth-google{order:-1}
+html:root body #loginPage .form-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+html:root body #loginPage .form-meta .remember{display:flex;align-items:center;gap:8px}
+html:root body #loginPage .password-wrap{position:relative}
+html:root body #loginPage .password-wrap input{padding-inline-end:52px!important;min-height:48px;box-sizing:border-box}
+html:root body #loginPage #showPassword{width:44px;min-height:44px;display:grid;place-items:center}
+html:root body dialog.jn-auth-registration{width:min(460px,calc(100% - 24px));padding:clamp(16px,4vw,28px);scroll-padding:16px}
+html:root body dialog.jn-auth-registration .registration-heading{flex-wrap:nowrap;gap:12px}
+html:root body dialog.jn-auth-registration .registration-heading button{width:auto;flex:none}
+html:root body dialog.jn-auth-registration .registration-heading h2{font-size:clamp(20px,5vw,26px);line-height:1.5;margin:0;flex:1;min-width:0}
+html:root body dialog.jn-auth-registration .jn-auth-step{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
+html:root body dialog.jn-auth-registration .jn-auth-step[hidden]{display:none!important}
+html:root body dialog.jn-auth-registration .jn-auth-step-label{font-size:13px;color:var(--jn-muted-ink,var(--muted));margin:0}
+html:root body dialog.jn-auth-registration .registration-form label:not(.registration-consent){display:grid;gap:6px}
+html:root body dialog.jn-auth-registration .registration-form :is(input:not([type=checkbox]),select){width:100%;min-height:44px;box-sizing:border-box}
+html:root body dialog.jn-auth-registration .registration-consent{display:flex;align-items:flex-start;gap:10px;line-height:1.65}
+html:root body dialog.jn-auth-registration .registration-consent input{width:20px;height:20px;flex:0 0 20px;margin-top:3px}
+html:root body dialog.jn-auth-registration .form-message:empty{display:none}
+html:root body :is(#loginPage,dialog.jn-auth-registration,dialog.jn-waiting-lobby) :is(button,a,input,select):focus-visible{outline:2px solid var(--portal-gold,#ad9863);outline-offset:2px}
+html:root[lang="my"] body :is(#loginPage,dialog.jn-auth-registration,dialog.jn-waiting-lobby) :is(h2,p,label,button,a){letter-spacing:normal!important;line-height:1.7}
+@media(max-width:760px){html:root body #loginPage input:not([type=checkbox]){font-size:16px!important}}
