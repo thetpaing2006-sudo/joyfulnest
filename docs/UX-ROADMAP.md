@@ -11,7 +11,7 @@ Decision 2026-12-13: continue the existing portal, page by page. Preserve its id
 ## Core journey order
 | ID | Scope | Acceptance focus | Status |
 |---|---|---|---|
-| UX-001 | Public landing | clear join/login, compact header, responsive sections, app install, navigation | PR #191; source audit + draft changes; visual CI pending |
+| UX-001 | Public landing | clear join/login, compact header, responsive sections, app install, navigation | PR #191 merged; 16/16 offline browser matrix; production version/UAT pending |
 | UX-002 | Login, registration, waiting lobby | account linking, password reveal, clear next step, no loops | pending journey review |
 | UX-003 | Family Selector | one familiar selector, separate invitation interaction, guest vs member entry | pending |
 | UX-004 | Family Home | clear hierarchy, compact nav, consistent cards, viewer-relative family | pending |
@@ -43,6 +43,9 @@ These are product proposals, not implemented functionality. Keep existing archit
 | WOW-006 | First five minutes | Friendly optional setup steps, first album/photo and first invite; dismissible and resumable | No invasive prompts or dark patterns; onboarding and sharing permission boundaries remain separate. |
 
 Proposed rollout: first-time experience and demo as the acquisition surface; Magic Memory Story as the signature differentiator after Memories security/UX gate; Question and Check-in as low-cost recurring engagement; On This Day after date correctness and access rules. Evaluate time-to-first-use, successful story creation, voluntary return, sharing/revocation correctness, loading performance and infrastructure costs using privacy-preserving aggregate metrics only if explicitly implemented.
+
+## Live audit and release evidence
+See [UX-LIVE-AUDIT.md](UX-LIVE-AUDIT.md) for PR #191 test results and read-only production owner walkthrough. Observations do not constitute acceptance.
 
 ## Existing open issues to carry forward
 - JN-004.5 mobile photo picker frame/scroll and selector layout require actual retest; JN-004.6 shared personal account preferences/profile photo ownership incomplete; Guest admin denial previously passed.
