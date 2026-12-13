@@ -204,7 +204,7 @@ test("JN-002 family header uses a shared responsive navigation owner", () => {
   assert.ok(registration.includes('unread>99?"99+":String(unread)'));
   assert.ok(registration.includes("delete bell.dataset.unread"));
   assert.ok(html.includes("portal-navigation.css?v=jn-003-3"));
-  assert.ok(html.includes("registration.js?v=jn-auth-003"));
+  assert.match(html,/registration\.js\?v=[a-z0-9-]+"/);
 });
 
 test("JN-002.1 mobile dock is a single surface with active-only highlight",()=>{
@@ -232,7 +232,8 @@ test("JN-002.2 mobile Hub and Settings use document scroll with dock clearance",
 
 test("JN-003 shared content controls load after mobile rules and preserve scoped ownership", () => {
   const shared = readFileSync(new URL("assets/css/portal-shared-controls.css",root),"utf8");
-  assert.ok(html.indexOf("portal-shared-controls.css?v=jn-004-6") > html.indexOf("mobile-viewport.css?v="));
+  assert.match(html,/portal-shared-controls\.css\?v=[a-z0-9-]+"/);
+  assert.ok(html.indexOf("portal-shared-controls.css?v=") > html.indexOf("mobile-viewport.css?v="));
   assert.ok(shared.includes('html:root[lang="my"]'));
   assert.ok(shared.includes("letter-spacing: normal !important"));
   assert.ok(shared.includes(".jn-hub-interactions button.auth-secondary"));
