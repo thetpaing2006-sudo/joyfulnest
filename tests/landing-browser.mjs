@@ -64,6 +64,11 @@ try {
           await account.locator('input[name="displayName"]').fill('Fixture Name');
           await account.locator('input[name="email"]').fill('fixture@example.test');
           await account.locator('input[name="password"]').fill('Fixture-password-123');
+          await account.locator('input[name="confirmPassword"]').fill('Different-password-123');
+          await account.locator('button[type="submit"]').click();
+          assert.ok(await account.isVisible(),'Mismatch must not advance registration');
+          assert.equal(await account.locator('input[name="confirmPassword"]').evaluate(e=>e.validity.customError),true);
+          await account.locator('input[name="confirmPassword"]').fill('Fixture-password-123');
           await account.locator('button[aria-pressed]').click();
           assert.equal(await account.locator('input[name="password"]').getAttribute('type'),'text');
           await account.locator('button[aria-pressed]').click();
