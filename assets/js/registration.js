@@ -69,7 +69,7 @@
      if(Date.now()-pong>75000){reconnect();return}
      try{ws.send("ping")}catch{reconnect()}
      // Recover a missed live signal without polling every 30 seconds.
-     if(Date.now()-lastRead>=300000)update();
+     if(Date.now()-lastRead>=300000){update();if(!inline){window.dispatchEvent(new Event("jn-live-hub"));window.dispatchEvent(new CustomEvent("jn-live-room",{detail:"all"}));}}
     },30000);
    };
    ws.onmessage=e=>{
