@@ -234,3 +234,8 @@ html:root body dialog.jn-visual-tree .registration-heading button{width:auto;fle
 .jn-tree-node.is-viewer .jn-tree-avatar{outline:2px solid #76927a;outline-offset:3px;}
 .jn-tree-node strong,.jn-tree-node small{font-size:14px;line-height:1.5;letter-spacing:normal;background:var(--jn-paper);border-radius:4px;padding:0 3px;}
 .jn-tree-node small{font-size:12px;}
+
+/* UX-003.2 recovery: keep captions clear and unresolved members outside the generations. */
+.jn-tree-node strong,.jn-tree-node small{background:transparent;padding:0;}
+.jn-tree-unlinked{margin:0;text-align:center;border-top:1px solid var(--portal-gold,#ad9863);padding-top:16px;font-size:14px;}
+.jn-tree-row{gap:28px;}
