@@ -202,7 +202,7 @@
 }
 function familySwitcher(host){
  if(host.querySelector(".jn-family-switcher"))return;
- const launch=E("button","auth-secondary jn-family-switcher",T("Family selector","မိသားစု ရွေးချယ်ရန်"));launch.type="button";host.append(launch);
+ const launch=E("button","auth-secondary jn-family-switcher",T("Family selector","မိသားစု ရွေးချယ်ရန်"));launch.type="button";launch.setAttribute("aria-label",launch.textContent);launch.title=launch.textContent;host.append(launch);
  const home=document.getElementById("familyHomeContent"),intro=home.querySelector(".family-home-intro");
  const visit=E("section","jn-guest-visit");visit.hidden=true;intro.after(visit);
  const heading=E("div","jn-guest-welcome"),rooms=E("div","family-space-room-grid"),room=E("section","jn-guest-room");room.hidden=true;visit.append(heading,rooms,room);
@@ -227,7 +227,7 @@ function familySwitcher(host){
  }
  window.JoyfulnestGuestShortcuts=()=>{
   const u=window.currentJoyfulnestUser,isGuest=u?.role==="guest",next=isGuest?u.id+":"+u.familyId:"";
-  visit.hidden=!isGuest;intro.hidden=isGuest;host.classList.toggle("jn-guest-header",isGuest);launch.textContent=T("Family selector","မိသားစု ရွေးချယ်ရန်");
+  visit.hidden=!isGuest;intro.hidden=isGuest;host.classList.toggle("jn-guest-header",isGuest);launch.textContent=T("Family selector","မိသားစု ရွေးချယ်ရန်");launch.setAttribute("aria-label",launch.textContent);launch.title=launch.textContent;
   if(next!==identity){identity=next;closeRoom();}
   if(!isGuest)return;
   if(guestLanguage!==document.documentElement.lang){guestLanguage=document.documentElement.lang;if(activeRoom==="settings")showRoom("settings");else if(activeRoom){const previous=room.querySelector("textarea")?.value;const active=activeRoom;showRoom(active);if(previous){const observer=new MutationObserver(()=>{const draft=room.querySelector("textarea");if(draft){draft.value=previous;observer.disconnect()}});observer.observe(room,{childList:true,subtree:true});setTimeout(()=>observer.disconnect(),5000)}}}
