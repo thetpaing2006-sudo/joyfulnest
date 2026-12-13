@@ -67,6 +67,7 @@ try {
           await registration.waitFor();
           const account=registration.locator('fieldset').nth(0),profile=registration.locator('fieldset').nth(1);
           assert.ok(await account.isVisible());
+          assert.equal(await account.locator('a.auth-google svg').count(),1,'Registration Google action retains brand icon');
           assert.ok(!(await profile.isVisible()));
           await account.locator('input[name="displayName"]').fill('Fixture Name');
           await account.locator('input[name="email"]').fill('fixture@example.test');
