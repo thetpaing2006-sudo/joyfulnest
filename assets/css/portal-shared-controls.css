@@ -354,3 +354,36 @@ html:root body .page-shell #memoriesPage #memoryAlbumsOverview #manusAlbumContro
  display:inline-block!important;visibility:visible!important;opacity:1!important;position:static!important;flex:0 0 auto!important;width:auto!important;max-width:none!important;height:auto!important;clip:auto!important;clip-path:none!important;overflow:visible!important;color:inherit!important;font-size:13px!important;line-height:1.6!important;white-space:nowrap!important;text-indent:0!important;
 }
 html:root body .page-shell #memoriesPage #memoryAlbumsOverview #manusAlbumControls #createMemoryAlbum.archive-new-album>svg{stroke:currentColor!important;flex:0 0 18px!important}
+
+/* Authenticated portal typography; Noto Sans Myanmar is already loaded in index.html. */
+html:root body :is(#dashboard,#familyHubPage,#memoriesPage,#familyRoomPage,#familyFinancePage,#familyMobileNav) :is(p,small,label,button,input,textarea,select,span,strong,h1,h2,h3,h4),
+html:root body :is(.memory-photo-info-dialog,.jn-family-selector,.jn-visual-tree) :is(p,small,label,button,input,textarea,select,span,strong,h1,h2,h3,h4){
+ font-family:var(--font-english-ui,Inter),"Noto Sans Myanmar",var(--font-myanmar-body,"MyanmarSansPro"),sans-serif!important;
+}
+html:root[lang="my"] body :is(#dashboard,#familyHubPage,#memoriesPage,#familyRoomPage,#familyFinancePage,#familyMobileNav) :is(p,small,label,button,input,textarea,select,span){
+ font-weight:400;line-height:1.6;letter-spacing:normal!important;
+}
+html:root body :is(#dashboard,#familyHubPage,#memoriesPage,#familyRoomPage,#familyFinancePage) :is(.auth-secondary,.family-home-link,.home-relationship-badge,.family-home-action,.jn-album-return,.memory-share-button,.memory-draft-info,#albumDetailAddMedia):not([hidden]){
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;line-height:1.6!important;white-space:normal;min-width:0;
+}
+html:root body #memoriesPage #albumDetailAddMedia[hidden]{display:none!important}
+html:root body #memoriesPage #memoryAlbumDetailGallery .memory-album-photo-view-heading{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:12px;margin-bottom:12px;min-width:0}
+html:root body #memoriesPage #memoryAlbumDetailGallery .memory-album-photo-view-heading h2{min-width:0;overflow-wrap:anywhere;margin:0;font-size:20px!important;line-height:1.6!important}
+html:root body #memoriesPage #albumDetailAddMedia{flex:0 0 auto;min-height:40px;padding:7px 14px!important;border-radius:999px!important;font-size:14px!important}
+html:root body #memoriesPage #memoryAlbumDetailGallery #memoryAlbumPhotoGrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:auto!important;align-items:start!important;gap:12px!important}
+html:root body #memoriesPage #memoryAlbumPhotoGrid .memory-photo-card{min-width:0!important;max-width:100%!important;width:100%!important;margin:0!important;grid-column:auto!important}
+html:root body #memoriesPage #memoryAlbumPhotoGrid .memory-media-preview{width:100%!important;aspect-ratio:4/5!important;height:auto!important;min-height:0!important;overflow:hidden!important}
+html:root body #memoriesPage #memoryAlbumPhotoGrid .memory-media-preview>img{width:100%!important;height:100%!important;object-fit:cover!important}
+html:root body #memoriesPage #memoryAlbumPhotoGrid .memory-empty-state{grid-column:1/-1}
+html:root body #memoriesPage #memorySelectedPreview{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:1fr!important;align-items:stretch!important;gap:12px!important}
+html:root body #memoriesPage #memorySelectedPreview>:is(.memory-selected-item,.memory-draft-add){min-width:0!important;height:100%!important;min-height:0!important;box-sizing:border-box!important;align-self:stretch!important}
+html:root body #memoriesPage #memorySelectedPreview .memory-selected-item{grid-template-rows:auto min-content min-content;align-content:start}
+html:root body #memoriesPage #memorySelectedPreview .memory-draft-add{display:flex!important;align-items:center!important;justify-content:center!important;aspect-ratio:auto!important;white-space:normal;text-align:center;line-height:1.6!important}
+html:root body #memoriesPage #memorySelectedPreview .memory-selected-item>div:first-child{aspect-ratio:1!important;min-height:0!important}
+html:root body #memoriesPage #memoryUploadNote .memory-composer-heading h2{line-height:1.6!important}
+@media(min-width:760px){html:root body #memoriesPage #memorySelectedPreview{grid-template-columns:repeat(auto-fill,minmax(135px,1fr))!important}}
+@media(max-width:760px){
+ html:root body.jn-mobile-dock-active .page-shell:has(#memoriesPage:not([hidden])){padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}
+ html:root body #memoriesPage .jn-album-return-footer{padding-block:16px!important}
+ html:root body #memoriesPage .memories-privacy{margin-block:16px 24px!important}
+}
