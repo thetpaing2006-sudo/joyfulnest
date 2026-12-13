@@ -20,7 +20,7 @@ try {
           const url = new URL(route.request().url());
           if (url.origin !== origin) return route.abort();
           if (url.pathname.startsWith('/api/')) {
-            if (url.pathname === '/api/auth/families' && route.request().method()==='GET') return route.fulfill({status:200,json:{currentFamilyId:'home',families:[{id:'visit',name:'Fixture guest family',role:'guest',relationshipKind:'spouse_parents',nickname:'Fixture grandparents'},{id:'home',name:'Fixture home',role:'owner'}]}});
+            if (url.pathname === '/api/auth/families' && route.request().method()==='GET') return route.fulfill({status:200,json:{currentFamilyId:'home',families:[{id:'visit',name:'Fixture guest family',role:'guest',relationshipKind:'spouse_parents',relationshipOverride:'auto',suggestedRelationshipKind:'spouse_parents',nickname:'Fixture grandparents'},{id:'home',name:'Fixture home',role:'owner'}]}});
             if (!['GET','HEAD'].includes(route.request().method())) return route.fulfill({status:403,body:'Fixture writes forbidden'});
             return route.fulfill({status:200,json:{authenticated:false}});
           }
@@ -129,7 +129,7 @@ try {
           await selector.locator('.jn-family-label-edit').nth(1).click();
           const labelForm=selector.locator('.jn-family-label-form');
           assert.ok(await labelForm.isVisible());
-          assert.equal(await labelForm.locator('select').inputValue(),'spouse_parents');
+          assert.equal(await labelForm.locator('select').inputValue(),'auto');
           assert.equal(await labelForm.locator('input').inputValue(),'Fixture grandparents');
           await labelForm.locator('input').fill('Unsaved edit');
           await labelForm.locator('button').last().click();
