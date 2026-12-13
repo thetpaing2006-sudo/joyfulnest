@@ -22,3 +22,7 @@ Inspect existing typography scales, Myanmar tracking, control sizing and respons
 
 ## JN-003.1 UAT — 2026-12-12
 PR #177 merged. Owner reports 16/18 Pass; English legibility and compact desktop buttons failed. Additional defects: overlapping controls/inputs and mouse wheel stalls over Hub posts. Myanmar tracking and line-height, mobile controls/forms, guest interactions, navigation, both themes and album regression passed. JN-003.2 scoped recovery: scrolling chain, desktop control/grid spacing and English feed reading hierarchy; CI and targeted production UAT pending. No preview DB or runtime data writes.
+
+
+## JN-004.1 — 2026-12-13
+PRs #178 and #179 merged (main `3a521f2`); JN-003.2/3 visual acceptance not complete. Owner elects to continue with minor visual defects retained in backlog; no blanket acceptance. JN-004.1 first scoped slice: normalize native registration/family selector, profile biography and photo picker bounds; wrap dialog headings and long home-card content; retain original theme, artwork and authorization. Source contract and actual visual UAT required; no database changes.
