@@ -391,3 +391,23 @@ html:root body #memoriesPage #memoryUploadNote .memory-composer-heading h2{line-
 /* Home family actions share a single spacing and sizing context. */
 html:root body .page-shell #dashboard #familyHomeMemberActions{display:grid;gap:8px;min-width:0;margin-top:8px}
 html:root body .page-shell #dashboard #familyHomeMemberActions>button{display:inline-flex;align-items:center;justify-content:center;width:100%!important;min-height:44px!important;margin:0!important;padding:8px 12px!important;font-size:14px!important;line-height:1.6!important;font-weight:500;white-space:normal;text-align:center}
+
+/* Composer is mounted directly under body, not within #memoriesPage. */
+html:root body #memoryUploadNote .memory-composer-album[hidden],html:root body #memoryComposerAlbumContext[hidden]{display:none!important}
+html:root body #memoryUploadNote .memory-composer-dialog{font-family:var(--jn-type-ui,Inter),"Noto Sans Myanmar",sans-serif!important;color:var(--jn-ink);padding:clamp(16px,3vw,24px)!important;max-width:640px!important;gap:12px!important}
+html:root body #memoryUploadNote .memory-composer-heading{gap:12px;align-items:flex-start}
+html:root body #memoryUploadNote .memory-composer-heading h2{font-size:clamp(20px,4vw,26px)!important;line-height:1.6!important;margin:0!important}
+html:root body #memoryUploadNote .memory-composer-heading p{font-size:13px!important;line-height:1.6!important;margin:4px 0!important}
+html:root body #memoryUploadNote.is-album-context .memory-composer-heading .card-kicker,html:root body #memoryUploadNote.is-album-context .memory-composer-heading h2+p{display:none!important}
+html:root body #memoryComposerAlbumContext{font-size:14px;line-height:1.6;color:var(--jn-muted-ink);overflow-wrap:anywhere;margin:0}
+html:root body #memoryUploadNote #memorySelectedPreview{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:1fr!important;align-items:stretch!important;gap:12px!important}
+html:root body #memoryUploadNote #memorySelectedPreview.is-empty{grid-template-columns:minmax(0,1fr)!important}
+html:root body #memoryUploadNote #memorySelectedPreview.is-empty .memory-draft-add{min-height:112px!important}
+html:root body #memoryUploadNote #memorySelectedPreview>:is(.memory-selected-item,.memory-draft-add){min-width:0!important;height:100%!important;box-sizing:border-box!important;align-self:stretch!important;border-radius:12px!important}
+html:root body #memoryUploadNote #memorySelectedPreview .memory-selected-item{grid-template-rows:auto min-content min-content;align-content:start}
+html:root body #memoryUploadNote #memorySelectedPreview .memory-draft-add{display:flex!important;align-items:center!important;justify-content:center!important;aspect-ratio:auto!important;white-space:normal;text-align:center;line-height:1.6!important}
+html:root body #memoryUploadNote :is(button,select,input,textarea),html:root body .memory-photo-info-dialog :is(button,textarea){font-family:var(--font-english-ui,Inter),"Noto Sans Myanmar",sans-serif!important;line-height:1.6!important;font-size:14px!important}
+html:root body #memoryUploadNote .memory-share-button{display:inline-flex!important;align-items:center;justify-content:center;min-height:44px!important}
+html:root body #memoryUploadNote #memoryUploadStatus:empty{display:none}
+html:root body #memoryUploadNote .memory-composer-footer{gap:12px}
+@media(min-width:760px){html:root body #memoryUploadNote #memorySelectedPreview:not(.is-empty){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
