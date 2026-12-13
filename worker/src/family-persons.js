@@ -17,11 +17,13 @@ export async function handleFamilyPersons(request,env,session,{json,readJson}){
  if(birth&&(!/^\d{4}-\d{2}-\d{2}$/.test(birth)||!Number.isFinite(Date.parse(birth))||new Date(birth).toISOString().slice(0,10)!==birth||birth>now.slice(0,10)))return json({error:"Invalid birth date."},400);
  if(gender&&!["female","male","nonbinary","self_described","prefer_not_to_say"].includes(gender))return json({error:"Invalid gender."},400);
  if(!await db.prepare("SELECT id FROM family_persons WHERE family_id=? AND id=?").bind(f,related).first())return json({error:"Related person not found."},404);
+ const other=String(b.otherParentId||"");if(other&&(relation!=="child"||other===related||!await db.prepare("SELECT id FROM family_persons WHERE family_id=? AND id=?").bind(f,other).first()))return json({error:"Invalid additional parent."},400);
  const id=crypto.randomUUID();
  await db.batch([
  db.prepare("INSERT INTO family_persons(id,family_id,display_name,birth_date,gender,biography,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,f,name,birth||null,gender||null,bio||null,now,now),
  db.prepare("INSERT INTO family_relationships(family_id,person_id,related_person_id,relation) VALUES(?,?,?,?)").bind(f,id,related,relation),
- db.prepare("INSERT INTO family_relationships(family_id,person_id,related_person_id,relation) VALUES(?,?,?,?)").bind(f,related,id,relations[relation])
+ db.prepare("INSERT INTO family_relationships(family_id,person_id,related_person_id,relation) VALUES(?,?,?,?)").bind(f,related,id,relations[relation]),
+ ...(other?[db.prepare("INSERT INTO family_relationships(family_id,person_id,related_person_id,relation) VALUES(?,?,?,?)").bind(f,id,other,"child"),db.prepare("INSERT INTO family_relationships(family_id,person_id,related_person_id,relation) VALUES(?,?,?,?)").bind(f,other,id,"parent")]:[])
  ]);
  return json({id,displayName:name},201);
 }
