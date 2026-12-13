@@ -1,0 +1,49 @@
+name: Android UAT APK
+on:
+  pull_request:
+    paths:
+      - 'android-uat/**'
+      - '.github/workflows/android-uat.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'android-uat/**'
+      - '.github/workflows/android-uat.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build signed UAT APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME"
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          bt="$sdk/build-tools/35.0.0"
+          jar="$sdk/platforms/android-35/android.jar"
+          mkdir -p out/classes out/dex
+          "$bt/aapt2" compile --dir android-uat/res -o out/resources.zip
+          "$bt/aapt2" link -I "$jar" --manifest android-uat/AndroidManifest.xml -o out/unsigned.apk out/resources.zip
+          javac -source 8 -target 8 -bootclasspath "$jar" -d out/classes android-uat/src/com/joyfulnest/uat/MainActivity.java
+          "$bt/d8" --min-api 23 --lib "$jar" --output out/dex out/classes/com/joyfulnest/uat/MainActivity.class
+          (cd out/dex && zip -q ../unsigned.apk classes.dex)
+          "$bt/zipalign" -f 4 out/unsigned.apk out/aligned.apk
+          keytool -genkeypair -keystore out/uat.jks -storepass android -keypass android -alias uat -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Joyfulnest UAT"
+          "$bt/apksigner" sign --ks out/uat.jks --ks-pass pass:android --key-pass pass:android --out out/Joyfulnest-UAT.apk out/aligned.apk
+          "$bt/apksigner" verify --verbose out/Joyfulnest-UAT.apk
+          sha256sum out/Joyfulnest-UAT.apk > out/Joyfulnest-UAT.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Joyfulnest-Android-UAT
+          path: |
+            out/Joyfulnest-UAT.apk
+            out/Joyfulnest-UAT.apk.sha256
+          retention-days: 14
