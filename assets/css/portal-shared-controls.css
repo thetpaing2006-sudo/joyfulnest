@@ -196,3 +196,18 @@ html:root[lang="my"] body :is(#loginPage,dialog.jn-auth-registration,dialog.jn-w
 html:root body dialog.jn-auth-registration .jn-auth-password-wrap{position:relative;min-width:0;width:100%}
 html:root body dialog.jn-auth-registration .jn-auth-password-wrap input{padding-inline-end:52px!important;min-height:48px!important}
 html:root body dialog.jn-auth-registration .jn-auth-password-eye{position:absolute;inset-inline-end:2px;top:50%;transform:translateY(-50%);width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;display:grid!important;place-items:center;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;cursor:pointer}
+
+/* UX-003: scoped selector geometry and state feedback. */
+html:root body dialog.jn-family-selector{box-sizing:border-box;width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;}
+html:root body dialog.jn-family-selector .registration-heading{display:flex;align-items:center;gap:12px;flex-wrap:nowrap;}
+html:root body dialog.jn-family-selector .registration-heading h2{font-size:clamp(20px,5vw,26px);line-height:1.5;min-width:0;margin:0;flex:1;}
+html:root body dialog.jn-family-selector .jn-family-options:not([hidden]){display:grid;gap:8px;margin-block:12px;}
+html:root body dialog.jn-family-selector .jn-family-option{display:grid!important;grid-template-columns:40px minmax(0,1fr) 20px;align-items:center;gap:10px;text-align:start;min-height:64px;padding:10px!important;border-radius:14px;}
+html:root body dialog.jn-family-selector .jn-family-option[aria-current=true]{border-color:var(--portal-gold,#ad9863);}
+html:root body dialog.jn-family-selector .jn-family-option-copy{display:grid;gap:4px;overflow-wrap:anywhere;}
+html:root body dialog.jn-family-selector .jn-family-option-avatar{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--jn-paper);}
+html:root body dialog.jn-family-selector [hidden]{display:none!important;}
+html:root body dialog.jn-family-selector .form-message:empty{display:none;}
+html:root body dialog.jn-family-selector :is(button,input){min-height:44px;box-sizing:border-box;}
+html:root body dialog.jn-family-selector input{font-size:16px!important;width:100%;}
+html:root[lang=my] body dialog.jn-family-selector :is(h2,p,small,button){letter-spacing:normal;line-height:1.7;}
