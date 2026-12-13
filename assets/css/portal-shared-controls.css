@@ -196,3 +196,41 @@ html:root[lang="my"] body :is(#loginPage,dialog.jn-auth-registration,dialog.jn-w
 html:root body dialog.jn-auth-registration .jn-auth-password-wrap{position:relative;min-width:0;width:100%}
 html:root body dialog.jn-auth-registration .jn-auth-password-wrap input{padding-inline-end:52px!important;min-height:48px!important}
 html:root body dialog.jn-auth-registration .jn-auth-password-eye{position:absolute;inset-inline-end:2px;top:50%;transform:translateY(-50%);width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;display:grid!important;place-items:center;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;cursor:pointer}
+
+/* UX-003: scoped selector geometry and state feedback. */
+html:root body dialog.jn-family-selector{box-sizing:border-box;width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;}
+html:root body dialog.jn-family-selector .registration-heading{display:flex;align-items:center;gap:12px;flex-wrap:nowrap;}
+html:root body dialog.jn-family-selector .registration-heading h2{font-size:clamp(20px,5vw,26px);line-height:1.5;min-width:0;margin:0;flex:1;}
+html:root body dialog.jn-family-selector .jn-family-options:not([hidden]){display:grid;gap:8px;margin-block:12px;}
+html:root body dialog.jn-family-selector .jn-family-option{display:grid!important;grid-template-columns:40px minmax(0,1fr) 20px;align-items:center;gap:10px;text-align:start;min-height:64px;padding:10px!important;border-radius:14px;}
+html:root body dialog.jn-family-selector .jn-family-option[aria-current=true]{border-color:var(--portal-gold,#ad9863);}
+html:root body dialog.jn-family-selector .jn-family-option-copy{display:grid;gap:4px;overflow-wrap:anywhere;}
+html:root body dialog.jn-family-selector .jn-family-option-avatar{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--jn-paper);}
+html:root body dialog.jn-family-selector [hidden]{display:none!important;}
+html:root body dialog.jn-family-selector .form-message:empty{display:none;}
+html:root body dialog.jn-family-selector :is(button,input){min-height:44px;box-sizing:border-box;}
+html:root body dialog.jn-family-selector input{font-size:16px!important;width:100%;}
+html:root[lang=my] body dialog.jn-family-selector :is(h2,p,small,button){letter-spacing:normal;line-height:1.7;}
+
+/* UX-003.1 — keep the selector header glass continuous; align invitation controls. */
+html:root body dialog.jn-family-selector .registration-heading{position:static;background:transparent!important;padding:0 0 12px;box-shadow:none;border:0;}
+html:root body dialog.jn-family-selector .registration-form:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px;}
+html:root body dialog.jn-family-selector .registration-form :is(input,button){width:100%!important;min-width:0;min-height:48px!important;height:auto;box-sizing:border-box;margin:0!important;border-radius:12px!important;padding:10px 14px!important;line-height:1.5;}
+
+/* UX-003.2 — circular profile graph, scoped to the read-only family tree dialog. */
+html:root body dialog.jn-visual-tree{width:min(900px,calc(100% - 24px));max-width:900px;max-height:calc(100dvh - 24px);box-sizing:border-box;padding:16px;overflow:auto;}
+html:root body dialog.jn-visual-tree .registration-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;background:transparent;}
+html:root body dialog.jn-visual-tree .registration-heading h2{margin:0;font-size:clamp(20px,4vw,28px);}
+html:root body dialog.jn-visual-tree .registration-heading button{width:auto;flex:none;min-height:44px;}
+.jn-tree-scroll{overflow:auto;overscroll-behavior:contain;max-width:100%;padding:12px 0;}
+.jn-tree-chart{position:relative;display:grid;gap:44px;width:max-content;min-width:100%;padding:12px;box-sizing:border-box;isolation:isolate;}
+.jn-tree-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;overflow:visible;}
+.jn-tree-lines path{fill:none;stroke:var(--portal-gold,#ad9863);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;}
+.jn-tree-lines .jn-tree-spouse{stroke-width:2.5;}
+.jn-tree-row{display:flex;justify-content:center;align-items:flex-start;gap:20px;}
+.jn-tree-node{width:112px;flex:0 0 112px;display:grid;justify-items:center;gap:5px;text-align:center;overflow-wrap:anywhere;}
+.jn-tree-avatar{width:64px;height:64px;display:grid;place-items:center;border-radius:50%;overflow:hidden;background:var(--jn-paper,#eee6d9);color:var(--jn-ink,#514735);border:2px solid var(--portal-gold,#ad9863);font-size:24px;box-sizing:border-box;}
+.jn-tree-avatar img{width:100%;height:100%;object-fit:cover;display:block;}
+.jn-tree-node.is-viewer .jn-tree-avatar{outline:2px solid #76927a;outline-offset:3px;}
+.jn-tree-node strong,.jn-tree-node small{font-size:14px;line-height:1.5;letter-spacing:normal;background:var(--jn-paper);border-radius:4px;padding:0 3px;}
+.jn-tree-node small{font-size:12px;}

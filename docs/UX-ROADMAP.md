@@ -11,9 +11,9 @@ Decision 2026-12-13: continue the existing portal, page by page. Preserve its id
 ## Core journey order
 | ID | Scope | Acceptance focus | Status |
 |---|---|---|---|
-| UX-001 | Public landing | clear join/login, compact header, responsive sections, app install, navigation | PR #191 merged; 16/16 offline browser matrix; production version/UAT pending |
-| UX-002 | Login, registration, waiting lobby | account linking, password reveal, clear next step, no loops | pending journey review |
-| UX-003 | Family Selector | one familiar selector, separate invitation interaction, guest vs member entry | pending |
+| UX-001 | Public landing | clear join/login, compact header, responsive sections, app install, navigation | PR #191 merged; 16/16 offline browser matrix; production landing confirmed |
+| UX-002 | Login, registration, waiting lobby | account linking, password reveal, clear next step, no loops | PR #193/#194 merged; user accepted auth UI; production verification pending |
+| UX-003 | Family Selector | one familiar selector, separate invitation interaction, guest vs member entry | candidate: scoped selector UI and fixture checks; CI and production UAT pending |
 | UX-004 | Family Home | clear hierarchy, compact nav, consistent cards, viewer-relative family | pending |
 | UX-005 | Living Room | composer, feed scroll, comment keyboard, reaction consistency | pending; preserve JN-002.4 accepted behavior |
 | UX-006 | Memories album list | album-first guest/member UI, cover images, empty states | pending |
@@ -53,3 +53,15 @@ See [UX-LIVE-AUDIT.md](UX-LIVE-AUDIT.md) for PR #191 test results and read-only 
 - Android UAT: user reports Xiaomi Pad 5 app opens after fix and Google login success after existing-account linking. User confirmed password login/link recovery; do not re-test with real credentials automatically.
 - Owner transfer/recovery: design safe request/accept or audited recovery; do not automatically transfer after 30 days without policy validation, notifications and reauthentication.
 - Preserve security matrix, storage cache policy, outbox recovery, collaborative permissions and all unfinished checklist phases.
+
+## UX-003.1 relationship audit (2026-12-13)
+- Existing family-person graph and viewer-specific labels are family-local by design; /family/relations excludes guests. /auth/families returns membership IDs, names and roles only. Do not expose another household's private tree or infer kinship from membership, names, age or gender.
+- Existing resolver handles direct and bounded multi-hop paths; target profile gender and birth dates specialize display, custom viewer labels override defaults. Equal birth dates now have unknown seniority rather than younger. Unknown profile attributes remain neutral.
+- Selector UI refinement: transparent heading, matching invitation controls. Pending CI and visual acceptance.
+- Remaining cross-family integration: explicitly authorized link between a viewer's own relationship graph and a visited household, viewer-private household nickname, invitation/manage-member editing and fallback acquaintance label. Reuse verified family-local edges wherever possible; design explicit link and persistence before implementation, with access-revocation and cross-family isolation tests. Do not treat a family-local person label as a household identifier. No production migration or preview DB testing performed.
+
+- Parent linking defect: relationship manager now offers optional explicit second parent when setting a child relationship. Backend validates both parent IDs inside the active family, writes reciprocal edges in one batch, and rejects conflicting additional-parent relationships. A spouse of a parent is not automatically treated as a parent. In-memory integration tests cover reciprocal and foreign-family denial. CI and real family tree UAT pending; no existing records changed. Cross-household integration remains outstanding.
+
+## UX-003.2 visual tree first slice
+- Read-only private-family viewer dialog, existing authorized member avatar images or initial fallback, viewer-relative labels, generation rows, confirmed parent/spouse connectors only. No guest access added. Existing relationship editor remains separate. Responsive overflow container; rendering and browser geometry not yet verified.
+- Remaining: profile popup integration, zoom/fit and focus navigation, explicit arrow endpoints/legend, complex family layout, authenticated isolated browser fixtures, cross-family links and nickname persistence. Do not mark complete until verified.

@@ -20,6 +20,7 @@ try {
           const url = new URL(route.request().url());
           if (url.origin !== origin) return route.abort();
           if (url.pathname.startsWith('/api/')) {
+            if (url.pathname === '/api/auth/families' && route.request().method()==='GET') return route.fulfill({status:200,json:{currentFamilyId:'home',families:[{id:'visit',name:'Fixture guest family',role:'guest'},{id:'home',name:'Fixture home',role:'owner'}]}});
             if (!['GET','HEAD'].includes(route.request().method())) return route.fulfill({status:403,body:'Fixture writes forbidden'});
             return route.fulfill({status:200,json:{authenticated:false}});
           }
@@ -116,6 +117,44 @@ try {
             await page.locator('#themeToggle').click();
             assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
           }
+          // Exercise the real selector dialog with an isolated API fixture, without authenticating or writing.
+          await page.locator('.jn-family-switcher').evaluate(el=>el.click());
+          const selector=page.locator('dialog.jn-family-selector[open]');
+          await selector.waitFor();
+          await selector.locator('.jn-family-option').first().waitFor();
+          assert.equal(await selector.locator('.jn-family-option').count(),2);
+          assert.equal(await selector.locator('.jn-family-option').first().getAttribute('aria-current'),'true');
+          assert.ok((await selector.boundingBox()).width<=width);
+          await page.screenshot({path:out+'/'+label+'-family-selector.png'});
+          await selector.locator('.jn-family-join').click();
+          assert.ok(await selector.locator('input').isVisible());
+          assert.equal(await selector.locator('input').evaluate(el=>document.activeElement===el),false);
+          assert.ok(!(await selector.locator('.jn-family-options').isVisible()));
+          await selector.locator('button').last().click();
+          await selector.locator('.jn-family-option[aria-current=true]').click();
+          await selector.waitFor({state:'hidden'});
+          // Render the actual private-tree component with synthetic people and no backend access.
+          const treeSource=await readFile(path.join(root,'app.js'),'utf8');
+          const start=treeSource.indexOf(' const treeButton=document.createElement');
+          const end=treeSource.indexOf(' const manage=document.createElement',start);
+          assert.ok(start>=0&&end>start,'Tree renderer source exists');
+          await page.evaluate(({js,lang})=>{
+            const memberHost=document.createElement('div');memberHost.id='treeFixture';document.body.append(memberHost);
+            const rows=[],members={value:[]},isMy=lang==='my',caption=p=>p.relation;
+            const rel={viewerId:'dad',people:[{id:'dad',displayName:'Fixture father',relation:'self'},{id:'mom',displayName:'Fixture mother',relation:'spouse'},{id:'child',displayName:'Fixture daughter',relation:'child'}],edges:[{person_id:'dad',related_person_id:'child',relation:'parent'},{person_id:'mom',related_person_id:'child',relation:'parent'},{person_id:'dad',related_person_id:'mom',relation:'spouse'}]};
+            eval(js);
+          },{js:treeSource.slice(start,end),lang});
+          await page.locator('#treeFixture button').evaluate(el=>el.click());
+          const tree=page.locator('dialog.jn-visual-tree[open]');
+          await tree.waitFor();
+          await page.waitForFunction(()=>document.querySelectorAll('.jn-tree-lines path').length===3);
+          assert.equal(await tree.locator('.jn-tree-avatar').count(),3);
+          const treeBounds=await tree.boundingBox();
+          assert.ok(treeBounds.x>=-1&&treeBounds.x+treeBounds.width<=width+1,'Tree dialog horizontal bounds');
+          await page.screenshot({path:out+'/'+label+'-family-tree.png'});
+          await tree.locator('button').first().click();
+          await tree.waitFor({state:'hidden'});
+          await page.locator('#treeFixture').evaluate(el=>el.remove());
           console.log('PASS',label);
         } catch (error) {
           failures++;
