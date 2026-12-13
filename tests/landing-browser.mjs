@@ -15,12 +15,16 @@ try {
     for (const lang of ['my','en']) {
       for (const theme of ['light','dark']) {
         const label = width+'-'+lang+'-'+theme;
+        let fixturePrimary=true,fixtureSwitched=false,fixtureSwitches=[];
         const ctx = await browser.newContext({viewport:{width,height},serviceWorkers:'block',reducedMotion:'reduce'});
         await ctx.route('**/*', async route => {
           const url = new URL(route.request().url());
           if (url.origin !== origin) return route.abort();
           if (url.pathname.startsWith('/api/')) {
-            if (url.pathname === '/api/auth/families' && route.request().method()==='GET') return route.fulfill({status:200,json:{currentFamilyId:'home',families:[{id:'visit',name:'Fixture guest family',role:'guest',relationshipKind:'spouse_parents',relationshipOverride:'auto',suggestedRelationshipKind:'spouse_parents',nickname:'Fixture grandparents'},{id:'home',name:'Fixture home',role:'owner'}]}});
+            if (url.pathname === '/api/auth/families' && route.request().method()==='GET') return route.fulfill({status:200,json:{currentFamilyId:fixturePrimary?'home':'visit',families:[{id:'visit',name:'Fixture guest family',role:'guest',relationshipKind:'spouse_parents',relationshipOverride:'auto',suggestedRelationshipKind:'spouse_parents',nickname:'Fixture grandparents'},...(fixturePrimary?[{id:'home',name:'Fixture home',role:'owner'}]:[])]}});
+            if(url.pathname==='/api/auth/families'&&route.request().method()==='POST'){const body=route.request().postDataJSON();fixtureSwitches.push(body.familyId);if(!fixturePrimary||body.familyId!=='home')return route.fulfill({status:403,json:{error:'Forbidden'}});fixtureSwitched=true;return route.fulfill({status:200,json:{ok:true}});}
+            if(url.pathname==='/api/auth/me'&&fixtureSwitched)return route.fulfill({status:200,json:{authenticated:true,user:{id:'dad',familyId:'home',familyName:'Fixture Home',displayName:'Fixture Dad',role:'owner'}}});
+            if(url.pathname==='/api/auth/google/status')return route.fulfill({status:200,json:{linked:true}});
             if (route.request().method()==='GET') {
               const people=[{id:'member:dad',user_id:'dad',display_name:'Fixture Dad'},{id:'member:mom',user_id:'mom',display_name:'Fixture Mom'}];
               const edges=[{person_id:'member:dad',related_person_id:'member:mom',relation:'spouse'},{person_id:'member:mom',related_person_id:'member:dad',relation:'spouse'}];
@@ -222,11 +226,23 @@ try {
           const profileBounds=await inviteProfileForm.boundingBox();
           assert.ok(profileBounds.x>=-2&&profileBounds.x+profileBounds.width<=width+2,'Invitation profile is inside viewport');
           await page.screenshot({path:out+'/'+label+'-invitation-relationship.png'});
-          await page.evaluate(()=>{window.currentJoyfulnestUser.role='guest';window.openFamilySettings('members')});
-          assert.equal(await settings.getAttribute('data-settings-tab'),'personal');
+          assert.ok(!(await settings.locator('.space-theme-controls').first().isVisible()),'Personal theme remains hidden');
+          fixturePrimary=false;
+          await page.evaluate(()=>showDashboard({id:'dad',familyId:'visit',familyName:'Fixture guest family',displayName:'Fixture Dad',role:'guest'}));
+          await page.evaluate(()=>window.openFamilySettings('members'));
+          await settings.waitFor({state:'visible'});
+          assert.equal(await settings.getAttribute('data-settings-tab'),'general');
+          assert.equal(await settings.getAttribute('data-settings-scope'),'account');
           assert.ok(await settings.locator('#personalPreferencesCard').isVisible());
           assert.ok(!(await settings.locator('#familyStorageCard').isVisible()));
-          assert.ok(!(await settings.locator('#jnInvitationPanel').isVisible()));
+          assert.ok(!(await settings.locator('#spaceSharedSettings').isVisible()));
+          assert.deepEqual(fixtureSwitches,[]);
+          fixturePrimary=true;
+          await page.evaluate(()=>{showDashboard(window.currentJoyfulnestUser);window.openFamilySettings('members')});
+          await page.waitForFunction(()=>window.currentJoyfulnestUser?.role==='owner'&&document.getElementById('familySettingsPage').dataset.settingsScope==='family'&&!document.getElementById('familySettingsPage').hidden);
+          assert.deepEqual(fixtureSwitches,['home']);
+          assert.equal(await settings.locator('#familySettingsTabs button').count(),3);
+          assert.ok(!(await settings.locator('.space-theme-controls').first().isVisible()));
           console.log('PASS',label);
         } catch (error) {
           failures++;
