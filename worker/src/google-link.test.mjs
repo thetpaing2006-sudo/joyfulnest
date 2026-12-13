@@ -11,6 +11,9 @@ test("verified Google identity links only to existing password-proven account; p
  const json=(v,status=200)=>new Response(JSON.stringify(v),{status});
  db.prepare("INSERT INTO sessions VALUES(?,?,?)").run("s1","u1",new Date().toISOString());
  const route=registrationHandlers({getSession:async r=>r.headers.get("X-Test-Session")==="s1"?{session_id:"s1",user_id:"u1",email:"person@gmail.com"}:null,json,readJson:r=>r.json(),validOrigin:r=>r.headers.get("Origin")==="https://fixture.test",sha256:digest,passwordHash:async p=>p,safeEqual:(a,b)=>a===b,createSession:async(db,id,f)=>id+":"+f,sessionCookie:t=>"session="+t,cookieValue:(r,n)=>r.headers.get("Cookie")?.split("; ").find(x=>x.startsWith(n+"="))?.split("=")[1]});
+ const status=(id)=>route(new Request("https://fixture.test/api/auth/google/status",{headers:{"X-Test-Session":id}}),env);
+ assert.equal((await status("wrong")).status,401);
+ assert.deepEqual(await (await status("s1")).json(),{linked:false});
  const makePending=async(token,sub="google-sub")=>db.prepare("INSERT INTO app_settings VALUES(?,?, 'platform', '')").run("auth.google.pending."+await digest(token),JSON.stringify({sub,email:"person@gmail.com",linkUserId:"u1",expires:Date.now()+60000}));
  const link=(token,password,origin="https://fixture.test")=>route(new Request("https://fixture.test/api/auth/google/link",{method:"POST",headers:{Origin:origin,Cookie:"jn_google_pending="+token,"Content-Type":"application/json"},body:JSON.stringify({password,userId:"attacker"})}),env);
  const a="a".repeat(64),b="b".repeat(64),c="c".repeat(64);await makePending(a);await makePending(b);await makePending(c);
@@ -19,6 +22,7 @@ test("verified Google identity links only to existing password-proven account; p
  assert.equal((await link(a,"correct")).status,401);
  assert.equal(db.prepare("SELECT count(*) AS n FROM app_settings WHERE key LIKE 'auth.google.identity.%'").get().n,0);
  const result=await link(b,"correct");assert.equal(result.status,200);assert.equal((await result.json()).user.id,"u1");
+ assert.deepEqual(await (await status("s1")).json(),{linked:true});
  assert.equal(JSON.parse(db.prepare("SELECT value_json FROM app_settings WHERE key='auth.google.identity.google-sub'").get().value_json).userId,"u1");
  assert.equal((await link(b,"correct")).status,401);assert.equal((await link(c,"correct")).status,409);
  const d="d".repeat(64);db.prepare("INSERT INTO app_settings VALUES(?,?, 'platform', '')").run("auth.google.pending."+await digest(d),JSON.stringify({sub:"google-session-sub",email:"person@gmail.com",linkUserId:"u1",linkSessionId:"s1",expires:Date.now()+60000}));

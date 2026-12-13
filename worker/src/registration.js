@@ -237,6 +237,11 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
    if(!validOrigin(request,env))return json({error:"Invalid request origin."},403);
    const body=await readJson(request);return makeWaiting(env,{...body,mode:body.mode==="join"?"join":"wait"},null);
   }
+  if(path==="/api/auth/google/status"&&request.method==="GET"){
+   const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
+   const identity=await env.DB.prepare("SELECT 1 AS linked FROM app_settings WHERE scope='platform' AND key GLOB 'auth.google.identity.*' AND CASE WHEN json_valid(value_json) THEN json_extract(value_json,'$.userId') END=? LIMIT 1").bind(session.user_id).first();
+   return respond({linked:!!identity},[]);
+  }
   if(path==="/api/auth/google/start"&&request.method==="GET"){
    const c=credentials(env);if(!c.id||!c.secret)return error("google_setup");
    let linkSession=null;if(url.searchParams.get("mode")==="link"){const session=await getSession(request,env);if(!session||!await env.DB.prepare("SELECT id FROM sessions WHERE id=? AND user_id=? AND created_at>?").bind(session.session_id,session.user_id,new Date(Date.now()-15*60000).toISOString()).first())return error("google_link_relogin");linkSession={id:session.session_id,userId:session.user_id,email:session.email.toLowerCase()};}
