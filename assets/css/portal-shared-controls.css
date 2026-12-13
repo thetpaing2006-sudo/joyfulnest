@@ -411,3 +411,11 @@ html:root body #memoryUploadNote .memory-share-button{display:inline-flex!import
 html:root body #memoryUploadNote #memoryUploadStatus:empty{display:none}
 html:root body #memoryUploadNote .memory-composer-footer{gap:12px}
 @media(min-width:760px){html:root body #memoryUploadNote #memorySelectedPreview:not(.is-empty){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+
+/* A single modal scroll surface: no sticky footer or nested media scroller can cover a tile. */
+html:root body #memoryUploadNote .memory-composer-dialog{box-sizing:border-box;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;max-height:calc(100dvh - 40px)!important;min-height:0}
+html:root body #memoryUploadNote .memory-composer-dialog>*{flex:0 0 auto!important}
+html:root body #memoryUploadNote :is(.memory-composer-heading,.memory-composer-footer){position:static!important;inset:auto!important;z-index:auto!important}
+html:root body #memoryUploadNote #memorySelectedPreview{max-height:none!important;min-height:0!important;overflow:visible!important;padding-bottom:8px!important}
+html:root body #memoryUploadNote .memory-composer-footer{margin-top:0!important;padding-bottom:max(8px,env(safe-area-inset-bottom))!important}
+@media(max-width:640px){html:root body #memoryUploadNote .memory-composer-dialog{height:auto!important;max-height:100dvh!important;padding-bottom:max(16px,env(safe-area-inset-bottom))!important}}
