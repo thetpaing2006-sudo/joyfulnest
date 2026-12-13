@@ -262,3 +262,86 @@ html:root body dialog.jn-family-selector .jn-family-label-edit{width:auto;min-wi
 html:root body dialog.jn-family-selector .jn-family-label-form{grid-column:1/-1;min-width:0;padding:12px;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:12px;}
 html:root body dialog.jn-family-selector .jn-family-label-form label{display:grid;gap:6px;min-width:0;}
 html:root body dialog.jn-family-selector .jn-family-label-form :is(input,select,button){min-width:0;width:100%;min-height:44px;box-sizing:border-box;}
+
+/* Home header: brand and three utility controls; family selection stays in identity card. */
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls,
+html:root body.jn-mobile-dock-active .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;overflow:visible!important}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .portal-wordmark{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:0;flex:1 1 auto!important;width:auto!important;min-width:0!important;margin-inline:0 auto!important;padding:0!important;text-align:left!important;order:0}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-space-brand-logo{display:block!important;width:150px!important;max-width:100%!important;height:64px!important;flex:0 1 150px!important;object-fit:contain!important;object-position:left center!important;margin:0!important}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .language-switch{order:1;display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:2px!important;width:auto!important;height:36px!important;min-height:36px!important;padding:3px!important;border-radius:999px!important;box-sizing:border-box}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .language-switch button{display:grid!important;place-items:center!important;flex:0 0 30px!important;width:30px!important;min-width:0!important;height:28px!important;min-height:0!important;padding:0!important;font-size:12px!important;border-radius:999px!important}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls :is(.dashboard-theme-button,.jn-notification-launch){display:grid!important;place-items:center!important;position:relative;flex:0 0 36px!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;border-radius:50%!important;color:var(--jn-ink);box-sizing:border-box}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-notification-launch{order:2}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .dashboard-theme-button{order:3}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .theme-label{display:none!important}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .theme-icon{display:grid;place-items:center}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls svg{width:19px;height:19px}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-notification-launch[data-unread]:not([data-unread=""])::after{content:""!important;position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#c5a15d;box-shadow:0 0 0 2px var(--jn-paper)}
+html:root body .page-shell #dashboard .family-identity-account .jn-family-switcher{width:auto!important;min-width:0!important;min-height:36px!important;padding:4px 9px!important;font-size:12px!important;line-height:1.5;border-radius:999px!important;white-space:nowrap;flex:0 0 auto}
+@media(max-width:380px){html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls{gap:4px!important}html:root body .page-shell #dashboard .family-identity-account{gap:4px!important}html:root body .page-shell #dashboard .family-identity-account .jn-family-switcher{padding-inline:5px!important;font-size:11px!important}}
+
+/* Identity photo remains circular regardless of source dimensions or crop. */
+html:root body .page-shell #dashboard .family-identity-header #dashboardMemberAvatar{
+ display:grid!important;place-items:center!important;box-sizing:border-box!important;
+ width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;max-width:40px!important;max-height:40px!important;
+ flex:0 0 40px!important;aspect-ratio:1!important;border-radius:50%!important;overflow:hidden!important;clip-path:circle(50%);
+}
+html:root body .page-shell #dashboard .family-identity-header #dashboardMemberAvatar img{
+ display:block!important;width:100%!important;height:100%!important;aspect-ratio:1!important;object-fit:cover!important;border-radius:50%!important;
+}
+@media(max-width:760px){html:root body .page-shell #dashboard .family-identity-header #dashboardMemberAvatar{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;flex-basis:34px!important}}
+
+/* Home card containment and consistent action spacing. */
+html:root body .page-shell #dashboard #familyHomeContent :is(.family-home-panel,.family-home-feature,.family-space-room,.family-space-top,.family-space-bottom,.family-home-side,.family-home-panel-heading,.family-home-member,.family-home-activity,.room-hub-row){min-width:0!important;max-width:100%;box-sizing:border-box}
+html:root body .page-shell #dashboard #familyHomeContent :is(h2,h3,h4,p,small,strong,span,button){min-width:0;overflow-wrap:anywhere}
+html:root body .page-shell #dashboard #familyHomeContent .room-hub-row{display:block!important;width:100%!important;white-space:normal!important;text-align:start;overflow-wrap:anywhere!important;line-height:1.6!important;padding:9px 12px!important}
+html:root body .page-shell #dashboard #familyHomeContent .home-agenda-group{display:grid;gap:6px;padding:8px 0;border-bottom:1px solid var(--jn-line)}
+html:root body .page-shell #dashboard #familyHomeContent .home-agenda-group:last-child{border-bottom:0}
+html:root body .page-shell #dashboard #familyHomeContent .home-agenda-group h4{font-size:13px;margin:0;color:var(--jn-muted-ink)}
+html:root body .page-shell #dashboard #familyHomeContent .home-assignee-badge{display:block;width:fit-content;max-width:100%;margin-top:4px;padding:2px 8px;border:1px solid var(--jn-line);border-radius:999px;font-size:11px;color:var(--jn-muted-ink);white-space:normal}
+html:root body .page-shell #dashboard #homeQuickPost{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+html:root body .page-shell #dashboard #homeQuickPost #homeQuickPostDraft{width:100%!important;min-width:0!important;max-width:100%!important}
+html:root body .page-shell #dashboard #familyHomeMembers{display:grid;gap:8px}
+html:root body .page-shell #dashboard #familyHomeMembers>button,html:root body .page-shell #dashboard #familyHomeMembers+button{width:100%!important;min-height:40px;justify-content:center;margin:0!important}
+html:root body .page-shell #dashboard #familyHomeMembers+button{margin-top:8px!important}
+html:root body #familyRoomPage .home-calendar-picker{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html:root body #familyRoomPage .home-calendar-picker :is(input,select){width:auto;min-width:0;max-width:100%;min-height:40px;padding:6px 9px;border-radius:10px;border:1px solid var(--jn-line);background:var(--jn-paper);color:var(--jn-ink)}
+html:root body #familyRoomPage .home-calendar-picker input{width:84px}
+html:root body #familyRoomPage .home-calendar-day{border:0;background:transparent;color:inherit;min-width:0;padding:5px;min-height:28px;border-radius:8px;font:inherit}
+html:root body #familyRoomPage .home-calendar-day[aria-pressed="true"]{background:var(--jn-ink);color:var(--jn-paper)}
+html:root body #familyRoomPage .home-calendar-selected{margin-top:16px;display:grid;gap:8px}
+
+/* Independent desktop stacks eliminate calendar-driven whitespace. */
+@media(min-width:1024px){
+ html:root body .page-shell #dashboard #familyHomeContent:not([hidden]):has(>.home-independent-columns):has(#familyHomePrivate:not([hidden])){display:block!important}
+ html:root body .page-shell #dashboard #familyHomeContent .home-independent-columns{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:20px;align-items:start}
+ html:root body .page-shell #dashboard #familyHomeContent .home-independent-column{display:grid;gap:20px;align-content:start;min-width:0}
+ html:root body .page-shell #dashboard #familyHomeContent .home-independent-column>*{grid-area:auto!important;min-width:0}
+}
+html:root body .page-shell #dashboard #homeTodayCard{padding:clamp(16px,2vw,24px)!important;gap:10px!important}
+html:root body .page-shell #dashboard #homeTodayCard #homeTodayEvents{max-height:220px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto;scrollbar-width:thin;scrollbar-color:var(--jn-line) transparent;padding:4px 8px;box-sizing:border-box;min-width:0;--agenda-fade-top:0px;--agenda-fade-bottom:0px;-webkit-mask-image:linear-gradient(to bottom,transparent,black var(--agenda-fade-top),black calc(100% - var(--agenda-fade-bottom)),transparent);mask-image:linear-gradient(to bottom,transparent,black var(--agenda-fade-top),black calc(100% - var(--agenda-fade-bottom)),transparent)}
+html:root body .page-shell #dashboard #homeTodayCard #homeTodayEvents.home-agenda-fade-top{--agenda-fade-top:16px}
+html:root body .page-shell #dashboard #homeTodayCard #homeTodayEvents.home-agenda-fade-bottom{--agenda-fade-bottom:16px}
+html:root body .page-shell #dashboard #homeTodayCard .home-agenda-group{gap:4px;padding:6px 0}
+html:root body .page-shell #dashboard #homeTodayCard .home-agenda-empty{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+html:root body .page-shell #dashboard #homeTodayCard .home-agenda-empty p{margin:0;font-size:12px}
+html:root body .page-shell #dashboard #homeTodayCard .room-hub-row{border-radius:12px!important;padding:8px 12px!important}
+html:root body .page-shell #dashboard #homeQuickPost{grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:8px!important;width:100%!important;padding:5px!important;border:1px solid var(--jn-line)!important;border-radius:18px!important;background:var(--jn-paper)!important;box-sizing:border-box!important}
+html:root body .page-shell #dashboard #homeQuickPost #homeQuickPostDraft{display:block!important;width:100%!important;min-width:0!important;max-width:none!important;height:44px!important;min-height:44px!important;padding:10px 12px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:var(--jn-ink)!important;box-shadow:none!important;font:inherit!important;font-size:16px!important;outline:none!important}
+html:root body .page-shell #dashboard #homeQuickPost #homeQuickPostDraft::placeholder{color:var(--jn-muted-ink);opacity:1}
+html:root body .page-shell #dashboard #homeQuickPost:focus-within{border-color:var(--portal-gold)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--portal-gold) 25%,transparent)!important}
+html:root body .page-shell #dashboard #homeQuickPost button{display:flex!important;align-items:center;justify-content:center;min-height:44px!important;width:auto!important;min-width:0!important;padding:8px 12px!important;border-radius:13px!important;white-space:nowrap}
+html:root body .page-shell #dashboard #homeQuickPost button::after{content:none!important}
+@media(max-width:760px){html:root body .page-shell #dashboard #homeTodayCard #homeTodayEvents{max-height:200px}html:root body .page-shell #dashboard #homeQuickPost{gap:4px!important}html:root body .page-shell #dashboard #homeQuickPost #homeQuickPostDraft{padding-inline:8px!important}}
+
+@media(max-width:760px){html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-space-brand-logo{width:118px!important;height:55px!important;flex:0 1 118px!important}}
+
+/* Home typography: consistent roles in both languages, no decorative diagonal arrows. */
+html:root body .page-shell #dashboard #familyHomeContent .family-home-panel h3{font-size:20px!important;line-height:1.5!important}
+html:root body .page-shell #dashboard #familyHomeContent :is(.family-home-panel,.family-home-feature,.family-space-room) .card-kicker{font-size:11px!important;line-height:1.5!important}
+html:root body .page-shell #dashboard #familyHomeContent :is(.room-hub-row,.family-home-link,.family-home-action,.home-feed-message,.family-home-member>span,.family-space-room>strong){font-size:14px!important;line-height:1.6!important}
+html:root body .page-shell #dashboard #familyHomeContent :is(.home-agenda-group h4,.home-assignee-badge,.home-feed-meta,.home-feed-meta strong,.home-feed-meta small,.family-home-muted,.room-muted,.family-home-member small,.family-space-room small){font-size:12px!important;line-height:1.6!important}
+html:root body .page-shell #dashboard #familyHomeContent :is(.family-home-link,.family-home-action,.family-space-room-link,.room-hub-row)::after{content:none!important;display:none!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-home-arrow{display:none!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-space-room-link{font-size:0!important}
+@media(max-width:760px){html:root body .page-shell #dashboard #familyHomeContent .family-home-panel h3{font-size:18px!important}}

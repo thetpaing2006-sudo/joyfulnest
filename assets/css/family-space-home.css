@@ -312,3 +312,26 @@ html:root body #dashboard .family-space-room-link::after{
  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15m-6-6 6 6-6 6'/%3E%3C/svg%3E");
  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15m-6-6 6 6-6 6'/%3E%3C/svg%3E");
 }
+
+/* Home feed only: clean rows and safe mobile navigation clearance. */
+html:root body .page-shell #dashboard #familyHomeFeed .family-home-panel-heading{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+html:root body .page-shell #dashboard #familyHomeFeed .family-home-panel-heading>div{flex:1 1 180px;min-width:0}
+html:root body .page-shell #dashboard #familyHomeFeed h3{font-size:24px!important;line-height:1.55;overflow-wrap:anywhere}
+html:root body .page-shell #dashboard #familyHomeFeed .card-kicker{letter-spacing:normal;white-space:normal;overflow-wrap:anywhere}
+html:root body .page-shell #dashboard #familyHomeFeed .family-home-panel-heading>button{flex:0 0 auto;max-width:100%}
+html:root body .page-shell #dashboard #homeQuickPost{display:flex;align-items:center;gap:8px;margin:0 0 8px;min-width:0}
+html:root body .page-shell #dashboard #homeQuickPostDraft{flex:1 1 0;min-width:0;width:0;max-width:100%;min-height:44px;font-size:16px;box-sizing:border-box}
+html:root body .page-shell #dashboard #homeQuickPost button{flex:0 0 auto;width:auto!important;min-height:44px;padding:8px 14px}
+html:root body .page-shell #dashboard #homeQuickPostStatus{font-size:12px;color:var(--jn-muted-ink);margin:4px 0}
+html:root body .page-shell #dashboard #familyHomeActivity button.family-home-activity{display:flex!important;align-items:center;gap:10px;width:100%!important;padding:12px 2px!important;margin:0!important;border:0!important;border-bottom:1px solid var(--jn-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;min-height:44px;text-align:start;overflow:visible}
+html:root body .page-shell #dashboard #familyHomeActivity button.family-home-activity:last-child{border-bottom:0!important}
+html:root body .page-shell #dashboard #familyHomeActivity .family-home-activity>span:first-child{flex:1;min-width:0;display:grid;gap:5px}
+html:root body .page-shell #dashboard #familyHomeActivity .home-feed-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;color:var(--jn-muted-ink);font-size:12px}
+html:root body .page-shell #dashboard #familyHomeActivity .home-feed-meta :is(strong,small){display:inline;font-size:12px!important;line-height:1.5;color:var(--jn-muted-ink)}
+html:root body .page-shell #dashboard #familyHomeActivity .home-feed-message{font-size:16px;line-height:1.65;color:var(--jn-ink);white-space:pre-wrap;overflow-wrap:anywhere}
+html:root body .page-shell #dashboard #familyHomeMembers .home-relationship-badge{width:auto!important;flex:0 1 auto;min-width:0;max-width:58%;font-size:12px!important;line-height:1.5;padding:6px 10px!important;min-height:36px;border-radius:999px;white-space:normal}
+@media(max-width:760px){
+ html:root body .page-shell #dashboard #familyHomeFeed h3{font-size:20px!important}
+ html:root body .page-shell #dashboard #familyHomeActivity .home-feed-message{font-size:14px}
+ html:root body .page-shell #dashboard #familyHomePrivate button[data-room-create="true"]{width:100%!important;justify-content:center!important}
+}
