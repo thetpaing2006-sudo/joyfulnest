@@ -9,6 +9,7 @@
 <meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY" android:value="com.joyfulnest.uat.fileprovider"/>
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity>
+<activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false"><meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://joyfulnest.thetpaing2006.workers.dev/"/></activity>
 <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" android:exported="false"/>
 <provider android:name="androidx.core.content.FileProvider" android:authorities="com.joyfulnest.uat.fileprovider" android:exported="false" android:grantUriPermissions="true">
 <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/filepaths"/>
