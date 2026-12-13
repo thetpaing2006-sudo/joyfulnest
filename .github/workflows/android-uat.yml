@@ -24,7 +24,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
@@ -36,7 +35,9 @@ jobs:
         run: |
           set -euo pipefail
           sdk="$ANDROID_HOME"
-          sdkmanager "platforms;android-36" "build-tools;35.0.0"
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager"
+          "$sdkmanager" "platforms;android-36" "build-tools;35.0.0"
           bt="$sdk/build-tools/35.0.0"
           mkdir -p out
           gradle -p android-uat assembleRelease --no-daemon
