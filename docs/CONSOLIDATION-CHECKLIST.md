@@ -92,3 +92,6 @@ PR #183 merged (e6e9b3f). JN-004.4 retest: 4 Pass (desktop profile/cover alignme
 
 ## JN-004.6 — shared personal preferences (2026-12-13)
 PR #184 merged (0f71fb9). Shared Personal Settings tab for all roles, guest navigation into the existing settings shell; guest sees only personal device language/theme preferences, no private family API requests. Existing member appearance and photo settings retained; guest profile photo and account-wide persistence remain open because current photos are family-scoped Drive assets. No authorization expansion or database changes. CI and combined UAT pending; do not mark JN-004 accepted.
+
+## JN-AUTH-001 — Existing Google identity linking (P0)
+Mobile UAT: existing password account with matching Google email could not sign in. Preserve existing user ID, family and role; require verified Google OAuth plus one-time existing password proof, same-origin POST, atomic identity link and audit. No preview database; isolated fixture CI and production UAT required.
