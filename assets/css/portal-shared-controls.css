@@ -262,3 +262,21 @@ html:root body dialog.jn-family-selector .jn-family-label-edit{width:auto;min-wi
 html:root body dialog.jn-family-selector .jn-family-label-form{grid-column:1/-1;min-width:0;padding:12px;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:12px;}
 html:root body dialog.jn-family-selector .jn-family-label-form label{display:grid;gap:6px;min-width:0;}
 html:root body dialog.jn-family-selector .jn-family-label-form :is(input,select,button){min-width:0;width:100%;min-height:44px;box-sizing:border-box;}
+
+/* Home header: brand and three utility controls; family selection stays in identity card. */
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls,
+html:root body.jn-mobile-dock-active .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;overflow:visible!important}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .portal-wordmark{display:flex!important;align-items:center!important;gap:6px;flex:1 1 auto!important;width:auto!important;min-width:0!important;margin-right:auto!important;order:0}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-space-brand-logo{width:36px!important;height:36px!important;flex:0 0 36px!important;object-fit:contain}
+html:root body .page-shell #dashboard .jn-home-brand-title{font-size:16px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;color:var(--jn-ink)}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .language-switch{order:1;display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:2px!important;width:auto!important;height:36px!important;min-height:36px!important;padding:3px!important;border-radius:999px!important;box-sizing:border-box}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .language-switch button{display:grid!important;place-items:center!important;flex:0 0 30px!important;width:30px!important;min-width:0!important;height:28px!important;min-height:0!important;padding:0!important;font-size:12px!important;border-radius:999px!important}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls :is(.dashboard-theme-button,.jn-notification-launch){display:grid!important;place-items:center!important;position:relative;flex:0 0 36px!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;border-radius:50%!important;color:var(--jn-ink);box-sizing:border-box}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-notification-launch{order:2}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .dashboard-theme-button{order:3}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .theme-label{display:none!important}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .theme-icon{display:grid;place-items:center}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls svg{width:19px;height:19px}
+html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-notification-launch[data-unread]:not([data-unread=""])::after{content:""!important;position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#c5a15d;box-shadow:0 0 0 2px var(--jn-paper)}
+html:root body .page-shell #dashboard .family-identity-account .jn-family-switcher{width:auto!important;min-width:0!important;min-height:36px!important;padding:4px 9px!important;font-size:12px!important;line-height:1.5;border-radius:999px!important;white-space:nowrap;flex:0 0 auto}
+@media(max-width:380px){html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls{gap:4px!important}html:root body .page-shell #dashboard .jn-home-brand-title{font-size:14px}html:root body .page-shell #dashboard .family-identity-account{gap:4px!important}html:root body .page-shell #dashboard .family-identity-account .jn-family-switcher{padding-inline:5px!important;font-size:11px!important}}
