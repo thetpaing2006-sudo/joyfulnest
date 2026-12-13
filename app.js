@@ -815,15 +815,20 @@ if(memoryComposer)document.body.appendChild(memoryComposer);
 const memoryComposerDialog=memoryComposer.querySelector(".memory-composer-dialog");
 let memoryComposerReturnFocus=null;
 let memoryComposerAlbum=null;
+function setMemoryComposerContext(album){
+ const row=memoryComposer.querySelector(".memory-composer-album"), context=document.getElementById("memoryComposerAlbumContext");
+ row.hidden=Boolean(album);context.hidden=!album;context.textContent=album?.name||"";
+ memoryComposer.classList.toggle("is-album-context",Boolean(album));
+}
 async function openAlbumMemoryComposer(album){
  if(!album?.id||document.getElementById("uploadMemoryNow").disabled)return;
- memoryComposerAlbum=album;
+ memoryComposerAlbum=album;setMemoryComposerContext(album);
  memoryComposerReturnFocus=document.activeElement;
  memoryComposer.hidden=false;document.body.classList.add("memory-composer-open");
  const select=document.getElementById("memoryAlbumSelect");select.disabled=true;
  const status=document.getElementById("memoryUploadStatus");
  resetMemoryDrafts();
- status.textContent=album.name;
+ status.textContent="";
  await loadMemoryAlbums();
  if(memoryComposerAlbum!==album)return;
  select.value=album.name;document.getElementById("newMemoryAlbumName").hidden=true;
@@ -832,13 +837,13 @@ async function openAlbumMemoryComposer(album){
 }
 function closeMemoryComposer(){
   if(document.getElementById("uploadMemoryNow").disabled)return;
-  memoryComposerAlbum=null;document.getElementById("memoryAlbumSelect").disabled=false;
+  memoryComposerAlbum=null;setMemoryComposerContext(null);document.getElementById("memoryAlbumSelect").disabled=false;
   memoryComposer.hidden=true;
   document.body.classList.remove("memory-composer-open");
   if(memoryComposerReturnFocus?.isConnected)memoryComposerReturnFocus.focus();
 }
 document.getElementById("openMemoryUpload").addEventListener("click",()=>{
-  memoryComposerAlbum=null;document.getElementById("memoryAlbumSelect").disabled=false;
+  memoryComposerAlbum=null;setMemoryComposerContext(null);document.getElementById("memoryAlbumSelect").disabled=false;
   memoryComposerReturnFocus=document.activeElement;
   memoryComposer.hidden=false;
   document.body.classList.add("memory-composer-open");
@@ -3723,6 +3728,7 @@ function renderMemoryDrafts(){
  const preview=document.getElementById("memorySelectedPreview"),count=document.getElementById("memorySelectedCount");
  preview.replaceChildren();
  Object.assign(preview.style,{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(135px,100%),1fr))",gap:"12px",alignItems:"stretch",gridAutoRows:"1fr"});
+ preview.classList.toggle("is-empty",memoryDrafts.length===0);
  const drop=memoryFileInput.closest(".memory-dropzone");drop.style.display="none";
  count.textContent=memoryDrafts.length+" "+homeText("selected","ရွေးထားသည်");
  const busy=()=>document.getElementById("uploadMemoryNow").disabled;
@@ -3740,7 +3746,7 @@ function renderMemoryDrafts(){
   remove.onclick=()=>{if(busy())return;memoryDrafts.splice(index,1);renderMemoryDrafts();};frame.append(remove);
   const info=document.createElement("button");info.className="memory-draft-info";info.type="button";info.textContent=(draft.caption||draft.story?"✓ ":"✎ ")+homeText("Photo info","ပုံအချက်အလက်");
   Object.assign(info.style,{fontSize:"12px",padding:"8px 2px",width:"100%"});
-  info.onclick=()=>{if(busy())return;const dialog=document.createElement("dialog");dialog.className="album-cover-picker memory-photo-info-dialog";Object.assign(dialog.style,{width:"min(92vw,420px)",padding:"24px"});
+  info.onclick=()=>{if(busy())return;const dialog=document.createElement("dialog");dialog.className="registration-dialog memory-photo-info-dialog";Object.assign(dialog.style,{width:"min(92vw,420px)",padding:"24px"});
    const title=document.createElement("h3");title.textContent=homeText("Photo information","ပုံအချက်အလက်");
    const caption=document.createElement("textarea");caption.value=draft.caption;caption.maxLength=500;caption.rows=2;caption.placeholder=homeText("Caption / Title (optional)","ခေါင်းစဉ် (မထည့်လည်းရသည်)");
    const story=document.createElement("textarea");story.value=draft.story;story.maxLength=5000;story.rows=4;story.placeholder=homeText("Story (optional)","အမှတ်တရစာ (မထည့်လည်းရသည်)");
