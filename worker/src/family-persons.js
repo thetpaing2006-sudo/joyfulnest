@@ -12,20 +12,30 @@ export async function handleFamilyPersons(request,env,session,{json,readJson}){
  }
  if(request.method!=="POST")return json({error:"Method not allowed."},405);
  const b=await readJson(request);if(!b||typeof b!=="object")return json({error:"Invalid body."},400);
+ const prepared=await prepareManagedPerson(db,f,b,now);
+ if(prepared.error)return json({error:prepared.error},prepared.status);
+ await db.batch(prepared.statements);
+ return json({id:prepared.id,displayName:prepared.displayName},201);
+}
+
+// Reusable validated, uncommitted statements. The caller must authorize owner/admin
+// and commit them atomically with any associated invitation/claim.
+export async function prepareManagedPerson(db,f,b,now=new Date().toISOString()){
+ if(!b||typeof b!=="object"||Array.isArray(b))return {error:"Invalid member details.",status:400};
  const name=String(b.displayName||"").trim(),birth=String(b.birthDate||""),gender=String(b.gender||""),bio=String(b.biography||"").trim(),related=String(b.relatedPersonId||""),relation=String(b.relation||"");
- if(!name||name.length>120||bio.length>2000||!Object.hasOwn(relations,relation)||!related)return json({error:"Name and valid relationship required."},400);
- if(birth&&(!/^\d{4}-\d{2}-\d{2}$/.test(birth)||!Number.isFinite(Date.parse(birth))||new Date(birth).toISOString().slice(0,10)!==birth||birth>now.slice(0,10)))return json({error:"Invalid birth date."},400);
- if(gender&&!["female","male","nonbinary","self_described","prefer_not_to_say"].includes(gender))return json({error:"Invalid gender."},400);
- if(!await db.prepare("SELECT id FROM family_persons WHERE family_id=? AND id=?").bind(f,related).first())return json({error:"Related person not found."},404);
- const other=String(b.otherParentId||"");if(other&&(relation!=="child"||other===related||!await db.prepare("SELECT id FROM family_persons WHERE family_id=? AND id=?").bind(f,other).first()))return json({error:"Invalid additional parent."},400);
+ if(!name||name.length>120||bio.length>2000||!Object.hasOwn(relations,relation)||!related)return {error:"Name and valid relationship required.",status:400};
+ if(birth&&(!/^\d{4}-\d{2}-\d{2}$/.test(birth)||!Number.isFinite(Date.parse(birth))||new Date(birth).toISOString().slice(0,10)!==birth||birth>now.slice(0,10)))return {error:"Invalid birth date.",status:400};
+ if(gender&&!["female","male","nonbinary","self_described","prefer_not_to_say"].includes(gender))return {error:"Invalid gender.",status:400};
+ if(!await db.prepare("SELECT id FROM family_persons WHERE family_id=? AND id=?").bind(f,related).first())return {error:"Related person not found.",status:404};
+ const other=String(b.otherParentId||"");if(other&&(relation!=="child"||other===related||!await db.prepare("SELECT id FROM family_persons WHERE family_id=? AND id=?").bind(f,other).first()))return {error:"Invalid additional parent.",status:400};
  const id=crypto.randomUUID();
- await db.batch([
+ const statements=[
  db.prepare("INSERT INTO family_persons(id,family_id,display_name,birth_date,gender,biography,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,f,name,birth||null,gender||null,bio||null,now,now),
  db.prepare("INSERT INTO family_relationships(family_id,person_id,related_person_id,relation) VALUES(?,?,?,?)").bind(f,id,related,relation),
  db.prepare("INSERT INTO family_relationships(family_id,person_id,related_person_id,relation) VALUES(?,?,?,?)").bind(f,related,id,relations[relation]),
  ...(other?[db.prepare("INSERT INTO family_relationships(family_id,person_id,related_person_id,relation) VALUES(?,?,?,?)").bind(f,id,other,"child"),db.prepare("INSERT INTO family_relationships(family_id,person_id,related_person_id,relation) VALUES(?,?,?,?)").bind(f,other,id,"parent")]:[])
- ]);
- return json({id,displayName:name},201);
+ ];
+ return {id,displayName:name,statements};
 }
 
 // Relations describe the target from the viewer's point of view.

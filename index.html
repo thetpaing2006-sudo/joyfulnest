@@ -226,7 +226,7 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
  #familySettingsPage .family-settings-tabs button{flex:1 1 auto;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;padding:8px 12px;border-radius:14px}
  #familySettingsPage .family-settings-tabs button[aria-current="page"]{background:var(--accent,#b9d8e9);color:#15232b}
  #familySettingsPage[data-settings-tab="general"] .space-theme-controls,#familySettingsPage[data-settings-tab="appearance"] #spaceMemberSettings>:not(.space-theme-controls),#familySettingsPage[data-settings-tab="appearance"] #spaceSharedSettings>:not(.space-theme-controls){display:none!important}
- #familySettingsPage[data-settings-tab="appearance"] #familyNameSettings,#familySettingsPage[data-settings-tab="general"] .family-card-photos,#familySettingsPage:not([data-settings-tab="general"]):not([data-settings-tab="appearance"]) .family-settings-grid>section:not(#jnInvitationPanel):not(#spaceCustomizationStatusCard),#familySettingsPage[data-settings-tab="general"] #jnInvitationPanel,#familySettingsPage[data-settings-tab="appearance"] #jnInvitationPanel,#familySettingsPage[data-settings-tab="appearance"] #familyStorageCard,#familySettingsPage[data-settings-tab="appearance"] #globalAdminAppearanceCard{display:none!important}
+ #familySettingsPage[data-settings-tab="appearance"] #familyNameSettings,#familySettingsPage[data-settings-tab="general"] .family-card-photos,#familySettingsPage:not([data-settings-tab="general"]):not([data-settings-tab="appearance"]) .family-settings-grid>section:not(#jnInvitationPanel):not(#spaceCustomizationStatusCard):not(#personalPreferencesCard),#familySettingsPage:not([data-settings-tab="general"]):not([data-settings-tab="personal"]) #personalPreferencesCard,#familySettingsPage[data-settings-tab="general"] #jnInvitationPanel,#familySettingsPage[data-settings-tab="appearance"] #jnInvitationPanel,#familySettingsPage[data-settings-tab="appearance"] #familyStorageCard,#familySettingsPage[data-settings-tab="appearance"] #globalAdminAppearanceCard{display:none!important}
  #familySettingsPage .family-setting-card,#familySettingsPage .registration-form{min-width:0;max-width:100%;overflow-wrap:anywhere}
  #familySettingsPage #jnInvitationPanel [hidden]{display:none!important}
  #familySettingsPage .family-tree{display:grid;gap:10px;padding:8px 0}
@@ -524,7 +524,7 @@ html:not([data-theme="dark"]) #themeToggle .jn-theme-switch-track svg:first-of-t
   <script src="./assets/js/family-editorial.js?v=guest-art-1"></script>
   <script src="./app.js?v=ux-003-settings-integrity"></script>
 
-  <script src="./assets/js/registration.js?v=ux-003-family-graph-labels"></script>
+  <script src="./assets/js/registration.js?v=ux-003-invite-relationship"></script>
   <script src="./assets/js/mobile-viewport.js?v=jn-002-3-recovery-2"></script>
 <style id="family-settings-layout-fix">
 html:root body #familySettingsPage #familySettingsTabs{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch;justify-content:flex-start;gap:4px;width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:5px 0 8px;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);margin:0 0 22px;box-sizing:border-box}
