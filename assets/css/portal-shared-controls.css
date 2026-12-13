@@ -345,3 +345,12 @@ html:root body .page-shell #dashboard #familyHomeContent :is(.family-home-link,.
 html:root body .page-shell #dashboard #familyHomeContent .family-home-arrow{display:none!important}
 html:root body .page-shell #dashboard #familyHomeContent .family-space-room-link{font-size:0!important}
 @media(max-width:760px){html:root body .page-shell #dashboard #familyHomeContent .family-home-panel h3{font-size:18px!important}}
+
+/* Keep the create-album action legible in compact and desktop toolbars. */
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview #manusAlbumControls #createMemoryAlbum.archive-new-album{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;flex:0 0 auto!important;width:auto!important;min-width:max-content!important;max-width:100%!important;overflow:visible!important;color:var(--jn-ink)!important;font-size:13px!important;
+}
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview #manusAlbumControls #createMemoryAlbum.archive-new-album>span{
+ display:inline-block!important;visibility:visible!important;opacity:1!important;position:static!important;flex:0 0 auto!important;width:auto!important;max-width:none!important;height:auto!important;clip:auto!important;clip-path:none!important;overflow:visible!important;color:inherit!important;font-size:13px!important;line-height:1.6!important;white-space:nowrap!important;text-indent:0!important;
+}
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview #manusAlbumControls #createMemoryAlbum.archive-new-album>svg{stroke:currentColor!important;flex:0 0 18px!important}
