@@ -5483,3 +5483,26 @@ html:lang(my) #memoriesPage .memories-albums-view #memoryAlbumsGallery .memory-a
 .jn-crop-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .jn-crop-actions button{padding:8px 14px;border:1px solid var(--jn-line,#ccc);border-radius:10px;background:var(--jn-surface,#eee);color:inherit;cursor:pointer}
 .jn-crop-actions button:last-child{background:var(--jn-accent,#456);color:white}
+
+/* Inline photo conversation: keep existing expanded-photo and edit modes intact. */
+.memory-lightbox:not(.is-photo-expanded):not(.is-editing-memory) .memory-lightbox-meta{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;min-width:0!important;overflow:auto!important;overscroll-behavior:contain;gap:8px!important}
+.jn-memory-inline-host,.jn-memory-inline{width:100%;min-width:0;box-sizing:border-box}
+.jn-memory-inline{display:grid;gap:8px;text-align:start;font:inherit;color:inherit}
+.jn-memory-inline h2{font:inherit;font-weight:600;margin:0}
+.jn-memory-inline button,.jn-memory-inline textarea{font:inherit;color:inherit;border:1px solid currentColor;border-radius:9px;background:transparent;padding:8px;min-height:40px;box-sizing:border-box}
+.jn-memory-inline button{cursor:pointer}
+.jn-memory-inline button:disabled{opacity:.5;cursor:default}
+.jn-memory-inline .jn-comment-scroll{max-height:180px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.jn-memory-inline .jn-memory-comment{padding:8px 0;border-bottom:1px solid #8884}
+.jn-memory-inline p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.jn-memory-inline form:not([hidden]){display:grid;gap:6px}
+.jn-memory-inline textarea{width:100%;min-height:48px;font-size:16px;resize:vertical}
+.memory-lightbox.is-photo-expanded .jn-memory-inline-host,.memory-lightbox.is-editing-memory .jn-memory-inline-host{display:none!important}
+@media(min-width:701px){
+.memory-lightbox:not(.is-photo-expanded):not(.is-editing-memory)>.memory-lightbox-content{flex-direction:row!important;align-items:stretch!important}
+.memory-lightbox:not(.is-photo-expanded):not(.is-editing-memory) .memory-lightbox-meta{flex:0 0 clamp(230px,30%,340px)!important;width:clamp(230px,30%,340px)!important;max-height:100%!important;padding:12px;box-sizing:border-box}
+}
+@media(max-width:700px){
+.memory-lightbox:not(.is-photo-expanded):not(.is-editing-memory) .memory-lightbox-meta{max-height:48dvh!important;flex:0 1 auto!important;padding:8px;box-sizing:border-box}
+.jn-memory-inline .jn-comment-scroll{max-height:120px}
+}
