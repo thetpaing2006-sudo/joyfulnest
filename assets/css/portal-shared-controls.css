@@ -387,3 +387,7 @@ html:root body #memoriesPage #memoryUploadNote .memory-composer-heading h2{line-
  html:root body #memoriesPage .jn-album-return-footer{padding-block:16px!important}
  html:root body #memoriesPage .memories-privacy{margin-block:16px 24px!important}
 }
+
+/* Home family actions share a single spacing and sizing context. */
+html:root body .page-shell #dashboard #familyHomeMemberActions{display:grid;gap:8px;min-width:0;margin-top:8px}
+html:root body .page-shell #dashboard #familyHomeMemberActions>button{display:inline-flex;align-items:center;justify-content:center;width:100%!important;min-height:44px!important;margin:0!important;padding:8px 12px!important;font-size:14px!important;line-height:1.6!important;font-weight:500;white-space:normal;text-align:center}
