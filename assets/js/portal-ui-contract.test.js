@@ -232,7 +232,7 @@ test("JN-002.2 mobile Hub and Settings use document scroll with dock clearance",
 
 test("JN-003 shared content controls load after mobile rules and preserve scoped ownership", () => {
   const shared = readFileSync(new URL("assets/css/portal-shared-controls.css",root),"utf8");
-  assert.ok(html.indexOf("portal-shared-controls.css?v=jn-003-2") > html.indexOf("mobile-viewport.css?v="));
+  assert.ok(html.indexOf("portal-shared-controls.css?v=jn-004-1") > html.indexOf("mobile-viewport.css?v="));
   assert.ok(shared.includes('html:root[lang="my"]'));
   assert.ok(shared.includes("letter-spacing: normal !important"));
   assert.ok(shared.includes(".jn-hub-interactions button.auth-secondary"));
@@ -255,4 +255,12 @@ test("JN-003 shared content controls load after mobile rules and preserve scoped
  assert.ok(nav.includes("#familySettingsPage .portal-breadcrumb{display:flex!important"));
  assert.ok(html.includes('id="backFromFamilySettings"'));
  assert.ok(app.includes('getElementById("backFromFamilySettings").addEventListener("click",()=>{if(window.currentJoyfulnestUser){if(!settingsCanLeave())return'));
+ });
+
+ test("JN-004.1 keeps native dialogs bounded and home card text contained",()=>{
+ const css=readFileSync(new URL("assets/css/portal-shared-controls.css",root),"utf8");
+ assert.ok(css.includes("dialog.registration-dialog,dialog#spacePhotoDialog,dialog.my-family-dialog"));
+ assert.ok(css.includes("max-height:calc(100dvh - 24px)"));
+ assert.ok(css.includes(".family-home-panel,.family-space-room,.family-home-feature"));
+ assert.ok(css.includes("overflow-wrap:anywhere"));
  });
