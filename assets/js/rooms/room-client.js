@@ -107,7 +107,24 @@ function showItem(room,item){const d=dialog(item.title);d.append(status([itemLab
  if(item.createdBy===user()?.id)d.append(button("Remove item",async()=>{if(!confirm("Remove this item?"))return;try{await request(room,"/"+encodeURIComponent(item.id),{method:"DELETE"});d.close();load(room);loadHub()}catch(err){d.append(status(err.message))}}));d.showModal()
 }
 let hubToken=0;
-async function loadHub(){const u=user(),seq=++hubToken;if(!u||u.role==="guest")return;const today=dateKey(new Date()),end=dateKey(addDays(new Date(),6));const todayHost=document.getElementById("homeTodayEvents"),upcoming=document.getElementById("homeUpcomingEvents"),meal=document.getElementById("homeTonightMeal");
+// Desktop columns flow independently; restore original markup on mobile or guest visits.
+const homeDesktop=matchMedia("(min-width:1024px)");
+function layoutHomeColumns(){
+ const root=document.getElementById("familyHomeContent"),privateArea=document.getElementById("familyHomePrivate");if(!root||!privateArea)return;
+ const existing=root.querySelector(".home-independent-columns");
+ if(!homeDesktop.matches||privateArea.hidden||user()?.role==="guest"){if(existing){for(const marker of root.querySelectorAll("[data-home-column-slot]")){const item=document.getElementById(marker.dataset.homeColumnSlot);if(item)marker.replaceWith(item)}existing.remove()}return}
+ if(existing)return;
+ const feature=root.querySelector(".family-home-feature"),rooms=document.getElementById("familyHomeRooms"),feed=document.getElementById("familyHomeFeed")?.parentElement,today=document.getElementById("homeTodayCard"),side=root.querySelector(".family-home-side");
+ if(![feature,rooms,feed,today,side].every(Boolean))return;
+ const layout=el("div","home-independent-columns"),left=el("div","home-independent-column"),right=el("div","home-independent-column");layout.append(left,right);
+ for(const [item,column,id] of [[feature,left,"homeDesktopFeature"],[rooms,left,"familyHomeRooms"],[feed,left,"homeDesktopFeed"],[today,right,"homeTodayCard"],[side,right,"homeDesktopSidebar"]]){item.id=id;const marker=el("span");marker.hidden=true;marker.dataset.homeColumnSlot=id;item.before(marker);column.append(item)}
+ root.append(layout);
+}
+homeDesktop.addEventListener("change",layoutHomeColumns);
+const homePrivate=document.getElementById("familyHomePrivate");if(homePrivate)new MutationObserver(layoutHomeColumns).observe(homePrivate,{attributes:true,attributeFilter:["hidden"]});
+function updateAgendaFade(host){const overflow=host.scrollHeight>host.clientHeight+2;host.classList.toggle("home-agenda-fade-top",overflow&&host.scrollTop>2);host.classList.toggle("home-agenda-fade-bottom",overflow&&host.scrollTop+host.clientHeight<host.scrollHeight-2)}
+const agendaHost=document.getElementById("homeTodayEvents");if(agendaHost){agendaHost.addEventListener("scroll",()=>updateAgendaFade(agendaHost),{passive:true});new ResizeObserver(()=>updateAgendaFade(agendaHost)).observe(agendaHost)}
+async function loadHub(){const u=user(),seq=++hubToken;if(!u||u.role==="guest")return;layoutHomeColumns();const today=dateKey(new Date()),end=dateKey(addDays(new Date(),6));const todayHost=document.getElementById("homeTodayEvents"),upcoming=document.getElementById("homeUpcomingEvents"),meal=document.getElementById("homeTonightMeal");
  for(const h of [todayHost,upcoming,meal])h.replaceChildren(status(T("Loading…","ဖတ်နေသည်…")));
  const [cal,kitchen,personal]=await Promise.allSettled([request("calendar","?from="+today+"&to="+end),request("kitchen"),request("personal")]);if(seq!==hubToken||user()?.id!==u.id||user()?.familyId!==u.familyId)return;
  if(cal.status==="fulfilled"){
@@ -120,9 +137,9 @@ async function loadHub(){const u=user(),seq=++hubToken;if(!u||u.role==="guest")r
   const eventRow=e=>{const b=button("",()=>open("calendar",{expand:true}),"room-hub-row home-assigned-row");b.append(el("span","",niceDate(dateAt(e.date))+" · "+(e.time||T("All day","တစ်နေ့လုံး"))+" · "+e.title+" ↗"));if(e.visibility==="family"&&e.participantIds?.length){const names=e.participantIds.map(id=>id===u.id?T("Me","မိမိ"):members.get(id)||T("Family member","မိသားစုဝင်"));b.append(el("small","home-assignee-badge",names.join(", ")))}return b};
   todayHost.replaceChildren();
   for(const [label,items,privateTasks] of [[T("For me","မိမိအတွက်"),own,tasks],[T("Family shared","မိသားစုအတွက်"),family,[]],[T("Other family members","အခြားမိသားစုဝင်များ"),others,[]]]){
-   const group=el("div","home-agenda-group");group.append(el("h4","",label));items.forEach(e=>group.append(eventRow(e)));privateTasks.forEach(e=>group.append(button(e.title+" ↗",()=>open("personal"),"room-hub-row")));if(!items.length&&!privateTasks.length)group.append(status(T("No plans","အစီအစဉ်မရှိပါ။")));todayHost.append(group);
+   const group=el("div","home-agenda-group");group.append(el("h4","",label));items.forEach(e=>group.append(eventRow(e)));privateTasks.forEach(e=>group.append(button(e.title+" ↗",()=>open("personal"),"room-hub-row")));if(!items.length&&!privateTasks.length){group.classList.add("home-agenda-empty");group.append(status(T("No plans","အစီအစဉ်မရှိပါ။")))}todayHost.append(group);
   }
-  if(personal.status==="rejected")todayHost.append(status(T("Personal tasks unavailable.","ကိုယ်ပိုင်လုပ်စရာများ ဖတ်၍မရပါ။")));
+  if(personal.status==="rejected")todayHost.append(status(T("Personal tasks unavailable.","ကိုယ်ပိုင်လုပ်စရာများ ဖတ်၍မရပါ။")));requestAnimationFrame(()=>updateAgendaFade(todayHost));
   upcoming.replaceChildren();shared.filter(e=>e.date>today).forEach(e=>upcoming.append(eventRow(e)));if(!upcoming.children.length)upcoming.append(status(T("No shared plans yet.","မျှဝေထားသည့်အစီအစဉ်မရှိသေးပါ။")));
  }else for(const h of [todayHost,upcoming])h.replaceChildren(status(noStorage(cal.reason)?T("Calendar connection pending.","Calendar ချိတ်ဆက်ရန် လိုအပ်ပါသည်။"):T("Calendar unavailable.","Calendar ဖတ်၍မရပါ။")));
  if(kitchen.status==="fulfilled"){const plans=kitchen.value.items.filter(i=>i.kind==="meal"&&i.dueDate===today);meal.replaceChildren(...(plans.length?plans.map(i=>button(i.title+" ↗",()=>open("kitchen"),"room-hub-row")):[status(T("No meal plan for tonight.","ညစာအစီအစဉ် မရှိသေးပါ။"))]))}else meal.replaceChildren(status(T("Kitchen data not connected.","စားသောက်ရေး data မချိတ်ဆက်ရသေးပါ။")))
