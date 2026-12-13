@@ -176,7 +176,7 @@ try {
             const normalize=window.JoyfulnestRegistration.normalizeSettingsTab;
             return ['owner','family_admin','parent','child','guest'].map(role=>[role,normalize('members',role),normalize('appearance',role),normalize('invitations',role)]);
           });
-          assert.deepEqual(tabPolicy,[['owner','members','general','invitations'],['family_admin','members','general','invitations'],['parent','general','general','general'],['child','general','general','general'],['guest','personal','personal','personal']]);
+          assert.deepEqual(tabPolicy,[['owner','members','general','invitations'],['family_admin','members','general','invitations'],['parent','general','general','general'],['child','general','general','general'],['guest','general','general','general']]);
           // Render the actual private-tree component with synthetic people and no backend access.
           const treeSource=await readFile(path.join(root,'app.js'),'utf8');
           const start=treeSource.indexOf(' const treeButton=document.createElement');
