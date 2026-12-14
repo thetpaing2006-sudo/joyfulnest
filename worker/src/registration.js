@@ -203,6 +203,18 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
   if(path==="/api/auth/invitation-inbox"&&request.method==="POST"){
    const session=await getSession(request,env);if(!session||!validOrigin(request,env))return json({error:"Unauthorized."},403);
    const b=await readJson(request),now=new Date().toISOString();
+   if(b.action==="metadata-page"){
+    const inv=await env.DB.prepare("SELECT i.family_id FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.role<>'guest' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();
+    if(!inv)return json({error:"Invitation unavailable."},409);
+    const primary=await env.DB.prepare("SELECT family_id FROM family_members WHERE user_id=? AND role='owner' AND status='active' AND family_id<>?").bind(session.user_id,inv.family_id).first();
+    if(!primary)return json({error:"Owner recovery unavailable."},409);
+    const other=await env.DB.prepare("SELECT 1 AS found FROM family_members WHERE family_id=? AND user_id<>? AND status<>'removed' LIMIT 1").bind(primary.family_id,session.user_id).first();
+    if(other)return json({error:"Ownership transfer required."},409);
+    const cursor=String(b.cursor||"");if(cursor.length>128||!["albums","media"].includes(b.kind))return json({error:"Invalid page."},400);
+    const sql=b.kind==="albums"?"SELECT id,name,moment_date,about_notes,book_style,drive_folder_id,drive_account_id FROM family_memory_albums WHERE family_id=? AND id>? ORDER BY id LIMIT 101":"SELECT id,album_id,drive_file_id,file_name,mime_type,caption,story,photo_date,created_at FROM family_media WHERE family_id=? AND id>? ORDER BY id LIMIT 101";
+    const rows=(await env.DB.prepare(sql).bind(primary.family_id,cursor).all()).results||[];
+    return json({kind:b.kind,items:rows.slice(0,100),nextCursor:rows.length>100?rows[99].id:null,backupVerified:false,canSwitch:false});
+   }
    if(b.action==="verify-drive"){
     const inv=await env.DB.prepare("SELECT i.family_id FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.role<>'guest' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();
     if(!inv)return json({error:"Invitation unavailable."},409);
