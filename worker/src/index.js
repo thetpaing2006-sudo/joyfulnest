@@ -2365,7 +2365,7 @@ export default {
         if(permission){const member=await getSession(request,env);if(member&&["parent","child"].includes(member.role)){const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform'").bind("auth.permissions."+member.family_id+"."+member.user_id).first();let denied=[];try{denied=JSON.parse(row?.value_json||"{}").denied||[]}catch{}if(Array.isArray(denied)&&denied.includes(permission))return json({error:"Your family owner has restricted this action."},403);}}
       }
       if (url.pathname === "/api/platform/appearance") return await handlePlatformAppearance(request,env);
-      if (url.pathname === "/api/admin/email") return await handleEmailAdmin(request,env,await getSession(request,env));
+      if (url.pathname === "/api/admin/email") return await handleEmailAdmin(request,env,await getSession(request,env),{encrypt:value=>encryptSecret(value,env)});
       if (url.pathname === "/api/admin/appearance") return await handlePlatformAppearance(request,env,await getSession(request,env));
       if (url.pathname === "/api/admin/storage/audit") return await storageConsistencyAudit(request,env,await getSession(request,env));
       if (url.pathname === "/api/admin/storage") return await storageAdmin(request,env,await getSession(request,env));
