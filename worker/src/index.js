@@ -508,7 +508,7 @@ async function driveUploadTarget(env,familyId,albumName,bytes){
   }
   return {error:guard};
 }
-async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId, albumName,accountId=null) {
+async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId, albumName,accountId=null,creatorId=null) {
   const cleanName = String(albumName || "Everyday moments").trim().slice(0, 80) || "Everyday moments";
   const found = await env.DB.prepare("SELECT id, drive_folder_id FROM family_memory_albums WHERE family_id = ? AND name = ?")
     .bind(familyId, cleanName).first();
@@ -527,8 +527,8 @@ async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId,
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   try {
-    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, created_at, updated_at, drive_account_id) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .bind(id, familyId, cleanName, folder.id, now, now,accountId).run();
+    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, created_at, updated_at, drive_account_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, familyId, cleanName, folder.id, now, now,accountId,creatorId).run();
     return { albumId: id, folderId: folder.id };
   } catch (error) {
     // Concurrent uploads can race to create the same album. Keep the winning
@@ -579,7 +579,7 @@ async function handleCreateMemoryUploadSession(request, env, session) {
   }
   const target=await driveUploadTarget(env,session.family_id,albumName,size);if(target.error)return target.error;
   const {token,connection,accountId}=target;
-  const album = await findOrCreateAlbumFolder(env, token, session.family_id, connection.root_folder_id, albumName,accountId);
+  const album = await findOrCreateAlbumFolder(env, token, session.family_id, connection.root_folder_id, albumName,accountId,session.user_id);
   if((await driveAccountForAlbum(env,session.family_id,album.albumId))!==accountId)return json({error:"Album storage changed. Please retry the upload."},409);
   const id = crypto.randomUUID();
   const initResponse = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,parents,videoMediaMetadata", {
@@ -607,13 +607,14 @@ async function handleCreateMemoryUploadSession(request, env, session) {
   const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
   await env.DB.prepare("DELETE FROM memory_upload_sessions WHERE status = 'complete' AND (expires_at <= ? OR updated_at <= ?)")
     .bind(createdAt, new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString()).run();
-  await env.DB.prepare(`
+  const uploadReservation = await env.DB.prepare(`
     INSERT INTO memory_upload_sessions
       (id, family_id, user_id, album_id, drive_folder_id, upload_url_encrypted, file_name, mime_type,
        file_size, caption, status, expires_at, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+    SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ? WHERE EXISTS (SELECT 1 FROM family_memory_albums WHERE id=? AND family_id=? AND deletion_state='active')
   `).bind(id, session.family_id, session.user_id, album.albumId, album.folderId, await encryptSecret(uploadUrl, env),
-    fileName, mimeType, size, caption, expiresAt, createdAt, createdAt).run();
+    fileName, mimeType, size, caption, expiresAt, createdAt, createdAt,album.albumId,session.family_id).run();
+  if(!uploadReservation.meta?.changes)return json({error:"Album is being deleted."},409);
   return json({ ok: true, sessionId: id, uploadUrl, chunkSize: 8 * 1024 * 1024, expiresAt }, 201);
 }
 async function handleMemoryUploadSessionStatus(env, session, sessionId) {
@@ -627,6 +628,7 @@ async function handleMemoryUploadSessionStatus(env, session, sessionId) {
       .bind(row.media_id, session.family_id).first();
     return json({ complete: true, mediaId: row.media_id, driveFileId: media?.drive_file_id || null });
   }
+  if (row.upload_url_encrypted === "legacy-multipart") return json({ error: "This upload is managed by the recovery worker." }, 409);
   if (row.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired. Please start again." }, 410);
   const uploadUrl = await decryptSecret(row.upload_url_encrypted, env);
   const response = await budgetedDriveFetch(env,session.family_id,uploadUrl, {
@@ -658,6 +660,7 @@ async function handleMemoryUploadSessionChunk(request, env, session, sessionId) 
       .bind(row.media_id, session.family_id).first();
     return json({ complete: true, driveFileId: media?.drive_file_id || null, mediaId: row.media_id });
   }
+  if (row.upload_url_encrypted === "legacy-multipart") return json({ error: "This upload is managed by the recovery worker." }, 409);
   if (row.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired. Please start again." }, 410);
   const contentRange = request.headers.get("Content-Range") || "";
   const match = contentRange.match(/^bytes (\d+)-(\d+)\/(\d+)$/);
@@ -701,6 +704,8 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
     .bind(sessionId, session.family_id, session.user_id).first();
   if (!uploadSession) return json({ error: "Upload session not found." }, 404);
   if (uploadSession.status === "complete" && uploadSession.media_id) return json({ ok: true, mediaId: uploadSession.media_id, alreadyCompleted: true });
+  if(uploadSession.status!=="pending")return json({error:"Upload session inactive."},409);
+  if(!await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id=? AND family_id=? AND deletion_state='active'").bind(uploadSession.album_id,session.family_id).first())return json({error:"Album is being deleted."},409);
   if (!recovery && uploadSession.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired." }, 410);
   const token = await getDriveAccessToken(env, session.family_id,uploadSession.album_id);
   const metadataResponse = await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(driveFileId) + "?fields=id,name,mimeType,size,parents,trashed,appProperties,sha256Checksum,imageMediaMetadata(time,location)");
@@ -788,11 +793,12 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
 async function recoverCompletedMemoryUploads(env,ctx){
  if(!env.APP_ORIGIN)return;
  const now=Date.now(),stale=new Date(now-6*60*60000).toISOString(),recent=new Date(now-7*86400000).toISOString();
- const rows=await env.DB.prepare("SELECT s.id,s.family_id,s.user_id,s.album_id,s.drive_folder_id,s.updated_at,fm.role FROM memory_upload_sessions s JOIN family_members fm ON fm.family_id=s.family_id AND fm.user_id=s.user_id AND fm.status='active' AND fm.role<>'guest' JOIN users u ON u.id=s.user_id AND u.status='active' JOIN family_memory_albums a ON a.id=s.album_id AND a.family_id=s.family_id WHERE s.status='pending' AND s.updated_at<=? AND s.created_at>=? AND NOT EXISTS(SELECT 1 FROM memory_delete_jobs j WHERE j.family_id=s.family_id AND j.album_id=s.album_id AND j.job_type='album' AND j.status IN ('pending','retry')) ORDER BY s.updated_at LIMIT 3").bind(stale,recent).all();
+ const rows=await env.DB.prepare("SELECT s.id,s.family_id,s.user_id,s.album_id,s.drive_folder_id,s.updated_at,s.expires_at,fm.role FROM memory_upload_sessions s JOIN family_members fm ON fm.family_id=s.family_id AND fm.user_id=s.user_id AND fm.status='active' AND fm.role<>'guest' JOIN users u ON u.id=s.user_id AND u.status='active' JOIN family_memory_albums a ON a.id=s.album_id AND a.family_id=s.family_id WHERE s.status='pending' AND s.updated_at<=? AND NOT EXISTS(SELECT 1 FROM memory_delete_jobs j WHERE j.family_id=s.family_id AND j.album_id=s.album_id AND j.job_type='album' AND j.status IN ('pending','retry')) ORDER BY s.updated_at LIMIT 3").bind(stale).all();
  for(const row of rows.results||[]){
   try{
    if(!/^[a-f0-9-]{36}$/i.test(row.id)||!row.drive_folder_id)continue;
-   const claimed=await env.DB.prepare("UPDATE memory_upload_sessions SET updated_at=? WHERE id=? AND family_id=? AND status='pending' AND updated_at=?").bind(new Date().toISOString(),row.id,row.family_id,row.updated_at).run();
+   const claimedAt=new Date().toISOString();
+   const claimed=await env.DB.prepare("UPDATE memory_upload_sessions SET updated_at=? WHERE id=? AND family_id=? AND status='pending' AND updated_at=?").bind(claimedAt,row.id,row.family_id,row.updated_at).run();
    if(!claimed.meta?.changes)continue;
    if(["parent","child"].includes(row.role)){const permissions=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform'").bind("auth.permissions."+row.family_id+"."+row.user_id).first();let denied=[];try{denied=JSON.parse(permissions?.value_json||"{}").denied||[]}catch{continue}if(denied.includes("memoryUpload"))continue;}
    const token=await getDriveAccessToken(env,row.family_id,row.album_id);
@@ -802,6 +808,12 @@ async function recoverCompletedMemoryUploads(env,ctx){
    const response=await googleApi(env,row.family_id,token,"/files?"+params.toString(),{},"upload-recovery");
    if(!response.ok)continue;
    const result=await response.json();
+   // Only retire long-expired sessions after a successful, unambiguous empty Drive search.
+   // Never delete Drive files here; a retained album folder remains recoverable.
+   if(!result.nextPageToken&&Array.isArray(result.files)&&result.files.length===0&&row.expires_at<=recent){
+    await env.DB.prepare("UPDATE memory_upload_sessions SET status='failed',updated_at=? WHERE id=? AND family_id=? AND status='pending' AND updated_at=? AND expires_at<=?").bind(new Date().toISOString(),row.id,row.family_id,claimedAt,recent).run();
+    continue;
+   }
    if(result.nextPageToken||result.files?.length!==1||!result.files[0].id)continue;
    const form=new FormData();form.append("driveFileId",result.files[0].id);
    const request=new Request(new URL("/api/memories/upload-sessions/"+row.id+"/complete",env.APP_ORIGIN),{method:"POST",body:form});
@@ -903,7 +915,8 @@ async function handleMemoryUpload(request, env, session, ctx) {
   }
   const target=await driveUploadTarget(env,session.family_id,albumName.slice(0,80)||"Everyday moments",file.size);if(target.error)return target.error;
   const {token:accessToken,connection,accountId}=target;
-  const album = await findOrCreateAlbumFolder(env, accessToken, session.family_id, connection.root_folder_id, albumName,accountId);
+  const album = await findOrCreateAlbumFolder(env, accessToken, session.family_id, connection.root_folder_id, albumName,accountId,session.user_id);
+  if(!await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id=? AND family_id=? AND deletion_state='active'").bind(album.albumId,session.family_id).first())return json({error:"Album is being deleted."},409);
   if((await driveAccountForAlbum(env,session.family_id,album.albumId))!==accountId)return json({error:"Album storage changed. Please retry the upload."},409);
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer())), b => b.toString(16).padStart(2,"0")).join("");
   await ensureAlbumHashIndex(env);
@@ -914,7 +927,8 @@ async function handleMemoryUpload(request, env, session, ctx) {
     uploadForm.append("metadata", new Blob([JSON.stringify({
       name: String(file.name || "family-memory").slice(0, 180),
       mimeType,
-      parents: [album.folderId]
+      parents: [album.folderId],
+      appProperties:{joyfulnestUploadSession:reservationId}
     })], { type: "application/json" }));
     uploadForm.append("file", file, String(file.name || "family-memory"));
     const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,videoMediaMetadata,imageMediaMetadata(time,location)", {
@@ -926,6 +940,12 @@ async function handleMemoryUpload(request, env, session, ctx) {
     if (!response.ok || !data.id) throw new Error("Google Drive could not save this file.");
     return data;
   };
+  // Reserve the album before the external Drive write. The same pending-session
+  // guard used by resumable uploads prevents a concurrent album deletion.
+  const reservationId=crypto.randomUUID(), reservedAt=new Date().toISOString();
+  const reservation=await env.DB.prepare("INSERT INTO memory_upload_sessions (id,family_id,user_id,album_id,drive_folder_id,upload_url_encrypted,file_name,mime_type,file_size,caption,status,expires_at,created_at,updated_at) SELECT ?,family_id,?,id,?,?,?,?,?,?,'pending',?,?,? FROM family_memory_albums WHERE id=? AND family_id=? AND deletion_state='active'").bind(reservationId,session.user_id,album.folderId,"legacy-multipart",String(file.name||"family-memory"),mimeType,file.size,caption,new Date(Date.now()+86400000).toISOString(),reservedAt,reservedAt,album.albumId,session.family_id).run();
+  if(!reservation.meta?.changes)return json({error:"Album is being deleted."},409);
+  try {
   const uploaded=await originalUpload();
   const thumbnailDriveFileId=null,viewerDriveFileId=null;
   const id = crypto.randomUUID();
@@ -962,6 +982,11 @@ async function handleMemoryUpload(request, env, session, ctx) {
     moderationStatus: "approved",
     visibleInGallery: true
   }, 201);
+  } finally {
+   // A failed or interrupted external write remains recoverable by its session marker.
+   // Completed media can be reconciled by the existing recovery worker.
+   await env.DB.prepare("UPDATE memory_upload_sessions SET status='complete',media_id=(SELECT media_id FROM album_upload_hashes WHERE family_id=? AND album_id=? AND sha256=?),updated_at=? WHERE id=? AND status='pending' AND EXISTS (SELECT 1 FROM album_upload_hashes h JOIN family_media m ON m.id=h.media_id AND m.family_id=h.family_id WHERE h.family_id=? AND h.album_id=? AND h.sha256=? AND m.moderation_status='approved')").bind(session.family_id,album.albumId,hash,new Date().toISOString(),reservationId,session.family_id,album.albumId,hash).run();
+  }
 }
 
 async function handleModerateMemory(request, env, session, mediaId) {
@@ -1767,7 +1792,7 @@ async function handleCreateMemoryAlbum(request, env, session) {
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   try {
-    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, about_notes, moment_date, book_style, created_at, updated_at,drive_account_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,?)").bind(id, session.family_id, name, folder.id, aboutNotes, momentDate, bookStyle, now, now,accountId).run();
+    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, about_notes, moment_date, book_style, created_at, updated_at,drive_account_id,created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,?,?)").bind(id, session.family_id, name, folder.id, aboutNotes, momentDate, bookStyle, now, now,accountId,session.user_id).run();
   } catch (error) {
     await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(folder.id), { method: "DELETE" }).catch(() => null);
     const winner = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE family_id = ? AND name = ?")
@@ -1904,22 +1929,19 @@ async function handleMergeDuplicateMemory(request,env,session,ctx) {
   return json({ok:true,queued:true,keepId},202);
 }
 async function handleDeleteMemory(request, env, session, mediaId, ctx) {
-  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
+  const media = await env.DB.prepare("SELECT id, uploaded_by, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
   if (!media) return json({ error: "Memory not found." }, 404);
-  const existingJob = media.moderation_status === "deleting"
-    ? await env.DB.prepare("SELECT id FROM memory_delete_jobs WHERE family_id = ? AND job_type = 'media' AND media_id = ? AND status IN ('pending','retry') LIMIT 1")
-      .bind(session.family_id, mediaId).first()
-    : null;
-  if (!existingJob) {
-    const now = new Date().toISOString();
-    await env.DB.batch([
-      env.DB.prepare("UPDATE family_media SET moderation_status = 'deleting', updated_at = ? WHERE id = ? AND family_id = ?")
-        .bind(now, mediaId, session.family_id),
-      env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, media_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'media', ?, 'pending', 0, ?, ?, ?)")
-        .bind(crypto.randomUUID(), session.family_id, mediaId, now, now, now)
-    ]);
-  }
+  if (!["owner","admin"].includes(session.role) && media.uploaded_by !== session.user_id) return json({ error: "You can only delete photos and videos you added." }, 403);
+  const now = new Date().toISOString(), jobId = crypto.randomUUID();
+  const admin = ["owner","admin"].includes(session.role);
+  const result = await env.DB.batch([
+    env.DB.prepare("INSERT INTO memory_delete_jobs (id,family_id,job_type,media_id,status,attempts,next_attempt_at,created_at,updated_at) SELECT ?,family_id,'media',id,'pending',0,?,?,? FROM family_media m WHERE id=? AND family_id=? AND (?=1 OR uploaded_by=?) AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id=m.family_id AND j.media_id=m.id AND j.job_type='media' AND j.status IN ('pending','retry'))").bind(jobId,now,now,now,mediaId,session.family_id,admin?1:0,session.user_id),
+    env.DB.prepare("INSERT INTO audit_logs (id,family_id,actor_user_id,action,target_type,target_id,created_at) SELECT ?,family_id,?,'admin_delete','media',id,? FROM family_media WHERE id=? AND family_id=? AND uploaded_by IS NOT ? AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?)").bind(crypto.randomUUID(),session.user_id,now,mediaId,session.family_id,session.user_id,jobId),
+    env.DB.prepare("UPDATE family_media SET moderation_status='deleting',updated_at=? WHERE id=? AND family_id=? AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?)").bind(now,mediaId,session.family_id,jobId)
+  ]);
+  const existingJob = !result[0]?.meta?.changes;
+  if (existingJob && !await env.DB.prepare("SELECT id FROM memory_delete_jobs WHERE family_id=? AND media_id=? AND job_type='media' AND status IN ('pending','retry')").bind(session.family_id,mediaId).first()) return json({error:"Memory deletion could not be queued."},409);
   await Promise.all([
     media.album_id ? markMemoryAlbumNeedsBinding(env, session.family_id, media.album_id, "A memory was removed") : Promise.resolve(),
     clearFamilyMediaCache(request, session.family_id, mediaId),
@@ -1929,34 +1951,22 @@ async function handleDeleteMemory(request, env, session, mediaId, ctx) {
   return json({ ok: true, queued: true, alreadyQueued: Boolean(existingJob) }, 202);
 }
 async function handleDeleteMemoryAlbum(request, env, session, albumId, ctx) {
-  const album = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id = ? AND family_id = ?")
-    .bind(albumId, session.family_id).first();
-  if (!album) return json({ error: "Album not found." }, 404);
-  const rows = await env.DB.prepare("SELECT id FROM family_media WHERE family_id = ? AND album_id = ? AND moderation_status <> 'deleting'")
-    .bind(session.family_id, albumId).all();
-  const existingAlbumJob = await env.DB.prepare("SELECT id FROM memory_delete_jobs WHERE family_id = ? AND job_type = 'album' AND album_id = ? AND status IN ('pending','retry') LIMIT 1")
-    .bind(session.family_id, albumId).first();
-  const now = new Date().toISOString();
-  const statements = [];
-  for (const row of rows.results || []) {
-    statements.push(env.DB.prepare("UPDATE family_media SET moderation_status = 'deleting', updated_at = ? WHERE id = ? AND family_id = ?")
-      .bind(now, row.id, session.family_id));
-    statements.push(env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, media_id, album_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'media', ?, ?, 'pending', 0, ?, ?, ?)")
-      .bind(crypto.randomUUID(), session.family_id, row.id, albumId, now, now, now));
-  }
-  if (!existingAlbumJob) {
-    statements.push(env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, album_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'album', ?, 'pending', 0, ?, ?, ?)")
-      .bind(crypto.randomUUID(), session.family_id, albumId, now, now, now));
-  }
-  for (let index = 0; index < statements.length; index += 40) {
-    await env.DB.batch(statements.slice(index, index + 40));
-  }
-  await Promise.all([
-    Promise.all((rows.results || []).map(row => clearFamilyMediaCache(request, session.family_id, row.id))),
-    clearFamilyMemoryListCaches(request, session.family_id),
-    purgeFamilyMediaWorkerCache(ctx, session.family_id, (rows.results || []).map(row => row.id))
+  const admin = ["owner","admin"].includes(session.role);
+  const album = await env.DB.prepare("SELECT id,created_by,deletion_state FROM family_memory_albums WHERE id=? AND family_id=?").bind(albumId,session.family_id).first();
+  if (!album) return json({error:"Album not found."},404);
+  if (!admin && album.created_by !== session.user_id) return json({error:"You can only delete photos you added."},403);
+  const now = new Date().toISOString(), jobId=crypto.randomUUID();
+  const rows=await env.DB.prepare("SELECT id FROM family_media WHERE family_id=? AND album_id=?").bind(session.family_id,albumId).all();
+  const result=await env.DB.batch([
+    env.DB.prepare("INSERT INTO memory_delete_jobs (id,family_id,job_type,album_id,status,attempts,next_attempt_at,created_at,updated_at) SELECT ?,family_id,'album',id,'pending',0,?,?,? FROM family_memory_albums a WHERE a.id=? AND a.family_id=? AND a.deletion_state='active' AND (?=1 OR (a.created_by=? AND NOT EXISTS (SELECT 1 FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.uploaded_by IS NOT ?))) AND NOT EXISTS (SELECT 1 FROM memory_upload_sessions u WHERE u.family_id=a.family_id AND u.album_id=a.id AND u.status='pending') AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id=a.family_id AND j.album_id=a.id AND j.job_type='album')").bind(jobId,now,now,now,albumId,session.family_id,admin?1:0,session.user_id,session.user_id),
+    env.DB.prepare("INSERT INTO audit_logs (id,family_id,actor_user_id,action,target_type,target_id,created_at) SELECT ?,a.family_id,?,'admin_delete','album',a.id,? FROM family_memory_albums a WHERE a.id=? AND a.family_id=? AND ?=1 AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?) AND (a.created_by IS NOT ? OR EXISTS (SELECT 1 FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.uploaded_by IS NOT ?))").bind(crypto.randomUUID(),session.user_id,now,albumId,session.family_id,admin?1:0,jobId,session.user_id,session.user_id),
+    env.DB.prepare("UPDATE family_memory_albums SET deletion_state='deleting' WHERE id=? AND family_id=? AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?)").bind(albumId,session.family_id,jobId),
+    env.DB.prepare("INSERT INTO memory_delete_jobs (id,family_id,job_type,media_id,album_id,status,attempts,next_attempt_at,created_at,updated_at) SELECT lower(hex(randomblob(16))),family_id,'media',id,album_id,'pending',0,?,?,? FROM family_media WHERE family_id=? AND album_id=? AND moderation_status<>'deleting' AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?)").bind(now,now,now,session.family_id,albumId,jobId),
+    env.DB.prepare("UPDATE family_media SET moderation_status='deleting',updated_at=? WHERE family_id=? AND album_id=? AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?)").bind(now,session.family_id,albumId,jobId)
   ]);
-  return json({ ok: true, queued: true, alreadyQueued: Boolean(existingAlbumJob), mediaQueued: (rows.results || []).length }, 202);
+  if (!result[0]?.meta?.changes) return json({error:"This album cannot be deleted while other family members' photos or active uploads are present.",code:"ALBUM_DELETE_BLOCKED"},409);
+  await Promise.all([Promise.all((rows.results||[]).map(row=>clearFamilyMediaCache(request,session.family_id,row.id))),clearFamilyMemoryListCaches(request,session.family_id),purgeFamilyMediaWorkerCache(ctx,session.family_id,(rows.results||[]).map(row=>row.id))]);
+  return json({ok:true,queued:true},202);
 }
 async function processMemoryDeleteJobs(env) {
   const now = new Date().toISOString();
@@ -1974,17 +1984,19 @@ async function processMemoryDeleteJobs(env) {
         if (media) {
           const token=await getDriveAccessToken(env,job.family_id,media.album_id);
           for (const fileId of new Set([media.drive_file_id, media.thumbnail_drive_file_id, media.viewer_drive_file_id].filter(Boolean))) {
-            const duplicate = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND id <> ? AND (drive_file_id = ? OR thumbnail_drive_file_id = ? OR viewer_drive_file_id = ?) AND moderation_status <> 'deleting'")
-              .bind(job.family_id, job.media_id, fileId, fileId,fileId).first();
-            const referenced = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media_references WHERE family_id = ? AND drive_file_id = ?")
-              .bind(job.family_id, fileId).first();
+            const duplicate = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE (family_id <> ? OR id <> ?) AND (drive_file_id = ? OR thumbnail_drive_file_id = ? OR viewer_drive_file_id = ?) AND (family_id <> ? OR moderation_status <> 'deleting')")
+              .bind(job.family_id, job.media_id, fileId, fileId,fileId,job.family_id).first();
+            const referenced = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media_references WHERE drive_file_id = ?")
+              .bind(fileId).first();
             if (Number(duplicate?.total || 0) > 0 || Number(referenced?.total || 0) > 0) continue;
             const del = await googleApi(env,job.family_id,token, "/files/" + encodeURIComponent(fileId), { method: "DELETE" },'background-delete');
             if (!del.ok && del.status !== 404) throw new Error("Google Drive permanent deletion failed (" + del.status + ").");
           }
           await purgeDeletedMediaCache(env,job.family_id,job.media_id);
-          await env.DB.prepare("DELETE FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'")
-            .bind(job.media_id, job.family_id).run();
+          await env.DB.batch([
+            env.DB.prepare("DELETE FROM album_upload_hashes WHERE family_id=? AND media_id=? AND EXISTS (SELECT 1 FROM family_media WHERE id=? AND family_id=? AND moderation_status='deleting')").bind(job.family_id,job.media_id,job.media_id,job.family_id),
+            env.DB.prepare("DELETE FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'").bind(job.media_id,job.family_id)
+          ]);
         }
       } else if (job.job_type === "album") {
         const remaining = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND album_id = ?")
@@ -1992,14 +2004,15 @@ async function processMemoryDeleteJobs(env) {
         const referenced = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media_references WHERE family_id = ? AND album_id = ?")
           .bind(job.family_id, job.album_id).first();
         if (Number(remaining?.total || 0) > 0 || Number(referenced?.total || 0) > 0) throw new Error("Album still contains media or shared references; its folder was retained.");
-        const album = await env.DB.prepare("SELECT drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ?")
+        const album = await env.DB.prepare("SELECT drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ? AND deletion_state='deleting'")
           .bind(job.album_id, job.family_id).first();
         if (album?.drive_folder_id) {
-          const token=await getDriveAccessToken(env,job.family_id,job.album_id);
-          const del = await googleApi(env,job.family_id,token, "/files/" + encodeURIComponent(album.drive_folder_id), { method: "DELETE" },'background-delete');
-          if (!del.ok && del.status !== 404) throw new Error("Google Drive album folder deletion failed (" + del.status + ").");
+          // Never recursively delete a Drive folder: it may contain files outside the database,
+          // including unfinished uploads or files added directly by the family.
+          // Retain the physical folder; individually authorized media jobs remove known files.
+          console.info("Retaining Drive album folder for safe cleanup", { albumId: job.album_id });
         }
-        await env.DB.prepare("DELETE FROM family_memory_albums WHERE id = ? AND family_id = ?").bind(job.album_id, job.family_id).run();
+        await env.DB.prepare("DELETE FROM family_memory_albums WHERE id = ? AND family_id = ? AND deletion_state='deleting'").bind(job.album_id, job.family_id).run();
       }
       await env.DB.prepare("DELETE FROM memory_delete_jobs WHERE id = ? AND next_attempt_at=?").bind(job.id,lease).run();
     } catch (error) {
@@ -2415,8 +2428,19 @@ export default {
           if(typeof data.active!=="boolean")return json({error:"Invalid reaction."},400);
           if(data.active)await env.DB.prepare("INSERT OR IGNORE INTO hub_post_reactions(family_id,post_id,user_id,created_at) VALUES(?,?,?,?)").bind(session.family_id,id,session.user_id,new Date().toISOString()).run();
           else await env.DB.prepare("DELETE FROM hub_post_reactions WHERE family_id=? AND post_id=? AND user_id=?").bind(session.family_id,id,session.user_id).run();
+        }else if(request.method==="DELETE"){
+          const commentId=url.searchParams.get("commentId"), reactionUserId=url.searchParams.get("reactionUserId");
+          const admin=["owner","admin"].includes(session.role), now=new Date().toISOString();
+          if(Boolean(commentId)===Boolean(reactionUserId))return json({error:"Specify one interaction."},400);
+          const target=commentId||reactionUserId;
+          if(target.length>128)return json({error:"Invalid interaction."},400);
+          const result=await env.DB.batch([
+            env.DB.prepare(commentId?"INSERT INTO audit_logs (id,family_id,actor_user_id,action,target_type,target_id,created_at) SELECT ?,family_id,?,'admin_delete','comment',id,? FROM hub_post_comments WHERE family_id=? AND post_id=? AND id=? AND author_user_id<>? AND ?=1":"INSERT INTO audit_logs (id,family_id,actor_user_id,action,target_type,target_id,created_at) SELECT ?,family_id,?,'admin_delete','reaction',user_id,? FROM hub_post_reactions WHERE family_id=? AND post_id=? AND user_id=? AND user_id<>? AND ?=1").bind(crypto.randomUUID(),session.user_id,now,session.family_id,id,target,session.user_id,admin?1:0),
+            env.DB.prepare(commentId?"DELETE FROM hub_post_comments WHERE family_id=? AND post_id=? AND id=? AND (author_user_id=? OR ?=1)":"DELETE FROM hub_post_reactions WHERE family_id=? AND post_id=? AND user_id=? AND (user_id=? OR ?=1)").bind(session.family_id,id,target,session.user_id,admin?1:0)
+          ]);
+          if(!result[1]?.meta?.changes)return json({error:"Interaction not found."},404);
         }else if(request.method!=="GET")return json({error:"Method not allowed."},405);
-        const comments=await env.DB.prepare("SELECT c.id,c.body,c.created_at AS createdAt,u.display_name AS authorName FROM hub_post_comments c JOIN users u ON u.id=c.author_user_id JOIN family_members fm ON fm.user_id=u.id AND fm.family_id=c.family_id AND fm.status='active' WHERE c.family_id=? AND c.post_id=? AND u.status='active' ORDER BY c.created_at DESC,c.id DESC LIMIT 100").bind(session.family_id,id).all();
+        const comments=await env.DB.prepare("SELECT c.id,c.body,c.created_at AS createdAt,c.author_user_id AS authorId,u.display_name AS authorName FROM hub_post_comments c JOIN users u ON u.id=c.author_user_id JOIN family_members fm ON fm.user_id=u.id AND fm.family_id=c.family_id AND fm.status='active' WHERE c.family_id=? AND c.post_id=? AND u.status='active' ORDER BY c.created_at DESC,c.id DESC LIMIT 100").bind(session.family_id,id).all();
         const reactions=await env.DB.prepare("SELECT COUNT(*) AS count,COALESCE(MAX(r.user_id=?),0) AS mine FROM hub_post_reactions r JOIN family_members fm ON fm.user_id=r.user_id AND fm.family_id=r.family_id AND fm.status='active' JOIN users u ON u.id=r.user_id AND u.status='active' WHERE r.family_id=? AND r.post_id=?").bind(session.user_id,session.family_id,id).first();
         return json({comments:(comments.results||[]).reverse(),count:reactions.count,mine:!!reactions.mine});
       }
@@ -2439,9 +2463,15 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         const id = url.searchParams.get("postId");
         if (!id || id.length > 128) return json({error:"Invalid post."},400);
-        const result = await env.DB.prepare("UPDATE family_hub_posts SET deleted_at=?,updated_at=? WHERE id=? AND family_id=? AND author_user_id=? AND deleted_at IS NULL")
-          .bind(new Date().toISOString(),new Date().toISOString(),id,session.family_id,session.user_id).run();
-        return result.meta?.changes ? json({ok:true}) : json({error:"Post not found."},404);
+        const admin=["owner","admin"].includes(session.role), now=new Date().toISOString();
+        const result=await env.DB.batch([
+          env.DB.prepare("INSERT INTO audit_logs (id,family_id,actor_user_id,action,target_type,target_id,created_at) SELECT ?,family_id,?,'admin_delete','post',id,? FROM family_hub_posts WHERE id=? AND family_id=? AND author_user_id<>? AND deleted_at IS NULL AND ?=1").bind(crypto.randomUUID(),session.user_id,now,id,session.family_id,session.user_id,admin?1:0),
+          env.DB.prepare("UPDATE family_hub_posts SET deleted_at=?,updated_at=? WHERE id=? AND family_id=? AND (author_user_id=? OR ?=1) AND deleted_at IS NULL").bind(now,now,id,session.family_id,session.user_id,admin?1:0),
+          env.DB.prepare("DELETE FROM hub_post_comments WHERE family_id=? AND post_id=? AND EXISTS (SELECT 1 FROM family_hub_posts WHERE family_id=? AND id=? AND deleted_at=? AND (author_user_id=? OR ?=1))").bind(session.family_id,id,session.family_id,id,now,session.user_id,admin?1:0),
+          env.DB.prepare("DELETE FROM hub_post_reactions WHERE family_id=? AND post_id=? AND EXISTS (SELECT 1 FROM family_hub_posts WHERE family_id=? AND id=? AND deleted_at=? AND (author_user_id=? OR ?=1))").bind(session.family_id,id,session.family_id,id,now,session.user_id,admin?1:0),
+          env.DB.prepare("DELETE FROM notifications WHERE family_id=? AND event_type='family_post' AND resource_id=? AND EXISTS (SELECT 1 FROM family_hub_posts WHERE family_id=? AND id=? AND deleted_at=? AND (author_user_id=? OR ?=1))").bind(session.family_id,id,session.family_id,id,now,session.user_id,admin?1:0)
+        ]);
+        return result[1]?.meta?.changes ? json({ok:true}) : json({error:"Post not found."},404);
       }
       if (url.pathname === "/api/family/hub/posts" && request.method === "POST") {
         const session = await getSession(request, env);
@@ -2627,9 +2657,10 @@ export default {
       if (url.pathname === "/api/memory-albums" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
-        const cached = url.searchParams.get("fresh")==="1"?null:await readFamilyMediaCache(request, session.family_id, "all", "album-list");
+        if (session.role === "guest") return json({error:"Forbidden."},403);
+        const cached = null; // Ownership metadata must not come from a stale family-wide cache.
         if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, no-store"); return new Response(cached.body, { status: cached.status, headers }); }
-        const rows = await env.DB.prepare("SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate, a.book_style AS bookStyle, a.created_at AS createdAt, a.updated_at AS updatedAt FROM family_memory_albums a WHERE a.family_id = ? AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
+        const rows = await env.DB.prepare("SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate, a.book_style AS bookStyle, a.created_by AS creatorId, EXISTS (SELECT 1 FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.uploaded_by IS NOT a.created_by) AS hasOtherContributors, EXISTS (SELECT 1 FROM memory_upload_sessions u WHERE u.family_id=a.family_id AND u.album_id=a.id AND u.status='pending') AS hasPendingUploads, a.created_at AS createdAt, a.updated_at AS updatedAt FROM family_memory_albums a WHERE a.family_id = ? AND a.deletion_state=\'active\' AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
           .bind(session.family_id).all();
         const configPrefix = "memory_album_config:" + session.family_id + ":";
         const configRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND substr(key, 1, ?) = ?")
@@ -2661,7 +2692,7 @@ export default {
           return { ...album, coverMediaId:covers.get(album.id)?.id||covers.get(album.id)||null, coverCrop:covers.get(album.id)?.crop||null, location:locationDetails.get(album.id)?.location||"", story: album.aboutNotes || "", description: album.aboutNotes || "", bookConfig: bookConfigs.get(album.id) || normalizeMemoryBookConfig({}), preparation };
         });
         const result = json({ albums });
-        await writeFamilyMediaCache(request, session.family_id, "all", "album-list", result, 15);
+        // Do not cache ownership-sensitive album metadata across family members.
         return result;
       }
       if (url.pathname === "/api/memories/moderation" && request.method === "POST") {

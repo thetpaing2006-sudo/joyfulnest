@@ -35,7 +35,7 @@ jobs:
         run: node --experimental-default-type=module --test memory-book-v2/*.test.js
 
       - name: Test isolated Living Room permissions and interactions
-        run: node --experimental-default-type=module --test worker/src/hub-post-interactions.test.mjs worker/src/guest-post-delete.test.mjs
+        run: node --experimental-default-type=module --test worker/src/hub-post-interactions.test.mjs worker/src/guest-post-delete.test.mjs worker/src/album-ownership-guards.test.mjs
 
       - name: Test Google API health and Drive account safety
         run: node --experimental-default-type=module --test worker/src/google-api-health.test.mjs worker/src/drive-pool.test.mjs worker/src/drive-rollover.test.mjs

@@ -380,6 +380,18 @@ function formatFamilyHubPostDate(value){
 }
 const hubCommentDrafts=new Map();
 window.addEventListener("jn-session-change",()=>hubCommentDrafts.clear());
+function canDeleteHubContent(authorId){
+ const u=window.currentJoyfulnestUser;
+ return Boolean(u&&(["owner","admin","family_admin"].includes(u.role)||(authorId&&authorId===u.id)));
+}
+function contentTrashButton(label,action){
+ const b=document.createElement("button");b.type="button";b.title=label;b.setAttribute("aria-label",label);
+ b.style.cssText="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:8px;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer;flex:none";
+ b.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
+ b.onclick=async e=>{e.stopPropagation();if(b.disabled)return;b.disabled=true;try{await action()}finally{b.disabled=false}};
+ return b;
+}
+window.JoyfulnestContentDeletion={confirm:confirmContentDeletion,trashButton:contentTrashButton,identity:hubIdentity};
 function attachHubInteractions(article,post){
  const tr=(en,my)=>language==="my"?my:en;
  const panel=document.createElement("section");
@@ -406,7 +418,7 @@ function attachHubInteractions(article,post){
    const data=await window.JoyfulnestAPI.request("/family/hub/interactions?postId="+encodeURIComponent(post.id),{method,...(body?{body}:{}),signal:globalThis.AbortSignal?.timeout?.(12000)});
    if(identity!==hubIdentity()||!article.isConnected)return false;
    loaded=true;mine=data.mine;heart.textContent=(mine?"♥ ":"♡ ")+data.count;heart.setAttribute("aria-pressed",String(mine));toggle.textContent=tr("Comments","မှတ်ချက်များ")+" ("+data.comments.length+")";
-   const signature=JSON.stringify([data.canComment,data.comments]);if(list.dataset.signature!==signature){list.dataset.signature=signature;list.replaceChildren(...data.comments.map(c=>{const p=document.createElement("p");const name=document.createElement("strong");name.textContent=c.authorName+" · ";p.append(name,document.createTextNode(c.body));return p}));}
+   const signature=JSON.stringify([data.canComment,data.comments]);if(list.dataset.signature!==signature){list.dataset.signature=signature;list.replaceChildren(...data.comments.map(c=>{const p=document.createElement("p");const name=document.createElement("strong");name.textContent=c.authorName+" · ";p.append(name,document.createTextNode(c.body));if(canDeleteHubContent(c.authorId)){p.append(contentTrashButton(tr("Delete comment","မှတ်ချက်ဖျက်ရန်"),async()=>{if(!await confirmContentDeletion(tr("Delete this comment?","ဤမှတ်ချက်ကို ဖျက်မည်လား။"))||identity!==hubIdentity())return;try{await window.JoyfulnestAPI.request("/family/hub/interactions?postId="+encodeURIComponent(post.id)+"&commentId="+encodeURIComponent(c.id),{method:"DELETE"});await update()}catch(e){status.textContent=tr("Could not delete comment.","မှတ်ချက်ဖျက်၍ မရပါ။")}}))}return p}));}
    status.textContent="";return true;
   }catch(e){status.textContent=tr("Could not load or save. Try again.","မအောင်မြင်ပါ။ ပြန်ကြိုးစားပါ။");return false}
   finally{busy=false;heart.disabled=!loaded;send.disabled=false;if(refreshPending){refreshPending=false;if(article.isConnected&&identity===hubIdentity())queueMicrotask(()=>panel.dispatchEvent(new Event("jn-refresh-interactions")));}}
@@ -455,6 +467,13 @@ function renderFamilyHubPosts(posts,host=document.getElementById("hubFeed")){
   privacy.className="hub-post-privacy";
   privacy.textContent=post.audience==="guests"?(language==="my"?"မိသားစုနှင့် Guest များ":"Family & guests"):(language==="my"?"မိသားစုဝင်များသာ":"Family only");
   header.append(avatar,author,privacy);
+  if(canDeleteHubContent(post.authorId)){
+   const identity=hubIdentity();
+   header.append(contentTrashButton(homeText("Delete post","ပို့စ်ဖျက်ရန်"),async()=>{
+    if(!await confirmContentDeletion(homeText("Delete this post and its comments?","ဤပို့စ်နှင့် မှတ်ချက်များကို ဖျက်မည်လား။"))||identity!==hubIdentity())return;
+    try{await window.JoyfulnestAPI.request("/family/hub/posts?postId="+encodeURIComponent(post.id),{method:"DELETE"});article.remove()}catch(e){alert(e.message)}
+   }));
+  }
   const text=document.createElement("p");
   text.className="hub-post-text";
   text.textContent=post.body;
@@ -870,8 +889,38 @@ async function updateMemoryRecord(id, patch){
  const response=await fetch("/api/memories/"+encodeURIComponent(id),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(patch)});
  const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not update memory.");return result;
 }
+function albumDeletionBlocker(album){
+ if(!album)return "";
+ if(album.hasPendingUploads)return homeText("Uploads are pending. Finish or recover them before deleting.","ဓာတ်ပုံတင်ခြင်း မပြီးသေးပါ။ အရင်ပြီးစီးအောင် လုပ်ပါ။");
+ if(album.hasOtherContributors&&!["owner","admin","family_admin"].includes(window.currentJoyfulnestUser?.role))return homeText("Other family members contributed to this album. Only an owner or admin can delete it.","အခြားမိသားစုဝင်များလည်း ပုံထည့်ထားသဖြင့် Owner သို့မဟုတ် Admin သာ ဖျက်နိုင်ပါသည်။");
+ return "";
+}
+function canDeleteOwnedMemory(ownerId){
+ const u=window.currentJoyfulnestUser;
+ return Boolean(u&&u.role!=="guest"&&(["owner","admin","family_admin"].includes(u.role)||(ownerId&&ownerId===u.id)));
+}
+function confirmContentDeletion(message){
+ return new Promise(resolve=>{
+  const dialog=document.createElement("dialog");
+  dialog.setAttribute("aria-label",homeText("Confirm deletion","ဖျက်ရန် အတည်ပြုပါ"));
+  dialog.className="jn-content-delete-dialog";
+  dialog.style.cssText="position:fixed;inset:0;margin:auto;width:min(420px,calc(100% - 32px));box-sizing:border-box;padding:24px;border:1px solid rgba(150,150,150,.35);border-radius:22px;background:color-mix(in srgb, Canvas 94%, transparent);color:CanvasText;backdrop-filter:blur(24px) saturate(130%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 20px 80px rgba(0,0,0,.25);font:inherit;";
+  dialog.style.colorScheme=getComputedStyle(document.documentElement).colorScheme;
+  const heading=document.createElement("h3");heading.textContent=homeText("Delete permanently?","အပြီးတိုင် ဖျက်မည်လား။");
+  const body=document.createElement("p");body.textContent=message;
+  const actions=document.createElement("div");actions.style.cssText="display:flex;justify-content:flex-end;gap:12px;margin-top:24px";
+  const cancel=document.createElement("button"),remove=document.createElement("button");
+  cancel.type=remove.type="button";cancel.className=remove.className="auth-secondary";
+  cancel.textContent=homeText("Cancel","မလုပ်တော့ပါ");remove.textContent=homeText("Delete","ဖျက်ရန်");
+  remove.style.cssText="background:#b42318;color:white;border-color:#b42318";
+  let accepted=false;cancel.onclick=()=>dialog.close();remove.onclick=()=>{accepted=true;dialog.close();};
+  dialog.addEventListener("close",()=>{dialog.remove();resolve(accepted);},{once:true});
+  actions.append(cancel,remove);dialog.append(heading,body,actions);document.body.append(dialog);dialog.showModal();cancel.focus();
+ });
+}
 async function deleteMemoryRecord(id,albumId){
- if(!confirm("Permanently delete this photo or video from Joyfulnest and its connected Google Drive?"))return false;
+ const identity=hubIdentity();
+ if(!await confirmContentDeletion(homeText("Delete this photo or video from Joyfulnest and its connected Google Drive?","ဤဓာတ်ပုံ သို့မဟုတ် ဗီဒီယိုကို Joyfulnest နှင့် Google Drive မှ ဖျက်မည်လား။"))||identity!==hubIdentity())return false;
  const response=await fetch("/api/memories/"+encodeURIComponent(id),{method:"DELETE",credentials:"same-origin"});
  const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not queue deletion.");
  // Remove the accepted deletion from the current gallery before any network refresh.
@@ -889,9 +938,8 @@ function addMemoryActions(card,item,albums){
  captionBtn.addEventListener("click",async e=>{e.stopPropagation();const value=prompt("Edit caption (leave blank to clear):",item.caption||"");if(value===null)return;try{await updateMemoryRecord(item.id,{caption:value});await loadApprovedMemories();if(item.albumId&&activeMemoryAlbumId===item.albumId)openUploadedMemoryAlbum(item.albumId);}catch(err){alert(err.message);}});
  const moveBtn=document.createElement("button");moveBtn.type="button";moveBtn.textContent="Move album";
  moveBtn.addEventListener("click",async e=>{e.stopPropagation();const choices=albums.map((a,i)=>(i+1)+". "+a.name).join("\n");if(!albums.length){alert("Create an album first.");return;}const answer=prompt("Move to which album? Enter its number:\n"+choices);if(answer===null)return;const index=Number(answer)-1;if(!Number.isInteger(index)||!albums[index]){alert("Invalid album selection.");return;}try{await updateMemoryRecord(item.id,{albumId:albums[index].id});await loadApprovedMemories();if(activeMemoryAlbumId===item.albumId||activeMemoryAlbumId===albums[index].id)openUploadedMemoryAlbum(activeMemoryAlbumId);}catch(err){alert(err.message);}});
- const deleteBtn=document.createElement("button");deleteBtn.type="button";deleteBtn.className="memory-delete-action";deleteBtn.textContent="Delete";
- deleteBtn.addEventListener("click",async e=>{e.stopPropagation();try{await deleteMemoryRecord(item.id,item.albumId);}catch(err){alert(err.message);}});
- actions.append(captionBtn,moveBtn,deleteBtn);card.append(actions);
+ const deleteBtn=contentTrashButton(homeText("Delete photo or video","ဓာတ်ပုံ သို့မဟုတ် ဗီဒီယို ဖျက်ရန်"),async()=>{try{await deleteMemoryRecord(item.id,item.albumId);}catch(err){alert(err.message);}});deleteBtn.classList.add("memory-delete-action");
+ actions.append(captionBtn,moveBtn);if(canDeleteOwnedMemory(item.contributorId))actions.append(deleteBtn);card.append(actions);
 }
 function originalMemoryMessage(status){
  const messages={
@@ -1367,7 +1415,8 @@ function showAlbumEditor(album,options={}){
   overlay.querySelector(".memory-album-editor-delete").onclick=async()=>{
    const albumId=overlay.dataset.albumId;
    if(!albumId)return;
-   if(!confirm("Delete this album and permanently delete its media from Google Drive?"))return;
+   const identity=hubIdentity();
+   if(!await confirmContentDeletion(homeText("Delete this album and its media?","ဤအယ်လ်ဘမ်နှင့် ဓာတ်ပုံများကို ဖျက်မည်လား။"))||identity!==hubIdentity()||overlay.dataset.albumId!==albumId)return;
    const status=overlay.querySelector(".memory-album-editor-status");
    try{
     const response=await fetch("/api/memory-albums/"+encodeURIComponent(albumId),{method:"DELETE",credentials:"same-origin"});
@@ -1428,7 +1477,14 @@ function showAlbumEditor(album,options={}){
  renderMemoryBookArrangementEditor(overlay);
  overlay.querySelector(".memory-album-editor-delete").hidden=!isEdit;
  overlay.querySelector(".memory-album-editor-save").textContent=previewAfterSave?(document.documentElement.lang==="my"?"ရွေးချယ်မှုသိမ်းပြီး Preview ဖွင့်ရန်":"Save choices & Preview V2"):bindFlow?"Save choices & Bind the Album":isEdit?"Save changes":"Create album";
- overlay.querySelector(".memory-album-editor-delete").hidden=!isEdit||previewAfterSave;
+ const deleteAlbumButton=overlay.querySelector(".memory-album-editor-delete");
+ deleteAlbumButton.hidden=!isEdit||previewAfterSave||!canDeleteOwnedMemory(album?.creatorId);
+ const blocker=albumDeletionBlocker(album);
+ deleteAlbumButton.disabled=Boolean(blocker);
+ deleteAlbumButton.title=blocker;
+ let deleteNote=overlay.querySelector(".jn-album-delete-note");
+ if(!deleteNote){deleteNote=document.createElement("small");deleteNote.className="jn-album-delete-note";deleteNote.setAttribute("role","status");deleteAlbumButton.parentElement.before(deleteNote);}
+ deleteNote.textContent=blocker;deleteNote.hidden=deleteAlbumButton.hidden||!blocker;
  if(previewAfterSave){
   overlay.querySelector("#memoryAlbumEditorEyebrow").textContent=document.documentElement.lang==="my"?"MEMORY BOOK V2 ဒီဇိုင်း":"DESIGN YOUR MEMORY BOOK V2";
   overlay.querySelector("#memoryAlbumEditorTitle").textContent=document.documentElement.lang==="my"?"စာအုပ်ဒီဇိုင်းကို ရွေးချယ်ပါ":"Choose your book design";
@@ -2907,6 +2963,20 @@ function renderMemoryAlbumDetailPhotos({silent=false}={}){
  const currentItems=sortMemoryBookItems(sourceGallery._memoryGroups?.get(activeMemoryAlbum.id)||[]);
  if(!silent)photoGrid.replaceChildren();
  const add=document.getElementById("albumDetailAddMedia");if(add){add.hidden=!window.currentJoyfulnestUser||window.currentJoyfulnestUser.role==="guest";const target=activeMemoryAlbum;add.onclick=()=>openAlbumMemoryComposer(target)}
+ if(add?.parentElement){
+  add.parentElement.querySelector(".jn-album-header-delete")?.remove();
+  const album=activeMemoryAlbum;
+  if(canDeleteOwnedMemory(album.creatorId)){
+   const identity=hubIdentity();
+   const trash=contentTrashButton(homeText("Delete album","အယ်လ်ဘမ်ဖျက်ရန်"),async()=>{
+    const reason=albumDeletionBlocker(album);
+    if(reason){alert(reason);return;}
+    if(!await confirmContentDeletion(homeText("Delete this album and its media?","ဤအယ်လ်ဘမ်နှင့် ဓာတ်ပုံများကို ဖျက်မည်လား။"))||identity!==hubIdentity()||activeMemoryAlbumId!==album.id)return;
+    try{await window.JoyfulnestAPI.request("/memory-albums/"+encodeURIComponent(album.id),{method:"DELETE"});activeMemoryAlbumId=null;activeMemoryAlbum=null;activeMemoryAlbumItems=[];await Promise.all([loadApprovedMemories({fresh:true}),loadMemoryAlbums()]);document.getElementById("memoryAlbumDetailInline").hidden=true;document.getElementById("memoryAlbumsOverview").hidden=false;document.getElementById("memoryAlbumsHeading").hidden=false;}catch(e){alert(e.message);}
+   });
+   trash.classList.add("jn-album-header-delete");add.after(trash);
+  }
+ }
  if(silent){reconcileMemoryCards(photoGrid,currentItems,sourceGallery._memoryAlbums||[],{offset:0,silent:true});if(!currentItems.length){const empty=document.createElement("p");empty.className="memory-empty-state";empty.textContent=homeText("No photos have been added to this album yet.","ဤအယ်လ်ဘမ်တွင် ဓာတ်ပုံ မထည့်ရသေးပါ။");photoGrid.append(empty);}gallery.hidden=false;return;}
  if(!currentItems.length){
   const empty=document.createElement("p");
@@ -3300,6 +3370,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     viewer.classList.toggle("has-location-credit",!credit.hidden);
     const author=viewer.querySelector(".memory-lightbox-author");author.textContent=record?.contributorName?homeText("Added by ","တင်သူ ") + record.contributorName:"";author.hidden=!author.textContent;
     viewer.querySelector(".memory-lightbox-update").onclick=()=>{viewer.querySelector(".memory-editorial-menu")?.removeAttribute("open");openUpdateForm(record);};
+    viewer.querySelector(".memory-lightbox-delete").hidden=!canDeleteOwnedMemory(record?.contributorId);
     viewer.querySelector(".memory-lightbox-delete").onclick=async()=>{if(!record)return;try{if(await deleteMemoryRecord(record.id,record.albumId))closeViewer();}catch(err){alert(err.message);}};
     viewer.querySelector(".memory-lightbox-prev").disabled=items.length<2;
     viewer.querySelector(".memory-lightbox-next").disabled=items.length<2;
@@ -3409,9 +3480,9 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     activeIndex=items.indexOf(card);
     if(!viewer){
       viewer=document.createElement("div");viewer.className="memory-lightbox";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Family photo viewer");
-      viewer.innerHTML='<div class="memory-lightbox-content"><button class="memory-lightbox-close" type="button" aria-label="Close"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><details class="memory-editorial-menu"><summary aria-label="Photo options"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></summary><div class="memory-editorial-menu-list"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button><button class="memory-lightbox-delete" type="button">⌫ <span>Delete</span></button></div></details><span class="memory-lightbox-caption"></span><span class="memory-lightbox-context"></span><p class="memory-lightbox-story" hidden></p><small class="memory-lightbox-author" hidden></small><span class="memory-lightbox-count"></span><p class="memory-original-status" role="status" hidden></p><div class="memory-lightbox-privacy"></div></div></div><small class="memory-lightbox-credit memory-map-credit" hidden></small><div class="memory-editorial-nav"><button class="jn-viewer-bottom-close" type="button" aria-label="Close" title="Close"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="memory-lightbox-prev" type="button" aria-label="Previous photo"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button class="memory-lightbox-next" type="button" aria-label="Next photo"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption / Title (optional)</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateStory">Story (optional)</label><textarea id="memoryUpdateStory" class="memory-update-story" rows="5" maxlength="5000" placeholder="Tell the story behind this memory..."></textarea><div class="memory-metadata-fields"><label for="memoryUpdateDate">Date taken</label><input id="memoryUpdateDate" type="date"><label for="memoryUpdateTime">Time taken (local camera time)</label><input id="memoryUpdateTime" type="time" step="1"><label for="memoryUpdateLocation">Location</label><input id="memoryUpdateLocation" maxlength="250" placeholder="Place, city, country"><button id="memoryUseGpsPlace" type="button" class="memory-update-cancel" hidden>Use automatic GPS location</button><label class="memory-location-privacy"><input id="memoryUpdateLocationHidden" type="checkbox"> Hide location from family gallery</label></div><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div>';
+      viewer.innerHTML='<div class="memory-lightbox-content"><button class="memory-lightbox-close" type="button" aria-label="Close"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><details class="memory-editorial-menu"><summary aria-label="Photo options"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></summary><div class="memory-editorial-menu-list"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button></div></details><button class="memory-lightbox-delete" type="button" aria-label="Delete" style="background:transparent;color:inherit;border:0;padding:10px;min-width:44px;min-height:44px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button><span class="memory-lightbox-caption"></span><span class="memory-lightbox-context"></span><p class="memory-lightbox-story" hidden></p><small class="memory-lightbox-author" hidden></small><span class="memory-lightbox-count"></span><p class="memory-original-status" role="status" hidden></p><div class="memory-lightbox-privacy"></div></div></div><small class="memory-lightbox-credit memory-map-credit" hidden></small><div class="memory-editorial-nav"><button class="jn-viewer-bottom-close" type="button" aria-label="Close" title="Close"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="memory-lightbox-prev" type="button" aria-label="Previous photo"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button class="memory-lightbox-next" type="button" aria-label="Next photo"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption / Title (optional)</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateStory">Story (optional)</label><textarea id="memoryUpdateStory" class="memory-update-story" rows="5" maxlength="5000" placeholder="Tell the story behind this memory..."></textarea><div class="memory-metadata-fields"><label for="memoryUpdateDate">Date taken</label><input id="memoryUpdateDate" type="date"><label for="memoryUpdateTime">Time taken (local camera time)</label><input id="memoryUpdateTime" type="time" step="1"><label for="memoryUpdateLocation">Location</label><input id="memoryUpdateLocation" maxlength="250" placeholder="Place, city, country"><button id="memoryUseGpsPlace" type="button" class="memory-update-cancel" hidden>Use automatic GPS location</button><label class="memory-location-privacy"><input id="memoryUpdateLocationHidden" type="checkbox"> Hide location from family gallery</label></div><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div>';
       albumLocalized(viewer.querySelector(".memory-lightbox-update span"),"Update info","အချက်အလက် ပြင်ရန်");
-      albumLocalized(viewer.querySelector(".memory-lightbox-delete span"),"Delete","ဖျက်ရန်");
+      viewer.querySelector(".memory-lightbox-delete").setAttribute("aria-label",homeText("Delete","ဖျက်ရန်"));viewer.querySelector(".memory-lightbox-delete").title=homeText("Delete","ဖျက်ရန်");
       viewer.addEventListener("click",e=>{
         if(viewer.classList.contains("is-editing-memory"))return;
         if(e.target===viewer||e.target.closest(".memory-lightbox-close,.jn-viewer-bottom-close")){closeViewer();return;}
