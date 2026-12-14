@@ -13,6 +13,7 @@ import { handlePlatformAppearance } from "./platform-appearance.js";
 import {storageConsistencyAudit} from "./storage-audit.js";
 import {handlePortalCopy,handleSpaceCustomization,memberProfilePhotos,readProfileAsset,saveUploadedProfile} from "./space-customization.js";
 import { cleanLocation,validTime,readMemoryMetadata,writeMemoryMetadata,readMemoryMetadataMap,importDriveMetadata,memoryIntelligenceEnabled,getAdminMemoryAccess,publicMemoryLocation,setManualPhotoLocation,resolvePhotoPlace } from "./memory-metadata.js";
+import {pickFamilyFeaturedMemory} from "./featured-memory.js";
 const SESSION_COOKIE = "jn_session";
 const SESSION_DAYS = 7;
 const PBKDF2_ITERATIONS = 100000;
@@ -248,16 +249,11 @@ async function handleListFamilyMembers(env, session) {
 async function handleFamilyHome(request, env, session) {
   if (session.role === "guest") return json({ error: "Family directory access only." }, 403);
   const requested = new URL(request.url).searchParams.get("date") || "";
-  const today = /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : new Date().toISOString().slice(0,10);
+  const utcToday=new Date().toISOString().slice(0,10);
+  const requestedTime=Date.parse(requested+"T00:00:00Z");
+  const today=/^\d{4}-\d{2}-\d{2}$/.test(requested)&&Number.isFinite(requestedTime)&&Math.abs(requestedTime-Date.parse(utcToday+"T00:00:00Z"))<=86400000?requested:utcToday;
   const [album, media, posts] = await Promise.all([
-    env.DB.prepare(`
-      SELECT a.id, a.name, a.moment_date AS momentDate, a.about_notes AS aboutNotes,
-        (SELECT COUNT(*) FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved') AS count,
-        (SELECT m.id FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved' AND m.media_type='image' ORDER BY m.created_at DESC LIMIT 1) AS coverId,
-        CASE WHEN substr(a.moment_date,6,5)=substr(?,6,5) AND substr(a.moment_date,1,4)<substr(?,1,4) THEN 1 ELSE 0 END AS onThisDay
-      FROM family_memory_albums a WHERE a.family_id=?
-      ORDER BY onThisDay DESC, (SELECT COUNT(*) FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved' AND m.media_type='image')>0 DESC, ((length(a.id)+unicode(substr(a.id,1,1))+unicode(substr(a.id,-1,1)))*CAST(substr(?,9,2) AS INTEGER)) % 97 DESC, a.id LIMIT 1
-    `).bind(today,today,session.family_id,today).first(),
+    pickFamilyFeaturedMemory(env.DB,session.family_id,today),
     env.DB.prepare(`
       SELECT m.id, m.album_id AS albumId, m.caption AS text, m.created_at AS createdAt,
         u.display_name AS contributorName, 'memory' AS kind
