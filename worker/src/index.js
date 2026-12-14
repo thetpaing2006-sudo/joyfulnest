@@ -791,11 +791,12 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
 async function recoverCompletedMemoryUploads(env,ctx){
  if(!env.APP_ORIGIN)return;
  const now=Date.now(),stale=new Date(now-6*60*60000).toISOString(),recent=new Date(now-7*86400000).toISOString();
- const rows=await env.DB.prepare("SELECT s.id,s.family_id,s.user_id,s.album_id,s.drive_folder_id,s.updated_at,fm.role FROM memory_upload_sessions s JOIN family_members fm ON fm.family_id=s.family_id AND fm.user_id=s.user_id AND fm.status='active' AND fm.role<>'guest' JOIN users u ON u.id=s.user_id AND u.status='active' JOIN family_memory_albums a ON a.id=s.album_id AND a.family_id=s.family_id WHERE s.status='pending' AND s.updated_at<=? AND s.created_at>=? AND NOT EXISTS(SELECT 1 FROM memory_delete_jobs j WHERE j.family_id=s.family_id AND j.album_id=s.album_id AND j.job_type='album' AND j.status IN ('pending','retry')) ORDER BY s.updated_at LIMIT 3").bind(stale,recent).all();
+ const rows=await env.DB.prepare("SELECT s.id,s.family_id,s.user_id,s.album_id,s.drive_folder_id,s.updated_at,s.expires_at,fm.role FROM memory_upload_sessions s JOIN family_members fm ON fm.family_id=s.family_id AND fm.user_id=s.user_id AND fm.status='active' AND fm.role<>'guest' JOIN users u ON u.id=s.user_id AND u.status='active' JOIN family_memory_albums a ON a.id=s.album_id AND a.family_id=s.family_id WHERE s.status='pending' AND s.updated_at<=? AND NOT EXISTS(SELECT 1 FROM memory_delete_jobs j WHERE j.family_id=s.family_id AND j.album_id=s.album_id AND j.job_type='album' AND j.status IN ('pending','retry')) ORDER BY s.updated_at LIMIT 3").bind(stale).all();
  for(const row of rows.results||[]){
   try{
    if(!/^[a-f0-9-]{36}$/i.test(row.id)||!row.drive_folder_id)continue;
-   const claimed=await env.DB.prepare("UPDATE memory_upload_sessions SET updated_at=? WHERE id=? AND family_id=? AND status='pending' AND updated_at=?").bind(new Date().toISOString(),row.id,row.family_id,row.updated_at).run();
+   const claimedAt=new Date().toISOString();
+   const claimed=await env.DB.prepare("UPDATE memory_upload_sessions SET updated_at=? WHERE id=? AND family_id=? AND status='pending' AND updated_at=?").bind(claimedAt,row.id,row.family_id,row.updated_at).run();
    if(!claimed.meta?.changes)continue;
    if(["parent","child"].includes(row.role)){const permissions=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform'").bind("auth.permissions."+row.family_id+"."+row.user_id).first();let denied=[];try{denied=JSON.parse(permissions?.value_json||"{}").denied||[]}catch{continue}if(denied.includes("memoryUpload"))continue;}
    const token=await getDriveAccessToken(env,row.family_id,row.album_id);
@@ -805,6 +806,12 @@ async function recoverCompletedMemoryUploads(env,ctx){
    const response=await googleApi(env,row.family_id,token,"/files?"+params.toString(),{},"upload-recovery");
    if(!response.ok)continue;
    const result=await response.json();
+   // Only retire long-expired sessions after a successful, unambiguous empty Drive search.
+   // Never delete Drive files here; a retained album folder remains recoverable.
+   if(!result.nextPageToken&&Array.isArray(result.files)&&result.files.length===0&&row.expires_at<=recent){
+    await env.DB.prepare("UPDATE memory_upload_sessions SET status='failed',updated_at=? WHERE id=? AND family_id=? AND status='pending' AND updated_at=? AND expires_at<=?").bind(new Date().toISOString(),row.id,row.family_id,claimedAt,recent).run();
+    continue;
+   }
    if(result.nextPageToken||result.files?.length!==1||!result.files[0].id)continue;
    const form=new FormData();form.append("driveFileId",result.files[0].id);
    const request=new Request(new URL("/api/memories/upload-sessions/"+row.id+"/complete",env.APP_ORIGIN),{method:"POST",body:form});
