@@ -206,7 +206,7 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
    if(b.action==="inspect"){
     const inv=await env.DB.prepare("SELECT i.id,i.family_id,i.role,f.name AS familyName FROM invitations i JOIN families f ON f.id=i.family_id JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();
     if(!inv)return json({error:"Invitation unavailable."},409);
-    const primary=await env.DB.prepare("SELECT m.family_id,m.role,f.name AS familyName FROM family_members m JOIN families f ON f.id=m.family_id WHERE m.user_id=? AND m.status='active' AND m.role<>'guest' AND m.family_id<>? LIMIT 1").bind(session.user_id,inv.family_id).first();
+    const primary=await env.DB.prepare("SELECT m.family_id,m.role,f.name AS familyName FROM family_members m JOIN families f ON f.id=m.family_id WHERE m.user_id=? AND m.status IN ('active','suspended') AND m.role<>'guest' AND m.family_id<>? LIMIT 1").bind(session.user_id,inv.family_id).first();
     const recoveryRequired=inv.role!=="guest"&&!!primary;
     return json({invitation:inv,recoveryRequired,currentFamily:recoveryRequired?primary:null,canSwitch:false});
    }
@@ -214,7 +214,7 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
     const inv=await env.DB.prepare("SELECT i.id,i.family_id,i.role FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();
     if(!inv)return json({error:"Invitation unavailable."},409);
     if(inv.role!=="guest"){
-     const primary=await env.DB.prepare("SELECT family_id FROM family_members WHERE user_id=? AND status='active' AND role<>'guest' LIMIT 1").bind(session.user_id).first();
+     const primary=await env.DB.prepare("SELECT family_id FROM family_members WHERE user_id=? AND status IN ('active','suspended') AND role<>'guest' LIMIT 1").bind(session.user_id).first();
      if(primary)return json({error:"Primary membership acceptance requires recovery validation.",recoveryRequired:true},409);
     }
     const profile=await env.DB.prepare("SELECT 1 AS found FROM family_profile_claims WHERE invitation_id=?").bind(inv.id).first();
@@ -222,7 +222,7 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
     const existing=await env.DB.prepare("SELECT role,status FROM family_members WHERE family_id=? AND user_id=?").bind(inv.family_id,session.user_id).first();
     if(existing&&existing.status!=="removed")return json({error:"Membership already exists."},409);
     const results=await env.DB.batch([
-     env.DB.prepare("INSERT INTO family_members(id,family_id,user_id,role,status,created_at) SELECT ?,i.family_id,?,i.role,'active',? FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND (i.role='guest' OR NOT EXISTS(SELECT 1 FROM family_members p WHERE p.user_id=u.id AND p.status='active' AND p.role<>'guest')) AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? AND NOT EXISTS(SELECT 1 FROM family_profile_claims WHERE invitation_id=i.id) ON CONFLICT(family_id,user_id) DO UPDATE SET role=excluded.role,status='active' WHERE family_members.status='removed'").bind(crypto.randomUUID(),session.user_id,now,inv.id,session.user_id,now),
+     env.DB.prepare("INSERT INTO family_members(id,family_id,user_id,role,status,created_at) SELECT ?,i.family_id,?,i.role,'active',? FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND (i.role='guest' OR NOT EXISTS(SELECT 1 FROM family_members p WHERE p.user_id=u.id AND p.status IN ('active','suspended') AND p.role<>'guest')) AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? AND NOT EXISTS(SELECT 1 FROM family_profile_claims WHERE invitation_id=i.id) ON CONFLICT(family_id,user_id) DO UPDATE SET role=excluded.role,status='active' WHERE family_members.status='removed'").bind(crypto.randomUUID(),session.user_id,now,inv.id,session.user_id,now),
      env.DB.prepare("UPDATE invitations SET accepted_at=? WHERE id=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>? AND changes()=1 AND EXISTS(SELECT 1 FROM family_members WHERE family_id=? AND user_id=? AND role=? AND status='active')").bind(now,inv.id,now,inv.family_id,session.user_id,inv.role)
     ]);
     if(!results[1]?.meta?.changes)return json({error:"Invitation unavailable."},409);
@@ -283,6 +283,9 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
      if(b.action==="revoke"){await env.DB.prepare("UPDATE invitations SET revoked_at=? WHERE id=? AND family_id=? AND accepted_at IS NULL").bind(now,old.id,session.family_id).run();return json({ok:true});}
     }
     if(!validEmail(email)||!roles.includes(role))return json({error:"Valid email and role required."},400);
+    if(await env.DB.prepare("SELECT 1 AS found FROM users WHERE id=? AND email=?").bind(session.user_id,email).first())return json({error:"You cannot invite yourself."},400);
+    if(request.method==="POST"&&await env.DB.prepare("SELECT 1 AS found FROM invitations WHERE family_id=? AND email=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>?").bind(session.family_id,email,now).first())return json({error:"An active invitation already exists. Use the existing invitation or renew it."},409);
+
     const existing=await env.DB.prepare("SELECT m.status FROM family_members m JOIN users u ON u.id=m.user_id WHERE m.family_id=? AND u.email=?").bind(session.family_id,email).first();
     if(existing&&existing.status!=="removed")return json({error:"This person already belongs to the family or has a pending request."},409);
     let personId=String(b.personId||"");if(request.method==="PATCH"){const prior=await env.DB.prepare("SELECT person_id FROM family_profile_claims WHERE invitation_id=? AND family_id=?").bind(String(b.id),session.family_id).first();personId=prior?.person_id||""}
