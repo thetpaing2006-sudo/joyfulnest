@@ -10,9 +10,9 @@ export function chooseFeaturedMemory(albums,today,history=[],occasionIds=[]){
  if(!eligible.length)return null;
  const seenToday=history.find(h=>h.day===today);
  const fixed=eligible.find(a=>a.id===seenToday?.albumId);
- const occasions=new Set(occasionIds);
+ const occasions=new Map();for(const entry of occasionIds){const id=typeof entry==="string"?entry:entry.id,type=typeof entry==="string"?"occasion":entry.type;if(id&&(!occasions.has(id)||type==="birthday"))occasions.set(id,type)}
  const reasons=a=>anniversary(today,a.momentDate)?"on_this_day":occasions.has(a.id)?"occasion":recent(today,a.createdAt,7)?"new_album":recent(today,a.latestPhotoAt,3)?"new_photos":"rediscover";
- const result=a=>({...a,onThisDay:reasons(a)==="on_this_day"?1:0,featuredReason:reasons(a)});
+ const result=a=>({...a,onThisDay:reasons(a)==="on_this_day"?1:0,featuredReason:reasons(a),featuredLabel:occasions.get(a.id)||reasons(a)});
  if(fixed)return result(fixed);
  const prior=history.filter(h=>h.day<today);
  const mostRecent=new Map();for(const h of prior){if(!mostRecent.has(h.albumId)||mostRecent.get(h.albumId)<h.day)mostRecent.set(h.albumId,h.day)}
@@ -34,9 +34,9 @@ export async function pickFamilyFeaturedMemory(db,familyId,today){
    (SELECT m.id FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved' AND m.media_type='image' ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS coverId,
    (SELECT MAX(m.created_at) FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved' AND m.media_type='image') AS latestPhotoAt
    FROM family_memory_albums a WHERE a.family_id=?`).bind(familyId).all(),
-  db.prepare("SELECT DISTINCT linked_album_id AS id FROM family_calendar_events WHERE family_id=? AND visibility='family' AND deleted_at IS NULL AND type IN ('birthday','anniversary') AND linked_album_id IS NOT NULL AND (event_date=? OR (event_date<? AND substr(event_date,6,5)=substr(?,6,5)))").bind(familyId,today,today,today).all().catch(()=>({results:[]}))
+  db.prepare("SELECT DISTINCT linked_album_id AS id,type FROM family_calendar_events WHERE family_id=? AND visibility='family' AND deleted_at IS NULL AND type IN ('birthday','anniversary') AND linked_album_id IS NOT NULL AND (event_date=? OR (event_date<? AND substr(event_date,6,5)=substr(?,6,5)))").bind(familyId,today,today,today).all().catch(()=>({results:[]}))
  ]);
- const albums=rows.results||[],ids=(occasions.results||[]).map(r=>r.id);
+ const albums=rows.results||[],ids=occasions.results||[];
  const key="family.featured-memory.history:"+familyId;
  const read=()=>db.prepare("SELECT value_json FROM app_settings WHERE key=? AND family_id=? AND scope='family'").bind(key,familyId).first();
  // Conditional update prevents simultaneous family members from choosing different albums.
