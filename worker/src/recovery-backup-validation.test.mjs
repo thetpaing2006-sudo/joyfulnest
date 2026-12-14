@@ -13,3 +13,10 @@ test("missing, extra, duplicate, cyclic and mismatched receipts fail closed",()=
 test("unverified originals cannot receive backup completion",async()=>{
  await assert.rejects(validateRecoveryBackup({}, {verified_count:1,expected_count:2}),/verification incomplete/);
 });
+
+test("switch validation requires readback of every manifest page",async()=>{
+ const job={id:"job",source_family_id:"source",verified_count:0,expected_count:0};
+ const env={DB:{prepare(sql){return {bind(...args){return {first:async()=>({total:0}),all:async()=>({results:[{...row("",null,0,args[1]),readback_at:args[1]==="albums"?"2026-12-14":null}]})}}}}}};
+ await validateRecoveryBackup(env,job);
+ await assert.rejects(validateRecoveryBackup(env,job,{requireReadback:true}),/readback incomplete/);
+});

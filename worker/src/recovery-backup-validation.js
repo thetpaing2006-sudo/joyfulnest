@@ -18,7 +18,7 @@ export function validateReceiptChain(rows,expected){
  if(visited!==rows.length||count!==expected)throw new Error("Manifest count mismatch");
  return ids;
 }
-export async function validateRecoveryBackup(env,job){
+export async function validateRecoveryBackup(env,job,{requireReadback=false}={}){
  const db=env.DB;
  if(job.verified_count!==job.expected_count)throw new Error("Original verification incomplete");
  const seen=new Set();
@@ -26,7 +26,8 @@ export async function validateRecoveryBackup(env,job){
   const total=await db.prepare("SELECT COUNT(*) AS total FROM "+table+" WHERE family_id=?").bind(job.source_family_id).first();
   if(!total||!Number.isSafeInteger(total.total))throw new Error("Missing source count");
   if(kind==="media"&&total.total!==job.expected_count)throw new Error("Source media count changed");
-  const rows=(await db.prepare("SELECT cursor,next_cursor,drive_file_id,drive_folder_id,item_count FROM family_recovery_manifest_pages WHERE job_id=? AND kind=?").bind(job.id,kind).all()).results||[];
+  const rows=(await db.prepare("SELECT cursor,next_cursor,drive_file_id,drive_folder_id,item_count,readback_at FROM family_recovery_manifest_pages WHERE job_id=? AND kind=?").bind(job.id,kind).all()).results||[];
+  if(requireReadback&&rows.some(row=>!row.readback_at))throw new Error("Manifest readback incomplete");
   for(const id of validateReceiptChain(rows,total.total)){
    if(seen.has(id))throw new Error("Reused manifest file");
    seen.add(id);
