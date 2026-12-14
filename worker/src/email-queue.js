@@ -1,3 +1,4 @@
+import {loadEmailSettings} from "./email-settings.js";
 import {reserveEmailQuota,DEFAULT_EMAIL_LIMITS} from "./email-quota.js";
 import {EMAIL_ROUTES,submitEmail,providerConfigured} from "./email-gateway.js";
 export const EMAIL_QUEUE_SCHEMA=[
@@ -10,6 +11,7 @@ export async function enqueueEmail(db,{id,type,encryptedPayload}){
  return db.prepare("INSERT INTO email_queue(id,email_type,payload_encrypted,available_at,created_at) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING").bind(id,type,encryptedPayload,now,now).run();
 }
 export async function processEmailQueue(env,{decrypt,fetcher=fetch,limit=10,limits=DEFAULT_EMAIL_LIMITS}){
+ const settings=await loadEmailSettings(env.DB);
  const db=env.DB, now=new Date().toISOString();
  // An interrupted send might have been accepted remotely. Never blindly resend it.
  await db.prepare("UPDATE email_queue SET state='unknown',lease_token=NULL,lease_until=NULL WHERE state='sending' AND lease_until<=?").bind(now).run();
@@ -18,12 +20,12 @@ export async function processEmailQueue(env,{decrypt,fetcher=fetch,limit=10,limi
   const token=crypto.randomUUID(),lease=new Date(Date.now()+120000).toISOString();
   const job=await db.prepare("UPDATE email_queue SET state='sending',lease_token=?,lease_until=?,attempts=attempts+1 WHERE id=? AND state='pending' RETURNING *").bind(token,lease,row.id).first();
   if(!job)continue;
-  let outcome={state:"unavailable"},route=EMAIL_ROUTES[job.email_type];
+  let outcome={state:"unavailable"},route=settings.routes[job.email_type];
   try{
    const message=await decrypt(job.payload_encrypted);
    for(const provider of route.providers){
     if(!providerConfigured(env,provider)||!await reserveEmailQuota(db,provider,job.email_type,limits))continue;
-    outcome=await submitEmail(env,provider,{...message,id:job.id,type:job.email_type},fetcher);
+    outcome=await submitEmail(env,provider,{...message,id:job.id,type:job.email_type},fetcher,settings);
     if(outcome.state!=="unavailable")break;
    }
   }catch{outcome={state:"unknown"};}
