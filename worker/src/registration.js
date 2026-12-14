@@ -212,6 +212,18 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
     if(recoveryRequired){
      const members=await env.DB.prepare("SELECT COUNT(*) AS total FROM family_members WHERE family_id=? AND user_id<>? AND status<>'removed'").bind(primary.family_id,session.user_id).first();
      recovery={otherMembers:Number(members?.total||0),ownershipTransferRequired:primary.role==="owner"&&Number(members?.total||0)>0,backupVerificationRequired:primary.role==="owner",destructiveActionsAllowed:false};
+     if(primary.role==="owner"&&!recovery.ownershipTransferRequired){
+      const [media,albums,uploads,drive,secondary]=await Promise.all([
+       env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id=?").bind(primary.family_id).first(),
+       env.DB.prepare("SELECT COUNT(*) AS total FROM family_memory_albums WHERE family_id=?").bind(primary.family_id).first(),
+       env.DB.prepare("SELECT COUNT(*) AS total FROM memory_upload_sessions WHERE family_id=? AND status='pending'").bind(primary.family_id).first(),
+       env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id=?").bind(primary.family_id).first(),
+       env.DB.prepare("SELECT root_folder_id FROM family_drive_accounts WHERE family_id=?").bind(primary.family_id).all()
+      ]);
+      recovery.mediaCount=Number(media?.total||0);recovery.albumCount=Number(albums?.total||0);recovery.pendingUploads=Number(uploads?.total||0);
+      recovery.driveFolders=[...new Set([drive?.root_folder_id,...(secondary.results||[]).map(x=>x.root_folder_id)].filter(x=>typeof x==="string"&&/^[A-Za-z0-9_-]+$/.test(x)))].map(id=>"https://drive.google.com/drive/folders/"+id);
+      recovery.backupVerified=false;
+     }
     }
     return json({invitation:inv,recoveryRequired,currentFamily:recoveryRequired?primary:null,recovery,canSwitch:false});
    }
