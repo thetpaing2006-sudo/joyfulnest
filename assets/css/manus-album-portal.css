@@ -366,3 +366,12 @@ html:root body #memoriesPage #memoryAlbumsGallery .manus-album-cover img.jn-cove
 html:root body #memoriesPage #memoryAlbumsGallery .manus-album-cover .manus-album-cover-count{z-index:3!important}
 @keyframes jn-cover-zoom{from{scale:1}to{scale:1.05}}
 @media(prefers-reduced-motion:reduce){html:root body #memoriesPage #memoryAlbumsGallery .manus-album-cover img.jn-cover-slide{animation:none!important;transition:none!important}}
+
+/* Featured Home photo uses the same isolated image layers. */
+html:root body #dashboard #familyHomeFeatureArt{overflow:hidden!important;isolation:isolate}
+html:root body #dashboard #familyHomeFeatureArt img.jn-cover-base-hidden{opacity:0!important}
+html:root body #dashboard #familyHomeFeatureArt img.jn-cover-slide{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important;object-position:center!important;opacity:0!important;pointer-events:none;z-index:1;transform:scale(1)!important;transition:opacity 1.2s ease!important}
+html:root body #dashboard #familyHomeFeatureArt img.jn-cover-slide.jn-cover-shown{opacity:1!important;animation:jn-cover-zoom 6s linear both}
+html:root body #memoriesPage #memoryAlbumsGallery .manus-album-cover img.jn-cover-slide{opacity:0!important}
+html:root body #memoriesPage #memoryAlbumsGallery .manus-album-cover img.jn-cover-slide.jn-cover-shown{opacity:1!important}
+@media(min-width:761px){html:root body #dashboard #familyHomeFeatureArt{position:relative!important}}
