@@ -1993,8 +1993,10 @@ async function processMemoryDeleteJobs(env) {
             if (!del.ok && del.status !== 404) throw new Error("Google Drive permanent deletion failed (" + del.status + ").");
           }
           await purgeDeletedMediaCache(env,job.family_id,job.media_id);
-          await env.DB.prepare("DELETE FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'")
-            .bind(job.media_id, job.family_id).run();
+          await env.DB.batch([
+            env.DB.prepare("DELETE FROM album_upload_hashes WHERE family_id=? AND media_id=? AND EXISTS (SELECT 1 FROM family_media WHERE id=? AND family_id=? AND moderation_status='deleting')").bind(job.family_id,job.media_id,job.media_id,job.family_id),
+            env.DB.prepare("DELETE FROM family_media WHERE id = ? AND family_id = ? AND moderation_status = 'deleting'").bind(job.media_id,job.family_id)
+          ]);
         }
       } else if (job.job_type === "album") {
         const remaining = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND album_id = ?")
