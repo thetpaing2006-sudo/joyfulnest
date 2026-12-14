@@ -208,7 +208,12 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
     if(!inv)return json({error:"Invitation unavailable."},409);
     const primary=await env.DB.prepare("SELECT m.family_id,m.role,f.name AS familyName FROM family_members m JOIN families f ON f.id=m.family_id WHERE m.user_id=? AND m.status IN ('active','suspended') AND m.role<>'guest' AND m.family_id<>? LIMIT 1").bind(session.user_id,inv.family_id).first();
     const recoveryRequired=inv.role!=="guest"&&!!primary;
-    return json({invitation:inv,recoveryRequired,currentFamily:recoveryRequired?primary:null,canSwitch:false});
+    let recovery=null;
+    if(recoveryRequired){
+     const members=await env.DB.prepare("SELECT COUNT(*) AS total FROM family_members WHERE family_id=? AND user_id<>? AND status<>'removed'").bind(primary.family_id,session.user_id).first();
+     recovery={otherMembers:Number(members?.total||0),ownershipTransferRequired:primary.role==="owner"&&Number(members?.total||0)>0,backupVerificationRequired:primary.role==="owner",destructiveActionsAllowed:false};
+    }
+    return json({invitation:inv,recoveryRequired,currentFamily:recoveryRequired?primary:null,recovery,canSwitch:false});
    }
    if(b.action==="accept"){
     const inv=await env.DB.prepare("SELECT i.id,i.family_id,i.role FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();
