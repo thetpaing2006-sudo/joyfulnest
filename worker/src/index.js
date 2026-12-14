@@ -508,7 +508,7 @@ async function driveUploadTarget(env,familyId,albumName,bytes){
   }
   return {error:guard};
 }
-async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId, albumName,accountId=null) {
+async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId, albumName,accountId=null,creatorId=null) {
   const cleanName = String(albumName || "Everyday moments").trim().slice(0, 80) || "Everyday moments";
   const found = await env.DB.prepare("SELECT id, drive_folder_id FROM family_memory_albums WHERE family_id = ? AND name = ?")
     .bind(familyId, cleanName).first();
@@ -527,8 +527,8 @@ async function findOrCreateAlbumFolder(env, accessToken, familyId, rootFolderId,
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   try {
-    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, created_at, updated_at, drive_account_id) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .bind(id, familyId, cleanName, folder.id, now, now,accountId).run();
+    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, created_at, updated_at, drive_account_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, familyId, cleanName, folder.id, now, now,accountId,creatorId).run();
     return { albumId: id, folderId: folder.id };
   } catch (error) {
     // Concurrent uploads can race to create the same album. Keep the winning
@@ -579,7 +579,7 @@ async function handleCreateMemoryUploadSession(request, env, session) {
   }
   const target=await driveUploadTarget(env,session.family_id,albumName,size);if(target.error)return target.error;
   const {token,connection,accountId}=target;
-  const album = await findOrCreateAlbumFolder(env, token, session.family_id, connection.root_folder_id, albumName,accountId);
+  const album = await findOrCreateAlbumFolder(env, token, session.family_id, connection.root_folder_id, albumName,accountId,session.user_id);
   if((await driveAccountForAlbum(env,session.family_id,album.albumId))!==accountId)return json({error:"Album storage changed. Please retry the upload."},409);
   const id = crypto.randomUUID();
   const initResponse = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,parents,videoMediaMetadata", {
@@ -903,7 +903,7 @@ async function handleMemoryUpload(request, env, session, ctx) {
   }
   const target=await driveUploadTarget(env,session.family_id,albumName.slice(0,80)||"Everyday moments",file.size);if(target.error)return target.error;
   const {token:accessToken,connection,accountId}=target;
-  const album = await findOrCreateAlbumFolder(env, accessToken, session.family_id, connection.root_folder_id, albumName,accountId);
+  const album = await findOrCreateAlbumFolder(env, accessToken, session.family_id, connection.root_folder_id, albumName,accountId,session.user_id);
   if((await driveAccountForAlbum(env,session.family_id,album.albumId))!==accountId)return json({error:"Album storage changed. Please retry the upload."},409);
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer())), b => b.toString(16).padStart(2,"0")).join("");
   await ensureAlbumHashIndex(env);
