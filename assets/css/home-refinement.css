@@ -1,0 +1,51 @@
+/* Family Home refinement only. Preserve existing theme, artwork and fonts. */
+html:root body .page-shell #dashboard #familyHomeContent .family-home-intro>.card-kicker,
+html:root body .page-shell #dashboard #familyHomeContent .family-home-intro>p:not(.card-kicker),
+html:root body .page-shell #dashboard #familyHomeContent #familyHomeRooms>.card-kicker,
+html:root body .page-shell #dashboard #familyHomeContent .family-home-panel .card-kicker,
+html:root body .page-shell #dashboard #familyHomeContent .family-space-room>.card-kicker,
+html:root body .page-shell #dashboard #familyHomeContent .family-space-room-link,
+html:root body .page-shell #dashboard #familyHomeContent :is(.family-home-action,.family-home-link)::after,
+html:root body .page-shell #dashboard #familyHomeContent .family-home-arrow{display:none!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-home-intro{margin:0!important;padding:0!important;min-height:0!important;gap:4px!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-home-intro h2{font-size:clamp(22px,3.2vw,30px)!important;margin:0!important;line-height:1.45!important}
+html:root body .page-shell #dashboard #familyHomeContent #familyHomeRooms h2{font-size:clamp(20px,2.7vw,26px)!important;margin:0 0 12px!important;line-height:1.5!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-space-room:not([hidden]){display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-end!important;position:relative!important;isolation:isolate;overflow:hidden!important;box-sizing:border-box!important;height:178px!important;min-height:178px!important;max-height:178px!important;gap:5px!important;padding:14px!important;border-radius:18px!important;background:var(--portal-hero)!important;text-align:start!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-space-room .family-space-room-art{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;border-radius:0!important;z-index:-2!important;background-position:center!important;background-size:cover!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-space-room .family-space-room-art img{width:100%!important;height:100%!important;object-fit:cover!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-space-room::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(0deg,#16201be8 0%,#16201b8a 33%,transparent 78%)}
+html:root body .page-shell #dashboard #familyHomeContent .family-space-room :is(strong,small){display:block!important;color:white!important;text-shadow:0 1px 6px #0008;max-width:100%!important;width:100%;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;overflow-wrap:normal!important;line-height:1.6!important;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 17px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 17px),transparent)}
+html:root body .page-shell #dashboard #familyHomeContent .family-space-room strong{font-size:clamp(15px,1.5vw,19px)!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-space-room small{font-size:12px!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-home-panel{padding:16px!important;gap:10px!important;min-height:0!important;align-content:start!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-home-panel h3{font-size:clamp(19px,2vw,24px)!important;line-height:1.5!important;margin:0!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-home-panel :is(.family-home-link,.family-home-action){min-height:40px!important;padding:7px 12px!important;font-size:13px!important}
+html:root body .page-shell #dashboard #familyHomeContent #homeDateSummary{display:flex!important;align-items:center!important;gap:10px!important;margin:0!important}
+html:root body .page-shell #dashboard #familyHomeContent .home-date-day{font-size:35px!important}
+html:root body .page-shell #dashboard #familyHomeContent .home-date-label{font-size:13px!important}
+html:root body .page-shell #dashboard #familyHomeContent #homeWeekStrip{margin:0!important;gap:3px!important;align-items:stretch!important}
+html:root body .page-shell #dashboard #familyHomeContent .home-week-day{display:grid!important;grid-template-rows:20px 24px 5px;align-items:center!important;height:61px!important;min-width:0!important;padding:5px 0!important;gap:2px!important;box-sizing:border-box!important}
+html:root body .page-shell #dashboard #familyHomeContent .home-week-day small{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:10px!important;min-width:0!important;text-align:center!important}
+html:root body .page-shell #dashboard #familyHomeContent .home-week-day strong{line-height:1.4!important}
+html:root body .page-shell #dashboard #familyHomeContent .home-week-day.has-event::after{grid-row:3}
+html:root body .page-shell #dashboard #familyHomeContent #homeTodayEvents .home-agenda-summary{margin:0!important;padding:7px 0!important;color:var(--jn-muted-ink);font-size:13px!important}
+html:root body .page-shell #dashboard #familyHomeContent :is(#homeTodayEvents,#homeUpcomingEvents,#homeTonightMeal) .room-hub-row{height:48px!important;min-height:48px!important;max-height:48px!important;overflow:hidden!important;white-space:nowrap!important;box-sizing:border-box!important;text-align:start!important}
+html:root body .page-shell #dashboard #familyHomeContent :is(#homeTodayEvents,#homeUpcomingEvents) .room-hub-row>span{flex:1 1 0;min-width:0;white-space:nowrap!important;overflow:hidden!important;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 18px),transparent)}
+html:root body .page-shell #dashboard #familyHomeContent .family-home-member{padding:8px 0!important;gap:8px!important}
+html:root body .page-shell #dashboard #familyHomeContent #familyHomeActivity .family-home-activity .home-feed-message{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important}
+@media(max-width:760px){
+html:root body .page-shell #dashboard #familyHomeContent .family-space-room:not([hidden]){height:145px!important;min-height:145px!important;max-height:145px!important;padding:11px!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-space-room small{font-size:11px!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-home-feature{height:240px!important;min-height:240px!important;max-height:240px!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-home-feature .family-home-feature-copy{padding:13px!important;gap:5px!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-home-feature h3{font-size:22px!important;line-height:1.45!important;margin:0!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+html:root body .page-shell #dashboard #familyHomeContent .family-home-feature-copy p:not(.card-kicker){-webkit-line-clamp:2!important;font-size:12px!important}
+html:root body .page-shell #dashboard #familyHomeContent .family-home-feature-copy .family-home-action{min-height:39px!important;margin-top:2px!important;font-size:12px!important;padding:6px 12px!important}
+html:root body .page-shell #dashboard #familyHomeContent:has(#familyHomePrivate:not([hidden])) #familyHomeRooms .room-art-6:not([hidden]){grid-column:1/-1!important;height:130px!important;min-height:130px!important;max-height:130px!important}
+html:root body .page-shell #dashboard:has(#familyHomeContent:not([hidden])) .dashboard-heading{margin-block:8px 10px!important}
+html:root body .page-shell #dashboard:has(#familyHomeContent:not([hidden])) .dashboard-heading .card-kicker{display:none!important}
+html:root body .page-shell #dashboard:has(#familyHomeContent:not([hidden])) .dashboard-heading h1{font-size:clamp(20px,5vw,26px)!important;line-height:1.45!important}
+html:root body .page-shell #dashboard:has(#familyHomeContent:not([hidden])) .dashboard-heading #dashboardSubtitle{font-size:12px!important;margin:3px 0!important}
+html:root body .page-shell #dashboard:has(#familyHomeContent:not([hidden])) .dashboard-family.family-identity-header{margin-bottom:10px!important}
+}
+@media(prefers-reduced-motion:reduce){html:root body .page-shell #dashboard #familyHomeContent .family-space-room{transition:none!important;transform:none!important}}
