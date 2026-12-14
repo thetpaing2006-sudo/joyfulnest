@@ -1,8 +1,9 @@
+import {switchRecoveredMembership} from "./recovery-switch.js";
 import {prepareManagedPerson} from "./family-persons.js";
 import {listSelectorFamilies,saveSelectorLabel} from "./family-selector-labels.js";
 import {connectInbox,notifyInboxes,revokeLiveAccess} from "./hub-live.js";
 // Account registration and Google identity are separate from Google Drive authorization.
-export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual}){
+export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual,queueInvitationEmail,verifyRecoveryDrivePage}){
  function admins(env,familyId){
   ctx.waitUntil((async()=>{
    const rows=await env.DB.prepare("SELECT user_id FROM family_members WHERE family_id=? AND status='active' AND role IN ('owner','family_admin')").bind(familyId).all();
@@ -180,6 +181,120 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
    const inv=await env.DB.prepare("SELECT f.name AS familyName,u.display_name AS inviter FROM invitations i JOIN families f ON f.id=i.family_id JOIN users u ON u.id=i.invited_by WHERE i.token_hash=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(await sha256(code),new Date().toISOString()).first();
    return inv?json(inv):json({error:"Invitation expired or already used."},404);
   }
+  if(path==="/api/auth/invitation-search"&&request.method==="POST"){
+   const session=await getSession(request,env);
+   if(!session||!["owner","family_admin"].includes(session.role)||!validOrigin(request,env))return json({error:"Unauthorized."},403);
+   const b=await readJson(request),email=String(b.email||"").trim().toLowerCase();
+   if(!validEmail(email)||email.length>254)return json({error:"Enter an exact email address."},400);
+   const bucket=Math.floor(Date.now()/60000),k=key("invite.search",session.user_id+"."+bucket),now=new Date().toISOString();
+   const count=await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,updated_at) VALUES (?,'1','platform',?) ON CONFLICT(key) DO UPDATE SET value_json=CAST(value_json AS INTEGER)+1 WHERE CAST(value_json AS INTEGER)<10 RETURNING value_json").bind(k,now).first();
+   if(!count)return json({error:"Too many searches. Try again in a minute."},429);
+   await env.DB.prepare("DELETE FROM app_settings WHERE scope='platform' AND key GLOB ? AND updated_at<?").bind(key("invite.search",session.user_id+".")+"*",new Date(Date.now()-120000).toISOString()).run();
+   const user=await env.DB.prepare("SELECT id,email,display_name FROM users WHERE email=? AND status='active'").bind(email).first();
+   if(user?.id===session.user_id)return json({error:"You cannot invite yourself."},400);
+   const member=user&&await env.DB.prepare("SELECT 1 AS found FROM family_members WHERE family_id=? AND user_id=? AND status<>'removed'").bind(session.family_id,user.id).first();
+   const pending=await env.DB.prepare("SELECT 1 AS found FROM invitations WHERE family_id=? AND email=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>?").bind(session.family_id,email,now).first();
+   return json({registered:!!user,account:user?{email:user.email,displayName:user.display_name}:null,alreadyMember:!!member,pendingInvitation:!!pending});
+  }
+  if(path==="/api/auth/invitation-inbox"&&request.method==="GET"){
+   const session=await getSession(request,env);if(!session)return json({error:"Sign in required."},401);
+   const rows=await env.DB.prepare("SELECT i.id,i.role,i.expires_at AS expiresAt,f.name AS familyName,u.display_name AS inviter FROM invitations i JOIN families f ON f.id=i.family_id JOIN users u ON u.id=i.invited_by JOIN users recipient ON recipient.email=i.email WHERE recipient.id=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? ORDER BY i.created_at DESC LIMIT 100").bind(session.user_id,new Date().toISOString()).all();
+   return json({invitations:rows.results||[]});
+  }
+  if(path==="/api/auth/invitation-inbox"&&request.method==="POST"){
+   const session=await getSession(request,env);if(!session||!validOrigin(request,env))return json({error:"Unauthorized."},403);
+   const b=await readJson(request),now=new Date().toISOString();
+   if(["start-recovery","recovery-status","cancel-recovery"].includes(b.action)){
+    if(env.FAMILY_RECOVERY_ENABLED!=="true")return json({error:"Recovery is not enabled."},503);
+    const id=String(b.id||"");
+    if(b.action==="start-recovery"){
+     const result=await env.DB.prepare("INSERT INTO family_recovery_jobs(id,invitation_id,user_id,source_family_id,target_family_id,expected_count,available_at,created_at,updated_at) SELECT ?,i.id,u.id,m.family_id,i.family_id,(SELECT COUNT(*) FROM family_media WHERE family_id=m.family_id),?,?,? FROM invitations i JOIN users u ON u.email=i.email JOIN family_members m ON m.user_id=u.id WHERE i.id=? AND u.id=? AND i.role<>'guest' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? AND m.role='owner' AND m.status='active' AND m.family_id<>i.family_id AND NOT EXISTS(SELECT 1 FROM memory_delete_jobs d WHERE d.family_id=m.family_id) AND NOT EXISTS(SELECT 1 FROM family_members x WHERE x.family_id=m.family_id AND x.user_id<>u.id AND x.status<>'removed') AND NOT EXISTS(SELECT 1 FROM memory_upload_sessions x WHERE x.family_id=m.family_id AND x.status='pending') ON CONFLICT DO NOTHING").bind(crypto.randomUUID(),now,now,now,id,session.user_id,now).run();
+    }
+    if(b.action==="cancel-recovery")await env.DB.prepare("UPDATE family_recovery_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,updated_at=? WHERE invitation_id=? AND user_id=? AND switched_at IS NULL AND state IN ('pending','verifying','blocked','verified')").bind(now,id,session.user_id).run();
+    const job=await env.DB.prepare("SELECT id,state,expected_count AS total,verified_count AS verified,failed_count AS failed,updated_at AS updatedAt FROM family_recovery_jobs WHERE invitation_id=? AND user_id=?").bind(id,session.user_id).first();
+    if(!job)return json({error:"Recovery unavailable."},409);
+    return json({job,canSwitch:false,backupVerified:false});
+   }
+   if(b.action==="switch-recovery"){
+    if(env.FAMILY_RECOVERY_ENABLED!=="true"||env.FAMILY_RECOVERY_SWITCH_ENABLED!=="true")return json({error:"Recovery switch is not enabled."},503);
+    if(b.confirm!==true)return json({error:"Explicit switch confirmation required."},400);
+    try{
+     const result=await switchRecoveredMembership(env,session.user_id,String(b.id||""));
+     if(!result)return json({error:"Recovery switch unavailable."},409);
+     return json({ok:true,...result});
+    }catch{return json({error:"Recovery switch could not be validated."},409);}
+   }
+   if(b.action==="metadata-page"){
+    const inv=await env.DB.prepare("SELECT i.family_id FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.role<>'guest' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();
+    if(!inv)return json({error:"Invitation unavailable."},409);
+    const primary=await env.DB.prepare("SELECT family_id FROM family_members WHERE user_id=? AND role='owner' AND status='active' AND family_id<>?").bind(session.user_id,inv.family_id).first();
+    if(!primary)return json({error:"Owner recovery unavailable."},409);
+    const other=await env.DB.prepare("SELECT 1 AS found FROM family_members WHERE family_id=? AND user_id<>? AND status<>'removed' LIMIT 1").bind(primary.family_id,session.user_id).first();
+    if(other)return json({error:"Ownership transfer required."},409);
+    const cursor=String(b.cursor||"");if(cursor.length>128||!["albums","media"].includes(b.kind))return json({error:"Invalid page."},400);
+    const sql=b.kind==="albums"?"SELECT id,name,moment_date,about_notes,book_style,drive_folder_id,drive_account_id FROM family_memory_albums WHERE family_id=? AND id>? ORDER BY id LIMIT 101":"SELECT id,album_id,drive_file_id,file_name,mime_type,caption,story,photo_date,created_at FROM family_media WHERE family_id=? AND id>? ORDER BY id LIMIT 101";
+    const rows=(await env.DB.prepare(sql).bind(primary.family_id,cursor).all()).results||[];
+    return json({kind:b.kind,items:rows.slice(0,100),nextCursor:rows.length>100?rows[99].id:null,backupVerified:false,canSwitch:false});
+   }
+   if(b.action==="verify-drive"){
+    const inv=await env.DB.prepare("SELECT i.family_id FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.role<>'guest' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();
+    if(!inv)return json({error:"Invitation unavailable."},409);
+    const primary=await env.DB.prepare("SELECT family_id FROM family_members WHERE user_id=? AND role='owner' AND status='active' AND family_id<>?").bind(session.user_id,inv.family_id).first();
+    if(!primary)return json({error:"Owner recovery unavailable."},409);
+    const blocked=await env.DB.prepare("SELECT 1 AS found FROM family_members WHERE family_id=? AND user_id<>? AND status<>'removed' UNION ALL SELECT 1 FROM memory_upload_sessions WHERE family_id=? AND status='pending' LIMIT 1").bind(primary.family_id,session.user_id,primary.family_id).first();
+    if(blocked)return json({error:"Resolve other memberships or pending uploads first."},409);
+    const cursor=String(b.cursor||"");if(cursor.length>128)return json({error:"Invalid cursor."},400);
+    if(typeof verifyRecoveryDrivePage!=="function")return json({error:"Verification unavailable."},503);
+    const result=await verifyRecoveryDrivePage(env,primary.family_id,cursor);
+    return json({...result,backupVerified:false,canSwitch:false});
+   }
+   if(b.action==="inspect"){
+    const inv=await env.DB.prepare("SELECT i.id,i.family_id,i.role,f.name AS familyName FROM invitations i JOIN families f ON f.id=i.family_id JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();
+    if(!inv)return json({error:"Invitation unavailable."},409);
+    const primary=await env.DB.prepare("SELECT m.family_id,m.role,f.name AS familyName FROM family_members m JOIN families f ON f.id=m.family_id WHERE m.user_id=? AND m.status IN ('active','suspended') AND m.role<>'guest' AND m.family_id<>? LIMIT 1").bind(session.user_id,inv.family_id).first();
+    const recoveryRequired=inv.role!=="guest"&&!!primary;
+    let recovery=null;
+    if(recoveryRequired){
+     const members=await env.DB.prepare("SELECT COUNT(*) AS total FROM family_members WHERE family_id=? AND user_id<>? AND status<>'removed'").bind(primary.family_id,session.user_id).first();
+     recovery={otherMembers:Number(members?.total||0),ownershipTransferRequired:primary.role==="owner"&&Number(members?.total||0)>0,backupVerificationRequired:primary.role==="owner",destructiveActionsAllowed:false};
+     if(primary.role==="owner"&&!recovery.ownershipTransferRequired){
+      const [media,albums,uploads,drive,secondary]=await Promise.all([
+       env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id=?").bind(primary.family_id).first(),
+       env.DB.prepare("SELECT COUNT(*) AS total FROM family_memory_albums WHERE family_id=?").bind(primary.family_id).first(),
+       env.DB.prepare("SELECT COUNT(*) AS total FROM memory_upload_sessions WHERE family_id=? AND status='pending'").bind(primary.family_id).first(),
+       env.DB.prepare("SELECT root_folder_id FROM family_drive_connections WHERE family_id=?").bind(primary.family_id).first(),
+       env.DB.prepare("SELECT root_folder_id FROM family_drive_accounts WHERE family_id=?").bind(primary.family_id).all()
+      ]);
+      recovery.mediaCount=Number(media?.total||0);recovery.albumCount=Number(albums?.total||0);recovery.pendingUploads=Number(uploads?.total||0);
+      recovery.driveFolders=[...new Set([drive?.root_folder_id,...(secondary.results||[]).map(x=>x.root_folder_id)].filter(x=>typeof x==="string"&&/^[A-Za-z0-9_-]+$/.test(x)))].map(id=>"https://drive.google.com/drive/folders/"+id);
+      recovery.backupVerified=false;
+     }
+    }
+    return json({invitation:inv,recoveryRequired,currentFamily:recoveryRequired?primary:null,recovery,canSwitch:false});
+   }
+   if(b.action==="accept"){
+    const inv=await env.DB.prepare("SELECT i.id,i.family_id,i.role FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();
+    if(!inv)return json({error:"Invitation unavailable."},409);
+    if(inv.role!=="guest"){
+     const primary=await env.DB.prepare("SELECT family_id FROM family_members WHERE user_id=? AND status IN ('active','suspended') AND role<>'guest' LIMIT 1").bind(session.user_id).first();
+     if(primary)return json({error:"Primary membership acceptance requires recovery validation.",recoveryRequired:true},409);
+    }
+    const profile=await env.DB.prepare("SELECT 1 AS found FROM family_profile_claims WHERE invitation_id=?").bind(inv.id).first();
+    if(profile)return json({error:"Profile-linked invitation requires additional validation."},409);
+    const existing=await env.DB.prepare("SELECT role,status FROM family_members WHERE family_id=? AND user_id=?").bind(inv.family_id,session.user_id).first();
+    if(existing&&existing.status!=="removed")return json({error:"Membership already exists."},409);
+    const results=await env.DB.batch([
+     env.DB.prepare("INSERT INTO family_members(id,family_id,user_id,role,status,created_at) SELECT ?,i.family_id,?,i.role,'active',? FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND (i.role='guest' OR NOT EXISTS(SELECT 1 FROM family_members p WHERE p.user_id=u.id AND p.status IN ('active','suspended') AND p.role<>'guest')) AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? AND NOT EXISTS(SELECT 1 FROM family_profile_claims WHERE invitation_id=i.id) ON CONFLICT(family_id,user_id) DO UPDATE SET role=excluded.role,status='active' WHERE family_members.status='removed'").bind(crypto.randomUUID(),session.user_id,now,inv.id,session.user_id,now),
+     env.DB.prepare("UPDATE invitations SET accepted_at=? WHERE id=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>? AND changes()=1 AND EXISTS(SELECT 1 FROM family_members WHERE family_id=? AND user_id=? AND role=? AND status='active')").bind(now,inv.id,now,inv.family_id,session.user_id,inv.role)
+    ]);
+    if(!results[1]?.meta?.changes)return json({error:"Invitation unavailable."},409);
+    return json({ok:true,familyId:inv.family_id,role:inv.role});
+   }
+   if(b.action!=="decline")return json({error:"Unsupported action."},400);
+   const result=await env.DB.prepare("UPDATE invitations SET revoked_at=? WHERE id=? AND email=(SELECT email FROM users WHERE id=?) AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>?").bind(now,String(b.id||""),session.user_id,now).run();
+   if(!result.meta?.changes)return json({error:"Invitation unavailable."},409);
+   return json({ok:true});
+  }
   if(path==="/api/auth/invitations"||path==="/api/auth/members"){
    const session=await getSession(request,env);if(!session||!["owner","family_admin"].includes(session.role))return json({error:"Unauthorized."},403);
    const roles=session.role==="owner"?["family_admin","parent","child","guest"]:["parent","child","guest"];
@@ -230,6 +345,9 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
      if(b.action==="revoke"){await env.DB.prepare("UPDATE invitations SET revoked_at=? WHERE id=? AND family_id=? AND accepted_at IS NULL").bind(now,old.id,session.family_id).run();return json({ok:true});}
     }
     if(!validEmail(email)||!roles.includes(role))return json({error:"Valid email and role required."},400);
+    if(await env.DB.prepare("SELECT 1 AS found FROM users WHERE id=? AND email=?").bind(session.user_id,email).first())return json({error:"You cannot invite yourself."},400);
+    if(request.method==="POST"&&await env.DB.prepare("SELECT 1 AS found FROM invitations WHERE family_id=? AND email=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>?").bind(session.family_id,email,now).first())return json({error:"An active invitation already exists. Use the existing invitation or renew it."},409);
+
     const existing=await env.DB.prepare("SELECT m.status FROM family_members m JOIN users u ON u.id=m.user_id WHERE m.family_id=? AND u.email=?").bind(session.family_id,email).first();
     if(existing&&existing.status!=="removed")return json({error:"This person already belongs to the family or has a pending request."},409);
     let personId=String(b.personId||"");if(request.method==="PATCH"){const prior=await env.DB.prepare("SELECT person_id FROM family_profile_claims WHERE invitation_id=? AND family_id=?").bind(String(b.id),session.family_id).first();personId=prior?.person_id||""}
@@ -246,7 +364,17 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
 
     const invitationId=crypto.randomUUID(),code=toHex(randomBytes(16)),expiresAt=new Date(Date.now()+7*86400000).toISOString();
     await env.DB.batch([...(newProfile?.statements||[]),env.DB.prepare("UPDATE invitations SET revoked_at=? WHERE family_id=? AND email=? AND accepted_at IS NULL AND revoked_at IS NULL AND role IN ("+roles.map(()=>"?").join(",")+")").bind(now,session.family_id,email,...roles),env.DB.prepare("INSERT INTO invitations(id,family_id,email,role,token_hash,invited_by,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(invitationId,session.family_id,email,role,await sha256(code),session.user_id,expiresAt,now),...(personId?[env.DB.prepare("INSERT INTO family_profile_claims(invitation_id,family_id,person_id) VALUES(?,?,?)").bind(invitationId,session.family_id,personId)]:[])]);
-    return json({code,expiresAt,expiresInDays:7},201);
+    let delivery="share";
+    try{
+     const account=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();
+     if(account){
+      await store(env,key("notification",account.id+"."+invitationId),{type:"family_invitation",invitationId,familyId:session.family_id,familyName:session.family_name,role,expiresAt,createdAt:now,read:false}).run();
+      ctx.waitUntil(notifyInboxes(env,[account.id]).catch(()=>{}));delivery="in_app";
+     }else if(queueInvitationEmail&&env.EMAIL_GATEWAY_ENABLED==="true"){
+      await queueInvitationEmail(env,{invitationId,email,code,expiresAt,familyName:session.family_name});delivery="queued";
+     }
+    }catch{console.warn("Invitation delivery deferred; share link remains available");}
+    return json({code,expiresAt,expiresInDays:7,delivery},201);
    }
    return json({error:"Method not allowed."},405);
   }

@@ -1,3 +1,13 @@
+import {processRecoveryMetadataPurge} from "./recovery-metadata-purge.js";
+import {processRecoveryReadback} from "./recovery-readback.js";
+import {processRecoveryExternalCleanup} from "./recovery-external-cleanup.js";
+import {processRecoveryD1Cleanup} from "./recovery-d1-cleanup.js";
+import {processRecoveryBackup} from "./recovery-backup.js";
+import {processRecoveryJobs} from "./recovery-jobs.js";
+import {handleEmailAdmin} from "./email-admin.js";
+import {loadEmailSettings} from "./email-settings.js";
+import {renderEmail} from "./email-templates.js";
+import {processEmailQueue,enqueueEmail} from "./email-queue.js";
 import {connectHub,notifyInboxes,notifyRoomAccounts,notifyDeliveredEvents,revokeLiveAccess} from "./hub-live.js";
 export {FamilyHubLive} from "./hub-live.js";
 import {familyPostEvent,memoryUploadEvent,finishMemoryUploadBatch,uploadBatchId,dispatchEvents} from "./event-engine.js";
@@ -475,6 +485,23 @@ async function getDriveAccessToken(env, familyId, albumId=null, explicitAccountI
   return cachedDriveToken(env,familyId,accountId,connection,decryptSecret,countKpis);
 }
 
+// Read-only bounded verification; never authorizes deletion by itself.
+async function verifyRecoveryDrivePage(env,familyId,cursor=""){
+ const rows=(await env.DB.prepare("SELECT id,album_id,drive_file_id FROM family_media WHERE family_id=? AND id>? ORDER BY id LIMIT 11").bind(familyId,cursor).all()).results||[];
+ let verified=0,failed=0;
+ for(const row of rows.slice(0,10)){
+  try{
+   if(!row.drive_file_id)throw new Error("Missing original");
+   const token=await getDriveAccessToken(env,familyId,row.album_id);
+   const response=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(row.drive_file_id)+"?fields=id,trashed,mimeType&supportsAllDrives=true",{headers:{Authorization:"Bearer "+token},signal:AbortSignal.timeout(5000)});
+   if(!response.ok)throw new Error("Drive verification failed");
+   const file=await response.json();
+   if(file.id!==row.drive_file_id||file.trashed!==false||file.mimeType==="application/vnd.google-apps.folder")throw new Error("Original unavailable");
+   verified++;
+  }catch{failed++;}
+ }
+ return {verified,failed,nextCursor:rows.length>10?rows[9].id:null};
+}
 async function activeDriveAccount(env,familyId){
   const row=await env.DB.prepare("SELECT id FROM family_drive_accounts WHERE family_id=? AND is_active=1").bind(familyId).first();
   return row?.id||null;
@@ -2124,6 +2151,14 @@ function hexBytes(hex) {
   }
   return new Uint8Array(hex.match(/.{2}/g).map(v => parseInt(v, 16)));
 }
+async function queueInvitationEmail(env,{invitationId,email,code,expiresAt,familyName}){
+ const settings=await loadEmailSettings(env.DB),lang="en";
+ const t=settings.templates.invitation[lang]||{subject:"You're invited to Joyfulnest",heading:"Join your family on Joyfulnest",body:"You have been invited to join a family space.",buttonText:"View invitation",footer:settings.brand.name};
+ const actionUrl="https://joyfulnest.life/#invite="+encodeURIComponent(code);
+ const rendered=renderEmail({...t,body:t.body+"\n\nFamily: "+String(familyName||"Joyfulnest")+"\nExpires: "+expiresAt,actionUrl,brand:settings.brand,lang});
+ const encryptedPayload=await encryptSecret(JSON.stringify({to:email,subject:t.subject,...rendered}),env);
+ return enqueueEmail(env.DB,{id:"invitation:"+invitationId,type:"invitation",encryptedPayload});
+}
 async function encryptSecret(value, env) {
   const key = await crypto.subtle.importKey("raw", hexBytes(env.TOKEN_ENCRYPTION_KEY), "AES-GCM", false, ["encrypt"]);
   const iv = randomBytes(12);
@@ -2344,6 +2379,10 @@ export default {
     const jobs = [processMemoryDeleteJobs(env),dispatchEvents(env.DB,20,(ids,signals)=>notifyDeliveredEvents(env,ids,signals))];
     if (minute % 15 === 0) jobs.push(expireCache(env,minute % 60 === 0));
     if (minute % 60 === 0) jobs.push(expireDriveBudget(env),recoverCompletedMemoryUploads(env,ctx),recoverPendingCache(env));
+    // Explicit opt-in after D1 migration and sender verification.
+    if (env.EMAIL_GATEWAY_ENABLED === "true" && env.TOKEN_ENCRYPTION_KEY) jobs.push(processEmailQueue(env,{decrypt:async value=>JSON.parse(await decryptSecret(value,env))}));
+    if(env.FAMILY_RECOVERY_ENABLED==="true") jobs.push((async()=>{await processRecoveryJobs(env,{verifyPage:verifyRecoveryDrivePage});await processRecoveryBackup(env,{getConnection:getDriveConnection,getToken:getDriveAccessToken});await processRecoveryReadback(env,{getConnection:getDriveConnection,getToken:getDriveAccessToken});})());
+    if(env.FAMILY_RECOVERY_ENABLED==="true") jobs.push((async()=>{await processRecoveryD1Cleanup(env);await processRecoveryExternalCleanup(env);await processRecoveryMetadataPurge(env);})());
     const results = await Promise.allSettled(jobs);
     for (const result of results) if (result.status === "rejected") console.warn("Scheduled maintenance job failed");
   },
@@ -2361,6 +2400,7 @@ export default {
         if(permission){const member=await getSession(request,env);if(member&&["parent","child"].includes(member.role)){const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform'").bind("auth.permissions."+member.family_id+"."+member.user_id).first();let denied=[];try{denied=JSON.parse(row?.value_json||"{}").denied||[]}catch{}if(Array.isArray(denied)&&denied.includes(permission))return json({error:"Your family owner has restricted this action."},403);}}
       }
       if (url.pathname === "/api/platform/appearance") return await handlePlatformAppearance(request,env);
+      if (url.pathname === "/api/admin/email") return await handleEmailAdmin(request,env,await getSession(request,env),{encrypt:value=>encryptSecret(value,env)});
       if (url.pathname === "/api/admin/appearance") return await handlePlatformAppearance(request,env,await getSession(request,env));
       if (url.pathname === "/api/admin/storage/audit") return await storageConsistencyAudit(request,env,await getSession(request,env));
       if (url.pathname === "/api/admin/storage") return await storageAdmin(request,env,await getSession(request,env));
@@ -2391,7 +2431,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleFamilyHome(request, env, session);
       }
-      if (url.pathname.startsWith("/api/auth/")) {const result=await registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual})(request,env);if(result)return result;}
+      if (url.pathname.startsWith("/api/auth/")) {const result=await registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual,queueInvitationEmail,verifyRecoveryDrivePage})(request,env);if(result)return result;}
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);

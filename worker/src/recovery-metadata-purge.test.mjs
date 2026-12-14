@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import {processRecoveryMetadataPurge} from "./recovery-metadata-purge.js";
+test("purge requires both flags",async()=>{assert.equal(await processRecoveryMetadataPurge({}),false);assert.equal(await processRecoveryMetadataPurge({FAMILY_RECOVERY_CLEANUP_ENABLED:"true"}),false);assert.equal(await processRecoveryMetadataPurge({FAMILY_RECOVERY_PURGE_ENABLED:"true"}),false)});
