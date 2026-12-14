@@ -2,7 +2,7 @@ import {prepareManagedPerson} from "./family-persons.js";
 import {listSelectorFamilies,saveSelectorLabel} from "./family-selector-labels.js";
 import {connectInbox,notifyInboxes,revokeLiveAccess} from "./hub-live.js";
 // Account registration and Google identity are separate from Google Drive authorization.
-export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual}){
+export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual,queueInvitationEmail}){
  function admins(env,familyId){
   ctx.waitUntil((async()=>{
    const rows=await env.DB.prepare("SELECT user_id FROM family_members WHERE family_id=? AND status='active' AND role IN ('owner','family_admin')").bind(familyId).all();
@@ -246,7 +246,17 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
 
     const invitationId=crypto.randomUUID(),code=toHex(randomBytes(16)),expiresAt=new Date(Date.now()+7*86400000).toISOString();
     await env.DB.batch([...(newProfile?.statements||[]),env.DB.prepare("UPDATE invitations SET revoked_at=? WHERE family_id=? AND email=? AND accepted_at IS NULL AND revoked_at IS NULL AND role IN ("+roles.map(()=>"?").join(",")+")").bind(now,session.family_id,email,...roles),env.DB.prepare("INSERT INTO invitations(id,family_id,email,role,token_hash,invited_by,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(invitationId,session.family_id,email,role,await sha256(code),session.user_id,expiresAt,now),...(personId?[env.DB.prepare("INSERT INTO family_profile_claims(invitation_id,family_id,person_id) VALUES(?,?,?)").bind(invitationId,session.family_id,personId)]:[])]);
-    return json({code,expiresAt,expiresInDays:7},201);
+    let delivery="share";
+    try{
+     const account=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();
+     if(account){
+      await store(env,key("notification",account.id+"."+invitationId),{type:"family_invitation",invitationId,familyId:session.family_id,familyName:session.family_name,role,expiresAt,createdAt:now,read:false}).run();
+      ctx.waitUntil(notifyInboxes(env,[account.id]).catch(()=>{}));delivery="in_app";
+     }else if(queueInvitationEmail&&env.EMAIL_GATEWAY_ENABLED==="true"){
+      await queueInvitationEmail(env,{invitationId,email,code,expiresAt,familyName:session.family_name});delivery="queued";
+     }
+    }catch{console.warn("Invitation delivery deferred; share link remains available");}
+    return json({code,expiresAt,expiresInDays:7,delivery},201);
    }
    return json({error:"Method not allowed."},405);
   }
