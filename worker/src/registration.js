@@ -2,7 +2,7 @@ import {prepareManagedPerson} from "./family-persons.js";
 import {listSelectorFamilies,saveSelectorLabel} from "./family-selector-labels.js";
 import {connectInbox,notifyInboxes,revokeLiveAccess} from "./hub-live.js";
 // Account registration and Google identity are separate from Google Drive authorization.
-export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual,queueInvitationEmail}){
+export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual,queueInvitationEmail,verifyRecoveryDrivePage}){
  function admins(env,familyId){
   ctx.waitUntil((async()=>{
    const rows=await env.DB.prepare("SELECT user_id FROM family_members WHERE family_id=? AND status='active' AND role IN ('owner','family_admin')").bind(familyId).all();
@@ -203,6 +203,18 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
   if(path==="/api/auth/invitation-inbox"&&request.method==="POST"){
    const session=await getSession(request,env);if(!session||!validOrigin(request,env))return json({error:"Unauthorized."},403);
    const b=await readJson(request),now=new Date().toISOString();
+   if(b.action==="verify-drive"){
+    const inv=await env.DB.prepare("SELECT i.family_id FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.role<>'guest' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();
+    if(!inv)return json({error:"Invitation unavailable."},409);
+    const primary=await env.DB.prepare("SELECT family_id FROM family_members WHERE user_id=? AND role='owner' AND status='active' AND family_id<>?").bind(session.user_id,inv.family_id).first();
+    if(!primary)return json({error:"Owner recovery unavailable."},409);
+    const blocked=await env.DB.prepare("SELECT 1 AS found FROM family_members WHERE family_id=? AND user_id<>? AND status<>'removed' UNION ALL SELECT 1 FROM memory_upload_sessions WHERE family_id=? AND status='pending' LIMIT 1").bind(primary.family_id,session.user_id,primary.family_id).first();
+    if(blocked)return json({error:"Resolve other memberships or pending uploads first."},409);
+    const cursor=String(b.cursor||"");if(cursor.length>128)return json({error:"Invalid cursor."},400);
+    if(typeof verifyRecoveryDrivePage!=="function")return json({error:"Verification unavailable."},503);
+    const result=await verifyRecoveryDrivePage(env,primary.family_id,cursor);
+    return json({...result,backupVerified:false,canSwitch:false});
+   }
    if(b.action==="inspect"){
     const inv=await env.DB.prepare("SELECT i.id,i.family_id,i.role,f.name AS familyName FROM invitations i JOIN families f ON f.id=i.family_id JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();
     if(!inv)return json({error:"Invitation unavailable."},409);
