@@ -24,7 +24,7 @@ export async function processRecoveryBackup(env,{getConnection,getToken,clock=()
   return await finish('media',job.backup_cursor,clock().toISOString(),0,'verified');
  }catch{
   const failures=job.failed_count+1;
-  // Retain the verified write lock even after repeated backup errors.
-  return await finish(job.backup_kind,job.backup_cursor,null,failures,'verified',Math.min(3600000,60000*2**Math.min(failures-1,6)));
+  // Stop after five consecutive failures; blocked jobs cannot switch and release the snapshot lock.
+  return await finish(job.backup_kind,job.backup_cursor,null,failures,failures>=5?'blocked':'verified',Math.min(3600000,60000*2**Math.min(failures-1,6)));
  }
 }
