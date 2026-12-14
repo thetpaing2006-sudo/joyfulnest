@@ -1,3 +1,4 @@
+import {processEmailQueue} from "./email-queue.js";
 import {connectHub,notifyInboxes,notifyRoomAccounts,notifyDeliveredEvents,revokeLiveAccess} from "./hub-live.js";
 export {FamilyHubLive} from "./hub-live.js";
 import {familyPostEvent,memoryUploadEvent,finishMemoryUploadBatch,uploadBatchId,dispatchEvents} from "./event-engine.js";
@@ -2344,6 +2345,8 @@ export default {
     const jobs = [processMemoryDeleteJobs(env),dispatchEvents(env.DB,20,(ids,signals)=>notifyDeliveredEvents(env,ids,signals))];
     if (minute % 15 === 0) jobs.push(expireCache(env,minute % 60 === 0));
     if (minute % 60 === 0) jobs.push(expireDriveBudget(env),recoverCompletedMemoryUploads(env,ctx),recoverPendingCache(env));
+    // Explicit opt-in after D1 migration and sender verification.
+    if (env.EMAIL_GATEWAY_ENABLED === "true" && env.TOKEN_ENCRYPTION_KEY) jobs.push(processEmailQueue(env,{decrypt:async value=>JSON.parse(await decryptSecret(value,env))}));
     const results = await Promise.allSettled(jobs);
     for (const result of results) if (result.status === "rejected") console.warn("Scheduled maintenance job failed");
   },
