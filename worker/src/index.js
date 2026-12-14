@@ -1767,7 +1767,7 @@ async function handleCreateMemoryAlbum(request, env, session) {
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   try {
-    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, about_notes, moment_date, book_style, created_at, updated_at,drive_account_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,?)").bind(id, session.family_id, name, folder.id, aboutNotes, momentDate, bookStyle, now, now,accountId).run();
+    await env.DB.prepare("INSERT INTO family_memory_albums (id, family_id, name, drive_folder_id, about_notes, moment_date, book_style, created_at, updated_at,drive_account_id,created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,?,?)").bind(id, session.family_id, name, folder.id, aboutNotes, momentDate, bookStyle, now, now,accountId,session.user_id).run();
   } catch (error) {
     await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(folder.id), { method: "DELETE" }).catch(() => null);
     const winner = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE family_id = ? AND name = ?")
@@ -1930,9 +1930,11 @@ async function handleDeleteMemory(request, env, session, mediaId, ctx) {
   return json({ ok: true, queued: true, alreadyQueued: Boolean(existingJob) }, 202);
 }
 async function handleDeleteMemoryAlbum(request, env, session, albumId, ctx) {
-  const album = await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id = ? AND family_id = ?")
+  const album = await env.DB.prepare("SELECT id, created_by FROM family_memory_albums WHERE id = ? AND family_id = ?")
     .bind(albumId, session.family_id).first();
   if (!album) return json({ error: "Album not found." }, 404);
+  // Until upload/delete serialization is implemented, only family administrators may delete entire albums.
+  if (!["owner","admin"].includes(session.role)) return json({ error: "Only a family administrator can delete this album. You can delete photos you added." }, 403);
   const rows = await env.DB.prepare("SELECT id FROM family_media WHERE family_id = ? AND album_id = ? AND moderation_status <> 'deleting'")
     .bind(session.family_id, albumId).all();
   const existingAlbumJob = await env.DB.prepare("SELECT id FROM memory_delete_jobs WHERE family_id = ? AND job_type = 'album' AND album_id = ? AND status IN ('pending','retry') LIMIT 1")
