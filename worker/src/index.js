@@ -2417,7 +2417,7 @@ export default {
           ]);
           if(!result[1]?.meta?.changes)return json({error:"Interaction not found."},404);
         }else if(request.method!=="GET")return json({error:"Method not allowed."},405);
-        const comments=await env.DB.prepare("SELECT c.id,c.body,c.created_at AS createdAt,u.display_name AS authorName FROM hub_post_comments c JOIN users u ON u.id=c.author_user_id JOIN family_members fm ON fm.user_id=u.id AND fm.family_id=c.family_id AND fm.status='active' WHERE c.family_id=? AND c.post_id=? AND u.status='active' ORDER BY c.created_at DESC,c.id DESC LIMIT 100").bind(session.family_id,id).all();
+        const comments=await env.DB.prepare("SELECT c.id,c.body,c.created_at AS createdAt,c.author_user_id AS authorId,u.display_name AS authorName FROM hub_post_comments c JOIN users u ON u.id=c.author_user_id JOIN family_members fm ON fm.user_id=u.id AND fm.family_id=c.family_id AND fm.status='active' WHERE c.family_id=? AND c.post_id=? AND u.status='active' ORDER BY c.created_at DESC,c.id DESC LIMIT 100").bind(session.family_id,id).all();
         const reactions=await env.DB.prepare("SELECT COUNT(*) AS count,COALESCE(MAX(r.user_id=?),0) AS mine FROM hub_post_reactions r JOIN family_members fm ON fm.user_id=r.user_id AND fm.family_id=r.family_id AND fm.status='active' JOIN users u ON u.id=r.user_id AND u.status='active' WHERE r.family_id=? AND r.post_id=?").bind(session.user_id,session.family_id,id).first();
         return json({comments:(comments.results||[]).reverse(),count:reactions.count,mine:!!reactions.mine});
       }
@@ -2633,9 +2633,10 @@ export default {
       if (url.pathname === "/api/memory-albums" && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
-        const cached = url.searchParams.get("fresh")==="1"?null:await readFamilyMediaCache(request, session.family_id, "all", "album-list");
+        if (session.role === "guest") return json({error:"Forbidden."},403);
+        const cached = null; // Ownership metadata must not come from a stale family-wide cache.
         if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, no-store"); return new Response(cached.body, { status: cached.status, headers }); }
-        const rows = await env.DB.prepare("SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate, a.book_style AS bookStyle, a.created_at AS createdAt, a.updated_at AS updatedAt FROM family_memory_albums a WHERE a.family_id = ? AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
+        const rows = await env.DB.prepare("SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate, a.book_style AS bookStyle, a.created_by AS creatorId, a.created_at AS createdAt, a.updated_at AS updatedAt FROM family_memory_albums a WHERE a.family_id = ? AND a.deletion_state=\'active\' AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
           .bind(session.family_id).all();
         const configPrefix = "memory_album_config:" + session.family_id + ":";
         const configRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND substr(key, 1, ?) = ?")
@@ -2667,7 +2668,7 @@ export default {
           return { ...album, coverMediaId:covers.get(album.id)?.id||covers.get(album.id)||null, coverCrop:covers.get(album.id)?.crop||null, location:locationDetails.get(album.id)?.location||"", story: album.aboutNotes || "", description: album.aboutNotes || "", bookConfig: bookConfigs.get(album.id) || normalizeMemoryBookConfig({}), preparation };
         });
         const result = json({ albums });
-        await writeFamilyMediaCache(request, session.family_id, "all", "album-list", result, 15);
+        // Do not cache ownership-sensitive album metadata across family members.
         return result;
       }
       if (url.pathname === "/api/memories/moderation" && request.method === "POST") {
