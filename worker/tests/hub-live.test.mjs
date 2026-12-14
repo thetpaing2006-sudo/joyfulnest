@@ -4,8 +4,11 @@ globalThis.WebSocketRequestResponsePair=class {};
 const channels=new Map(),messages=[];
 const env={HUB_LIVE:{idFromName:id=>id,get:id=>channels.get(id)}};
 for(const id of ["one","two"]){
- const live=new FamilyHubLive({setWebSocketAutoResponse(){},getWebSockets:()=>[{send:msg=>messages.push([id,msg])}]});
- channels.set(id,{fetch:(url,options)=>live.fetch(new Request(url,options))});
+ const socket={readyState:1,send:msg=>messages.push([id,msg])};
+ const closed=[];
+ const untagged={readyState:1,send:()=>assert.fail("Untagged socket received a signal"),close:code=>closed.push(code)};
+ const live=new FamilyHubLive({setWebSocketAutoResponse(){},getWebSockets:()=>[socket,untagged],getTags:s=>s===socket?["family:"+id]:[]});
+ channels.set(id,{fetch:async(url,options)=>{const response=await live.fetch(new Request(url,options));assert.deepEqual(closed,[1008]);return response;}});
 }
 await notifyHub(env,"one");
 assert.deepEqual(messages,[["one","refresh"]]);

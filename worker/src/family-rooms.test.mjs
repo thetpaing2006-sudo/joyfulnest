@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import {handleFamilyRooms} from "./family-rooms.js";
 const db=new DatabaseSync(":memory:");
-db.exec(`PRAGMA foreign_keys=ON; CREATE TABLE families(id TEXT PRIMARY KEY); CREATE TABLE users(id TEXT PRIMARY KEY,display_name TEXT,status TEXT); CREATE TABLE family_members(family_id,user_id,status); CREATE TABLE family_memory_albums(id,family_id); INSERT INTO families VALUES('f1'),('f2'); INSERT INTO users VALUES('a','A','active'),('b','B','active'),('c','C','active'); INSERT INTO family_members VALUES('f1','a','active'),('f1','b','active'),('f2','c','active'); INSERT INTO family_memory_albums VALUES('album-a','f1'),('album-b','f2');`);
+db.exec(`PRAGMA foreign_keys=ON; CREATE TABLE families(id TEXT PRIMARY KEY); CREATE TABLE users(id TEXT PRIMARY KEY,display_name TEXT,status TEXT); CREATE TABLE family_members(family_id,user_id,status,role); CREATE TABLE family_memory_albums(id,family_id); INSERT INTO families VALUES('f1'),('f2'); INSERT INTO users VALUES('a','A','active'),('b','B','active'),('c','C','active'); INSERT INTO family_members VALUES('f1','a','active','owner'),('f1','b','active','child'),('f2','c','active','owner'); INSERT INTO family_memory_albums VALUES('album-a','f1'),('album-b','f2');`);
 db.exec(readFileSync(new URL("../migrations/0012_family_rooms.sql",import.meta.url),"utf8"));
 const env={DB:{prepare(sql){return {bind(...args){const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args),all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:stmt.run(...args).changes}})}}}}}};
 const a={user_id:"a",family_id:"f1",role:"owner"},b={user_id:"b",family_id:"f1",role:"child"},c={user_id:"c",family_id:"f2",role:"owner"};
@@ -18,7 +18,7 @@ test("calendar events enforce family and private ownership, validate links",asyn
  const read=async session=>(await (await req("calendar",session,"GET",undefined,range)).json()).events;
  assert.equal((await read(a)).length,2);const visible=await read(b);assert.equal(visible.length,1);assert.deepEqual(visible[0].participantIds,["b"]);assert.equal((await read(c)).length,0);
  assert.equal((await req("calendar",b,"DELETE",undefined,"/"+visible[0].id)).status,404);
- assert.equal((await req("calendar",{...a,role:"guest"},"GET",undefined,range)).status,403);
+ const guestRead=await req("calendar",{...b,role:"guest"},"GET",undefined,range);assert.equal(guestRead.status,200);const guestEvents=(await guestRead.json()).events;assert.equal(guestEvents.length,1);assert.equal(guestEvents[0].title,"Birthday");assert.equal(guestEvents[0].participantIds,undefined);assert.equal((await req("calendar",{...b,role:"guest"},"POST",body)).status,403);
 });
 test("personal items are private and kitchen items shared only within family",async()=>{
  const privateItem=await (await req("personal",a,"POST",{title:"Private task",kind:"task"})).json();

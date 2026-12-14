@@ -1,6 +1,7 @@
 import worker from './index.js';
 import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 const db=new DatabaseSync(':memory:');
 db.exec(`CREATE TABLE app_settings(key TEXT PRIMARY KEY,value_json,scope,family_id,updated_at);
 CREATE TABLE audit_logs(id,family_id,actor_user_id,action,target_type,target_id,metadata_json,created_at);
@@ -11,13 +12,14 @@ CREATE TABLE family_members(user_id,family_id,role,status,created_at);
 CREATE TABLE families(id,name);
 CREATE TABLE family_memory_albums(id,family_id,name,moment_date,about_notes,created_at);
 CREATE TABLE family_media(id,family_id,album_id,caption,photo_date,created_at,uploaded_by,media_type,moderation_status,drive_file_id,thumbnail_drive_file_id,viewer_drive_file_id,file_name,mime_type);
-CREATE TABLE family_hub_posts(id,family_id,author_user_id,body,created_at,visibility,deleted_at);
+CREATE TABLE family_hub_posts(id,family_id,author_user_id,body,created_at,visibility,deleted_at,updated_at);
 INSERT INTO users VALUES('owner','mock@example.test','Test owner','active'),('guest','guest@example.test','Test guest','active'),('other','other@example.test','Other','active');
 INSERT INTO families VALUES('f1','Fixture'),('f2','Other');
 INSERT INTO family_members VALUES('owner','f1','owner','active','2025-01-01'),('guest','f1','guest','active','2025-01-01'),('other','f2','owner','active','2025-01-01');
 INSERT INTO family_memory_albums VALUES('a1','f1','Past anniversary','2025-12-10','Real archived story','2025-12-10'),('a2','f1','Recent album','2026-12-09','', '2026-12-09'),('x1','f2','Other private album','2026-12-10','','2026-12-10');
 INSERT INTO family_media VALUES('m1','f1','a1','Shared moment','2025-12-10','2026-12-09','owner','image','approved','file1','thumb1',null,'moment.png','image/png'),('pending','f1','a1','Private pending',null,'2026-12-10','owner','image','pending_review','p',null,null,'pending.png','image/png'),('other1','f2','x1','Different family',null,'2026-12-10','other','image','approved','x',null,null,'x.png','image/png');
-INSERT INTO family_hub_posts VALUES('post1','f1','owner','A family note','2026-12-08','family',null),('post2','f2','other','Other family note','2026-12-10','family',null);`);
+INSERT INTO family_hub_posts(id,family_id,author_user_id,body,created_at,visibility,deleted_at) VALUES('post1','f1','owner','A family note','2026-12-08','family',null),('post2','f2','other','Other family note','2026-12-10','family',null);`);
+db.exec(readFileSync(new URL('../migrations/0012_family_rooms.sql', import.meta.url), 'utf8'));
 // Match the current archive listing's nullable story column.
 db.exec('ALTER TABLE family_media ADD COLUMN story TEXT');
 const owner='a'.repeat(64), guest='b'.repeat(64),other='c'.repeat(64);
@@ -27,11 +29,18 @@ for(const [token,uid] of [[owner,'owner'],[guest,'guest'],[other,'other']]){
 }
 const env={DB:{prepare(sql){const make=(args)=>{const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args),all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:stmt.run(...args).changes}})}};return {...make([]),bind(...args){return make(args)}}}},TOKEN_ENCRYPTION_KEY:'a'.repeat(64)};
 const req=async(path,token)=>worker.fetch(new Request('https://fixture.test'+path,{headers:token?{cookie:'jn_session='+token}:{}}),env,{});
-let res=await req('/api/family/home?date=2026-12-10',owner);
+// Use today's UTC date so the API's permitted date window remains enforced.
+const today=new Date().toISOString().slice(0,10);
+const anniversary=(Number(today.slice(0,4))-1)+today.slice(4);
+db.prepare('UPDATE family_memory_albums SET moment_date=? WHERE id=?').run(anniversary,'a1');
+let res=await req('/api/family/home?date='+today,owner);
 assert.equal(res.status,200);const data=await res.json();assert.equal(data.featured.id,'a1');assert.equal(data.featured.count,1);assert.equal(data.featured.onThisDay,1);assert.equal(data.activity.length,2);assert.ok(!JSON.stringify(data).includes('Other family'));
 assert.equal((await req('/api/family/home',guest)).status,403);
 assert.equal((await req('/api/memories',guest)).status,403);
-assert.equal((await req('/api/family/hub/posts',guest)).status,403);
+res=await req('/api/family/hub/posts',guest);assert.equal(res.status,200);assert.deepEqual((await res.json()).posts,[]);
+db.prepare('INSERT INTO app_settings VALUES(?,?,?,?,?)').run('hub.audience.post1','true','family','f1',today);
+res=await req('/api/family/hub/posts',guest);assert.equal(res.status,200);assert.deepEqual((await res.json()).posts.map(p=>p.id),['post1']);
+db.prepare('DELETE FROM app_settings WHERE key=?').run('hub.audience.post1');
 assert.equal((await req('/api/family/members',guest)).status,200);
 assert.equal((await req('/api/family/home')).status,401);
 assert.equal((await req('/media/family/f2/other1/image/123/fake',owner)).status,404);
@@ -45,7 +54,11 @@ assert.equal(res.status,200);
 listing=await res.json();
 assert.equal(listing.memories.length,1);
 assert.equal(new URL(listing.memories[0].contentUrl).pathname,'/api/memories/m1/content');
-assert.equal(listing.memories[0].viewerUrl,null);
+assert.equal(listing.memories[0].viewerUrl,'/api/memories/m1/viewer');
+assert.equal((await req('/api/memories/m1/viewer')).status,401);
+assert.equal((await req('/api/memories/m1/viewer',guest)).status,403);
+assert.equal((await req('/api/memories/m1/viewer',other)).status,404);
+assert.equal((await req('/api/memories/pending/viewer',owner)).status,404);
 assert.equal((await req('/api/memories',guest)).status,403);
 assert.equal((await req('/api/memories/m1/content',guest)).status,403);
 assert.equal((await req('/api/memories/m1/content')).status,401);

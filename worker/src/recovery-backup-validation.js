@@ -1,3 +1,4 @@
+import {recoveryKinds,recoveryTables} from "./recovery-kinds.js";
 // Validate persisted receipt chains against the locked source snapshot.
 export function validateReceiptChain(rows,expected){
  if(!Number.isSafeInteger(expected)||expected<0||!rows.length)throw new Error("Missing manifest receipts");
@@ -22,7 +23,8 @@ export async function validateRecoveryBackup(env,job,{requireReadback=false}={})
  const db=env.DB;
  if(job.verified_count!==job.expected_count)throw new Error("Original verification incomplete");
  const seen=new Set();
- for(const [kind,table] of [["albums","family_memory_albums"],["media","family_media"]]){
+ for(const kind of recoveryKinds){
+  const table=recoveryTables[kind];
   const total=await db.prepare("SELECT COUNT(*) AS total FROM "+table+" WHERE family_id=?").bind(job.source_family_id).first();
   if(!total||!Number.isSafeInteger(total.total))throw new Error("Missing source count");
   if(kind==="media"&&total.total!==job.expected_count)throw new Error("Source media count changed");
