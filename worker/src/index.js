@@ -607,13 +607,14 @@ async function handleCreateMemoryUploadSession(request, env, session) {
   const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
   await env.DB.prepare("DELETE FROM memory_upload_sessions WHERE status = 'complete' AND (expires_at <= ? OR updated_at <= ?)")
     .bind(createdAt, new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString()).run();
-  await env.DB.prepare(`
+  const uploadReservation = await env.DB.prepare(`
     INSERT INTO memory_upload_sessions
       (id, family_id, user_id, album_id, drive_folder_id, upload_url_encrypted, file_name, mime_type,
        file_size, caption, status, expires_at, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+    SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ? WHERE EXISTS (SELECT 1 FROM family_memory_albums WHERE id=? AND family_id=? AND deletion_state='active')
   `).bind(id, session.family_id, session.user_id, album.albumId, album.folderId, await encryptSecret(uploadUrl, env),
-    fileName, mimeType, size, caption, expiresAt, createdAt, createdAt).run();
+    fileName, mimeType, size, caption, expiresAt, createdAt, createdAt,album.albumId,session.family_id).run();
+  if(!uploadReservation.meta?.changes)return json({error:"Album is being deleted."},409);
   return json({ ok: true, sessionId: id, uploadUrl, chunkSize: 8 * 1024 * 1024, expiresAt }, 201);
 }
 async function handleMemoryUploadSessionStatus(env, session, sessionId) {
@@ -2403,6 +2404,17 @@ export default {
           if(typeof data.active!=="boolean")return json({error:"Invalid reaction."},400);
           if(data.active)await env.DB.prepare("INSERT OR IGNORE INTO hub_post_reactions(family_id,post_id,user_id,created_at) VALUES(?,?,?,?)").bind(session.family_id,id,session.user_id,new Date().toISOString()).run();
           else await env.DB.prepare("DELETE FROM hub_post_reactions WHERE family_id=? AND post_id=? AND user_id=?").bind(session.family_id,id,session.user_id).run();
+        }else if(request.method==="DELETE"){
+          const commentId=url.searchParams.get("commentId"), reactionUserId=url.searchParams.get("reactionUserId");
+          const admin=["owner","admin"].includes(session.role), now=new Date().toISOString();
+          if(Boolean(commentId)===Boolean(reactionUserId))return json({error:"Specify one interaction."},400);
+          const target=commentId||reactionUserId;
+          if(target.length>128)return json({error:"Invalid interaction."},400);
+          const result=await env.DB.batch([
+            env.DB.prepare(commentId?"INSERT INTO audit_logs (id,family_id,actor_user_id,action,target_type,target_id,created_at) SELECT ?,family_id,?,'admin_delete','comment',id,? FROM hub_post_comments WHERE family_id=? AND post_id=? AND id=? AND author_user_id<>? AND ?=1":"INSERT INTO audit_logs (id,family_id,actor_user_id,action,target_type,target_id,created_at) SELECT ?,family_id,?,'admin_delete','reaction',user_id,? FROM hub_post_reactions WHERE family_id=? AND post_id=? AND user_id=? AND user_id<>? AND ?=1").bind(crypto.randomUUID(),session.user_id,now,session.family_id,id,target,session.user_id,admin?1:0),
+            env.DB.prepare(commentId?"DELETE FROM hub_post_comments WHERE family_id=? AND post_id=? AND id=? AND (author_user_id=? OR ?=1)":"DELETE FROM hub_post_reactions WHERE family_id=? AND post_id=? AND user_id=? AND (user_id=? OR ?=1)").bind(session.family_id,id,target,session.user_id,admin?1:0)
+          ]);
+          if(!result[1]?.meta?.changes)return json({error:"Interaction not found."},404);
         }else if(request.method!=="GET")return json({error:"Method not allowed."},405);
         const comments=await env.DB.prepare("SELECT c.id,c.body,c.created_at AS createdAt,u.display_name AS authorName FROM hub_post_comments c JOIN users u ON u.id=c.author_user_id JOIN family_members fm ON fm.user_id=u.id AND fm.family_id=c.family_id AND fm.status='active' WHERE c.family_id=? AND c.post_id=? AND u.status='active' ORDER BY c.created_at DESC,c.id DESC LIMIT 100").bind(session.family_id,id).all();
         const reactions=await env.DB.prepare("SELECT COUNT(*) AS count,COALESCE(MAX(r.user_id=?),0) AS mine FROM hub_post_reactions r JOIN family_members fm ON fm.user_id=r.user_id AND fm.family_id=r.family_id AND fm.status='active' JOIN users u ON u.id=r.user_id AND u.status='active' WHERE r.family_id=? AND r.post_id=?").bind(session.user_id,session.family_id,id).first();
@@ -2427,9 +2439,14 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         const id = url.searchParams.get("postId");
         if (!id || id.length > 128) return json({error:"Invalid post."},400);
-        const result = await env.DB.prepare("UPDATE family_hub_posts SET deleted_at=?,updated_at=? WHERE id=? AND family_id=? AND author_user_id=? AND deleted_at IS NULL")
-          .bind(new Date().toISOString(),new Date().toISOString(),id,session.family_id,session.user_id).run();
-        return result.meta?.changes ? json({ok:true}) : json({error:"Post not found."},404);
+        const admin=["owner","admin"].includes(session.role), now=new Date().toISOString();
+        const result=await env.DB.batch([
+          env.DB.prepare("INSERT INTO audit_logs (id,family_id,actor_user_id,action,target_type,target_id,created_at) SELECT ?,family_id,?,'admin_delete','post',id,? FROM family_hub_posts WHERE id=? AND family_id=? AND author_user_id<>? AND deleted_at IS NULL AND ?=1").bind(crypto.randomUUID(),session.user_id,now,id,session.family_id,session.user_id,admin?1:0),
+          env.DB.prepare("UPDATE family_hub_posts SET deleted_at=?,updated_at=? WHERE id=? AND family_id=? AND (author_user_id=? OR ?=1) AND deleted_at IS NULL").bind(now,now,id,session.family_id,session.user_id,admin?1:0),
+          env.DB.prepare("DELETE FROM hub_post_comments WHERE family_id=? AND post_id=? AND EXISTS (SELECT 1 FROM family_hub_posts WHERE family_id=? AND id=? AND deleted_at=? AND (author_user_id=? OR ?=1))").bind(session.family_id,id,session.family_id,id,now,session.user_id,admin?1:0),
+          env.DB.prepare("DELETE FROM hub_post_reactions WHERE family_id=? AND post_id=? AND EXISTS (SELECT 1 FROM family_hub_posts WHERE family_id=? AND id=? AND deleted_at=? AND (author_user_id=? OR ?=1))").bind(session.family_id,id,session.family_id,id,now,session.user_id,admin?1:0)
+        ]);
+        return result[1]?.meta?.changes ? json({ok:true}) : json({error:"Post not found."},404);
       }
       if (url.pathname === "/api/family/hub/posts" && request.method === "POST") {
         const session = await getSession(request, env);
