@@ -1930,36 +1930,21 @@ async function handleDeleteMemory(request, env, session, mediaId, ctx) {
   return json({ ok: true, queued: true, alreadyQueued: Boolean(existingJob) }, 202);
 }
 async function handleDeleteMemoryAlbum(request, env, session, albumId, ctx) {
-  const album = await env.DB.prepare("SELECT id, created_by FROM family_memory_albums WHERE id = ? AND family_id = ?")
-    .bind(albumId, session.family_id).first();
-  if (!album) return json({ error: "Album not found." }, 404);
-  // Until upload/delete serialization is implemented, only family administrators may delete entire albums.
-  if (!["owner","admin"].includes(session.role)) return json({ error: "Only a family administrator can delete this album. You can delete photos you added." }, 403);
-  const rows = await env.DB.prepare("SELECT id FROM family_media WHERE family_id = ? AND album_id = ? AND moderation_status <> 'deleting'")
-    .bind(session.family_id, albumId).all();
-  const existingAlbumJob = await env.DB.prepare("SELECT id FROM memory_delete_jobs WHERE family_id = ? AND job_type = 'album' AND album_id = ? AND status IN ('pending','retry') LIMIT 1")
-    .bind(session.family_id, albumId).first();
-  const now = new Date().toISOString();
-  const statements = [];
-  for (const row of rows.results || []) {
-    statements.push(env.DB.prepare("UPDATE family_media SET moderation_status = 'deleting', updated_at = ? WHERE id = ? AND family_id = ?")
-      .bind(now, row.id, session.family_id));
-    statements.push(env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, media_id, album_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'media', ?, ?, 'pending', 0, ?, ?, ?)")
-      .bind(crypto.randomUUID(), session.family_id, row.id, albumId, now, now, now));
-  }
-  if (!existingAlbumJob) {
-    statements.push(env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, album_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'album', ?, 'pending', 0, ?, ?, ?)")
-      .bind(crypto.randomUUID(), session.family_id, albumId, now, now, now));
-  }
-  for (let index = 0; index < statements.length; index += 40) {
-    await env.DB.batch(statements.slice(index, index + 40));
-  }
-  await Promise.all([
-    Promise.all((rows.results || []).map(row => clearFamilyMediaCache(request, session.family_id, row.id))),
-    clearFamilyMemoryListCaches(request, session.family_id),
-    purgeFamilyMediaWorkerCache(ctx, session.family_id, (rows.results || []).map(row => row.id))
+  const admin = ["owner","admin"].includes(session.role);
+  const album = await env.DB.prepare("SELECT id,created_by,deletion_state FROM family_memory_albums WHERE id=? AND family_id=?").bind(albumId,session.family_id).first();
+  if (!album) return json({error:"Album not found."},404);
+  if (!admin && album.created_by !== session.user_id) return json({error:"You can only delete photos you added."},403);
+  const now = new Date().toISOString(), jobId=crypto.randomUUID();
+  const rows=await env.DB.prepare("SELECT id FROM family_media WHERE family_id=? AND album_id=?").bind(session.family_id,albumId).all();
+  const result=await env.DB.batch([
+    env.DB.prepare("INSERT INTO memory_delete_jobs (id,family_id,job_type,album_id,status,attempts,next_attempt_at,created_at,updated_at) SELECT ?,family_id,'album',id,'pending',0,?,?,? FROM family_memory_albums a WHERE a.id=? AND a.family_id=? AND a.deletion_state='active' AND (?=1 OR (a.created_by=? AND NOT EXISTS (SELECT 1 FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.uploaded_by IS NOT ?))) AND NOT EXISTS (SELECT 1 FROM memory_upload_sessions u WHERE u.family_id=a.family_id AND u.album_id=a.id AND u.status='pending' AND u.expires_at>?) AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id=a.family_id AND j.album_id=a.id AND j.job_type='album')").bind(jobId,now,now,now,albumId,session.family_id,admin?1:0,session.user_id,session.user_id,now),
+    env.DB.prepare("UPDATE family_memory_albums SET deletion_state='deleting' WHERE id=? AND family_id=? AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?)").bind(albumId,session.family_id,jobId),
+    env.DB.prepare("INSERT INTO memory_delete_jobs (id,family_id,job_type,media_id,album_id,status,attempts,next_attempt_at,created_at,updated_at) SELECT lower(hex(randomblob(16))),family_id,'media',id,album_id,'pending',0,?,?,? FROM family_media WHERE family_id=? AND album_id=? AND moderation_status<>'deleting' AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?)").bind(now,now,now,session.family_id,albumId,jobId),
+    env.DB.prepare("UPDATE family_media SET moderation_status='deleting',updated_at=? WHERE family_id=? AND album_id=? AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?)").bind(now,session.family_id,albumId,jobId)
   ]);
-  return json({ ok: true, queued: true, alreadyQueued: Boolean(existingAlbumJob), mediaQueued: (rows.results || []).length }, 202);
+  if (!result[0]?.meta?.changes) return json({error:"This album cannot be deleted while other family members' photos or active uploads are present.",code:"ALBUM_DELETE_BLOCKED"},409);
+  await Promise.all([Promise.all((rows.results||[]).map(row=>clearFamilyMediaCache(request,session.family_id,row.id))),clearFamilyMemoryListCaches(request,session.family_id),purgeFamilyMediaWorkerCache(ctx,session.family_id,(rows.results||[]).map(row=>row.id))]);
+  return json({ok:true,queued:true},202);
 }
 async function processMemoryDeleteJobs(env) {
   const now = new Date().toISOString();
