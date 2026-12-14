@@ -275,6 +275,7 @@ async function handleFamilyHome(request, env, session) {
   ]);
   const activity = [...(media.results||[]), ...(posts.results||[])].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,6);
   if(album){const raw=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND family_id=? AND scope='family'").bind("album_cover:"+session.family_id+":"+album.id,session.family_id).first();try{const chosen=JSON.parse(raw?.value_json||"null"),id=chosen?.id||chosen;if(id){const photo=await env.DB.prepare("SELECT id FROM family_media WHERE id=? AND family_id=? AND album_id=? AND moderation_status='approved' AND media_type='image'").bind(id,session.family_id,album.id).first();if(photo){album.coverId=id;album.coverCrop=validCrop(chosen?.crop)?chosen.crop:null}}}catch{}}
+  if(album?.coverId){const samples=await env.DB.prepare("SELECT id FROM family_media WHERE family_id=? AND album_id=? AND moderation_status='approved' AND media_type='image' AND id<>? ORDER BY RANDOM() LIMIT 4").bind(session.family_id,album.id,album.coverId).all();album.coverPhotoIds=[album.coverId,...(samples.results||[]).map(row=>row.id)];}
   return json({ featured:album||null, activity });
 }
 
