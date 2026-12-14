@@ -24,8 +24,11 @@ export async function processEmailQueue(env,{decrypt,fetcher=fetch,limit=10,limi
   try{
    const message=await decrypt(job.payload_encrypted);
    for(const provider of route.providers){
-    if(!providerConfigured(env,provider)||!await reserveEmailQuota(db,provider,job.email_type,limits??settings.limits))continue;
+    const attemptId=crypto.randomUUID();
+    if(!providerConfigured(env,provider)||!await reserveEmailQuota(db,provider,job.email_type,limits??settings.limits,new Date(),attemptId))continue;
     outcome=await submitEmail(env,provider,{...message,id:job.id,type:job.email_type},fetcher,settings);
+    // Diagnostics must never change the send outcome or trigger a resend.
+    try{await db.prepare("UPDATE email_quota_attempts SET outcome=?,http_status=? WHERE id=?").bind(outcome.state,Number.isInteger(outcome.status)?outcome.status:null,attemptId).run();}catch{console.warn('Email diagnostics unavailable');}
     if(outcome.state!=="unavailable")break;
    }
   }catch{outcome={state:"unknown"};}
