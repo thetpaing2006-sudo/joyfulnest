@@ -19,3 +19,13 @@ export async function exportRecoveryManifestPage(env,job,{kind,cursor="",getConn
  if(!file.id||file.trashed!==false||!file.parents?.includes(connection.root_folder_id))throw new Error("Manifest location not confirmed");
  return {fileId:file.id,folderId:connection.root_folder_id,count:items.length,nextCursor:rows.length>100?items[99].id:null};
 }
+
+export async function checkpointRecoveryManifestPage(env,job,options){
+ const db=env.DB;
+ const existing=await db.prepare("SELECT * FROM family_recovery_manifest_pages WHERE job_id=? AND kind=? AND cursor=?").bind(job.id,options.kind,options.cursor||"").first();
+ if(existing)return {fileId:existing.drive_file_id,folderId:existing.drive_folder_id,count:existing.item_count,nextCursor:existing.next_cursor};
+ const result=await exportRecoveryManifestPage(env,job,options);
+ const receipt=await db.prepare("INSERT INTO family_recovery_manifest_pages(job_id,kind,cursor,next_cursor,drive_file_id,drive_folder_id,item_count,created_at) SELECT id,?,?,?,?,?,?,? FROM family_recovery_jobs WHERE id=? AND state='verified' AND lease_token=? ON CONFLICT DO NOTHING").bind(options.kind,options.cursor||"",result.nextCursor,result.fileId,result.folderId,result.count,new Date().toISOString(),job.id,job.lease_token).run();
+ if(!receipt.meta?.changes)throw new Error("Manifest receipt not committed; recovery remains blocked");
+ return result;
+}
