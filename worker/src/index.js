@@ -1904,9 +1904,10 @@ async function handleMergeDuplicateMemory(request,env,session,ctx) {
   return json({ok:true,queued:true,keepId},202);
 }
 async function handleDeleteMemory(request, env, session, mediaId, ctx) {
-  const media = await env.DB.prepare("SELECT id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
+  const media = await env.DB.prepare("SELECT id, uploaded_by, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
   if (!media) return json({ error: "Memory not found." }, 404);
+  if (!["owner","admin"].includes(session.role) && media.uploaded_by !== session.user_id) return json({ error: "You can only delete photos and videos you added." }, 403);
   const existingJob = media.moderation_status === "deleting"
     ? await env.DB.prepare("SELECT id FROM memory_delete_jobs WHERE family_id = ? AND job_type = 'media' AND media_id = ? AND status IN ('pending','retry') LIMIT 1")
       .bind(session.family_id, mediaId).first()
