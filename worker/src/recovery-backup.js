@@ -1,3 +1,4 @@
+import {validateRecoveryBackup} from "./recovery-backup-validation.js";
 import {checkpointRecoveryManifestPage} from "./recovery-manifest.js";
 
 // A verified job remains write-locked throughout backup. No destructive actions here.
@@ -18,6 +19,7 @@ export async function processRecoveryBackup(env,{getConnection,getToken,clock=()
    return await finish(job.backup_kind,page.nextCursor,null,0,'verified');
   }
   if(job.backup_kind==='albums')return await finish('media','',null,0,'verified');
+  await validateRecoveryBackup(env,job);
   // Completion is a scheduler checkpoint, not authorization for cleanup.
   return await finish('media',job.backup_cursor,clock().toISOString(),0,'verified');
  }catch{
