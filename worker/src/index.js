@@ -628,6 +628,7 @@ async function handleMemoryUploadSessionStatus(env, session, sessionId) {
       .bind(row.media_id, session.family_id).first();
     return json({ complete: true, mediaId: row.media_id, driveFileId: media?.drive_file_id || null });
   }
+  if (row.upload_url_encrypted === "legacy-multipart") return json({ error: "This upload is managed by the recovery worker." }, 409);
   if (row.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired. Please start again." }, 410);
   const uploadUrl = await decryptSecret(row.upload_url_encrypted, env);
   const response = await budgetedDriveFetch(env,session.family_id,uploadUrl, {
@@ -659,6 +660,7 @@ async function handleMemoryUploadSessionChunk(request, env, session, sessionId) 
       .bind(row.media_id, session.family_id).first();
     return json({ complete: true, driveFileId: media?.drive_file_id || null, mediaId: row.media_id });
   }
+  if (row.upload_url_encrypted === "legacy-multipart") return json({ error: "This upload is managed by the recovery worker." }, 409);
   if (row.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired. Please start again." }, 410);
   const contentRange = request.headers.get("Content-Range") || "";
   const match = contentRange.match(/^bytes (\d+)-(\d+)\/(\d+)$/);
