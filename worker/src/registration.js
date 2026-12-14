@@ -180,6 +180,21 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
    const inv=await env.DB.prepare("SELECT f.name AS familyName,u.display_name AS inviter FROM invitations i JOIN families f ON f.id=i.family_id JOIN users u ON u.id=i.invited_by WHERE i.token_hash=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(await sha256(code),new Date().toISOString()).first();
    return inv?json(inv):json({error:"Invitation expired or already used."},404);
   }
+  if(path==="/api/auth/invitation-search"&&request.method==="POST"){
+   const session=await getSession(request,env);
+   if(!session||!["owner","family_admin"].includes(session.role)||!validOrigin(request,env))return json({error:"Unauthorized."},403);
+   const b=await readJson(request),email=String(b.email||"").trim().toLowerCase();
+   if(!validEmail(email)||email.length>254)return json({error:"Enter an exact email address."},400);
+   const bucket=Math.floor(Date.now()/60000),k=key("invite.search",session.user_id+"."+bucket),now=new Date().toISOString();
+   const count=await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,updated_at) VALUES (?,'1','platform',?) ON CONFLICT(key) DO UPDATE SET value_json=CAST(value_json AS INTEGER)+1 WHERE CAST(value_json AS INTEGER)<10 RETURNING value_json").bind(k,now).first();
+   if(!count)return json({error:"Too many searches. Try again in a minute."},429);
+   await env.DB.prepare("DELETE FROM app_settings WHERE scope='platform' AND key GLOB ? AND updated_at<?").bind(key("invite.search",session.user_id+".")+"*",new Date(Date.now()-120000).toISOString()).run();
+   const user=await env.DB.prepare("SELECT id,email,display_name FROM users WHERE email=? AND status='active'").bind(email).first();
+   if(user?.id===session.user_id)return json({error:"You cannot invite yourself."},400);
+   const member=user&&await env.DB.prepare("SELECT 1 AS found FROM family_members WHERE family_id=? AND user_id=? AND status<>'removed'").bind(session.family_id,user.id).first();
+   const pending=await env.DB.prepare("SELECT 1 AS found FROM invitations WHERE family_id=? AND email=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>?").bind(session.family_id,email,now).first();
+   return json({registered:!!user,account:user?{email:user.email,displayName:user.display_name}:null,alreadyMember:!!member,pendingInvitation:!!pending});
+  }
   if(path==="/api/auth/invitation-inbox"&&request.method==="GET"){
    const session=await getSession(request,env);if(!session)return json({error:"Sign in required."},401);
    const rows=await env.DB.prepare("SELECT i.id,i.role,i.expires_at AS expiresAt,f.name AS familyName,u.display_name AS inviter FROM invitations i JOIN families f ON f.id=i.family_id JOIN users u ON u.id=i.invited_by JOIN users recipient ON recipient.email=i.email WHERE recipient.id=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? ORDER BY i.created_at DESC LIMIT 100").bind(session.user_id,new Date().toISOString()).all();
