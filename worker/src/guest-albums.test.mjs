@@ -16,7 +16,7 @@ test('guest album index and album contents expose only shared approved media in 
  const env={DB:{prepare(sql){return {bind(...args){return {first:async()=>raw.prepare(sql).get(...args),all:async()=>({results:raw.prepare(sql).all(...args)})}}}}}};
  const req=q=>worker.fetch(new Request('https://fixture.test/api/family/shared-memories?'+q,{headers:{cookie:'jn_session='+token}}),env,{});
  const result=await req('albums=1');assert.equal(result.status,200);const data=await result.json();assert.deepEqual(data.albums.map(a=>[a.id,a.count,a.coverId]),[['shared',1,'ok']]);
- for(const id of ['private','foreign'])assert.deepEqual((await (await req('albumId='+id)).json()).memories,[]);
+ for(const id of ['private','foreign']){const denied=await req('albumId='+id);assert.equal(denied.status,404);assert.deepEqual(await denied.json(),{error:'Album not found.'});}
  assert.deepEqual((await (await req('albumId=shared')).json()).memories.map(x=>x.id),['ok']);
  raw.exec("UPDATE app_settings SET value_json='false' WHERE key='album.audience.shared'");
  assert.deepEqual((await (await req('albums=1')).json()).albums,[]);

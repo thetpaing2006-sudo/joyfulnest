@@ -15,7 +15,7 @@ export async function processRecoveryExternalCleanup(env){
    if(!["thumbnail","viewer"].includes(row.kind)||row.object_key!==photoKey(family,row.media_id,row.kind,row.drive_file_id))throw Error("Invalid cache key");
    await releaseRecoveryCache(env,row);
   }
-  if(!rows.length)await db.prepare("UPDATE family_recovery_jobs SET r2_cleaned_at=? WHERE id=? AND r2_cleaned_at IS NULL").bind(new Date().toISOString(),job.id).run();
+  if(!rows.length)await db.prepare("UPDATE family_recovery_jobs SET r2_cleaned_at=? WHERE id=? AND r2_cleaned_at IS NULL AND state='verified' AND switched_at IS NOT NULL AND readback_completed_at IS NOT NULL AND d1_access_cleaned_at IS NOT NULL AND source_family_id<>target_family_id AND NOT EXISTS(SELECT 1 FROM family_members WHERE family_id=family_recovery_jobs.source_family_id AND status<>'removed') AND NOT EXISTS(SELECT 1 FROM photo_r2_pilot_objects WHERE family_id=family_recovery_jobs.source_family_id)").bind(new Date().toISOString(),job.id).run();
   return;
  }
  if(!env.HUB_LIVE)return;
@@ -24,5 +24,5 @@ export async function processRecoveryExternalCleanup(env){
   const response=await liveChannel(env,scope,id).fetch(url.toString(),{method:"POST"});
   if(!response.ok)throw Error("Live revocation failed");
  }
- await db.prepare("UPDATE family_recovery_jobs SET live_cleaned_at=? WHERE id=? AND live_cleaned_at IS NULL").bind(new Date().toISOString(),job.id).run();
+ await db.prepare("UPDATE family_recovery_jobs SET live_cleaned_at=? WHERE id=? AND live_cleaned_at IS NULL AND state='verified' AND switched_at IS NOT NULL AND readback_completed_at IS NOT NULL AND d1_access_cleaned_at IS NOT NULL AND source_family_id<>target_family_id AND NOT EXISTS(SELECT 1 FROM family_members WHERE family_id=family_recovery_jobs.source_family_id AND status<>'removed') AND r2_cleaned_at IS NOT NULL").bind(new Date().toISOString(),job.id).run();
 }
