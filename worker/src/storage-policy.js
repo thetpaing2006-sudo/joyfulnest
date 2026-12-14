@@ -89,5 +89,8 @@ export async function storageAdmin(request,env,session){
  const cacheSamples={hit:0,miss:0};for(const row of samples.results||[])cacheSamples[row.scope.endsWith(":hit")?"hit":"miss"]=Number(row.requests||0);
  const kpiRows=(await env.DB.prepare("SELECT scope,bucket,requests FROM drive_request_budget WHERE scope LIKE 'kpi:%' AND period=86400000 AND bucket>=? ORDER BY bucket DESC").bind(day-29*86400000).all()).results||[];
  const kpiDays={};for(const row of kpiRows){const date=new Date(row.bucket).toISOString().slice(0,10);const d=kpiDays[date]??={};const key=row.scope.slice(4);if(key.startsWith('family:')){d.driveActiveFamilies=(d.driveActiveFamilies||0)+1;continue;}d[key]=(d[key]||0)+Number(row.requests||0);}
- return reply({kpiDays,cacheSamples,provider:await providerMetrics(env),activity,policy,enabled:env.PHOTO_R2_PILOT==="true"&&!!env.PHOTOS,cache,r2Operations,driveRequests:Number(drive?.requests||0),geoRequests:Number(geo?.value_json||0)});
+ const minute=Math.floor(Date.now()/60000)*60000;
+ const estimated=await env.DB.prepare("SELECT MAX(requests) AS peak, MAX(CASE WHEN bucket=? THEN requests END) AS current, COUNT(*) AS observedMinutes FROM drive_request_budget WHERE scope='kpi:drive:estimated-units' AND period=60000 AND bucket>=?").bind(minute,minute-7*86400000).first();
+ const googleHealth={estimatedUnitsCurrentMinute:estimated?.current??null,estimatedUnitsPeak7d:estimated?.peak??null,observedMinutes:Number(estimated?.observedMinutes||0),asOf:new Date().toISOString()};
+ return reply({googleHealth,kpiDays,cacheSamples,provider:await providerMetrics(env),activity,policy,enabled:env.PHOTO_R2_PILOT==="true"&&!!env.PHOTOS,cache,r2Operations,driveRequests:Number(drive?.requests||0),geoRequests:Number(geo?.value_json||0)});
 }

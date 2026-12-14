@@ -1,3 +1,4 @@
+import {cachedDriveToken} from "./drive-token.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -12,7 +13,7 @@ const env={DB:{prepare(sql){return {bind(...args){return {async first(){
  if(sql.includes("family_drive_accounts"))return accounts.find(a=>a.family_id===args[0]&&(sql.includes("is_active=1")?a.is_active:a.id===args[1]))||null;
  throw Error(sql)
 }}}}}}};
-const {driveAccountForAlbum,getDriveConnection,getDriveAccessToken,driveUploadTarget}=new Function("decryptSecret","fetch","uploadStorageGuard","json",extract+"\nreturn {driveAccountForAlbum,getDriveConnection,getDriveAccessToken,driveUploadTarget};")(async x=>x,async(url,opts)=>({ok:true,json:async()=>({access_token:opts.body.get("refresh_token")})}),async()=>null,(data,status)=>({data,status}));
+const {driveAccountForAlbum,getDriveConnection,getDriveAccessToken,driveUploadTarget}=new Function("decryptSecret","cachedDriveToken","countKpis","uploadStorageGuard","json",extract+"\nreturn {driveAccountForAlbum,getDriveConnection,getDriveAccessToken,driveUploadTarget};")(async x=>x,(...args)=>cachedDriveToken(...args,async(url,opts)=>({ok:true,json:async()=>({access_token:opts.body.get("refresh_token")})})),async()=>{},async()=>null,(data,status)=>({data,status}));
 test("old memories retain their original Drive after selecting a secondary",async()=>{assert.equal(await getDriveAccessToken(env,"f","old"),"primary-token");assert.equal(await getDriveAccessToken(env,"f","new"),"secondary-token");});
 test("new albums follow selected account, existing albums do not",async()=>{assert.equal((await driveUploadTarget(env,"f","Future",10)).accountId,"secondary");assert.equal((await driveUploadTarget(env,"f","Old",10)).accountId,null);assert.equal((await driveUploadTarget(env,"f","New",10)).token,"secondary-token");});
 test("foreign family account cannot be selected",async()=>{assert.equal(await getDriveConnection(env,"f","other"),null);await assert.rejects(getDriveAccessToken(env,"f",null,"other"));await assert.rejects(driveAccountForAlbum(env,"g","old"));});
