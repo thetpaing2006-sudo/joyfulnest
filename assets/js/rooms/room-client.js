@@ -137,8 +137,10 @@ async function loadHub(){const u=user(),seq=++hubToken;if(!u||u.role==="guest")r
   const eventRow=e=>{const b=button("",()=>open("calendar",{expand:true}),"room-hub-row home-assigned-row");b.append(el("span","",niceDate(dateAt(e.date))+" · "+(e.time||T("All day","တစ်နေ့လုံး"))+" · "+e.title));if(e.visibility==="family"&&e.participantIds?.length){const names=e.participantIds.map(id=>id===u.id?T("Me","မိမိ"):members.get(id)||T("Family member","မိသားစုဝင်"));b.append(el("small","home-assignee-badge",names.join(", ")))}return b};
   todayHost.replaceChildren();
   for(const [label,items,privateTasks] of [[T("For me","မိမိအတွက်"),own,tasks],[T("Family shared","မိသားစုအတွက်"),family,[]],[T("Other family members","အခြားမိသားစုဝင်များ"),others,[]]]){
+   if(!items.length&&!privateTasks.length)continue;
    const group=el("div","home-agenda-group");group.append(el("h4","",label));items.forEach(e=>group.append(eventRow(e)));privateTasks.forEach(e=>group.append(button(e.title,()=>open("personal"),"room-hub-row")));if(!items.length&&!privateTasks.length){group.classList.add("home-agenda-empty");group.append(status(T("No plans","အစီအစဉ်မရှိပါ။")))}todayHost.append(group);
   }
+  if(!todayHost.children.length)todayHost.append(el("p","home-agenda-summary",T("No plans today.","ယနေ့အတွက် အစီအစဉ်မရှိပါ။")));
   if(personal.status==="rejected")todayHost.append(status(T("Personal tasks unavailable.","ကိုယ်ပိုင်လုပ်စရာများ ဖတ်၍မရပါ။")));requestAnimationFrame(()=>updateAgendaFade(todayHost));
   upcoming.replaceChildren();shared.filter(e=>e.date>today).forEach(e=>upcoming.append(eventRow(e)));if(!upcoming.children.length)upcoming.append(status(T("No shared plans yet.","မျှဝေထားသည့်အစီအစဉ်မရှိသေးပါ။")));
  }else for(const h of [todayHost,upcoming])h.replaceChildren(status(noStorage(cal.reason)?T("Calendar connection pending.","Calendar ချိတ်ဆက်ရန် လိုအပ်ပါသည်။"):T("Calendar unavailable.","Calendar ဖတ်၍မရပါ။")));
