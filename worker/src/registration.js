@@ -180,6 +180,19 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
    const inv=await env.DB.prepare("SELECT f.name AS familyName,u.display_name AS inviter FROM invitations i JOIN families f ON f.id=i.family_id JOIN users u ON u.id=i.invited_by WHERE i.token_hash=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(await sha256(code),new Date().toISOString()).first();
    return inv?json(inv):json({error:"Invitation expired or already used."},404);
   }
+  if(path==="/api/auth/invitation-inbox"&&request.method==="GET"){
+   const session=await getSession(request,env);if(!session)return json({error:"Sign in required."},401);
+   const rows=await env.DB.prepare("SELECT i.id,i.role,i.expires_at AS expiresAt,f.name AS familyName,u.display_name AS inviter FROM invitations i JOIN families f ON f.id=i.family_id JOIN users u ON u.id=i.invited_by JOIN users recipient ON recipient.email=i.email WHERE recipient.id=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? ORDER BY i.created_at DESC LIMIT 100").bind(session.user_id,new Date().toISOString()).all();
+   return json({invitations:rows.results||[]});
+  }
+  if(path==="/api/auth/invitation-inbox"&&request.method==="POST"){
+   const session=await getSession(request,env);if(!session||!validOrigin(request,env))return json({error:"Unauthorized."},403);
+   const b=await readJson(request),now=new Date().toISOString();
+   if(b.action!=="decline")return json({error:"Unsupported action."},400);
+   const result=await env.DB.prepare("UPDATE invitations SET revoked_at=? WHERE id=? AND email=(SELECT email FROM users WHERE id=?) AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>?").bind(now,String(b.id||""),session.user_id,now).run();
+   if(!result.meta?.changes)return json({error:"Invitation unavailable."},409);
+   return json({ok:true});
+  }
   if(path==="/api/auth/invitations"||path==="/api/auth/members"){
    const session=await getSession(request,env);if(!session||!["owner","family_admin"].includes(session.role))return json({error:"Unauthorized."},403);
    const roles=session.role==="owner"?["family_admin","parent","child","guest"]:["parent","child","guest"];
