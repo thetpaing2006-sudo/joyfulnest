@@ -902,6 +902,7 @@ function confirmContentDeletion(message){
  return new Promise(resolve=>{
   const dialog=document.createElement("dialog");
   dialog.setAttribute("aria-label",homeText("Confirm deletion","ဖျက်ရန် အတည်ပြုပါ"));
+  dialog.style.colorScheme=getComputedStyle(document.documentElement).colorScheme;
   dialog.style.cssText="position:fixed;inset:0;margin:auto;width:min(420px,calc(100% - 32px));box-sizing:border-box;padding:24px;border:1px solid rgba(150,150,150,.35);border-radius:22px;background:Canvas;color:CanvasText;box-shadow:0 20px 80px rgba(0,0,0,.25);font:inherit;";
   const heading=document.createElement("h3");heading.textContent=homeText("Delete permanently?","အပြီးတိုင် ဖျက်မည်လား။");
   const body=document.createElement("p");body.textContent=message;
@@ -916,7 +917,8 @@ function confirmContentDeletion(message){
  });
 }
 async function deleteMemoryRecord(id,albumId){
- if(!await confirmContentDeletion(homeText("Delete this photo or video from Joyfulnest and its connected Google Drive?","ဤဓာတ်ပုံ သို့မဟုတ် ဗီဒီယိုကို Joyfulnest နှင့် Google Drive မှ ဖျက်မည်လား။")))return false;
+ const identity=hubIdentity();
+ if(!await confirmContentDeletion(homeText("Delete this photo or video from Joyfulnest and its connected Google Drive?","ဤဓာတ်ပုံ သို့မဟုတ် ဗီဒီယိုကို Joyfulnest နှင့် Google Drive မှ ဖျက်မည်လား။"))||identity!==hubIdentity())return false;
  const response=await fetch("/api/memories/"+encodeURIComponent(id),{method:"DELETE",credentials:"same-origin"});
  const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not queue deletion.");
  // Remove the accepted deletion from the current gallery before any network refresh.
@@ -934,7 +936,7 @@ function addMemoryActions(card,item,albums){
  captionBtn.addEventListener("click",async e=>{e.stopPropagation();const value=prompt("Edit caption (leave blank to clear):",item.caption||"");if(value===null)return;try{await updateMemoryRecord(item.id,{caption:value});await loadApprovedMemories();if(item.albumId&&activeMemoryAlbumId===item.albumId)openUploadedMemoryAlbum(item.albumId);}catch(err){alert(err.message);}});
  const moveBtn=document.createElement("button");moveBtn.type="button";moveBtn.textContent="Move album";
  moveBtn.addEventListener("click",async e=>{e.stopPropagation();const choices=albums.map((a,i)=>(i+1)+". "+a.name).join("\n");if(!albums.length){alert("Create an album first.");return;}const answer=prompt("Move to which album? Enter its number:\n"+choices);if(answer===null)return;const index=Number(answer)-1;if(!Number.isInteger(index)||!albums[index]){alert("Invalid album selection.");return;}try{await updateMemoryRecord(item.id,{albumId:albums[index].id});await loadApprovedMemories();if(activeMemoryAlbumId===item.albumId||activeMemoryAlbumId===albums[index].id)openUploadedMemoryAlbum(activeMemoryAlbumId);}catch(err){alert(err.message);}});
- const deleteBtn=document.createElement("button");deleteBtn.type="button";deleteBtn.className="memory-delete-action";deleteBtn.textContent="Delete";
+ const deleteBtn=document.createElement("button");deleteBtn.type="button";deleteBtn.className="memory-delete-action";deleteBtn.textContent=homeText("Delete","ဖျက်ရန်");
  deleteBtn.addEventListener("click",async e=>{e.stopPropagation();try{await deleteMemoryRecord(item.id,item.albumId);}catch(err){alert(err.message);}});
  actions.append(captionBtn,moveBtn);if(canDeleteOwnedMemory(item.contributorId))actions.append(deleteBtn);card.append(actions);
 }
@@ -1412,7 +1414,8 @@ function showAlbumEditor(album,options={}){
   overlay.querySelector(".memory-album-editor-delete").onclick=async()=>{
    const albumId=overlay.dataset.albumId;
    if(!albumId)return;
-   if(!await confirmContentDeletion(homeText("Delete this album and its media?","ဤအယ်လ်ဘမ်နှင့် ဓာတ်ပုံများကို ဖျက်မည်လား။")))return;
+   const identity=hubIdentity();
+   if(!await confirmContentDeletion(homeText("Delete this album and its media?","ဤအယ်လ်ဘမ်နှင့် ဓာတ်ပုံများကို ဖျက်မည်လား။"))||identity!==hubIdentity()||overlay.dataset.albumId!==albumId)return;
    const status=overlay.querySelector(".memory-album-editor-status");
    try{
     const response=await fetch("/api/memory-albums/"+encodeURIComponent(albumId),{method:"DELETE",credentials:"same-origin"});
