@@ -375,3 +375,9 @@ html:root body #dashboard #familyHomeFeatureArt img.jn-cover-slide.jn-cover-show
 html:root body #memoriesPage #memoryAlbumsGallery .manus-album-cover img.jn-cover-slide{opacity:0!important}
 html:root body #memoriesPage #memoryAlbumsGallery .manus-album-cover img.jn-cover-slide.jn-cover-shown{opacity:1!important}
 @media(min-width:761px){html:root body #dashboard #familyHomeFeatureArt{position:relative!important}}
+
+/* Archive landing hero only; keep the existing gradient, text and cover menu stationary. */
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero .memory-hero-photo.jn-cover-base-hidden{opacity:0!important}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero img.jn-cover-slide{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important;object-position:center!important;display:block!important;z-index:-3!important;pointer-events:none;opacity:0!important;transition:opacity 1.2s ease!important;transform:none!important;border-radius:inherit}
+html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero img.jn-cover-slide.jn-cover-shown{opacity:1!important;animation:jn-cover-zoom 6s linear both}
+@media(prefers-reduced-motion:reduce){html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero img.jn-cover-slide{animation:none!important;transition:none!important}}

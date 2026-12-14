@@ -1691,6 +1691,7 @@ async function loadApprovedMemories({fresh=false,silent=false}={}){
    return;
   }
   const memories=mr.value;
+  window.JoyfulnestDynamicCovers?.registerArchive(memories.filter(i=>i.mediaType==="image").map(i=>i.id));
   if(!silent)loadManusFamilyMembers();
   let albums=[];
   let albumsError="";
@@ -1778,7 +1779,7 @@ async function loadApprovedMemories({fresh=false,silent=false}={}){
    open.setAttribute("aria-hidden","true");
    open.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>';
    if(existing){existing.querySelector(".manus-album-info")?.replaceWith(info);}else card.append(cover,info,open);
-   addAlbumActions(card,album);const pos=albums.indexOf(album);if(ag.children[pos]!==card)ag.insertBefore(card,ag.children[pos]||null);window.JoyfulnestDynamicCovers?.register(cover,cover.querySelector("img:not(.jn-cover-slide)"),coverPhoto?.id,items.filter(i=>i.mediaType==="image").map(i=>i.id));
+   addAlbumActions(card,album);const pos=albums.indexOf(album);if(ag.children[pos]!==card)ag.insertBefore(card,ag.children[pos]||null);
    });
    renderManusAlbumFilters(albums);
    if(!albums.length){

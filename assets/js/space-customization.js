@@ -28,7 +28,7 @@
   hero.classList.remove('family-cover-default');hero.classList.add('family-cover-pending');old?.remove();
   const crop=global.JoyfulnestCrop.fromUrl(photo.coverUrl||photo.url);
   const urls=[photo.coverUrl,photo.url,"/api/memories/"+encodeURIComponent(photo.id)+"/content","/api/memories/"+encodeURIComponent(photo.id)+"/thumbnail"].filter(Boolean).map(url=>url.split("#")[0]);
-  const img=document.createElement("img");img.className="memory-hero-photo";img.alt="";img.setAttribute("aria-hidden","true");
+  const img=document.createElement("img");img.className="memory-hero-photo";img.dataset.mediaId=photo.id||"";img.alt="";img.setAttribute("aria-hidden","true");
   for(const url of [...new Set(urls)]){
    const loaded=await new Promise(resolve=>{img.onload=()=>resolve(true);img.onerror=()=>resolve(false);img.src=url;if(img.complete)resolve(img.naturalWidth>0)});
    if(version!==heroVersion||key!==userKey())return false;
