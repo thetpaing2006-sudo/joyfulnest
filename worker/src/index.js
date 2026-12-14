@@ -479,6 +479,23 @@ async function getDriveAccessToken(env, familyId, albumId=null, explicitAccountI
   return cachedDriveToken(env,familyId,accountId,connection,decryptSecret,countKpis);
 }
 
+// Read-only bounded verification; never authorizes deletion by itself.
+async function verifyRecoveryDrivePage(env,familyId,cursor=""){
+ const rows=(await env.DB.prepare("SELECT id,album_id,drive_file_id FROM family_media WHERE family_id=? AND id>? ORDER BY id LIMIT 11").bind(familyId,cursor).all()).results||[];
+ let verified=0,failed=0;
+ for(const row of rows.slice(0,10)){
+  try{
+   if(!row.drive_file_id)throw new Error("Missing original");
+   const token=await getDriveAccessToken(env,familyId,row.album_id);
+   const response=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(row.drive_file_id)+"?fields=id,trashed,mimeType&supportsAllDrives=true",{headers:{Authorization:"Bearer "+token},signal:AbortSignal.timeout(5000)});
+   if(!response.ok)throw new Error("Drive verification failed");
+   const file=await response.json();
+   if(file.id!==row.drive_file_id||file.trashed!==false||file.mimeType==="application/vnd.google-apps.folder")throw new Error("Original unavailable");
+   verified++;
+  }catch{failed++;}
+ }
+ return {verified,failed,nextCursor:rows.length>10?rows[9].id:null};
+}
 async function activeDriveAccount(env,familyId){
   const row=await env.DB.prepare("SELECT id FROM family_drive_accounts WHERE family_id=? AND is_active=1").bind(familyId).first();
   return row?.id||null;
@@ -2406,7 +2423,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleFamilyHome(request, env, session);
       }
-      if (url.pathname.startsWith("/api/auth/")) {const result=await registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual,queueInvitationEmail})(request,env);if(result)return result;}
+      if (url.pathname.startsWith("/api/auth/")) {const result=await registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual,queueInvitationEmail,verifyRecoveryDrivePage})(request,env);if(result)return result;}
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);
