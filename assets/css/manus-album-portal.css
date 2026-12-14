@@ -357,3 +357,12 @@
   #memoriesPage .mnf-hero-copy,
   #memoriesPage .manus-album-card{animation:none!important;transition:none!important}
 }
+
+/* Dynamic cover layers never affect card geometry or count labels. */
+html:root body #memoriesPage #memoryAlbumsGallery .manus-album-cover{position:relative!important;overflow:hidden!important;isolation:isolate}
+html:root body #memoriesPage #memoryAlbumsGallery .manus-album-cover img.jn-cover-base-hidden{opacity:0!important}
+html:root body #memoriesPage #memoryAlbumsGallery .manus-album-cover img.jn-cover-slide{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important;object-position:center!important;opacity:0;pointer-events:none;z-index:1;transform:scale(1)!important;transition:opacity 1.2s ease!important;will-change:opacity,transform}
+html:root body #memoriesPage #memoryAlbumsGallery .manus-album-cover img.jn-cover-slide.jn-cover-shown{opacity:1;animation:jn-cover-zoom 6s linear both}
+html:root body #memoriesPage #memoryAlbumsGallery .manus-album-cover .manus-album-cover-count{z-index:3!important}
+@keyframes jn-cover-zoom{from{transform:scale(1)}to{transform:scale(1.05)}}
+@media(prefers-reduced-motion:reduce){html:root body #memoriesPage #memoryAlbumsGallery .manus-album-cover img.jn-cover-slide{animation:none!important;transition:none!important}}
