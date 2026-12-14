@@ -702,6 +702,8 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
     .bind(sessionId, session.family_id, session.user_id).first();
   if (!uploadSession) return json({ error: "Upload session not found." }, 404);
   if (uploadSession.status === "complete" && uploadSession.media_id) return json({ ok: true, mediaId: uploadSession.media_id, alreadyCompleted: true });
+  if(uploadSession.status!=="pending" || uploadSession.expires_at<=new Date().toISOString())return json({error:"Upload session expired or inactive."},409);
+  if(!await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id=? AND family_id=? AND deletion_state='active'").bind(uploadSession.album_id,session.family_id).first())return json({error:"Album is being deleted."},409);
   if (!recovery && uploadSession.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired." }, 410);
   const token = await getDriveAccessToken(env, session.family_id,uploadSession.album_id);
   const metadataResponse = await googleApi(env,session.family_id,token, "/files/" + encodeURIComponent(driveFileId) + "?fields=id,name,mimeType,size,parents,trashed,appProperties,sha256Checksum,imageMediaMetadata(time,location)");
@@ -1916,6 +1918,7 @@ async function handleDeleteMemory(request, env, session, mediaId, ctx) {
   if (!existingJob) {
     const now = new Date().toISOString();
     await env.DB.batch([
+      env.DB.prepare("INSERT INTO audit_logs (id,family_id,actor_user_id,action,target_type,target_id,created_at) SELECT ?,family_id,?,'admin_delete','media',id,? FROM family_media WHERE id=? AND family_id=? AND uploaded_by<>? AND moderation_status<>'deleting'").bind(crypto.randomUUID(),session.user_id,now,mediaId,session.family_id,session.user_id),
       env.DB.prepare("UPDATE family_media SET moderation_status = 'deleting', updated_at = ? WHERE id = ? AND family_id = ?")
         .bind(now, mediaId, session.family_id),
       env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, media_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'media', ?, 'pending', 0, ?, ?, ?)")
@@ -1939,6 +1942,7 @@ async function handleDeleteMemoryAlbum(request, env, session, albumId, ctx) {
   const rows=await env.DB.prepare("SELECT id FROM family_media WHERE family_id=? AND album_id=?").bind(session.family_id,albumId).all();
   const result=await env.DB.batch([
     env.DB.prepare("INSERT INTO memory_delete_jobs (id,family_id,job_type,album_id,status,attempts,next_attempt_at,created_at,updated_at) SELECT ?,family_id,'album',id,'pending',0,?,?,? FROM family_memory_albums a WHERE a.id=? AND a.family_id=? AND a.deletion_state='active' AND (?=1 OR (a.created_by=? AND NOT EXISTS (SELECT 1 FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.uploaded_by IS NOT ?))) AND NOT EXISTS (SELECT 1 FROM memory_upload_sessions u WHERE u.family_id=a.family_id AND u.album_id=a.id AND u.status='pending' AND u.expires_at>?) AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id=a.family_id AND j.album_id=a.id AND j.job_type='album')").bind(jobId,now,now,now,albumId,session.family_id,admin?1:0,session.user_id,session.user_id,now),
+    env.DB.prepare("INSERT INTO audit_logs (id,family_id,actor_user_id,action,target_type,target_id,created_at) SELECT ?,a.family_id,?,'admin_delete','album',a.id,? FROM family_memory_albums a WHERE a.id=? AND a.family_id=? AND ?=1 AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?) AND (a.created_by IS NOT ? OR EXISTS (SELECT 1 FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.uploaded_by IS NOT ?))").bind(crypto.randomUUID(),session.user_id,now,albumId,session.family_id,admin?1:0,jobId,session.user_id,session.user_id),
     env.DB.prepare("UPDATE family_memory_albums SET deletion_state='deleting' WHERE id=? AND family_id=? AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?)").bind(albumId,session.family_id,jobId),
     env.DB.prepare("INSERT INTO memory_delete_jobs (id,family_id,job_type,media_id,album_id,status,attempts,next_attempt_at,created_at,updated_at) SELECT lower(hex(randomblob(16))),family_id,'media',id,album_id,'pending',0,?,?,? FROM family_media WHERE family_id=? AND album_id=? AND moderation_status<>'deleting' AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?)").bind(now,now,now,session.family_id,albumId,jobId),
     env.DB.prepare("UPDATE family_media SET moderation_status='deleting',updated_at=? WHERE family_id=? AND album_id=? AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?)").bind(now,session.family_id,albumId,jobId)
