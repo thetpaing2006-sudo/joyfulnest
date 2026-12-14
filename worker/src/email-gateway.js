@@ -33,7 +33,7 @@ export async function submitEmail(env,provider,message,fetcher=fetch,settings=nu
     if(response.ok){
       const data=await response.json();
       const id=provider==="brevo"?data.messageId:provider==="resend"?data.id:data.Messages?.[0]?.To?.[0]?.MessageUUID;
-      return id?{state:"accepted",provider,id:String(id)}:{state:"unknown",provider};
+      return id?{state:"accepted",provider,id:String(id),status:response.status}:{state:"unknown",provider,status:response.status};
     }
     // Only explicit throttling or credential rejection is eligible for failover.
     return {state:[401,403,429].includes(response.status)?"unavailable":response.status>=500?"unknown":"rejected",provider,status:response.status};
