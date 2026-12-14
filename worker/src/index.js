@@ -925,7 +925,8 @@ async function handleMemoryUpload(request, env, session, ctx) {
     uploadForm.append("metadata", new Blob([JSON.stringify({
       name: String(file.name || "family-memory").slice(0, 180),
       mimeType,
-      parents: [album.folderId]
+      parents: [album.folderId],
+      appProperties:{joyfulnestUploadSession:reservationId}
     })], { type: "application/json" }));
     uploadForm.append("file", file, String(file.name || "family-memory"));
     const response = await budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,videoMediaMetadata,imageMediaMetadata(time,location)", {
@@ -937,6 +938,12 @@ async function handleMemoryUpload(request, env, session, ctx) {
     if (!response.ok || !data.id) throw new Error("Google Drive could not save this file.");
     return data;
   };
+  // Reserve the album before the external Drive write. The same pending-session
+  // guard used by resumable uploads prevents a concurrent album deletion.
+  const reservationId=crypto.randomUUID(), reservedAt=new Date().toISOString();
+  const reservation=await env.DB.prepare("INSERT INTO memory_upload_sessions (id,family_id,user_id,album_id,drive_folder_id,upload_url_encrypted,file_name,mime_type,file_size,caption,status,expires_at,created_at,updated_at) SELECT ?,family_id,?,id,?,?,?,?,?,?,'pending',?,?,? FROM family_memory_albums WHERE id=? AND family_id=? AND deletion_state='active'").bind(reservationId,session.user_id,album.folderId,"legacy-multipart",String(file.name||"family-memory"),mimeType,file.size,caption,new Date(Date.now()+86400000).toISOString(),reservedAt,reservedAt,album.albumId,session.family_id).run();
+  if(!reservation.meta?.changes)return json({error:"Album is being deleted."},409);
+  try {
   const uploaded=await originalUpload();
   const thumbnailDriveFileId=null,viewerDriveFileId=null;
   const id = crypto.randomUUID();
@@ -973,6 +980,11 @@ async function handleMemoryUpload(request, env, session, ctx) {
     moderationStatus: "approved",
     visibleInGallery: true
   }, 201);
+  } finally {
+   // A failed or interrupted external write remains recoverable by its session marker.
+   // Completed media can be reconciled by the existing recovery worker.
+   await env.DB.prepare("UPDATE memory_upload_sessions SET status='complete',media_id=(SELECT media_id FROM album_upload_hashes WHERE family_id=? AND album_id=? AND sha256=?),updated_at=? WHERE id=? AND status='pending' AND EXISTS (SELECT 1 FROM album_upload_hashes h JOIN family_media m ON m.id=h.media_id AND m.family_id=h.family_id WHERE h.family_id=? AND h.album_id=? AND h.sha256=? AND m.moderation_status='approved')").bind(session.family_id,album.albumId,hash,new Date().toISOString(),reservationId,session.family_id,album.albumId,hash).run();
+  }
 }
 
 async function handleModerateMemory(request, env, session, mediaId) {
