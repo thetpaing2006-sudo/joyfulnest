@@ -380,6 +380,17 @@ function formatFamilyHubPostDate(value){
 }
 const hubCommentDrafts=new Map();
 window.addEventListener("jn-session-change",()=>hubCommentDrafts.clear());
+function canDeleteHubContent(authorId){
+ const u=window.currentJoyfulnestUser;
+ return Boolean(u&&(["owner","admin","family_admin"].includes(u.role)||(authorId&&authorId===u.id)));
+}
+function contentTrashButton(label,action){
+ const b=document.createElement("button");b.type="button";b.title=label;b.setAttribute("aria-label",label);
+ b.style.cssText="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:8px;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer;flex:none";
+ b.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
+ b.onclick=async e=>{e.stopPropagation();if(b.disabled)return;b.disabled=true;try{await action()}finally{b.disabled=false}};
+ return b;
+}
 function attachHubInteractions(article,post){
  const tr=(en,my)=>language==="my"?my:en;
  const panel=document.createElement("section");
@@ -406,7 +417,7 @@ function attachHubInteractions(article,post){
    const data=await window.JoyfulnestAPI.request("/family/hub/interactions?postId="+encodeURIComponent(post.id),{method,...(body?{body}:{}),signal:globalThis.AbortSignal?.timeout?.(12000)});
    if(identity!==hubIdentity()||!article.isConnected)return false;
    loaded=true;mine=data.mine;heart.textContent=(mine?"♥ ":"♡ ")+data.count;heart.setAttribute("aria-pressed",String(mine));toggle.textContent=tr("Comments","မှတ်ချက်များ")+" ("+data.comments.length+")";
-   const signature=JSON.stringify([data.canComment,data.comments]);if(list.dataset.signature!==signature){list.dataset.signature=signature;list.replaceChildren(...data.comments.map(c=>{const p=document.createElement("p");const name=document.createElement("strong");name.textContent=c.authorName+" · ";p.append(name,document.createTextNode(c.body));return p}));}
+   const signature=JSON.stringify([data.canComment,data.comments]);if(list.dataset.signature!==signature){list.dataset.signature=signature;list.replaceChildren(...data.comments.map(c=>{const p=document.createElement("p");const name=document.createElement("strong");name.textContent=c.authorName+" · ";p.append(name,document.createTextNode(c.body));if(canDeleteHubContent(c.authorId)){p.append(contentTrashButton(tr("Delete comment","မှတ်ချက်ဖျက်ရန်"),async()=>{if(!await confirmContentDeletion(tr("Delete this comment?","ဤမှတ်ချက်ကို ဖျက်မည်လား။"))||identity!==hubIdentity())return;try{await window.JoyfulnestAPI.request("/family/hub/interactions?postId="+encodeURIComponent(post.id)+"&commentId="+encodeURIComponent(c.id),{method:"DELETE"});await update()}catch(e){status.textContent=tr("Could not delete comment.","မှတ်ချက်ဖျက်၍ မရပါ။")}}))}return p}));}
    status.textContent="";return true;
   }catch(e){status.textContent=tr("Could not load or save. Try again.","မအောင်မြင်ပါ။ ပြန်ကြိုးစားပါ။");return false}
   finally{busy=false;heart.disabled=!loaded;send.disabled=false;if(refreshPending){refreshPending=false;if(article.isConnected&&identity===hubIdentity())queueMicrotask(()=>panel.dispatchEvent(new Event("jn-refresh-interactions")));}}
@@ -455,6 +466,13 @@ function renderFamilyHubPosts(posts,host=document.getElementById("hubFeed")){
   privacy.className="hub-post-privacy";
   privacy.textContent=post.audience==="guests"?(language==="my"?"မိသားစုနှင့် Guest များ":"Family & guests"):(language==="my"?"မိသားစုဝင်များသာ":"Family only");
   header.append(avatar,author,privacy);
+  if(canDeleteHubContent(post.authorId)){
+   const identity=hubIdentity();
+   header.append(contentTrashButton(homeText("Delete post","ပို့စ်ဖျက်ရန်"),async()=>{
+    if(!await confirmContentDeletion(homeText("Delete this post and its comments?","ဤပို့စ်နှင့် မှတ်ချက်များကို ဖျက်မည်လား။"))||identity!==hubIdentity())return;
+    try{await window.JoyfulnestAPI.request("/family/hub/posts?postId="+encodeURIComponent(post.id),{method:"DELETE"});article.remove()}catch(e){alert(e.message)}
+   }));
+  }
   const text=document.createElement("p");
   text.className="hub-post-text";
   text.textContent=post.body;
