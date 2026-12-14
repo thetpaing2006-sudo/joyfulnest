@@ -3,7 +3,7 @@ import {validateRecoveryBackup} from "./recovery-backup-validation.js";
 // Separate release gate: do not enable until Drive read-back and session revocation are integrated.
 export async function switchRecoveredMembership(env,userId,invitationId,{clock=()=>new Date()}={}){
  if(env.FAMILY_RECOVERY_SWITCH_ENABLED!=="true")return null;
- const job=await env.DB.prepare("SELECT * FROM family_recovery_jobs WHERE invitation_id=? AND user_id=? AND state='verified' AND backup_completed_at IS NOT NULL AND switched_at IS NULL AND lease_token IS NULL").bind(invitationId,userId).first();
+ const job=await env.DB.prepare("SELECT * FROM family_recovery_jobs WHERE invitation_id=? AND user_id=? AND state='verified' AND backup_completed_at IS NOT NULL AND readback_completed_at IS NOT NULL AND switched_at IS NULL AND lease_token IS NULL").bind(invitationId,userId).first();
  if(!job)return null;
  await validateRecoveryBackup(env,job);
  const now=clock().toISOString();

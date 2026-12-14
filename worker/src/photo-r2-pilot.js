@@ -105,3 +105,5 @@ export async function purgeDeletedMediaCache(env,family,id){
  }
  if((rows.results||[]).length===100)throw Error("Memory cache cleanup continuation");
 }
+
+export async function releaseRecoveryCache(env,row){return release(env,row,row.state!=="ready");}
