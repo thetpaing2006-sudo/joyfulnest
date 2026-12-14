@@ -2466,7 +2466,8 @@ export default {
           env.DB.prepare("INSERT INTO audit_logs (id,family_id,actor_user_id,action,target_type,target_id,created_at) SELECT ?,family_id,?,'admin_delete','post',id,? FROM family_hub_posts WHERE id=? AND family_id=? AND author_user_id<>? AND deleted_at IS NULL AND ?=1").bind(crypto.randomUUID(),session.user_id,now,id,session.family_id,session.user_id,admin?1:0),
           env.DB.prepare("UPDATE family_hub_posts SET deleted_at=?,updated_at=? WHERE id=? AND family_id=? AND (author_user_id=? OR ?=1) AND deleted_at IS NULL").bind(now,now,id,session.family_id,session.user_id,admin?1:0),
           env.DB.prepare("DELETE FROM hub_post_comments WHERE family_id=? AND post_id=? AND EXISTS (SELECT 1 FROM family_hub_posts WHERE family_id=? AND id=? AND deleted_at=? AND (author_user_id=? OR ?=1))").bind(session.family_id,id,session.family_id,id,now,session.user_id,admin?1:0),
-          env.DB.prepare("DELETE FROM hub_post_reactions WHERE family_id=? AND post_id=? AND EXISTS (SELECT 1 FROM family_hub_posts WHERE family_id=? AND id=? AND deleted_at=? AND (author_user_id=? OR ?=1))").bind(session.family_id,id,session.family_id,id,now,session.user_id,admin?1:0)
+          env.DB.prepare("DELETE FROM hub_post_reactions WHERE family_id=? AND post_id=? AND EXISTS (SELECT 1 FROM family_hub_posts WHERE family_id=? AND id=? AND deleted_at=? AND (author_user_id=? OR ?=1))").bind(session.family_id,id,session.family_id,id,now,session.user_id,admin?1:0),
+          env.DB.prepare("DELETE FROM notifications WHERE family_id=? AND event_type='family_post' AND resource_id=? AND EXISTS (SELECT 1 FROM family_hub_posts WHERE family_id=? AND id=? AND deleted_at=? AND (author_user_id=? OR ?=1))").bind(session.family_id,id,session.family_id,id,now,session.user_id,admin?1:0)
         ]);
         return result[1]?.meta?.changes ? json({ok:true}) : json({error:"Post not found."},404);
       }
