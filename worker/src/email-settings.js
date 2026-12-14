@@ -1,3 +1,4 @@
+import {DEFAULT_EMAIL_LIMITS} from "./email-quota.js";
 import {EMAIL_ROUTES} from "./email-gateway.js";
 import {DEFAULT_BRAND} from "./email-templates.js";
 export const EMAIL_SETTINGS_SCHEMA="CREATE TABLE IF NOT EXISTS email_settings (id INTEGER PRIMARY KEY CHECK(id=1), config_json TEXT NOT NULL, updated_by TEXT NOT NULL, updated_at TEXT NOT NULL)";
@@ -24,7 +25,13 @@ export function validateEmailSettings(input){
    templates[type][lang]=clean;
   }
  }
- return {routes,brand:{name:brand.name,logo:logo.href,color:brand.color},templates};
+ const limits={};
+ for(const [provider,ceiling] of Object.entries(DEFAULT_EMAIL_LIMITS)){
+  const {daily,monthly,reserve}=input.limits?.[provider]??ceiling;
+  if(![daily,monthly,reserve].every(Number.isSafeInteger)||daily<0||monthly<0||reserve<0||daily>ceiling.daily||monthly>ceiling.monthly||reserve>daily||reserve>monthly)throw new Error("Invalid email quota");
+  limits[provider]={daily,monthly,reserve};
+ }
+ return {routes,limits,brand:{name:brand.name,logo:logo.href,color:brand.color},templates};
 }
 export async function loadEmailSettings(db){
  const row=await db.prepare("SELECT config_json FROM email_settings WHERE id=1").first();

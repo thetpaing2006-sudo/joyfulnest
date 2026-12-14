@@ -19,7 +19,7 @@ export async function handleEmailAdmin(request,env,session,{encrypt}={}){
    env.DB.prepare("SELECT state,COUNT(*) AS count FROM email_queue GROUP BY state").all(),
    env.DB.prepare("SELECT provider,COUNT(*) AS monthly,SUM(CASE WHEN reserved_at>=? THEN 1 ELSE 0 END) AS daily FROM email_quota_attempts WHERE reserved_at>=? GROUP BY provider").bind(day,month).all()
   ]);
-  return reply({settings,kpi,queue:queue.results,usage:usage.results,limits:DEFAULT_EMAIL_LIMITS,enabled:env.EMAIL_GATEWAY_ENABLED==="true",providers:Object.fromEntries(["brevo","mailjet","resend"].map(p=>[p,{configured:providerConfigured(env,p)}]))});
+  return reply({settings,kpi,queue:queue.results,usage:usage.results,limits:settings.limits,quotaCeilings:DEFAULT_EMAIL_LIMITS,enabled:env.EMAIL_GATEWAY_ENABLED==="true",providers:Object.fromEntries(["brevo","mailjet","resend"].map(p=>[p,{configured:providerConfigured(env,p)}]))});
  }
  if(request.method!=="POST")return reply({error:"Method not allowed."},405);
  if(request.headers.get("Origin")!==new URL(request.url).origin)return reply({error:"Invalid origin."},403);

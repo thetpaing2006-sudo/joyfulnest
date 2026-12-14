@@ -1,5 +1,5 @@
 import {loadEmailSettings} from "./email-settings.js";
-import {reserveEmailQuota,DEFAULT_EMAIL_LIMITS} from "./email-quota.js";
+import {reserveEmailQuota} from "./email-quota.js";
 import {EMAIL_ROUTES,submitEmail,providerConfigured} from "./email-gateway.js";
 export const EMAIL_QUEUE_SCHEMA=[
 "CREATE TABLE IF NOT EXISTS email_queue (id TEXT PRIMARY KEY, email_type TEXT NOT NULL CHECK(email_type IN ('invitation','security','notification')), payload_encrypted TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','sending','accepted','unknown','failed')), available_at TEXT NOT NULL, lease_token TEXT, lease_until TEXT, attempts INTEGER NOT NULL DEFAULT 0, provider TEXT, provider_message_id TEXT, created_at TEXT NOT NULL)",
@@ -10,7 +10,7 @@ export async function enqueueEmail(db,{id,type,encryptedPayload}){
  const now=new Date().toISOString();
  return db.prepare("INSERT INTO email_queue(id,email_type,payload_encrypted,available_at,created_at) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING").bind(id,type,encryptedPayload,now,now).run();
 }
-export async function processEmailQueue(env,{decrypt,fetcher=fetch,limit=10,limits=DEFAULT_EMAIL_LIMITS}){
+export async function processEmailQueue(env,{decrypt,fetcher=fetch,limit=10,limits}){
  const settings=await loadEmailSettings(env.DB);
  const db=env.DB, now=new Date().toISOString();
  // An interrupted send might have been accepted remotely. Never blindly resend it.
@@ -24,7 +24,7 @@ export async function processEmailQueue(env,{decrypt,fetcher=fetch,limit=10,limi
   try{
    const message=await decrypt(job.payload_encrypted);
    for(const provider of route.providers){
-    if(!providerConfigured(env,provider)||!await reserveEmailQuota(db,provider,job.email_type,limits))continue;
+    if(!providerConfigured(env,provider)||!await reserveEmailQuota(db,provider,job.email_type,limits??settings.limits))continue;
     outcome=await submitEmail(env,provider,{...message,id:job.id,type:job.email_type},fetcher,settings);
     if(outcome.state!=="unavailable")break;
    }
