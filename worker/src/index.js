@@ -1984,10 +1984,10 @@ async function processMemoryDeleteJobs(env) {
         if (media) {
           const token=await getDriveAccessToken(env,job.family_id,media.album_id);
           for (const fileId of new Set([media.drive_file_id, media.thumbnail_drive_file_id, media.viewer_drive_file_id].filter(Boolean))) {
-            const duplicate = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE family_id = ? AND id <> ? AND (drive_file_id = ? OR thumbnail_drive_file_id = ? OR viewer_drive_file_id = ?) AND moderation_status <> 'deleting'")
-              .bind(job.family_id, job.media_id, fileId, fileId,fileId).first();
-            const referenced = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media_references WHERE family_id = ? AND drive_file_id = ?")
-              .bind(job.family_id, fileId).first();
+            const duplicate = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media WHERE (family_id <> ? OR id <> ?) AND (drive_file_id = ? OR thumbnail_drive_file_id = ? OR viewer_drive_file_id = ?) AND (family_id <> ? OR moderation_status <> 'deleting')")
+              .bind(job.family_id, job.media_id, fileId, fileId,fileId,job.family_id).first();
+            const referenced = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media_references WHERE drive_file_id = ?")
+              .bind(fileId).first();
             if (Number(duplicate?.total || 0) > 0 || Number(referenced?.total || 0) > 0) continue;
             const del = await googleApi(env,job.family_id,token, "/files/" + encodeURIComponent(fileId), { method: "DELETE" },'background-delete');
             if (!del.ok && del.status !== 404) throw new Error("Google Drive permanent deletion failed (" + del.status + ").");
