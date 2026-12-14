@@ -1,5 +1,7 @@
 import {handleEmailAdmin} from "./email-admin.js";
-import {processEmailQueue} from "./email-queue.js";
+import {loadEmailSettings} from "./email-settings.js";
+import {renderEmail} from "./email-templates.js";
+import {processEmailQueue,enqueueEmail} from "./email-queue.js";
 import {connectHub,notifyInboxes,notifyRoomAccounts,notifyDeliveredEvents,revokeLiveAccess} from "./hub-live.js";
 export {FamilyHubLive} from "./hub-live.js";
 import {familyPostEvent,memoryUploadEvent,finishMemoryUploadBatch,uploadBatchId,dispatchEvents} from "./event-engine.js";
@@ -2126,6 +2128,14 @@ function hexBytes(hex) {
   }
   return new Uint8Array(hex.match(/.{2}/g).map(v => parseInt(v, 16)));
 }
+async function queueInvitationEmail(env,{invitationId,email,code,expiresAt,familyName}){
+ const settings=await loadEmailSettings(env.DB),lang="en";
+ const t=settings.templates.invitation[lang]||{subject:"You're invited to Joyfulnest",heading:"Join your family on Joyfulnest",body:"You have been invited to join a family space.",buttonText:"View invitation",footer:settings.brand.name};
+ const actionUrl="https://joyfulnest.life/#invite="+encodeURIComponent(code);
+ const rendered=renderEmail({...t,body:t.body+"\n\nFamily: "+String(familyName||"Joyfulnest")+"\nExpires: "+expiresAt,actionUrl,brand:settings.brand,lang});
+ const encryptedPayload=await encryptSecret(JSON.stringify({to:email,subject:t.subject,...rendered}),env);
+ return enqueueEmail(env.DB,{id:"invitation:"+invitationId,type:"invitation",encryptedPayload});
+}
 async function encryptSecret(value, env) {
   const key = await crypto.subtle.importKey("raw", hexBytes(env.TOKEN_ENCRYPTION_KEY), "AES-GCM", false, ["encrypt"]);
   const iv = randomBytes(12);
@@ -2396,7 +2406,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleFamilyHome(request, env, session);
       }
-      if (url.pathname.startsWith("/api/auth/")) {const result=await registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual})(request,env);if(result)return result;}
+      if (url.pathname.startsWith("/api/auth/")) {const result=await registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual,queueInvitationEmail})(request,env);if(result)return result;}
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);
