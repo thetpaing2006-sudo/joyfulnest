@@ -1,9 +1,7 @@
+import {recoveryRows} from "./recovery-kinds.js";
 // Export one bounded page; callers must persist the returned file ID and cursor.
 export async function exportRecoveryManifestPage(env,job,{kind,cursor="",getConnection,getToken,fetcher=fetch}){
- if(!["albums","media"].includes(kind))throw new Error("Invalid manifest kind");
- const columns=kind==="albums"?"id,name,moment_date,about_notes,book_style,drive_folder_id,drive_account_id":"id,album_id,drive_file_id,file_name,mime_type,caption,story,photo_date,created_at";
- const table=kind==="albums"?"family_memory_albums":"family_media";
- const rows=(await env.DB.prepare("SELECT "+columns+" FROM "+table+" WHERE family_id=? AND id>? ORDER BY id LIMIT 101").bind(job.source_family_id,cursor).all()).results||[];
+ const rows=await recoveryRows(env.DB,job.source_family_id,kind,cursor);
  const items=rows.slice(0,100);
  const connection=await getConnection(env,job.source_family_id);
  if(!connection?.root_folder_id)throw new Error("Original Drive folder unavailable");

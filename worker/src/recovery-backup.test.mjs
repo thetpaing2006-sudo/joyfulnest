@@ -6,5 +6,5 @@ test("fifth backup failure blocks job and releases lease",async()=>{
  let finish;
  const DB={prepare(sql){return {bind(...args){return {first:async()=>sql.includes("SELECT *")?job:{ok:1},run:async()=>{if(sql.includes("SET backup_kind"))finish=args;return {meta:{changes:1}};}};}};}};
  await processRecoveryBackup({DB},{clock:()=>new Date("2026-01-01T00:00:00Z"),checkpoint:async()=>{throw Error("unavailable");}});
- assert.equal(finish[2],null);assert.equal(finish[3],5);assert.equal(finish[4],"blocked");
+ assert.equal(finish[3],null);assert.equal(finish[4],5);assert.equal(finish[5],"blocked");
 });
