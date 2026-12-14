@@ -41,7 +41,7 @@ export async function pickFamilyFeaturedMemory(db,familyId,today){
  const read=()=>db.prepare("SELECT value_json FROM app_settings WHERE key=? AND family_id=? AND scope='family'").bind(key,familyId).first();
  // Conditional update prevents simultaneous family members from choosing different albums.
  let choice=null;
- for(let attempt=0;attempt<3;attempt++){
+ try{for(let attempt=0;attempt<3;attempt++){
   const row=await read(),history=parseHistory(row?.value_json);
   choice=chooseFeaturedMemory(albums,today,history,ids);
   if(!choice||history.some(h=>h.day===today&&h.albumId===choice.id))return choice;
@@ -50,4 +50,5 @@ export async function pickFamilyFeaturedMemory(db,familyId,today){
   if(write.meta?.changes)return choice;
  }
  return chooseFeaturedMemory(albums,today,parseHistory((await read())?.value_json),ids);
+ }catch{return choice||chooseFeaturedMemory(albums,today,[],ids)}
 }
