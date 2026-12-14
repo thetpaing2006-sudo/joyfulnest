@@ -189,3 +189,5 @@ const cases=[
   ]
 ];
 for(const [name,albums,history,occasion,want] of cases)test(name,()=>assert.equal(chooseFeaturedMemory(albums,today,history,occasion)?.id,want??undefined));
+
+for(const type of ["birthday","anniversary"])test(type+" label overrides generic on-this-day caption",()=>assert.equal(chooseFeaturedMemory([{id:"a",coverId:"p",momentDate:"2024-12-14"}],today,[],[{id:"a",type}]).featuredLabel,type));
