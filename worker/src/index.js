@@ -702,7 +702,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
     .bind(sessionId, session.family_id, session.user_id).first();
   if (!uploadSession) return json({ error: "Upload session not found." }, 404);
   if (uploadSession.status === "complete" && uploadSession.media_id) return json({ ok: true, mediaId: uploadSession.media_id, alreadyCompleted: true });
-  if(uploadSession.status!=="pending" || uploadSession.expires_at<=new Date().toISOString())return json({error:"Upload session expired or inactive."},409);
+  if(uploadSession.status!=="pending")return json({error:"Upload session inactive."},409);
   if(!await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id=? AND family_id=? AND deletion_state='active'").bind(uploadSession.album_id,session.family_id).first())return json({error:"Album is being deleted."},409);
   if (!recovery && uploadSession.expires_at <= new Date().toISOString()) return json({ error: "Upload session expired." }, 410);
   const token = await getDriveAccessToken(env, session.family_id,uploadSession.album_id);
@@ -1912,20 +1912,15 @@ async function handleDeleteMemory(request, env, session, mediaId, ctx) {
     .bind(mediaId, session.family_id).first();
   if (!media) return json({ error: "Memory not found." }, 404);
   if (!["owner","admin"].includes(session.role) && media.uploaded_by !== session.user_id) return json({ error: "You can only delete photos and videos you added." }, 403);
-  const existingJob = media.moderation_status === "deleting"
-    ? await env.DB.prepare("SELECT id FROM memory_delete_jobs WHERE family_id = ? AND job_type = 'media' AND media_id = ? AND status IN ('pending','retry') LIMIT 1")
-      .bind(session.family_id, mediaId).first()
-    : null;
-  if (!existingJob) {
-    const now = new Date().toISOString();
-    await env.DB.batch([
-      env.DB.prepare("INSERT INTO audit_logs (id,family_id,actor_user_id,action,target_type,target_id,created_at) SELECT ?,family_id,?,'admin_delete','media',id,? FROM family_media WHERE id=? AND family_id=? AND uploaded_by<>? AND moderation_status<>'deleting'").bind(crypto.randomUUID(),session.user_id,now,mediaId,session.family_id,session.user_id),
-      env.DB.prepare("UPDATE family_media SET moderation_status = 'deleting', updated_at = ? WHERE id = ? AND family_id = ?")
-        .bind(now, mediaId, session.family_id),
-      env.DB.prepare("INSERT INTO memory_delete_jobs (id, family_id, job_type, media_id, status, attempts, next_attempt_at, created_at, updated_at) VALUES (?, ?, 'media', ?, 'pending', 0, ?, ?, ?)")
-        .bind(crypto.randomUUID(), session.family_id, mediaId, now, now, now)
-    ]);
-  }
+  const now = new Date().toISOString(), jobId = crypto.randomUUID();
+  const admin = ["owner","admin"].includes(session.role);
+  const result = await env.DB.batch([
+    env.DB.prepare("INSERT INTO memory_delete_jobs (id,family_id,job_type,media_id,status,attempts,next_attempt_at,created_at,updated_at) SELECT ?,family_id,'media',id,'pending',0,?,?,? FROM family_media m WHERE id=? AND family_id=? AND (?=1 OR uploaded_by=?) AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id=m.family_id AND j.media_id=m.id AND j.job_type='media' AND j.status IN ('pending','retry'))").bind(jobId,now,now,now,mediaId,session.family_id,admin?1:0,session.user_id),
+    env.DB.prepare("INSERT INTO audit_logs (id,family_id,actor_user_id,action,target_type,target_id,created_at) SELECT ?,family_id,?,'admin_delete','media',id,? FROM family_media WHERE id=? AND family_id=? AND uploaded_by IS NOT ? AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?)").bind(crypto.randomUUID(),session.user_id,now,mediaId,session.family_id,session.user_id,jobId),
+    env.DB.prepare("UPDATE family_media SET moderation_status='deleting',updated_at=? WHERE id=? AND family_id=? AND EXISTS (SELECT 1 FROM memory_delete_jobs WHERE id=?)").bind(now,mediaId,session.family_id,jobId)
+  ]);
+  const existingJob = !result[0]?.meta?.changes;
+  if (existingJob && !await env.DB.prepare("SELECT id FROM memory_delete_jobs WHERE family_id=? AND media_id=? AND job_type='media' AND status IN ('pending','retry')").bind(session.family_id,mediaId).first()) return json({error:"Memory deletion could not be queued."},409);
   await Promise.all([
     media.album_id ? markMemoryAlbumNeedsBinding(env, session.family_id, media.album_id, "A memory was removed") : Promise.resolve(),
     clearFamilyMediaCache(request, session.family_id, mediaId),
