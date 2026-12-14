@@ -1,3 +1,4 @@
+import {switchRecoveredMembership} from "./recovery-switch.js";
 import {prepareManagedPerson} from "./family-persons.js";
 import {listSelectorFamilies,saveSelectorLabel} from "./family-selector-labels.js";
 import {connectInbox,notifyInboxes,revokeLiveAccess} from "./hub-live.js";
@@ -209,10 +210,19 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
     if(b.action==="start-recovery"){
      const result=await env.DB.prepare("INSERT INTO family_recovery_jobs(id,invitation_id,user_id,source_family_id,target_family_id,expected_count,available_at,created_at,updated_at) SELECT ?,i.id,u.id,m.family_id,i.family_id,(SELECT COUNT(*) FROM family_media WHERE family_id=m.family_id),?,?,? FROM invitations i JOIN users u ON u.email=i.email JOIN family_members m ON m.user_id=u.id WHERE i.id=? AND u.id=? AND i.role<>'guest' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? AND m.role='owner' AND m.status='active' AND m.family_id<>i.family_id AND NOT EXISTS(SELECT 1 FROM family_members x WHERE x.family_id=m.family_id AND x.user_id<>u.id AND x.status<>'removed') AND NOT EXISTS(SELECT 1 FROM memory_upload_sessions x WHERE x.family_id=m.family_id AND x.status='pending') ON CONFLICT DO NOTHING").bind(crypto.randomUUID(),now,now,now,id,session.user_id,now).run();
     }
-    if(b.action==="cancel-recovery")await env.DB.prepare("UPDATE family_recovery_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,updated_at=? WHERE invitation_id=? AND user_id=? AND state IN ('pending','verifying','blocked','verified')").bind(now,id,session.user_id).run();
+    if(b.action==="cancel-recovery")await env.DB.prepare("UPDATE family_recovery_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,updated_at=? WHERE invitation_id=? AND user_id=? AND switched_at IS NULL AND state IN ('pending','verifying','blocked','verified')").bind(now,id,session.user_id).run();
     const job=await env.DB.prepare("SELECT id,state,expected_count AS total,verified_count AS verified,failed_count AS failed,updated_at AS updatedAt FROM family_recovery_jobs WHERE invitation_id=? AND user_id=?").bind(id,session.user_id).first();
     if(!job)return json({error:"Recovery unavailable."},409);
     return json({job,canSwitch:false,backupVerified:false});
+   }
+   if(b.action==="switch-recovery"){
+    if(env.FAMILY_RECOVERY_ENABLED!=="true"||env.FAMILY_RECOVERY_SWITCH_ENABLED!=="true")return json({error:"Recovery switch is not enabled."},503);
+    if(b.confirm!==true)return json({error:"Explicit switch confirmation required."},400);
+    try{
+     const result=await switchRecoveredMembership(env,session.user_id,String(b.id||""));
+     if(!result)return json({error:"Recovery switch unavailable."},409);
+     return json({ok:true,...result});
+    }catch{return json({error:"Recovery switch could not be validated."},409);}
    }
    if(b.action==="metadata-page"){
     const inv=await env.DB.prepare("SELECT i.family_id FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.role<>'guest' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();
