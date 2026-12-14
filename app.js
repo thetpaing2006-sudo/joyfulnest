@@ -870,8 +870,29 @@ async function updateMemoryRecord(id, patch){
  const response=await fetch("/api/memories/"+encodeURIComponent(id),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(patch)});
  const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not update memory.");return result;
 }
+function canDeleteOwnedMemory(ownerId){
+ const u=window.currentJoyfulnestUser;
+ return Boolean(u&&u.role!=="guest"&&(["owner","admin","family_admin"].includes(u.role)||(ownerId&&ownerId===u.id)));
+}
+function confirmContentDeletion(message){
+ return new Promise(resolve=>{
+  const dialog=document.createElement("dialog");
+  dialog.setAttribute("aria-label",homeText("Confirm deletion","ဖျက်ရန် အတည်ပြုပါ"));
+  dialog.style.cssText="position:fixed;inset:0;margin:auto;width:min(420px,calc(100% - 32px));box-sizing:border-box;padding:24px;border:1px solid rgba(150,150,150,.35);border-radius:22px;background:Canvas;color:CanvasText;box-shadow:0 20px 80px rgba(0,0,0,.25);font:inherit;";
+  const heading=document.createElement("h3");heading.textContent=homeText("Delete permanently?","အပြီးတိုင် ဖျက်မည်လား။");
+  const body=document.createElement("p");body.textContent=message;
+  const actions=document.createElement("div");actions.style.cssText="display:flex;justify-content:flex-end;gap:12px;margin-top:24px";
+  const cancel=document.createElement("button"),remove=document.createElement("button");
+  cancel.type=remove.type="button";cancel.className=remove.className="auth-secondary";
+  cancel.textContent=homeText("Cancel","မလုပ်တော့ပါ");remove.textContent=homeText("Delete","ဖျက်ရန်");
+  remove.style.cssText="background:#b42318;color:white;border-color:#b42318";
+  let accepted=false;cancel.onclick=()=>dialog.close();remove.onclick=()=>{accepted=true;dialog.close();};
+  dialog.addEventListener("close",()=>{dialog.remove();resolve(accepted);},{once:true});
+  actions.append(cancel,remove);dialog.append(heading,body,actions);document.body.append(dialog);dialog.showModal();cancel.focus();
+ });
+}
 async function deleteMemoryRecord(id,albumId){
- if(!confirm("Permanently delete this photo or video from Joyfulnest and its connected Google Drive?"))return false;
+ if(!await confirmContentDeletion(homeText("Delete this photo or video from Joyfulnest and its connected Google Drive?","ဤဓာတ်ပုံ သို့မဟုတ် ဗီဒီယိုကို Joyfulnest နှင့် Google Drive မှ ဖျက်မည်လား။")))return false;
  const response=await fetch("/api/memories/"+encodeURIComponent(id),{method:"DELETE",credentials:"same-origin"});
  const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not queue deletion.");
  // Remove the accepted deletion from the current gallery before any network refresh.
@@ -891,7 +912,7 @@ function addMemoryActions(card,item,albums){
  moveBtn.addEventListener("click",async e=>{e.stopPropagation();const choices=albums.map((a,i)=>(i+1)+". "+a.name).join("\n");if(!albums.length){alert("Create an album first.");return;}const answer=prompt("Move to which album? Enter its number:\n"+choices);if(answer===null)return;const index=Number(answer)-1;if(!Number.isInteger(index)||!albums[index]){alert("Invalid album selection.");return;}try{await updateMemoryRecord(item.id,{albumId:albums[index].id});await loadApprovedMemories();if(activeMemoryAlbumId===item.albumId||activeMemoryAlbumId===albums[index].id)openUploadedMemoryAlbum(activeMemoryAlbumId);}catch(err){alert(err.message);}});
  const deleteBtn=document.createElement("button");deleteBtn.type="button";deleteBtn.className="memory-delete-action";deleteBtn.textContent="Delete";
  deleteBtn.addEventListener("click",async e=>{e.stopPropagation();try{await deleteMemoryRecord(item.id,item.albumId);}catch(err){alert(err.message);}});
- actions.append(captionBtn,moveBtn,deleteBtn);card.append(actions);
+ actions.append(captionBtn,moveBtn);if(canDeleteOwnedMemory(item.contributorId))actions.append(deleteBtn);card.append(actions);
 }
 function originalMemoryMessage(status){
  const messages={
@@ -1367,7 +1388,7 @@ function showAlbumEditor(album,options={}){
   overlay.querySelector(".memory-album-editor-delete").onclick=async()=>{
    const albumId=overlay.dataset.albumId;
    if(!albumId)return;
-   if(!confirm("Delete this album and permanently delete its media from Google Drive?"))return;
+   if(!await confirmContentDeletion(homeText("Delete this album and its media?","ဤအယ်လ်ဘမ်နှင့် ဓာတ်ပုံများကို ဖျက်မည်လား။")))return;
    const status=overlay.querySelector(".memory-album-editor-status");
    try{
     const response=await fetch("/api/memory-albums/"+encodeURIComponent(albumId),{method:"DELETE",credentials:"same-origin"});
@@ -1428,7 +1449,7 @@ function showAlbumEditor(album,options={}){
  renderMemoryBookArrangementEditor(overlay);
  overlay.querySelector(".memory-album-editor-delete").hidden=!isEdit;
  overlay.querySelector(".memory-album-editor-save").textContent=previewAfterSave?(document.documentElement.lang==="my"?"ရွေးချယ်မှုသိမ်းပြီး Preview ဖွင့်ရန်":"Save choices & Preview V2"):bindFlow?"Save choices & Bind the Album":isEdit?"Save changes":"Create album";
- overlay.querySelector(".memory-album-editor-delete").hidden=!isEdit||previewAfterSave;
+ overlay.querySelector(".memory-album-editor-delete").hidden=!isEdit||previewAfterSave||!canDeleteOwnedMemory(album?.creatorId);
  if(previewAfterSave){
   overlay.querySelector("#memoryAlbumEditorEyebrow").textContent=document.documentElement.lang==="my"?"MEMORY BOOK V2 ဒီဇိုင်း":"DESIGN YOUR MEMORY BOOK V2";
   overlay.querySelector("#memoryAlbumEditorTitle").textContent=document.documentElement.lang==="my"?"စာအုပ်ဒီဇိုင်းကို ရွေးချယ်ပါ":"Choose your book design";
@@ -3300,6 +3321,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     viewer.classList.toggle("has-location-credit",!credit.hidden);
     const author=viewer.querySelector(".memory-lightbox-author");author.textContent=record?.contributorName?homeText("Added by ","တင်သူ ") + record.contributorName:"";author.hidden=!author.textContent;
     viewer.querySelector(".memory-lightbox-update").onclick=()=>{viewer.querySelector(".memory-editorial-menu")?.removeAttribute("open");openUpdateForm(record);};
+    viewer.querySelector(".memory-lightbox-delete").hidden=!canDeleteOwnedMemory(record?.contributorId);
     viewer.querySelector(".memory-lightbox-delete").onclick=async()=>{if(!record)return;try{if(await deleteMemoryRecord(record.id,record.albumId))closeViewer();}catch(err){alert(err.message);}};
     viewer.querySelector(".memory-lightbox-prev").disabled=items.length<2;
     viewer.querySelector(".memory-lightbox-next").disabled=items.length<2;
