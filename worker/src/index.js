@@ -1981,14 +1981,15 @@ async function processMemoryDeleteJobs(env) {
         const referenced = await env.DB.prepare("SELECT COUNT(*) AS total FROM family_media_references WHERE family_id = ? AND album_id = ?")
           .bind(job.family_id, job.album_id).first();
         if (Number(remaining?.total || 0) > 0 || Number(referenced?.total || 0) > 0) throw new Error("Album still contains media or shared references; its folder was retained.");
-        const album = await env.DB.prepare("SELECT drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ?")
+        const album = await env.DB.prepare("SELECT drive_folder_id FROM family_memory_albums WHERE id = ? AND family_id = ? AND deletion_state='deleting'")
           .bind(job.album_id, job.family_id).first();
         if (album?.drive_folder_id) {
-          const token=await getDriveAccessToken(env,job.family_id,job.album_id);
-          const del = await googleApi(env,job.family_id,token, "/files/" + encodeURIComponent(album.drive_folder_id), { method: "DELETE" },'background-delete');
-          if (!del.ok && del.status !== 404) throw new Error("Google Drive album folder deletion failed (" + del.status + ").");
+          // Never recursively delete a Drive folder: it may contain files outside the database,
+          // including unfinished uploads or files added directly by the family.
+          // Retain the physical folder; individually authorized media jobs remove known files.
+          console.info("Retaining Drive album folder for safe cleanup", { albumId: job.album_id });
         }
-        await env.DB.prepare("DELETE FROM family_memory_albums WHERE id = ? AND family_id = ?").bind(job.album_id, job.family_id).run();
+        await env.DB.prepare("DELETE FROM family_memory_albums WHERE id = ? AND family_id = ? AND deletion_state='deleting'").bind(job.album_id, job.family_id).run();
       }
       await env.DB.prepare("DELETE FROM memory_delete_jobs WHERE id = ? AND next_attempt_at=?").bind(job.id,lease).run();
     } catch (error) {
