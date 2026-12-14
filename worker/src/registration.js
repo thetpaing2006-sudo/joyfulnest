@@ -213,17 +213,20 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
    if(b.action==="accept"){
     const inv=await env.DB.prepare("SELECT i.id,i.family_id,i.role FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();
     if(!inv)return json({error:"Invitation unavailable."},409);
-    if(inv.role!=="guest")return json({error:"Primary membership acceptance requires recovery validation.",recoveryRequired:true},409);
+    if(inv.role!=="guest"){
+     const primary=await env.DB.prepare("SELECT family_id FROM family_members WHERE user_id=? AND status='active' AND role<>'guest' LIMIT 1").bind(session.user_id).first();
+     if(primary)return json({error:"Primary membership acceptance requires recovery validation.",recoveryRequired:true},409);
+    }
     const profile=await env.DB.prepare("SELECT 1 AS found FROM family_profile_claims WHERE invitation_id=?").bind(inv.id).first();
     if(profile)return json({error:"Profile-linked invitation requires additional validation."},409);
     const existing=await env.DB.prepare("SELECT role,status FROM family_members WHERE family_id=? AND user_id=?").bind(inv.family_id,session.user_id).first();
     if(existing&&existing.status!=="removed")return json({error:"Membership already exists."},409);
     const results=await env.DB.batch([
-     env.DB.prepare("INSERT INTO family_members(id,family_id,user_id,role,status,created_at) SELECT ?,i.family_id,?,'guest','active',? FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.role='guest' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? AND NOT EXISTS(SELECT 1 FROM family_profile_claims WHERE invitation_id=i.id) ON CONFLICT(family_id,user_id) DO UPDATE SET role='guest',status='active' WHERE family_members.status='removed'").bind(crypto.randomUUID(),session.user_id,now,inv.id,session.user_id,now),
-     env.DB.prepare("UPDATE invitations SET accepted_at=? WHERE id=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>? AND changes()=1 AND EXISTS(SELECT 1 FROM family_members WHERE family_id=? AND user_id=? AND role='guest' AND status='active')").bind(now,inv.id,now,inv.family_id,session.user_id)
+     env.DB.prepare("INSERT INTO family_members(id,family_id,user_id,role,status,created_at) SELECT ?,i.family_id,?,i.role,'active',? FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND (i.role='guest' OR NOT EXISTS(SELECT 1 FROM family_members p WHERE p.user_id=u.id AND p.status='active' AND p.role<>'guest')) AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? AND NOT EXISTS(SELECT 1 FROM family_profile_claims WHERE invitation_id=i.id) ON CONFLICT(family_id,user_id) DO UPDATE SET role=excluded.role,status='active' WHERE family_members.status='removed'").bind(crypto.randomUUID(),session.user_id,now,inv.id,session.user_id,now),
+     env.DB.prepare("UPDATE invitations SET accepted_at=? WHERE id=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>? AND changes()=1 AND EXISTS(SELECT 1 FROM family_members WHERE family_id=? AND user_id=? AND role=? AND status='active')").bind(now,inv.id,now,inv.family_id,session.user_id,inv.role)
     ]);
     if(!results[1]?.meta?.changes)return json({error:"Invitation unavailable."},409);
-    return json({ok:true,familyId:inv.family_id,role:"guest"});
+    return json({ok:true,familyId:inv.family_id,role:inv.role});
    }
    if(b.action!=="decline")return json({error:"Unsupported action."},400);
    const result=await env.DB.prepare("UPDATE invitations SET revoked_at=? WHERE id=? AND email=(SELECT email FROM users WHERE id=?) AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>?").bind(now,String(b.id||""),session.user_id,now).run();
