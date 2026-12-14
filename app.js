@@ -888,6 +888,12 @@ async function updateMemoryRecord(id, patch){
  const response=await fetch("/api/memories/"+encodeURIComponent(id),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(patch)});
  const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not update memory.");return result;
 }
+function albumDeletionBlocker(album){
+ if(!album)return "";
+ if(album.hasPendingUploads)return homeText("Uploads are pending. Finish or recover them before deleting.","ဓာတ်ပုံတင်ခြင်း မပြီးသေးပါ။ အရင်ပြီးစီးအောင် လုပ်ပါ။");
+ if(album.hasOtherContributors&&!["owner","admin","family_admin"].includes(window.currentJoyfulnestUser?.role))return homeText("Other family members contributed to this album. Only an owner or admin can delete it.","အခြားမိသားစုဝင်များလည်း ပုံထည့်ထားသဖြင့် Owner သို့မဟုတ် Admin သာ ဖျက်နိုင်ပါသည်။");
+ return "";
+}
 function canDeleteOwnedMemory(ownerId){
  const u=window.currentJoyfulnestUser;
  return Boolean(u&&u.role!=="guest"&&(["owner","admin","family_admin"].includes(u.role)||(ownerId&&ownerId===u.id)));
@@ -1467,7 +1473,14 @@ function showAlbumEditor(album,options={}){
  renderMemoryBookArrangementEditor(overlay);
  overlay.querySelector(".memory-album-editor-delete").hidden=!isEdit;
  overlay.querySelector(".memory-album-editor-save").textContent=previewAfterSave?(document.documentElement.lang==="my"?"ရွေးချယ်မှုသိမ်းပြီး Preview ဖွင့်ရန်":"Save choices & Preview V2"):bindFlow?"Save choices & Bind the Album":isEdit?"Save changes":"Create album";
- overlay.querySelector(".memory-album-editor-delete").hidden=!isEdit||previewAfterSave||!canDeleteOwnedMemory(album?.creatorId);
+ const deleteAlbumButton=overlay.querySelector(".memory-album-editor-delete");
+ deleteAlbumButton.hidden=!isEdit||previewAfterSave||!canDeleteOwnedMemory(album?.creatorId);
+ const blocker=albumDeletionBlocker(album);
+ deleteAlbumButton.disabled=Boolean(blocker);
+ deleteAlbumButton.title=blocker;
+ let deleteNote=overlay.querySelector(".jn-album-delete-note");
+ if(!deleteNote){deleteNote=document.createElement("small");deleteNote.className="jn-album-delete-note";deleteNote.setAttribute("role","status");deleteAlbumButton.parentElement.before(deleteNote);}
+ deleteNote.textContent=blocker;deleteNote.hidden=deleteAlbumButton.hidden||!blocker;
  if(previewAfterSave){
   overlay.querySelector("#memoryAlbumEditorEyebrow").textContent=document.documentElement.lang==="my"?"MEMORY BOOK V2 ဒီဇိုင်း":"DESIGN YOUR MEMORY BOOK V2";
   overlay.querySelector("#memoryAlbumEditorTitle").textContent=document.documentElement.lang==="my"?"စာအုပ်ဒီဇိုင်းကို ရွေးချယ်ပါ":"Choose your book design";
@@ -2946,6 +2959,20 @@ function renderMemoryAlbumDetailPhotos({silent=false}={}){
  const currentItems=sortMemoryBookItems(sourceGallery._memoryGroups?.get(activeMemoryAlbum.id)||[]);
  if(!silent)photoGrid.replaceChildren();
  const add=document.getElementById("albumDetailAddMedia");if(add){add.hidden=!window.currentJoyfulnestUser||window.currentJoyfulnestUser.role==="guest";const target=activeMemoryAlbum;add.onclick=()=>openAlbumMemoryComposer(target)}
+ if(add?.parentElement){
+  add.parentElement.querySelector(".jn-album-header-delete")?.remove();
+  const album=activeMemoryAlbum;
+  if(canDeleteOwnedMemory(album.creatorId)){
+   const identity=hubIdentity();
+   const trash=contentTrashButton(homeText("Delete album","အယ်လ်ဘမ်ဖျက်ရန်"),async()=>{
+    const reason=albumDeletionBlocker(album);
+    if(reason){alert(reason);return;}
+    if(!await confirmContentDeletion(homeText("Delete this album and its media?","ဤအယ်လ်ဘမ်နှင့် ဓာတ်ပုံများကို ဖျက်မည်လား။"))||identity!==hubIdentity()||activeMemoryAlbumId!==album.id)return;
+    try{await window.JoyfulnestAPI.request("/memory-albums/"+encodeURIComponent(album.id),{method:"DELETE"});activeMemoryAlbumId=null;activeMemoryAlbum=null;activeMemoryAlbumItems=[];await Promise.all([loadApprovedMemories({fresh:true}),loadMemoryAlbums()]);document.getElementById("memoryAlbumDetailInline").hidden=true;document.getElementById("memoryAlbumsOverview").hidden=false;document.getElementById("memoryAlbumsHeading").hidden=false;}catch(e){alert(e.message);}
+   });
+   trash.classList.add("jn-album-header-delete");add.after(trash);
+  }
+ }
  if(silent){reconcileMemoryCards(photoGrid,currentItems,sourceGallery._memoryAlbums||[],{offset:0,silent:true});if(!currentItems.length){const empty=document.createElement("p");empty.className="memory-empty-state";empty.textContent=homeText("No photos have been added to this album yet.","ဤအယ်လ်ဘမ်တွင် ဓာတ်ပုံ မထည့်ရသေးပါ။");photoGrid.append(empty);}gallery.hidden=false;return;}
  if(!currentItems.length){
   const empty=document.createElement("p");
