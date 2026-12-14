@@ -1,3 +1,4 @@
+import {processRecoveryJobs} from "./recovery-jobs.js";
 import {handleEmailAdmin} from "./email-admin.js";
 import {loadEmailSettings} from "./email-settings.js";
 import {renderEmail} from "./email-templates.js";
@@ -2375,6 +2376,7 @@ export default {
     if (minute % 60 === 0) jobs.push(expireDriveBudget(env),recoverCompletedMemoryUploads(env,ctx),recoverPendingCache(env));
     // Explicit opt-in after D1 migration and sender verification.
     if (env.EMAIL_GATEWAY_ENABLED === "true" && env.TOKEN_ENCRYPTION_KEY) jobs.push(processEmailQueue(env,{decrypt:async value=>JSON.parse(await decryptSecret(value,env))}));
+    if(env.FAMILY_RECOVERY_ENABLED==="true") jobs.push(processRecoveryJobs(env,{verifyPage:verifyRecoveryDrivePage}));
     const results = await Promise.allSettled(jobs);
     for (const result of results) if (result.status === "rejected") console.warn("Scheduled maintenance job failed");
   },
