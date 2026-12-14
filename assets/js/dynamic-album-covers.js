@@ -70,7 +70,7 @@
  function reconcile(){
   queued=false;
   for(const s of [...states.values()])if(!s.cover.isConnected||s.identity!==identity()||s.base.parentNode!==s.cover||(s.cover.dataset.coverKey||s.base.dataset.photoKey)!==s.key)dispose(s);
-  if(!hero||archiveIdentity!==identity()||!archiveIds.length)return;
+  if(!hero)return;if(archiveIdentity!==identity()||!archiveIds.length){const old=states.get(hero);if(old)dispose(old);return;}
   const base=hero.querySelector(".memory-hero-photo");
   if(!base)return; // Preserve the default artwork when a custom cover has not been set.
   const first=base.dataset.mediaId||"__custom_cover__";
