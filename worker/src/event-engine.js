@@ -29,7 +29,7 @@ export async function dispatchEvents(db,limit=20,onDelivery=null){
    const resourceJoin=e.event_type==='family_post'
     ?"JOIN family_hub_posts p ON p.id=e.resource_id AND p.family_id=e.family_id AND p.deleted_at IS NULL AND p.visibility='family'"
     :e.event_type==='memory_upload'
-    ?"JOIN family_memory_albums a ON a.id=substr(e.resource_id,1,instr(e.resource_id,':')-1) AND a.family_id=e.family_id"
+    ?"JOIN family_memory_albums a ON a.id=substr(e.resource_id,1,instr(e.resource_id,':')-1) AND a.family_id=e.family_id AND a.deletion_state='active'"
     :null;
    if(!resourceJoin)throw Error('Unsupported event type');
    const delivery=await db.batch([
