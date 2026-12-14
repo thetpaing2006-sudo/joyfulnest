@@ -188,6 +188,13 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
   if(path==="/api/auth/invitation-inbox"&&request.method==="POST"){
    const session=await getSession(request,env);if(!session||!validOrigin(request,env))return json({error:"Unauthorized."},403);
    const b=await readJson(request),now=new Date().toISOString();
+   if(b.action==="inspect"){
+    const inv=await env.DB.prepare("SELECT i.id,i.family_id,i.role,f.name AS familyName FROM invitations i JOIN families f ON f.id=i.family_id JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();
+    if(!inv)return json({error:"Invitation unavailable."},409);
+    const primary=await env.DB.prepare("SELECT m.family_id,m.role,f.name AS familyName FROM family_members m JOIN families f ON f.id=m.family_id WHERE m.user_id=? AND m.status='active' AND m.role<>'guest' AND m.family_id<>? LIMIT 1").bind(session.user_id,inv.family_id).first();
+    const recoveryRequired=inv.role!=="guest"&&!!primary;
+    return json({invitation:inv,recoveryRequired,currentFamily:recoveryRequired?primary:null,canSwitch:false});
+   }
    if(b.action!=="decline")return json({error:"Unsupported action."},400);
    const result=await env.DB.prepare("UPDATE invitations SET revoked_at=? WHERE id=? AND email=(SELECT email FROM users WHERE id=?) AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>?").bind(now,String(b.id||""),session.user_id,now).run();
    if(!result.meta?.changes)return json({error:"Invitation unavailable."},409);
