@@ -37,6 +37,9 @@ jobs:
       - name: Test isolated Living Room permissions and interactions
         run: node --experimental-default-type=module --test worker/src/hub-post-interactions.test.mjs worker/src/guest-post-delete.test.mjs
 
+      - name: Test Google API health and Drive account safety
+        run: node --experimental-default-type=module --test worker/src/google-api-health.test.mjs worker/src/drive-pool.test.mjs worker/src/drive-rollover.test.mjs
+
       - name: Test isolated Google identity linking
         run: node --experimental-default-type=module --test worker/src/google-link.test.mjs
 

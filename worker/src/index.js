@@ -3,6 +3,7 @@ export {FamilyHubLive} from "./hub-live.js";
 import {familyPostEvent,memoryUploadEvent,finishMemoryUploadBatch,uploadBatchId,dispatchEvents} from "./event-engine.js";
 import {storageAdmin,storagePolicy} from "./storage-policy.js";
 import {budgetedDriveFetch,driveUsage,expireDriveBudget,countKpis} from "./drive-budget.js";
+import {cachedDriveToken} from "./drive-token.js";
 import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus,purgeDeletedMediaCache,recoverPendingCache} from "./photo-r2-pilot.js";
 import {handleFamilyPersons,handleFamilyRelations} from "./family-persons.js";
 import {handleMemoryInteractions} from './memory-interactions.js';
@@ -471,20 +472,7 @@ async function getDriveAccessToken(env, familyId, albumId=null, explicitAccountI
   const accountId=explicitAccountId||await driveAccountForAlbum(env,familyId,albumId);
   const connection=await getDriveConnection(env,familyId,accountId);
   if (!connection) throw Object.assign(new Error("Google Drive is not connected for this family."),{code:"drive_reconnect_required"});
-  const refreshToken = await decryptSecret(connection.refresh_token_encrypted, env);
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: env.GOOGLE_CLIENT_ID,
-      client_secret: env.GOOGLE_CLIENT_SECRET,
-      refresh_token: refreshToken,
-      grant_type: "refresh_token"
-    })
-  });
-  const data = await response.json();
-  if (!response.ok || !data.access_token) throw Object.assign(new Error("Google Drive authorization unavailable."),{code:data.error==="invalid_grant"?"drive_reconnect_required":"drive_unavailable"});
-  return data.access_token;
+  return cachedDriveToken(env,familyId,accountId,connection,decryptSecret,countKpis);
 }
 
 async function activeDriveAccount(env,familyId){

@@ -1,8 +1,37 @@
 import {storagePolicy} from "./storage-policy.js";
+import {invalidateDriveToken} from "./drive-token.js";
 // Application request budget, not Google's weighted quota units.
 const MIN=60000,DAY=86400000;
 const inFlight=new Map();
-export async function countKpis(env,keys,now=Date.now()){try{const day=Math.floor(now/DAY)*DAY;await env.DB.batch(keys.map(key=>env.DB.prepare("INSERT INTO drive_request_budget(scope,bucket,period,requests) VALUES(?,?,?,1) ON CONFLICT(scope,bucket,period) DO UPDATE SET requests=requests+1").bind('kpi:'+key,day,DAY)));}catch{console.warn('Usage telemetry write failed');}}
+export async function countKpis(env,keys,now=Date.now(),units=null){try{
+ const day=Math.floor(now/DAY)*DAY;
+ const sql="INSERT INTO drive_request_budget(scope,bucket,period,requests) VALUES(?,?,?,?) ON CONFLICT(scope,bucket,period) DO UPDATE SET requests=requests+excluded.requests";
+ const rows=keys.map(key=>env.DB.prepare(sql).bind('kpi:'+key,day,DAY,1));
+ if(units!==null)rows.push(env.DB.prepare(sql).bind('kpi:drive:estimated-units',Math.floor(now/MIN)*MIN,MIN,units));
+ await env.DB.batch(rows);
+ }catch{console.warn('Usage telemetry write failed');}}
+ // Only classify documented methods; exclude resumable chunks and CDN thumbnails.
+export function estimatedDriveUnits(u,method){
+ if(u.hostname!=="www.googleapis.com"||u.searchParams.has("upload_id"))return null;
+ const p=u.pathname;
+ if(method==="GET"&&p==="/drive/v3/about")return 5;
+ if(method==="GET"&&p==="/drive/v3/files")return 100;
+ if(method==="GET"&&/^\/drive\/v3\/files\/[^/]+$/.test(p))return u.searchParams.get("alt")==="media"?200:5;
+ if(method==="POST"&&["/drive/v3/files","/upload/drive/v3/files"].includes(p))return 50;
+ if(["DELETE","PATCH","PUT"].includes(method)&&/^\/drive\/v3\/files\/[^/]+$/.test(p))return 50;
+ return null;
+}
+export async function retryableDriveResponse(response){
+ if(response.status===429||[500,502,503,504].includes(response.status))return true;
+ if(response.status!==403)return false;
+ try{const data=await response.clone().json();return data?.error?.errors?.some(e=>["rateLimitExceeded","userRateLimitExceeded"].includes(e.reason))===true;}catch{return false;}
+}
+export function retryWait(response,attempt,now=Date.now(),random=Math.random){
+ const header=response?.headers.get("Retry-After");
+ if(header){const seconds=Number(header);const delay=Number.isFinite(seconds)?seconds*1000:Date.parse(header)-now;if(Number.isFinite(delay)&&delay>0)return delay>3000?null:delay;}
+ return 1000*2**attempt+Math.floor(random()*500);
+}
+
 
 export const driveLimits={familyMinute:120,globalMinute:1200,familyDay:2000,globalDay:100000};
 export async function reserveDriveRequest(env,family,now=Date.now(),policy=null){
@@ -13,21 +42,41 @@ export async function reserveDriveRequest(env,family,now=Date.now(),policy=null)
  const result=await env.DB.prepare(query).bind(...keys.flat(),driveLimits.driveEnforced).run();
  return Number(result.meta?.changes)===4;
 }
-export async function budgetedDriveFetch(env,family,url,options={},source="other"){
+export async function budgetedDriveFetch(env,family,url,options={},source="other",runtime={}){
  const policy=await storagePolicy(env),{driveEnforced}=policy;
- const admitted=await reserveDriveRequest(env,family,Date.now(),policy).catch(e=>{if(driveEnforced)throw e;return true;});
- if(driveEnforced&&!admitted){
-  await countKpis(env,["drive:blocked"]);
-  return new Response(JSON.stringify({error:{message:"Family storage is busy. Please try again later."}}),{status:429,headers:{"Content-Type":"application/json","Retry-After":"60"}});
- }
  const u=new URL(url),method=(options.method||"GET").toUpperCase();
  const kind=method!=="GET"?"write":u.searchParams.get("alt")==="media"?"media":u.pathname.includes("/drive/v3")?"metadata":"thumbnail";
  const key=family+"|"+method+"|"+url+"|"+(new Headers(options.headers).get("Range")||"");
  const duplicate=method==="GET"&&inFlight.has(key);if(method==="GET")inFlight.set(key,(inFlight.get(key)||0)+1);
- const metrics=["drive:attempt","drive:kind:"+kind,"drive:source:"+source,"family:"+family];if(duplicate)metrics.push("drive:overlap");
- try{const response=await fetch(url,options);metrics.push(response.ok?"drive:success":"drive:error");if(response.status===429)metrics.push("drive:429");if(response.status===403)metrics.push("drive:403");return response;}
- catch(e){metrics.push("drive:error","drive:network");throw e;}
- finally{if(method==="GET"){const n=inFlight.get(key)-1;if(n)inFlight.set(key,n);else inFlight.delete(key);}await countKpis(env,metrics);}
+ const readOnly=method==="GET"&&!options.signal;
+ const fetcher=runtime.fetcher||fetch,sleep=runtime.sleep||((ms)=>new Promise(resolve=>setTimeout(resolve,ms)));
+ try{
+  for(let attempt=0;;attempt++){
+   const start=Date.now();
+   const admitted=await reserveDriveRequest(env,family,start,policy).catch(e=>{if(driveEnforced)throw e;return true;});
+   if(driveEnforced&&!admitted){
+    await countKpis(env,["drive:blocked"]);
+    return new Response(JSON.stringify({error:{message:"Family storage is busy. Please try again later."}}),{status:429,headers:{"Content-Type":"application/json","Retry-After":"60"}});
+   }
+   const units=estimatedDriveUnits(u,method),metrics=["drive:attempt","drive:observed-v2","drive:kind:"+kind,"drive:source:"+source,"family:"+family,units===null?"drive:unclassified":"drive:classified"];
+   if(duplicate&&attempt===0)metrics.push("drive:overlap");if(attempt>0)metrics.push("drive:retry");
+   let response,error,retry=false;
+   const fetchStart=Date.now();
+   try{response=await fetcher(url,options);
+    metrics.push(response.ok?"drive:success":response.status===308&&kind==="write"?"drive:resume":"drive:error");
+    if(response.status===401)invalidateDriveToken(env,new Headers(options.headers).get("Authorization"));
+    if([401,403,429].includes(response.status))metrics.push("drive:"+response.status);
+    if(response.status>=500)metrics.push("drive:5xx");
+    if(readOnly&&attempt<2)retry=await retryableDriveResponse(response);
+   }catch(e){error=e;metrics.push("drive:error","drive:network");retry=readOnly&&attempt<2;}
+   const elapsed=Date.now()-fetchStart;metrics.push("drive:latency:"+(elapsed<250?"lt250":elapsed<1000?"lt1000":elapsed<3000?"lt3000":"gte3000"));
+   const delay=retry?retryWait(response,attempt):null;
+   if(attempt>0&&response?.ok)metrics.push("drive:retry-recovered");
+   await countKpis(env,metrics,start,units);
+   if(delay!==null){if(response?.body)void response.body.cancel().catch(()=>{});await sleep(delay);continue;}
+   if(error)throw error;return response;
+  }
+ }finally{if(method==="GET"){const n=inFlight.get(key)-1;if(n)inFlight.set(key,n);else inFlight.delete(key);}}
 }
 export async function driveUsage(env,family,now=Date.now()){
  const day=Math.floor(now/DAY)*DAY;
@@ -37,6 +86,7 @@ export async function driveUsage(env,family,now=Date.now()){
 export async function expireDriveBudget(env){
  
  const cutoff=Date.now()-2*DAY;
+ await env.DB.prepare("DELETE FROM drive_request_budget WHERE scope='kpi:drive:estimated-units' AND bucket<?").bind(Date.now()-7*DAY).run();
  // Use the existing bucket index; preserve monthly and any other budget periods.
  await env.DB.prepare("DELETE FROM drive_request_budget WHERE bucket<? AND bucket+period<? AND scope NOT LIKE 'kpi:%'").bind(cutoff,cutoff).run();
  await env.DB.prepare("DELETE FROM drive_request_budget WHERE scope LIKE 'kpi:%' AND bucket<?").bind(Date.now()-31*DAY).run();
