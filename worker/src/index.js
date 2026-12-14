@@ -1,3 +1,4 @@
+import {processRecoveryD1Cleanup} from "./recovery-d1-cleanup.js";
 import {processRecoveryBackup} from "./recovery-backup.js";
 import {processRecoveryJobs} from "./recovery-jobs.js";
 import {handleEmailAdmin} from "./email-admin.js";
@@ -2378,6 +2379,7 @@ export default {
     // Explicit opt-in after D1 migration and sender verification.
     if (env.EMAIL_GATEWAY_ENABLED === "true" && env.TOKEN_ENCRYPTION_KEY) jobs.push(processEmailQueue(env,{decrypt:async value=>JSON.parse(await decryptSecret(value,env))}));
     if(env.FAMILY_RECOVERY_ENABLED==="true") jobs.push((async()=>{await processRecoveryJobs(env,{verifyPage:verifyRecoveryDrivePage});await processRecoveryBackup(env,{getConnection:getDriveConnection,getToken:getDriveAccessToken});})());
+    if(env.FAMILY_RECOVERY_ENABLED==="true") jobs.push(processRecoveryD1Cleanup(env));
     const results = await Promise.allSettled(jobs);
     for (const result of results) if (result.status === "rejected") console.warn("Scheduled maintenance job failed");
   },
