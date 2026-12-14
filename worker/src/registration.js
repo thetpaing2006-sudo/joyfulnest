@@ -205,7 +205,7 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
    const session=await getSession(request,env);if(!session||!validOrigin(request,env))return json({error:"Unauthorized."},403);
    const b=await readJson(request),now=new Date().toISOString();
    if(["start-recovery","recovery-status","cancel-recovery"].includes(b.action)){
-    if(env.FAMILY_RECOVERY_ENABLED!=="true")return json({error:"Recovery is not enabled."},503);
+    if(b.action==="start-recovery"&&env.FAMILY_RECOVERY_ENABLED!=="true")return json({error:"Recovery is not enabled."},503);
     const id=String(b.id||"");
     if(b.action==="start-recovery"){
      const result=await env.DB.prepare("INSERT INTO family_recovery_jobs(id,invitation_id,user_id,source_family_id,target_family_id,expected_count,available_at,created_at,updated_at) SELECT ?,i.id,u.id,m.family_id,i.family_id,(SELECT COUNT(*) FROM family_media WHERE family_id=m.family_id),?,?,? FROM invitations i JOIN users u ON u.email=i.email JOIN family_members m ON m.user_id=u.id WHERE i.id=? AND u.id=? AND i.role<>'guest' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? AND m.role='owner' AND m.status='active' AND m.family_id<>i.family_id AND NOT EXISTS(SELECT 1 FROM memory_delete_jobs d WHERE d.family_id=m.family_id) AND NOT EXISTS(SELECT 1 FROM family_members x WHERE x.family_id=m.family_id AND x.user_id<>u.id AND x.status<>'removed') AND NOT EXISTS(SELECT 1 FROM memory_upload_sessions x WHERE x.family_id=m.family_id AND x.status='pending') ON CONFLICT DO NOTHING").bind(crypto.randomUUID(),now,now,now,id,session.user_id,now).run();
