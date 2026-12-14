@@ -111,7 +111,10 @@ test("Family Space has a real overview and year-to-story navigation", () => {
   assert.ok(app.includes("familyAlbumYear(album)"));
   assert.ok(app.includes("memory-lightbox-context"));
   assert.ok(worker.includes('url.pathname === "/api/family/home"'));
-  assert.ok(worker.includes("FROM family_memory_albums a WHERE a.family_id=?"));
+  const featured = readFileSync(new URL("worker/src/featured-memory.js", root), "utf8");
+  assert.ok(worker.includes("pickFamilyFeaturedMemory(env.DB,session.family_id,today)"));
+  assert.ok(featured.includes("FROM family_memory_albums a WHERE a.family_id=?`).bind(familyId)"));
+  assert.ok(featured.includes("m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved'"));
   assert.ok(worker.includes('access.role === "guest"'));
   assert.ok(worker.includes('url.pathname.split("/")[3] !== access.family_id'));
   assert.ok(wrangler.includes('"/media/family/*"'));
@@ -304,3 +307,16 @@ test("JN-004.5 bounded image frames and single-row mobile selector",()=>{
 test("Settings resolve primary membership before family-private requests",()=>{const registration=readFileSync(new URL("assets/js/registration.js",root),"utf8");const mobile=readFileSync(new URL("assets/css/mobile-viewport.css",root),"utf8");assert.ok(html.includes('id="personalPreferencesCard"'));assert.ok(registration.includes('if(role==="guest")return "general"'));assert.ok(app.includes('data.families.find(f=>f.role!=="guest")'));assert.ok(app.includes('body:JSON.stringify({familyId:primary.id})'));assert.ok(app.includes('openFamilySettings(tab,restore,true)'));assert.ok(app.indexOf('if(guest){window.JoyfulnestGuestDestination="settings"')<app.indexOf('refreshFamilyStorage(user);',app.indexOf('function openFamilySettings')));assert.doesNotMatch(mobile,/\.space-theme-controls\{display:grid!important/);});
 
 test("Google linking password reveal is opt-in and accessible",()=>{const registration=readFileSync(new URL("assets/js/registration.js",root),"utf8");assert.ok(registration.includes('password.id="jnGoogleLinkPassword"'));assert.ok(registration.includes('reveal.setAttribute("aria-controls",password.id)'));assert.ok(registration.includes('password.type=password.type==="password"?"text":"password"'));assert.ok(registration.includes('password.autocomplete="current-password"'));});
+
+
+test("public policy pages are bilingual and linked from the landing page", () => {
+  for (const name of ["privacy", "terms", "data-deletion"]) {
+    const page = readFileSync(new URL(name+".html", root), "utf8");
+    assert.ok(html.includes('href="/'+name+'"'));
+    assert.ok(page.includes('id="english" lang="en"'));
+    assert.ok(page.includes('id="myanmar" lang="my"'));
+    assert.ok(page.includes('mailto:support@joyfulnest.life'));
+  }
+  assert.ok(html.includes('class="jn-header-policy" href="/privacy"'));
+  assert.ok(html.includes('href="/data-usage.html"'));
+});
