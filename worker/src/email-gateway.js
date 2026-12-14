@@ -7,10 +7,10 @@ export const EMAIL_ROUTES = Object.freeze({
 export function providerConfigured(env,provider){
   return Boolean(provider==="brevo"?env.BREVO_API_KEY:provider==="resend"?env.RESEND_API_KEY:provider==="mailjet"?env.MAILJET_API_KEY&&env.MAILJET_SECRET_KEY:false);
 }
-export async function submitEmail(env,provider,message,fetcher=fetch){
-  const route=EMAIL_ROUTES[message.type];
+export async function submitEmail(env,provider,message,fetcher=fetch,settings=null){
+  const route=(settings?.routes||EMAIL_ROUTES)[message.type];
   if(!route||!providerConfigured(env,provider))return {state:"unavailable",provider};
-  const from=route.from, name="Joyfulnest";
+  const from=route.from, name=settings?.brand?.name||"Joyfulnest";
   const {to,subject,html,text}=message;
   if(typeof to!=="string"||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to)||typeof subject!=="string"||/[\r\n]/.test(subject)||typeof html!=="string"||typeof text!=="string")throw new Error("Invalid email message");
   let url,headers,body;
