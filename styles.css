@@ -56,6 +56,7 @@ body{background:radial-gradient(ellipse at 10% 12%,rgba(201,169,107,.16),transpa
 .topbar{height:100px;border-bottom:1px solid rgba(218,207,188,.55)}
 .brand img{width:180px}
 .public-nav{display:flex;align-items:center;gap:30px;margin-left:auto;margin-right:34px}
+.public-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
 .public-nav a,.footer a{font-size:11px;font-weight:600;color:var(--muted);transition:color .2s}
 .public-nav a:hover,.footer a:hover{color:var(--terracotta)}
 .public-nav .nav-login{padding:12px 17px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--sage-deep)}
@@ -208,7 +209,7 @@ html[lang="my"] .public-hero h1 {
   #publicContent .topbar{flex:0 0 auto;min-height:0;height:auto;padding:10px 0 8px;gap:8px}
   #publicContent .brand img{width:112px}
   #publicContent .top-actions{gap:5px}
-  #publicContent .language-button,#publicContent .theme-button{padding:7px 8px;font-size:9px}
+  #publicContent .language-button,#publicContent .theme-button{padding:7px 8px;font-size:9px;min-width:44px;min-height:44px}
   #publicContent .public-nav{order:3;flex:0 0 100%;width:100%;margin:0;padding:7px 0 2px;gap:0;justify-content:space-between;border-top:1px solid var(--line)}
   #publicContent .public-nav a{flex:1;text-align:center;padding:8px 3px;font-size:10px}
   #publicContent .public-nav .nav-login{border:0;background:transparent;border-radius:0}
@@ -5508,3 +5509,8 @@ html:lang(my) #memoriesPage .memories-albums-view #memoryAlbumsGallery .memory-a
 }
 
 .jn-guest-album-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,45%),1fr));gap:12px}.jn-guest-album-photo-grid>article{min-width:0}.jn-guest-album-photo-grid img,.jn-guest-album-photo-grid video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}.jn-guest-album-viewer{width:min(960px,94vw);max-height:90dvh;overflow:auto}.jn-guest-album-viewer>img{display:block;max-width:100%;max-height:50dvh;object-fit:contain;margin:auto}.jn-guest-album-viewer textarea{font-size:16px}.jn-guest-album-viewer .jn-comment-scroll{max-height:24dvh;overflow:auto}
+
+/* Keyboard focus: preserve compact authenticated navigation. */
+#publicContent :is(a,button):focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--terracotta);outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){#publicContent{scroll-behavior:smooth}}
+@media(prefers-reduced-motion:reduce){#publicContent{scroll-behavior:auto}}

@@ -14,11 +14,11 @@ function fixture(){
  raw.exec(sql('event-outbox.sql'));
  raw.exec(`CREATE TABLE users(id TEXT,status TEXT);
  CREATE TABLE family_members(family_id TEXT,user_id TEXT,status TEXT,role TEXT);
- CREATE TABLE family_memory_albums(id TEXT,family_id TEXT);
+ CREATE TABLE family_memory_albums(id TEXT,family_id TEXT,deletion_state TEXT NOT NULL DEFAULT 'active');
  CREATE TABLE family_hub_posts(id TEXT,family_id TEXT,deleted_at TEXT,visibility TEXT);
  INSERT INTO users VALUES ('actor','active'),('other','active'),('guest','active'),('removed','active'),('outsider','active');
  INSERT INTO family_members VALUES ('f','actor','active','owner'),('f','other','active','parent'),('f','guest','active','guest'),('f','removed','removed','parent'),('f2','outsider','active','owner');
- INSERT INTO family_memory_albums VALUES ('album','f');
+ INSERT INTO family_memory_albums(id,family_id) VALUES ('album','f');
  INSERT INTO family_hub_posts VALUES ('post','f',NULL,'family');`);
  const db={
   prepare(query){return {bind(...params){return {run:async()=>query.includes('RETURNING recipient_user_id')?{results:raw.prepare(query).all(...params)}:{meta:{changes:raw.prepare(query).run(...params).changes}},all:async()=>({results:raw.prepare(query).all(...params)})}}}},
