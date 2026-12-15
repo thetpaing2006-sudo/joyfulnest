@@ -1,3 +1,4 @@
+import {runRecoveryBatch} from "./recovery-runner.js";
 import {processRecoveryMetadataPurge} from "./recovery-metadata-purge.js";
 import {processRecoveryReadback} from "./recovery-readback.js";
 import {processRecoveryExternalCleanup} from "./recovery-external-cleanup.js";
@@ -2372,6 +2373,29 @@ async function handleLogout(request, env) {
   }
   return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
 }
+async function runRecoveryPipeline(env, options = {}) {
+  if (env.FAMILY_RECOVERY_ENABLED !== "true") return 0;
+
+  return runRecoveryBatch(async () => {
+    const verified = await processRecoveryJobs(env, {
+      verifyPage: verifyRecoveryDrivePage
+    });
+    if (verified === true) return true;
+    const backedUp = await processRecoveryBackup(env, {
+      getConnection: getDriveConnection,
+      getToken: getDriveAccessToken
+    });
+    if (backedUp === true) return true;
+    const readBack = await processRecoveryReadback(env, {
+      getConnection: getDriveConnection,
+      getToken: getDriveAccessToken
+    });
+    return verified === true ||
+      backedUp === true ||
+      readBack === true;
+  }, options);
+}
+
 export default {
   async scheduled(controller, env, ctx) {
     // Keep deletion retries responsive; disposable cache and old budget rows need less frequent maintenance.
@@ -2381,7 +2405,8 @@ export default {
     if (minute % 60 === 0) jobs.push(expireDriveBudget(env),recoverCompletedMemoryUploads(env,ctx),recoverPendingCache(env));
     // Explicit opt-in after D1 migration and sender verification.
     if (env.EMAIL_GATEWAY_ENABLED === "true" && env.TOKEN_ENCRYPTION_KEY) jobs.push(processEmailQueue(env,{decrypt:async value=>JSON.parse(await decryptSecret(value,env))}));
-    if(env.FAMILY_RECOVERY_ENABLED==="true") jobs.push((async()=>{await processRecoveryJobs(env,{verifyPage:verifyRecoveryDrivePage});await processRecoveryBackup(env,{getConnection:getDriveConnection,getToken:getDriveAccessToken});await processRecoveryReadback(env,{getConnection:getDriveConnection,getToken:getDriveAccessToken});})());
+    if(env.FAMILY_RECOVERY_ENABLED==="true")
+      jobs.push(runRecoveryPipeline(env));
     if(env.FAMILY_RECOVERY_ENABLED==="true") jobs.push((async()=>{await processRecoveryD1Cleanup(env);await processRecoveryExternalCleanup(env);await processRecoveryMetadataPurge(env);})());
     const results = await Promise.allSettled(jobs);
     for (const result of results) if (result.status === "rejected") console.warn("Scheduled maintenance job failed");
@@ -2431,7 +2456,7 @@ export default {
         if (!session) return json({ error: "Unauthorized." }, 401);
         return await handleFamilyHome(request, env, session);
       }
-      if (url.pathname.startsWith("/api/auth/")) {const result=await registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual,queueInvitationEmail,verifyRecoveryDrivePage})(request,env);if(result)return result;}
+      if (url.pathname.startsWith("/api/auth/")) {const result=await registrationHandlers({ctx,json,readJson,validOrigin,validEmail,randomBytes,toHex,sha256,passwordHash,createSession,sessionCookie,cookieValue,getSession,safeEqual,queueInvitationEmail,verifyRecoveryDrivePage,runRecoveryPipeline})(request,env);if(result)return result;}
       if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") return await handleBootstrap(request, env);
       if (url.pathname === "/api/auth/login" && request.method === "POST") return await handleLogin(request, env);
       if (url.pathname === "/api/auth/me" && request.method === "GET") return await handleMe(request, env);

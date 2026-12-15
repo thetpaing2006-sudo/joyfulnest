@@ -4171,8 +4171,15 @@ hubPostButton?.addEventListener("click",async()=>{
   if(result?.post?.id){
    ++hubVersion;hubTarget=null;
    document.getElementById("hubFeed").setAttribute("aria-busy","false");
-   mergeHubPosts([{...result.post,audience}]);
-   void syncVisibleHub();
+   if(!document.getElementById("familyHubPage").hidden){
+    try{
+     mergeHubPosts([{...result.post,audience}]);
+     hubSyncStatus(true);
+    }catch(error){
+     console.warn("Post saved; feed rendering deferred",error);
+     await loadFamilyHubPosts();
+    }
+   }
   }else await loadFamilyHubPosts();
  }catch(error){
   if(hubPostStatus)hubPostStatus.textContent=error.message|| (language==="my"?"Post တင်၍မရပါ။ ပြန်ကြိုးစားပါ။":"Could not publish the post. Please try again.");
