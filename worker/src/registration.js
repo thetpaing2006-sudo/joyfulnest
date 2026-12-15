@@ -234,6 +234,25 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
     if(b.action==="cancel-recovery")await env.DB.prepare("UPDATE family_recovery_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,updated_at=? WHERE invitation_id=? AND user_id=? AND id=? AND switched_at IS NULL AND state IN ('pending','verifying','blocked','verified')").bind(now,id,session.user_id,String(b.jobId||'')).run();
     const job=await env.DB.prepare("SELECT id,state,expected_count AS total,verified_count AS verified,failed_count AS failed,updated_at AS updatedAt,backup_stage AS backupStage,backup_completed_at AS backupCompletedAt,readback_completed_at AS readbackCompletedAt,switched_at AS switchedAt FROM family_recovery_jobs WHERE invitation_id=? AND user_id=?").bind(id,session.user_id).first();
     if(!job)return json({error:"Recovery unavailable."},409);
+    if (
+      b.action === "recovery-status" &&
+      env.FAMILY_RECOVERY_ENABLED === "true" &&
+      !job.switchedAt &&
+      ["pending","verifying","verified"].includes(job.state) &&
+      !(job.backupCompletedAt && job.readbackCompletedAt) &&
+      typeof runRecoveryPipeline === "function" &&
+      typeof ctx?.waitUntil === "function"
+    ) {
+      ctx.waitUntil(
+        runRecoveryPipeline(env, {
+          maxSteps: 6,
+          maxDurationMs: 20000
+        }).catch(() => {
+          console.warn("Recovery continuation deferred to scheduler");
+        })
+      );
+    }
+
     return json({job,canSwitch:false,backupVerified:job.state==="verified"&&!!job.backupCompletedAt&&!!job.readbackCompletedAt});
    }
    if(b.action==="switch-recovery"){

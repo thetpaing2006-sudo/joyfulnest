@@ -39,3 +39,87 @@ test('recovery status requires backup and readback and remains scoped to the rec
  assert.equal((await req('switch-recovery')).status,503);
  }finally{db.close()}
 });
+
+test('recovery status resumes only eligible unfinished jobs', async()=>{
+ const db=new DatabaseSync(':memory:');
+ db.exec(`
+ CREATE TABLE family_recovery_jobs(
+ id,invitation_id,user_id,state,expected_count,
+ verified_count,failed_count,updated_at,backup_stage,
+ backup_completed_at,readback_completed_at,switched_at
+ );
+ INSERT INTO family_recovery_jobs VALUES(
+ 'job','invite','owner','verified',5,5,0,
+ 'now','posts',NULL,NULL,NULL
+ );
+ `);
+
+ let user='owner', calls=0;
+ const tasks=[];
+ const env={
+  FAMILY_RECOVERY_ENABLED:'true',
+  DB:{prepare(sql){return {bind(...args){
+   return {first:async()=>db.prepare(sql).get(...args)};
+  }}}}
+ };
+
+ const route=registrationHandlers({
+  ctx:{waitUntil:p=>tasks.push(p)},
+  json:(obj,status=200)=>new Response(
+   JSON.stringify(obj),{status}
+  ),
+  readJson:r=>r.json(),
+  validOrigin:()=>true,
+  getSession:async()=>({user_id:user}),
+  runRecoveryPipeline:async(e,options)=>{
+   assert.equal(e,env);
+   assert.equal(options.maxSteps,6);
+   assert.equal(options.maxDurationMs,20000);
+   calls++;
+  }
+ });
+
+ const req=()=>route(new Request(
+  'https://fixture.test/api/auth/invitation-inbox',
+  {method:'POST',body:JSON.stringify({
+   id:'invite',action:'recovery-status'
+  })}
+ ),env);
+
+ try{
+  assert.equal((await req()).status,200);
+  assert.equal(calls,1);
+
+  for(const state of ['pending','verifying']){
+   db.prepare("UPDATE family_recovery_jobs SET state=?").run(state);
+   assert.equal((await req()).status,200);
+  }
+  assert.equal(calls,3);
+
+  for(const state of ['cancelled','blocked']){
+   db.prepare("UPDATE family_recovery_jobs SET state=?").run(state);
+   await req();
+   assert.equal(calls,3);
+  }
+
+  db.exec("UPDATE family_recovery_jobs SET state='verified',backup_completed_at='now',readback_completed_at='now'");
+  await req();
+  assert.equal(calls,3);
+
+  db.exec("UPDATE family_recovery_jobs SET readback_completed_at=NULL,switched_at='now'");
+  await req();
+  assert.equal(calls,3);
+
+  db.exec("UPDATE family_recovery_jobs SET switched_at=NULL");
+  env.FAMILY_RECOVERY_ENABLED='false';
+  await req();
+  assert.equal(calls,3);
+
+  env.FAMILY_RECOVERY_ENABLED='true';
+  user='other';
+  assert.equal((await req()).status,409);
+  assert.equal(calls,3);
+
+  await Promise.all(tasks);
+ }finally{db.close()}
+});

@@ -148,6 +148,11 @@
     start.hidden=!restartable||!eligible;refresh.hidden=!job;cancel.hidden=!job||!!job.switchedAt||job.state==="cancelled";
    for(const b of [start,refresh,cancel])b.disabled=busy;
    start.disabled=busy||!restartable||!eligible;
+   for(const element of [start,refresh,cancel]){
+    element.style.display=element.hidden?"none":"";
+   }
+   cancel.disabled=busy||cancel.hidden;
+
    renderProgress();
    if(!job){status.textContent=eligible?T("Ready to back up. Family edits will be locked during recovery.","အရန်သိမ်းရန် အသင့်ဖြစ်ပါပြီ။ လုပ်ဆောင်နေစဉ် မိသားစုအချက်အလက် ပြင်ဆင်မှုကို ပိတ်ထားပါမည်။"):T("Backup unavailable. Check ownership, pending uploads and recovery settings.","အရန်သိမ်း၍ မရသေးပါ။ ပိုင်ရှင်၊ တင်ဆဲဖိုင်များနှင့် ဆက်တင်များကို စစ်ဆေးပါ။");return}
    if(job.state==="cancelled")status.textContent=T("Recovery cancelled.","ပြန်လည်ရယူမှု ပယ်ဖျက်ပြီးပါပြီ။");
