@@ -65,3 +65,60 @@ test('recovery revocation never targets another family',async()=>{
  assert.equal(names.includes('target'),false);
  assert.equal(names.length,2);
 });
+
+
+test('strict recovery rejects missing live binding',async()=>{
+ await assert.rejects(
+  revokeLiveAccess({},{
+   userId:'owner',
+   familyId:'source',
+   strict:true
+  }),
+  /Live revocation unavailable/
+ );
+});
+
+test('strict recovery detects partial revocation failure',async()=>{
+ const calls=[];
+ const env={
+  HUB_LIVE:{
+   idFromName:name=>name,
+   get:name=>({
+    fetch:async()=>{
+     calls.push(name);
+     return new Response(null,{
+      status:name==='source'?503:204
+     });
+    }
+   })
+  }
+ };
+
+ await assert.rejects(
+  revokeLiveAccess(env,{
+   userId:'owner',
+   familyId:'source',
+   strict:true
+  }),
+  /Live revocation failed/
+ );
+
+ assert.equal(calls.length,2);
+});
+
+test('strict recovery succeeds when both channels revoke',async()=>{
+ const env={
+  HUB_LIVE:{
+   idFromName:name=>name,
+   get:name=>({
+    fetch:async()=>new Response(null,{status:204})
+   })
+  }
+ };
+
+ assert.equal(await revokeLiveAccess(env,{
+  userId:'owner',
+  familyId:'source',
+  strict:true
+ }),true);
+});
