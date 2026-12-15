@@ -106,11 +106,47 @@
   const button=(en,my)=>{const b=E("button","auth-secondary",T(en,my));b.type="button";return b};
   const start=button("Start Backup","အရန်သိမ်းဆည်းမှု စတင်ရန်"),refresh=button("Refresh status","အခြေအနေ ပြန်စစ်ရန်"),cancel=button("Cancel Recovery","ပြန်လည်ရယူမှု ပယ်ဖျက်ရန်"),close=button("Close","ပိတ်ရန်");
   status.setAttribute("role","status");error.setAttribute("role","alert");
-  let job=r.job||null,busy=false;
+  let job=r.job||null,busy=false,timer=null,polls=0;
+  const progress=E("progress","jn-recovery-progress");
+  progress.max=100;
+  progress.style.cssText="width:100%;height:8px;accent-color:var(--accent,#648875)";
+  progress.setAttribute("aria-label",T("Recovery progress","အရန်သိမ်းဆည်းမှု တိုးတက်မှု"));
+  function active(){
+   return !!job&&!job.switchedAt&&
+    ["pending","verifying","verified"].includes(job.state)&&
+    !(job.backupCompletedAt&&job.readbackCompletedAt);
+  }
+  function schedule(){
+   clearTimeout(timer);
+   if(!d.open||!active()||polls>=20)return;
+   timer=setTimeout(()=>{
+    if(!d.open||!active())return;
+    if(document.hidden||busy){schedule();return}
+    polls++;
+    act("recovery-status");
+   },30000);
+  }
+  function renderProgress(){
+   progress.hidden=!job||["cancelled","blocked"].includes(job.state);
+   progress.removeAttribute("value");
+   if(!job)return;
+   if(job.state==="verified"&&job.backupCompletedAt&&job.readbackCompletedAt){
+    progress.value=100;
+   }else if(job.backupCompletedAt){
+    // Readback has no page count in the status response.
+    // Indeterminate progress avoids a fabricated percentage.
+   }else if(job.state==="verified"){
+    // Manifest backup may contain multiple pages per stage.
+   }else if(Number(job.total)>0){
+    progress.value=Math.min(99,Math.max(0,Number(job.verified)/Number(job.total)*100));
+   }
+  }
   const eligible=r.enabled&&check.currentFamily?.role==="owner"&&!r.ownershipTransferRequired&&!r.pendingUploads;
   function render(){
    start.hidden=!!job||!eligible;refresh.hidden=!job;cancel.hidden=!job||!!job.switchedAt||job.state==="cancelled";
    for(const b of [start,refresh,cancel])b.disabled=busy;
+   start.disabled=busy||!!job||!eligible;
+   renderProgress();
    if(!job){status.textContent=eligible?T("Ready to back up. Family edits will be locked during recovery.","အရန်သိမ်းရန် အသင့်ဖြစ်ပါပြီ။ လုပ်ဆောင်နေစဉ် မိသားစုအချက်အလက် ပြင်ဆင်မှုကို ပိတ်ထားပါမည်။"):T("Backup unavailable. Check ownership, pending uploads and recovery settings.","အရန်သိမ်း၍ မရသေးပါ။ ပိုင်ရှင်၊ တင်ဆဲဖိုင်များနှင့် ဆက်တင်များကို စစ်ဆေးပါ။");return}
    if(job.state==="cancelled")status.textContent=T("Recovery cancelled.","ပြန်လည်ရယူမှု ပယ်ဖျက်ပြီးပါပြီ။");
    else if(job.state==="blocked")status.textContent=T("Recovery blocked. No family switch performed by this screen.","ပြန်လည်ရယူမှု ရပ်တန့်နေပါသည်။ ဤမျက်နှာပြင်မှ မိသားစု မပြောင်းထားပါ။");
@@ -119,11 +155,12 @@
    else if(job.state==="verified")status.textContent=T("Backing up: ","အရန်သိမ်းနေသည် — ")+({albums:T("Albums","အယ်လ်ဘမ်များ"),media:T("Media","ဓာတ်ပုံနှင့် ဗီဒီယိုများ"),posts:T("Posts","ပို့စ်များ"),comments:T("Comments","မှတ်ချက်များ"),reactions:T("Reactions","တုံ့ပြန်မှုများ")}[job.backupStage]||T("Preparing","ပြင်ဆင်နေသည်"));
    else status.textContent=T("Checking original media: ","မူလဖိုင်များ စစ်နေသည် — ")+job.verified+" / "+job.total;
    if(job.failed)status.textContent+=" · "+T("Failed attempts: ","မအောင်မြင်သည့် အကြိမ် — ")+job.failed;
+    if(active()&&polls>=20)status.textContent+=" · "+T("Automatic refresh paused. Select Refresh status to continue checking.","အလိုအလျောက် ပြန်စစ်မှု ခေတ္တရပ်ထားပါသည်။ အခြေအနေ ပြန်စစ်ရန် ခလုတ်ကို နှိပ်ပါ။");
   }
-  async function act(action){if(busy)return;busy=true;error.textContent="";render();try{const result=await request("/auth/invitation-inbox",{method:"POST",body:{id:inv.id,action}});job=result.job}catch(e){error.textContent=e.message}finally{busy=false;render()}}
-  start.onclick=()=>act("start-recovery");refresh.onclick=()=>act("recovery-status");cancel.onclick=()=>act("cancel-recovery");close.onclick=()=>d.close();
-  form.append(E("h2","",T("Recovery backup","အရန်သိမ်းဆည်းမှု")),E("p","",check.currentFamily?.familyName||""),E("p","",T("Albums: ","အယ်လ်ဘမ် — ")+(r.albumCount??"—")+" · "+T("Media: ","မီဒီယာ — ")+(r.mediaCount??"—")),E("p","",T("Includes Living Room posts, comments and reactions. This screen does not switch families. Refresh manually to check progress.","Living Room ပို့စ်၊ မှတ်ချက်နှင့် တုံ့ပြန်မှုများ ပါဝင်ပါသည်။ ဤနေရာမှ မိသားစု မပြောင်းပါ။ အခြေအနေကို ကိုယ်တိုင် ပြန်စစ်နိုင်ပါသည်။")),status,error,start,refresh,cancel,close);
-  d.append(form);document.body.append(d);d.addEventListener("close",()=>{d.remove();dialog=null},{once:true});render();d.showModal();
+  async function act(action){if(busy)return;busy=true;error.textContent="";render();try{const result=await request("/auth/invitation-inbox",{method:"POST",body:{id:inv.id,action}});job=result.job}catch(e){error.textContent=e.message}finally{busy=false;render();schedule()}}
+  start.onclick=()=>act("start-recovery");refresh.onclick=()=>{polls=0;act("recovery-status")};cancel.onclick=()=>act("cancel-recovery");close.onclick=()=>d.close();
+  form.append(E("h2","",T("Recovery backup","အရန်သိမ်းဆည်းမှု")),E("p","",check.currentFamily?.familyName||""),E("p","",T("Albums: ","အယ်လ်ဘမ် — ")+(r.albumCount??"—")+" · "+T("Media: ","မီဒီယာ — ")+(r.mediaCount??"—")),E("p","",T("Includes Living Room posts, comments and reactions. This screen does not switch families. Progress refreshes automatically while this window is open.","Living Room ပို့စ်၊ မှတ်ချက်နှင့် တုံ့ပြန်မှုများ ပါဝင်ပါသည်။ ဤနေရာမှ မိသားစု မပြောင်းပါ။ ဤနေရာ ဖွင့်ထားစဉ် အခြေအနေကို အလိုအလျောက် ပြန်စစ်ပေးပါမည်။")),status,progress,error,start,refresh,cancel,close);
+  d.append(form);document.body.append(d);d.addEventListener("close",()=>{clearTimeout(timer);d.remove();dialog=null},{once:true});render();d.showModal();schedule();
  }
  function notificationInbox(host,inline=false){
   if(host.querySelector(".jn-notification-launch"))return;
