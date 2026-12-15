@@ -253,15 +253,35 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
       );
     }
 
-    return json({job,canSwitch:false,backupVerified:job.state==="verified"&&!!job.backupCompletedAt&&!!job.readbackCompletedAt});
+    return json({job,canSwitch:env.FAMILY_RECOVERY_ENABLED==="true"&&env.FAMILY_RECOVERY_SWITCH_ENABLED==="true"&&job.state==="verified"&&!!job.backupCompletedAt&&!!job.readbackCompletedAt&&!job.switchedAt,backupVerified:job.state==="verified"&&!!job.backupCompletedAt&&!!job.readbackCompletedAt});
    }
    if(b.action==="switch-recovery"){
     if(env.FAMILY_RECOVERY_ENABLED!=="true"||env.FAMILY_RECOVERY_SWITCH_ENABLED!=="true")return json({error:"Recovery switch is not enabled."},503);
     if(b.confirm!==true)return json({error:"Explicit switch confirmation required."},400);
+    const source=await env.DB.prepare("SELECT id FROM family_recovery_jobs WHERE invitation_id=? AND user_id=? AND source_family_id=? AND id=? AND switched_at IS NULL").bind(String(b.id||""),session.user_id,session.family_id,String(b.jobId||"")).first();
+    if(!source)return json({error:"Recovery switch unavailable."},409);
     try{
-     const result=await switchRecoveredMembership(env,session.user_id,String(b.id||""));
+     const result=await switchRecoveredMembership(env,session.user_id,String(b.id||""),{
+     jobId:String(b.jobId||""),
+     sourceFamilyId:session.family_id
+    });
      if(!result)return json({error:"Recovery switch unavailable."},409);
-     return json({ok:true,...result});
+     // Membership has committed. Revoke old access first.
+     try {
+      await env.DB.prepare("DELETE FROM sessions WHERE user_id=? AND family_id=?").bind(session.user_id,session.family_id).run();
+     } catch { console.warn("Recovery session cleanup deferred"); }
+     try {
+      await revokeLiveAccess(env,{
+       userId:session.user_id,
+       familyId:session.family_id
+      });
+     } catch { console.warn("Recovery live revocation deferred"); }
+     try {
+      const token=await createSession(env.DB,session.user_id,result.familyId);
+      return respond({ok:true,...result,reauthRequired:false},[sessionCookie(token)]);
+     } catch {
+      return respond({ok:true,...result,reauthRequired:true},[]);
+     }
     }catch{return json({error:"Recovery switch could not be validated."},409);}
    }
    if(b.action==="metadata-page"){

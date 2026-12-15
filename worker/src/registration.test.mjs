@@ -123,3 +123,69 @@ test('recovery status resumes only eligible unfinished jobs', async()=>{
   await Promise.all(tasks);
  }finally{db.close()}
 });
+
+test('recovery switch rejects unsafe requests before membership mutation', async()=>{
+ const db=new DatabaseSync(':memory:');
+ db.exec(`
+ CREATE TABLE family_recovery_jobs(
+ id,invitation_id,user_id,source_family_id,switched_at
+ );
+ INSERT INTO family_recovery_jobs
+ VALUES('job','invite','owner','source',NULL);
+ `);
+
+ let user='owner', family='source', writes=0;
+
+ const env={
+  FAMILY_RECOVERY_ENABLED:'true',
+  FAMILY_RECOVERY_SWITCH_ENABLED:'true',
+  DB:{prepare(sql){return {bind(...args){
+   return {
+    first:async()=>db.prepare(sql).get(...args),
+    run:async()=>{writes++;throw Error('Unexpected write');}
+   };
+  }}}}
+ };
+
+ const route=registrationHandlers({
+  json:(obj,status=200)=>new Response(
+   JSON.stringify(obj),{status}
+  ),
+  readJson:r=>r.json(),
+  validOrigin:()=>true,
+  getSession:async()=>({
+   user_id:user,family_id:family
+  })
+ });
+
+ const req=(overrides={})=>route(new Request(
+  'https://fixture.test/api/auth/invitation-inbox',
+  {method:'POST',body:JSON.stringify({
+   action:'switch-recovery',
+   id:'invite',
+   jobId:'job',
+   confirm:true,
+   ...overrides
+  })}
+ ),env);
+
+ try{
+  env.FAMILY_RECOVERY_SWITCH_ENABLED='false';
+  assert.equal((await req()).status,503);
+  env.FAMILY_RECOVERY_SWITCH_ENABLED='true';
+
+  assert.equal((await req({confirm:false})).status,400);
+  assert.equal((await req({jobId:'old-job'})).status,409);
+  assert.equal((await req({jobId:''})).status,409);
+  assert.equal((await req({id:'wrong-invite'})).status,409);
+
+  family='other-family';
+  assert.equal((await req()).status,409);
+
+  family='source';
+  user='other-user';
+  assert.equal((await req()).status,409);
+
+  assert.equal(writes,0);
+ }finally{db.close()}
+});
