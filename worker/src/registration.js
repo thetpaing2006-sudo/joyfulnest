@@ -211,9 +211,9 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
      const result=await env.DB.prepare("INSERT INTO family_recovery_jobs(id,invitation_id,user_id,source_family_id,target_family_id,expected_count,available_at,created_at,updated_at) SELECT ?,i.id,u.id,m.family_id,i.family_id,(SELECT COUNT(*) FROM family_media WHERE family_id=m.family_id),?,?,? FROM invitations i JOIN users u ON u.email=i.email JOIN family_members m ON m.user_id=u.id WHERE i.id=? AND u.id=? AND i.role<>'guest' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? AND m.role='owner' AND m.status='active' AND m.family_id<>i.family_id AND NOT EXISTS(SELECT 1 FROM memory_delete_jobs d WHERE d.family_id=m.family_id) AND NOT EXISTS(SELECT 1 FROM family_members x WHERE x.family_id=m.family_id AND x.user_id<>u.id AND x.status<>'removed') AND NOT EXISTS(SELECT 1 FROM memory_upload_sessions x WHERE x.family_id=m.family_id AND x.status='pending') ON CONFLICT DO NOTHING").bind(crypto.randomUUID(),now,now,now,id,session.user_id,now).run();
     }
     if(b.action==="cancel-recovery")await env.DB.prepare("UPDATE family_recovery_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,updated_at=? WHERE invitation_id=? AND user_id=? AND switched_at IS NULL AND state IN ('pending','verifying','blocked','verified')").bind(now,id,session.user_id).run();
-    const job=await env.DB.prepare("SELECT id,state,expected_count AS total,verified_count AS verified,failed_count AS failed,updated_at AS updatedAt FROM family_recovery_jobs WHERE invitation_id=? AND user_id=?").bind(id,session.user_id).first();
+    const job=await env.DB.prepare("SELECT id,state,expected_count AS total,verified_count AS verified,failed_count AS failed,updated_at AS updatedAt,backup_stage AS backupStage,backup_completed_at AS backupCompletedAt,readback_completed_at AS readbackCompletedAt,switched_at AS switchedAt FROM family_recovery_jobs WHERE invitation_id=? AND user_id=?").bind(id,session.user_id).first();
     if(!job)return json({error:"Recovery unavailable."},409);
-    return json({job,canSwitch:false,backupVerified:false});
+    return json({job,canSwitch:false,backupVerified:job.state==="verified"&&!!job.backupCompletedAt&&!!job.readbackCompletedAt});
    }
    if(b.action==="switch-recovery"){
     if(env.FAMILY_RECOVERY_ENABLED!=="true"||env.FAMILY_RECOVERY_SWITCH_ENABLED!=="true")return json({error:"Recovery switch is not enabled."},503);
@@ -268,6 +268,8 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
       recovery.mediaCount=Number(media?.total||0);recovery.albumCount=Number(albums?.total||0);recovery.pendingUploads=Number(uploads?.total||0);
       recovery.driveFolders=[...new Set([drive?.root_folder_id,...(secondary.results||[]).map(x=>x.root_folder_id)].filter(x=>typeof x==="string"&&/^[A-Za-z0-9_-]+$/.test(x)))].map(id=>"https://drive.google.com/drive/folders/"+id);
       recovery.backupVerified=false;
+      recovery.enabled=env.FAMILY_RECOVERY_ENABLED==="true";
+      recovery.job=await env.DB.prepare("SELECT id,state,expected_count AS total,verified_count AS verified,failed_count AS failed,updated_at AS updatedAt,backup_stage AS backupStage,backup_completed_at AS backupCompletedAt,readback_completed_at AS readbackCompletedAt,switched_at AS switchedAt FROM family_recovery_jobs WHERE invitation_id=? AND user_id=?").bind(inv.id,session.user_id).first();
      }
     }
     return json({invitation:inv,recoveryRequired,currentFamily:recoveryRequired?primary:null,recovery,canSwitch:false});
