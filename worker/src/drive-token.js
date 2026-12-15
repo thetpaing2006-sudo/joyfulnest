@@ -14,6 +14,12 @@ export async function cachedDriveToken(env,family,account,connection,decrypt,rec
  const key=JSON.stringify([family,account,connection.refresh_token_encrypted,connection.updated_at]);
  const metric=async name=>{try{await record(env,["oauth:refresh:"+name]);}catch{}};
  const previous=cache.get(key);
+ if(previous?.invalidUntil>now()){
+  throw Object.assign(
+   new Error("Google Drive reconnection required."),
+   {code:"drive_reconnect_required"}
+  );
+ }
  if(previous?.expires>now()){await metric("cache-hit");return previous.token;}
  cache.delete(key);
  const started=now();
@@ -28,7 +34,27 @@ export async function cachedDriveToken(env,family,account,connection,decrypt,rec
    cache.set(key,{token:data.access_token,expires});
   }
   await metric("success");return data.access_token;
- }catch(e){await metric(e.code==="drive_reconnect_required"?"invalid-grant":"error");cache.delete(key);throw Object.assign(new Error("Google Drive authorization unavailable."),{code:e.code==="drive_reconnect_required"?"drive_reconnect_required":"drive_unavailable"});}
+ }catch(e){
+  const reconnect=e.code==="drive_reconnect_required";
+  await metric(reconnect?"invalid-grant":"error");
+  cache.delete(key);
+
+  if(reconnect){
+   if(cache.size>=MAX_ENTRIES)
+    cache.delete(cache.keys().next().value);
+
+   cache.set(key,{invalidUntil:now()+300000});
+  }
+
+  throw Object.assign(
+   new Error(reconnect
+    ?"Google Drive reconnection required."
+    :"Google Drive authorization unavailable."),
+   {code:reconnect
+    ?"drive_reconnect_required"
+    :"drive_unavailable"}
+  );
+ }
 }
 // A rejected token is never reused by a later request in this isolate.
 // Do not automatically replay a write after a 401.

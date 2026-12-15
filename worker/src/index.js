@@ -512,7 +512,10 @@ async function driveUploadTarget(env,familyId,albumName,bytes){
   const existing=await env.DB.prepare("SELECT id,drive_folder_id,drive_account_id FROM family_memory_albums WHERE family_id=? AND name=?").bind(familyId,albumName).first();
   const accountId=existing?existing.drive_account_id:await activeDriveAccount(env,familyId);
   const connection=await getDriveConnection(env,familyId,accountId);
-  if(!connection)return {error:json({error:"Connect Google Drive in Family Settings first."},409)};
+  if(!connection)return {error:json({
+    error:"Connect Google Drive in Family Settings first.",
+    code:"drive_reconnect_required"
+  },409)};
   const token=await getDriveAccessToken(env,familyId,null,accountId);
   const guard=await uploadStorageGuard(env,familyId,token,bytes);
   if(!guard)return {accountId,connection,token,existing};
@@ -2313,10 +2316,42 @@ async function uploadStorageGuard(env,familyId,token,bytes){
  return null;
 }
 async function handleDriveStatus(env, session) {
-  const row = await env.DB.prepare("SELECT google_account_email, root_folder_id, connected_at FROM family_drive_connections WHERE family_id = ?")
-    .bind(session.family_id).first();
-  let storage=null;
-  return json({ connected: Boolean(row), accountEmail: row?.google_account_email || null, connectedAt: row?.connected_at || null,storage });
+  const row = await env.DB.prepare(
+    "SELECT google_account_email, root_folder_id, connected_at, refresh_token_encrypted FROM family_drive_connections WHERE family_id=?"
+  ).bind(session.family_id).first();
+
+  if(session.role==="guest"){
+    return json({
+      connected:Boolean(row),
+      accountEmail:row?.google_account_email||null,
+      connectedAt:row?.connected_at||null,
+      storage:null
+    });
+  }
+
+  let status="disconnected";
+
+  if(row){
+    if(!row.refresh_token_encrypted){
+      status="reconnect_required";
+    }else{
+      try{
+        await getDriveAccessToken(env,session.family_id);
+        status="connected";
+      }catch(error){
+        status=error?.code==="drive_reconnect_required"
+          ?"reconnect_required":"unavailable";
+      }
+    }
+  }
+
+  return json({
+    connected:status==="connected",
+    status,
+    accountEmail:row?.google_account_email||null,
+    connectedAt:row?.connected_at||null,
+    storage:null
+  });
 }
 const drivePoolQuotaCache=new Map();
 async function drivePoolHealth(env,familyId,accountId){
@@ -2819,6 +2854,18 @@ export default {
         errorName: error?.name || "Error",
         errorMessage: error?.message || String(error)
       });
+      if(error?.code==="drive_reconnect_required"){
+        return json({
+          error:"Google Drive reconnection required. Ask your family owner to reconnect the Drive in Settings.",
+          code:"drive_reconnect_required"
+        },409);
+      }
+      if(error?.code==="drive_unavailable"){
+        return json({
+          error:"Google Drive is temporarily unavailable. Please try again later.",
+          code:"drive_unavailable"
+        },503);
+      }
       return json({ error: "The request could not be completed.", requestId: crypto.randomUUID() }, 500);
     }
   }

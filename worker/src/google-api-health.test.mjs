@@ -15,11 +15,83 @@ test("token reuse, expiry margin, family/credential isolation, rejected token",a
  invalidateDriveToken(env,"Bearer token1");assert.equal(await get(),"token4");
  time=3540000;assert.equal(await get(),"token5");assert.ok(metrics.includes("oauth:refresh:cache-hit"));
 });
-test("invalid grant not cached and reconnect code preserved",async()=>{
- const env={},metrics=[];let calls=0;const f=()=>cachedDriveToken(env,"a",null,{refresh_token_encrypted:"x"},async x=>x,async(e,k)=>metrics.push(...k),async()=>{calls++;return {ok:false,json:async()=>({error:"invalid_grant"})};});
- for(let i=0;i<2;i++)await assert.rejects(f(),{code:"drive_reconnect_required"});
- assert.equal(calls,2);assert.equal(metrics.length,2);
+test("invalid grant cooldown preserves reconnect code",async()=>{
+ const env={},metrics=[];
+ let calls=0,time=0;
+ const connection={refresh_token_encrypted:"x"};
+
+ const f=()=>cachedDriveToken(
+  env,"a",null,connection,
+  async x=>x,
+  async(e,k)=>metrics.push(...k),
+  async()=>{
+   calls++;
+   return {ok:false,json:async()=>({error:"invalid_grant"})};
+  },
+  ()=>time
+ );
+
+ await assert.rejects(f(),{code:"drive_reconnect_required"});
+ await assert.rejects(f(),{code:"drive_reconnect_required"});
+ assert.equal(calls,1);
+
+ time=299999;
+ await assert.rejects(f(),{code:"drive_reconnect_required"});
+ assert.equal(calls,1);
+
+ time=300000;
+ await assert.rejects(f(),{code:"drive_reconnect_required"});
+ assert.equal(calls,2);
+ assert.equal(metrics.length,2);
 });
+
+test("new credentials bypass invalid grant cooldown",async()=>{
+ const env={};
+ let calls=0;
+
+ const get=(credential)=>cachedDriveToken(
+  env,"a",null,
+  {refresh_token_encrypted:credential},
+  async x=>x,async()=>{},
+  async()=>{
+   calls++;
+   return calls===1
+    ? {ok:false,json:async()=>({error:"invalid_grant"})}
+    : {ok:true,json:async()=>({
+       access_token:"new-token",expires_in:3600
+      })};
+  },
+  ()=>0
+ );
+
+ await assert.rejects(get("old"),{code:"drive_reconnect_required"});
+ assert.equal(await get("new"),"new-token");
+ assert.equal(calls,2);
+
+ await assert.rejects(get("old"),{code:"drive_reconnect_required"});
+ assert.equal(calls,2);
+});
+
+test("temporary OAuth failures are not negatively cached",async()=>{
+ const env={};
+ let calls=0;
+
+ const get=()=>cachedDriveToken(
+  env,"a",null,
+  {refresh_token_encrypted:"x"},
+  async x=>x,async()=>{},
+  async()=>{
+   calls++;
+   return {ok:false,json:async()=>({error:"temporarily_unavailable"})};
+  },
+  ()=>0
+ );
+
+ await assert.rejects(get(),{code:"drive_unavailable"});
+ await assert.rejects(get(),{code:"drive_unavailable"});
+ assert.equal(calls,2);
+});
+
 test("documented weights exclude unclassified requests",()=>{
  assert.equal(estimatedDriveUnits(new URL(url),"GET"),200);
  assert.equal(estimatedDriveUnits(new URL("https://www.googleapis.com/drive/v3/files"),"GET"),100);
