@@ -22,15 +22,27 @@ test('registration creates an isolated waiting account and validates Google stat
 
 test('recovery status requires backup and readback and remains scoped to the recipient',async()=>{
  const db=new DatabaseSync(':memory:');
- db.exec("CREATE TABLE family_recovery_jobs(id,invitation_id,user_id,state,expected_count,verified_count,failed_count,updated_at,backup_stage,backup_completed_at,readback_completed_at,switched_at,lease_token,lease_until); INSERT INTO family_recovery_jobs VALUES('job','invite','owner','verified',5,5,0,'now','reactions',NULL,NULL,NULL,NULL,NULL)");
- let user='owner';const env={DB:{prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args),run:async()=>({meta:db.prepare(sql).run(...args)})}}}}}};
- const route=registrationHandlers({json:(obj,status=200)=>new Response(JSON.stringify(obj),{status}),readJson:r=>r.json(),validOrigin:()=>true,getSession:async()=>({user_id:user})});
+ db.exec("CREATE TABLE family_recovery_jobs(id,invitation_id,user_id,source_family_id,state,expected_count,verified_count,failed_count,updated_at,backup_stage,backup_completed_at,readback_completed_at,switched_at,lease_token,lease_until); INSERT INTO family_recovery_jobs VALUES('job','invite','owner','source','verified',5,5,0,'now','reactions',NULL,NULL,NULL,NULL,NULL)");
+ let user='owner',family='source',role='owner';const env={DB:{prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args),run:async()=>({meta:db.prepare(sql).run(...args)})}}}}}};
+ const route=registrationHandlers({json:(obj,status=200)=>new Response(JSON.stringify(obj),{status}),readJson:r=>r.json(),validOrigin:()=>true,getSession:async()=>({user_id:user,family_id:family,role})});
  const req=(action,jobId='job')=>route(new Request('https://fixture.test/api/auth/invitation-inbox',{method:'POST',body:JSON.stringify({id:'invite',action,jobId})}),env);
  try{assert.equal((await (await req('recovery-status')).json()).backupVerified,false);
  db.exec("UPDATE family_recovery_jobs SET backup_completed_at='now'");assert.equal((await (await req('recovery-status')).json()).backupVerified,false);
  db.exec("UPDATE family_recovery_jobs SET readback_completed_at='now'");const done=await (await req('recovery-status')).json();assert.equal(done.backupVerified,true);assert.equal(done.canSwitch,false);
  user='other';assert.equal((await req('recovery-status')).status,409);assert.equal((await req('cancel-recovery')).status,409);
  user='owner';
+
+ family='other-family';
+ assert.equal((await req('recovery-status')).status,409);
+ assert.equal((await req('cancel-recovery')).status,409);
+ family='source';
+
+ role='guest';
+ assert.equal((await req('recovery-status')).status,403);
+ assert.equal((await req('cancel-recovery')).status,403);
+ assert.equal((await req('start-recovery')).status,403);
+ role='owner';
+
  const stale=await (await req('cancel-recovery','old-job')).json();
  assert.equal(stale.job.state,'verified');
  const missing=await (await req('cancel-recovery','')).json();
@@ -44,17 +56,17 @@ test('recovery status resumes only eligible unfinished jobs', async()=>{
  const db=new DatabaseSync(':memory:');
  db.exec(`
  CREATE TABLE family_recovery_jobs(
- id,invitation_id,user_id,state,expected_count,
+ id,invitation_id,user_id,source_family_id,state,expected_count,
  verified_count,failed_count,updated_at,backup_stage,
  backup_completed_at,readback_completed_at,switched_at
  );
  INSERT INTO family_recovery_jobs VALUES(
- 'job','invite','owner','verified',5,5,0,
+ 'job','invite','owner','source','verified',5,5,0,
  'now','posts',NULL,NULL,NULL
  );
  `);
 
- let user='owner', calls=0;
+ let user='owner',family='source',role='owner',calls=0;
  const tasks=[];
  const env={
   FAMILY_RECOVERY_ENABLED:'true',
@@ -70,7 +82,7 @@ test('recovery status resumes only eligible unfinished jobs', async()=>{
   ),
   readJson:r=>r.json(),
   validOrigin:()=>true,
-  getSession:async()=>({user_id:user}),
+  getSession:async()=>({user_id:user,family_id:family,role}),
   runRecoveryPipeline:async(e,options)=>{
    assert.equal(e,env);
    assert.equal(options.maxSteps,6);

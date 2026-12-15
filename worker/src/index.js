@@ -1,3 +1,4 @@
+import {processRecoverySessionRetry} from "./recovery-session-cleanup.js";
 import {processRecoveryDriveIsolation} from "./recovery-drive-isolation.js";
 import {runRecoveryBatch} from "./recovery-runner.js";
 import {processRecoveryMetadataPurge} from "./recovery-metadata-purge.js";
@@ -2445,6 +2446,8 @@ export default {
       jobs.push(runRecoveryPipeline(env));
     if(env.FAMILY_RECOVERY_ENABLED==="true")
       jobs.push(processRecoveryLiveRetry(env));
+    if(env.FAMILY_RECOVERY_ENABLED==="true")
+      jobs.push(processRecoverySessionRetry(env));
     if(env.FAMILY_RECOVERY_ENABLED==="true")
       jobs.push(processRecoveryDriveIsolation(env));
     if(env.FAMILY_RECOVERY_ENABLED==="true") jobs.push((async()=>{await processRecoveryD1Cleanup(env);await processRecoveryExternalCleanup(env);await processRecoveryMetadataPurge(env);})());
