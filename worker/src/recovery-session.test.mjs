@@ -98,6 +98,11 @@ for(const failSession of [false,true]){
    import.meta.url
   ),'utf8'));
 
+  db.exec(readFileSync(new URL(
+   '../email-migrations/013-recovery-session-cleanup.sql',
+   import.meta.url
+  ),'utf8'));
+
   const liveCalls=[];
 
   const env={

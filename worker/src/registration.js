@@ -1,3 +1,4 @@
+import {cleanupRecoverySessions} from "./recovery-session-cleanup.js";
 import {isolateRecoveryDrive} from "./recovery-drive-isolation.js";
 import {switchRecoveredMembership} from "./recovery-switch.js";
 import {prepareManagedPerson} from "./family-persons.js";
@@ -206,11 +207,13 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
    const session=await getSession(request,env);if(!session||!validOrigin(request,env))return json({error:"Unauthorized."},403);
    const b=await readJson(request),now=new Date().toISOString();
    if(["start-recovery","recovery-status","cancel-recovery"].includes(b.action)){
+    if(session.role!=="owner")
+     return json({error:"Owner recovery unavailable."},403);
     if(b.action==="start-recovery"&&env.FAMILY_RECOVERY_ENABLED!=="true")return json({error:"Recovery is not enabled."},503);
     const id=String(b.id||"");
     if(b.action==="start-recovery"){
      const newJobId=crypto.randomUUID();
-      const insert=env.DB.prepare("INSERT INTO family_recovery_jobs(id,invitation_id,user_id,source_family_id,target_family_id,expected_count,available_at,created_at,updated_at) SELECT ?,i.id,u.id,m.family_id,i.family_id,(SELECT COUNT(*) FROM family_media WHERE family_id=m.family_id),?,?,? FROM invitations i JOIN users u ON u.email=i.email JOIN family_members m ON m.user_id=u.id WHERE i.id=? AND u.id=? AND i.role<>'guest' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? AND m.role='owner' AND m.status='active' AND m.family_id<>i.family_id AND NOT EXISTS(SELECT 1 FROM memory_delete_jobs d WHERE d.family_id=m.family_id) AND NOT EXISTS(SELECT 1 FROM family_members x WHERE x.family_id=m.family_id AND x.user_id<>u.id AND x.status<>'removed') AND NOT EXISTS(SELECT 1 FROM memory_upload_sessions x WHERE x.family_id=m.family_id AND x.status='pending') ON CONFLICT DO NOTHING").bind(newJobId,now,now,now,id,session.user_id,now);
+      const insert=env.DB.prepare("INSERT INTO family_recovery_jobs(id,invitation_id,user_id,source_family_id,target_family_id,expected_count,available_at,created_at,updated_at) SELECT ?,i.id,u.id,m.family_id,i.family_id,(SELECT COUNT(*) FROM family_media WHERE family_id=m.family_id),?,?,? FROM invitations i JOIN users u ON u.email=i.email JOIN family_members m ON m.user_id=u.id WHERE i.id=? AND u.id=? AND i.role<>'guest' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? AND m.role='owner' AND m.status='active' AND m.family_id<>i.family_id AND m.family_id=? AND NOT EXISTS(SELECT 1 FROM memory_delete_jobs d WHERE d.family_id=m.family_id) AND NOT EXISTS(SELECT 1 FROM family_members x WHERE x.family_id=m.family_id AND x.user_id<>u.id AND x.status<>'removed') AND NOT EXISTS(SELECT 1 FROM memory_upload_sessions x WHERE x.family_id=m.family_id AND x.status='pending') ON CONFLICT DO NOTHING").bind(newJobId,now,now,now,id,session.user_id,now,session.family_id);
       const archive=env.DB.prepare(
         "UPDATE family_recovery_jobs SET invitation_id='cancelled:'||?||':'||id||':'||invitation_id WHERE invitation_id=? AND user_id=? AND state='cancelled' AND switched_at IS NULL"
       ).bind(newJobId,id,session.user_id);
@@ -232,8 +235,8 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
        );
      }
     }
-    if(b.action==="cancel-recovery")await env.DB.prepare("UPDATE family_recovery_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,updated_at=? WHERE invitation_id=? AND user_id=? AND id=? AND switched_at IS NULL AND state IN ('pending','verifying','blocked','verified')").bind(now,id,session.user_id,String(b.jobId||'')).run();
-    const job=await env.DB.prepare("SELECT id,state,expected_count AS total,verified_count AS verified,failed_count AS failed,updated_at AS updatedAt,backup_stage AS backupStage,backup_completed_at AS backupCompletedAt,readback_completed_at AS readbackCompletedAt,switched_at AS switchedAt FROM family_recovery_jobs WHERE invitation_id=? AND user_id=?").bind(id,session.user_id).first();
+    if(b.action==="cancel-recovery")await env.DB.prepare("UPDATE family_recovery_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,updated_at=? WHERE invitation_id=? AND user_id=? AND id=? AND source_family_id=? AND switched_at IS NULL AND state IN ('pending','verifying','blocked','verified')").bind(now,id,session.user_id,String(b.jobId||''),session.family_id).run();
+    const job=await env.DB.prepare("SELECT id,state,expected_count AS total,verified_count AS verified,failed_count AS failed,updated_at AS updatedAt,backup_stage AS backupStage,backup_completed_at AS backupCompletedAt,readback_completed_at AS readbackCompletedAt,switched_at AS switchedAt FROM family_recovery_jobs WHERE invitation_id=? AND user_id=? AND source_family_id=?").bind(id,session.user_id,session.family_id).first();
     if(!job)return json({error:"Recovery unavailable."},409);
     if (
       b.action === "recovery-status" &&
@@ -270,7 +273,7 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
      // Membership has committed. Revoke old access first.
 
      try {
-      await env.DB.prepare("DELETE FROM sessions WHERE user_id=? AND family_id=?").bind(session.user_id,session.family_id).run();
+      await cleanupRecoverySessions(env,String(b.jobId||""));
      } catch { console.warn("Recovery session cleanup deferred"); }
      try {
       await revokeLiveAccess(env,{
@@ -338,10 +341,26 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
       recovery.driveFolders=[...new Set([drive?.root_folder_id,...(secondary.results||[]).map(x=>x.root_folder_id)].filter(x=>typeof x==="string"&&/^[A-Za-z0-9_-]+$/.test(x)))].map(id=>"https://drive.google.com/drive/folders/"+id);
       recovery.backupVerified=false;
       recovery.enabled=env.FAMILY_RECOVERY_ENABLED==="true";
-      recovery.job=await env.DB.prepare("SELECT id,state,expected_count AS total,verified_count AS verified,failed_count AS failed,updated_at AS updatedAt,backup_stage AS backupStage,backup_completed_at AS backupCompletedAt,readback_completed_at AS readbackCompletedAt,switched_at AS switchedAt FROM family_recovery_jobs WHERE invitation_id=? AND user_id=?").bind(inv.id,session.user_id).first();
+      recovery.job=await env.DB.prepare("SELECT id,state,expected_count AS total,verified_count AS verified,failed_count AS failed,updated_at AS updatedAt,backup_stage AS backupStage,backup_completed_at AS backupCompletedAt,readback_completed_at AS readbackCompletedAt,switched_at AS switchedAt FROM family_recovery_jobs WHERE invitation_id=? AND user_id=? AND source_family_id=?").bind(inv.id,session.user_id,primary.family_id).first();
+      recovery.backupVerified=Boolean(
+       recovery.job?.state==="verified"&&
+       recovery.job.backupCompletedAt&&
+       recovery.job.readbackCompletedAt
+      );
      }
     }
-    return json({invitation:inv,recoveryRequired,currentFamily:recoveryRequired?primary:null,recovery,canSwitch:false});
+    const canSwitch=Boolean(
+     recoveryRequired&&
+     primary?.role==="owner"&&
+     primary.family_id===session.family_id&&
+     recovery?.enabled&&
+     env.FAMILY_RECOVERY_SWITCH_ENABLED==="true"&&
+     !recovery.ownershipTransferRequired&&
+     !recovery.pendingUploads&&
+     recovery.backupVerified&&
+     !recovery.job?.switchedAt
+    );
+    return json({invitation:inv,recoveryRequired,currentFamily:recoveryRequired?primary:null,recovery,canSwitch});
    }
    if(b.action==="accept"){
     const inv=await env.DB.prepare("SELECT i.id,i.family_id,i.role FROM invitations i JOIN users u ON u.email=i.email WHERE i.id=? AND u.id=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>?").bind(String(b.id||""),session.user_id,now).first();

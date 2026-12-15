@@ -106,7 +106,7 @@
   const button=(en,my)=>{const b=E("button","auth-secondary",T(en,my));b.type="button";return b};
   const start=button("Start Backup","အရန်သိမ်းဆည်းမှု စတင်ရန်"),refresh=button("Refresh status","အခြေအနေ ပြန်စစ်ရန်"),cancel=button("Cancel Recovery","ပြန်လည်ရယူမှု ပယ်ဖျက်ရန်"),close=button("Close","ပိတ်ရန်");
   status.setAttribute("role","status");error.setAttribute("role","alert");
-  let job=r.job||null,busy=false,timer=null,polls=0,canSwitch=false;
+  let job=r.job||null,busy=false,timer=null,polls=0,canSwitch=check.canSwitch===true;
   const switchBtn=button("Confirm & Switch Family","အတည်ပြုပြီး မိသားစုနေရာပြောင်းရန်");
   const switchNotice=E("p","",T(
    "Your existing photos will remain recoverable from Google Drive only.",
@@ -123,13 +123,13 @@
   }
   function schedule(){
    clearTimeout(timer);
-   if(!d.open||!active()||polls>=20)return;
+   if(!d.open||!active())return;
    timer=setTimeout(()=>{
     if(!d.open||!active())return;
     if(document.hidden||busy){schedule();return}
     polls++;
     act("recovery-status");
-   },30000);
+   },polls<10?30000:polls<20?60000:120000);
   }
   function renderProgress(){
    progress.hidden=!job||["cancelled","blocked"].includes(job.state);
@@ -170,7 +170,6 @@
    else if(job.state==="verified")status.textContent=T("Backing up: ","အရန်သိမ်းနေသည် — ")+({albums:T("Albums","အယ်လ်ဘမ်များ"),media:T("Media","ဓာတ်ပုံနှင့် ဗီဒီယိုများ"),posts:T("Posts","ပို့စ်များ"),comments:T("Comments","မှတ်ချက်များ"),reactions:T("Reactions","တုံ့ပြန်မှုများ")}[job.backupStage]||T("Preparing","ပြင်ဆင်နေသည်"));
    else status.textContent=T("Checking original media: ","မူလဖိုင်များ စစ်နေသည် — ")+job.verified+" / "+job.total;
    if(job.failed)status.textContent+=" · "+T("Failed attempts: ","မအောင်မြင်သည့် အကြိမ် — ")+job.failed;
-    if(active()&&polls>=20)status.textContent+=" · "+T("Automatic refresh paused. Select Refresh status to continue checking.","အလိုအလျောက် ပြန်စစ်မှု ခေတ္တရပ်ထားပါသည်။ အခြေအနေ ပြန်စစ်ရန် ခလုတ်ကို နှိပ်ပါ။");
   }
   async function act(action){if(busy)return;busy=true;error.textContent="";render();try{const result=await request("/auth/invitation-inbox",{method:"POST",body:{id:inv.id,action,jobId:job?.id}});job=result.job;canSwitch=result.canSwitch===true}catch(e){error.textContent=e.message}finally{busy=false;render();schedule()}}
   switchBtn.onclick=async()=>{
@@ -195,7 +194,9 @@
   };
   start.onclick=()=>{polls=0;act("start-recovery")};refresh.onclick=()=>{polls=0;act("recovery-status")};cancel.onclick=()=>act("cancel-recovery");close.onclick=()=>d.close();
   form.append(E("h2","",T("Recovery backup","အရန်သိမ်းဆည်းမှု")),E("p","",check.currentFamily?.familyName||""),E("p","",T("Albums: ","အယ်လ်ဘမ် — ")+(r.albumCount??"—")+" · "+T("Media: ","မီဒီယာ — ")+(r.mediaCount??"—")),E("p","",T("Includes Living Room posts, comments and reactions. Switching requires separate confirmation after backup verification. Progress refreshes automatically while this window is open.","Living Room ပို့စ်၊ မှတ်ချက်နှင့် တုံ့ပြန်မှုများ ပါဝင်ပါသည်။ အရန်သိမ်းဆည်းမှု အတည်ပြုပြီးမှ မိသားစုနေရာ ပြောင်းရန် ထပ်မံအတည်ပြုရပါမည်။ ဤနေရာ ဖွင့်ထားစဉ် အခြေအနေကို အလိုအလျောက် ပြန်စစ်ပေးပါမည်။")),status,progress,error,switchNotice,switchBtn,start,refresh,cancel,close);
-  d.append(form);document.body.append(d);d.addEventListener("close",()=>{clearTimeout(timer);d.remove();dialog=null},{once:true});render();d.showModal();schedule();
+  d.append(form);document.body.append(d);d.addEventListener("close",()=>{clearTimeout(timer);d.remove();dialog=null},{once:true});render();d.showModal();
+  if(active()&&!document.hidden)act("recovery-status");
+  else schedule();
  }
  function notificationInbox(host,inline=false){
   if(host.querySelector(".jn-notification-launch"))return;
