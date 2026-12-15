@@ -3671,7 +3671,10 @@ async function createDriveUploadSession(file,albumName,caption){
  const response=await fetch("/api/memories/upload-sessions",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({fileName:file.name,mimeType:memoryFileMime(file),size:file.size,albumName,caption,sha256})});
  const result=await response.json().catch(()=>({}));
  if(result.code==="DUPLICATE_MEDIA")throw Object.assign(new Error(homeText("This photo already exists in this album.","ဤပုံသည် အယ်လ်ဘမ်ထဲတွင် ရှိပြီးသားဖြစ်၍ ထပ်မတင်နိုင်ပါ။")),{code:"DUPLICATE_MEDIA"});
- if(!response.ok)throw new Error(result.error||"Could not start Drive upload.");
+ if(!response.ok)throw Object.assign(
+  new Error(result.error||"Could not start Drive upload."),
+  {code:result.code}
+ );
  return result;
 }
 function putDriveUploadChunk(uploadUrl,file,start,chunkSize,onProgress){
@@ -3701,7 +3704,10 @@ function putDriveUploadChunk(uploadUrl,file,start,chunkSize,onProgress){
 async function getDriveUploadStatus(sessionId){
  const response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(sessionId)+"/status",{credentials:"same-origin"});
  const result=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(result.error||"Could not check Drive upload status.");
+ if(!response.ok)throw Object.assign(
+  new Error(result.error||"Could not check Drive upload status."),
+  {code:result.code}
+ );
  return result;
 }
 async function uploadDirectToDrive(file,uploadSession,onProgress){
@@ -3718,9 +3724,15 @@ async function uploadDirectToDrive(file,uploadSession,onProgress){
    stalled++;
    if(stalled>=3)throw new Error("Direct Drive upload did not advance. Switching to the secure upload relay.");
   }catch(error){
+   if(["drive_reconnect_required","drive_unavailable"].includes(error.code))throw error;
    let state;
    try{state=await getDriveUploadStatus(uploadSession.sessionId);}
-   catch(statusError){throw new Error("Could not confirm the Drive upload position: "+(statusError.message||"status unavailable"));}
+   catch(statusError){
+    throw Object.assign(
+     new Error("Could not confirm the Drive upload position: "+(statusError.message||"status unavailable")),
+     {code:statusError.code}
+    );
+   }
    if(state.complete&&state.driveFileId)return state.driveFileId;
    const next=Number(state.nextOffset||0);
    if(next>offset){offset=next;stalled=0;continue;}
@@ -3747,11 +3759,15 @@ async function uploadThroughWorkerRelay(file,uploadSession,onProgress){
     body:chunk
    });
    const result=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(result.error||"Upload relay failed.");
+   if(!response.ok)throw Object.assign(
+    new Error(result.error||"Upload relay failed."),
+    {code:result.code}
+   );
    if(result.complete&&result.driveFileId)return result.driveFileId;
    const next=Number(result.nextOffset||0);
    if(next>offset){offset=next;stalled=0;onProgress(offset,file.size);continue;}
   }catch(error){
+   if(["drive_reconnect_required","drive_unavailable"].includes(error.code))throw error;
    state=await getDriveUploadStatus(uploadSession.sessionId);
    if(state.complete&&state.driveFileId)return state.driveFileId;
    const next=Number(state.nextOffset||0);
@@ -3778,11 +3794,15 @@ async function finalizeDriveUpload(sessionId,driveFileId,thumbnail,viewerImage,s
  for(let attempt=0;attempt<4;attempt++){
   try{response=await fetch("/api/memories/upload-sessions/"+encodeURIComponent(sessionId)+"/complete",{method:"POST",credentials:"same-origin",body:form});result=await response.json().catch(()=>({}));}
   catch(error){if(attempt===3)throw error;await new Promise(r=>setTimeout(r,1000*2**attempt));continue;}
+  if(["drive_reconnect_required","drive_unavailable"].includes(result.code))break;
   if(response.ok||(!["UPLOAD_FINALIZING","CHECKSUM_PENDING"].includes(result.code)&&![429,502,503,504].includes(response.status))||attempt===3)break;
   await new Promise(r=>setTimeout(r,1000*2**attempt));
  }
  if(result.duplicate)throw Object.assign(new Error(homeText("This photo already exists in this album.","ဤပုံသည် အယ်လ်ဘမ်ထဲတွင် ရှိပြီးသားဖြစ်၍ ထပ်မတင်နိုင်ပါ။")),{code:"DUPLICATE_MEDIA"});
- if(!response.ok)throw new Error(result.error||"Drive upload could not be finalized.");
+ if(!response.ok)throw Object.assign(
+  new Error(result.error||"Drive upload could not be finalized."),
+  {code:result.code}
+ );
  return result;
 }
 async function uploadMemoryViaWorker(file,albumName,caption,thumbnail,viewerImage,story="",batchId=null){
@@ -3792,7 +3812,10 @@ async function uploadMemoryViaWorker(file,albumName,caption,thumbnail,viewerImag
  const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
  const result=await response.json().catch(()=>({}));
  if(result.duplicate)throw Object.assign(new Error(homeText("This photo already exists in this album.","ဤပုံသည် အယ်လ်ဘမ်ထဲတွင် ရှိပြီးသားဖြစ်၍ ထပ်မတင်နိုင်ပါ။")),{code:"DUPLICATE_MEDIA"});
- if(!response.ok)throw new Error(result.error||"Upload failed.");
+ if(!response.ok)throw Object.assign(
+  new Error(result.error||"Upload failed."),
+  {code:result.code}
+ );
  return result;
 }
 
@@ -3863,7 +3886,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
   button.disabled=true;
   const meter=document.createElement("progress");meter.className="memory-transfer-progress";meter.max=100;meter.value=0;meter.setAttribute("aria-label","Upload transfer progress");status.parentElement.before(meter);Object.assign(meter.style,{display:"block",width:"100%",maxWidth:"100%"});status.classList.add("is-uploading");
   const batchId=crypto.randomUUID();
-  let uploaded=0,failed=0,completed=0;
+  let uploaded=0,failed=0,completed=0,driveBlocked=false;
   const errors=[],progress=files.map(()=>0),totalBytes=files.reduce((sum,file)=>sum+file.size,0);
   const captions=memoryDrafts.map(d=>d.caption.trim());
   const stories=memoryDrafts.map(d=>d.story.trim());
@@ -3881,7 +3904,11 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       try{
         uploadSession=await createDriveUploadSession(file,albumName,captions[index]);
       }catch(startError){
-        if(startError.code==="DUPLICATE_MEDIA")throw startError;
+        if([
+          "DUPLICATE_MEDIA",
+          "drive_reconnect_required",
+          "drive_unavailable"
+        ].includes(startError.code))throw startError;
         if(file.size>16*1024*1024)throw new Error(startError.message||"Could not start a large-file Drive upload.");
         const thumbnail=await thumbnailPromise;
         const viewerImage=await viewerPromise;
@@ -3894,6 +3921,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       try{
         driveFileId=await uploadDirectToDrive(file,uploadSession,(loaded)=>updateProgress(index,loaded));
       }catch(directError){
+        if(["drive_reconnect_required","drive_unavailable"].includes(directError.code))throw directError;
         // Safari/iOS may block cross-origin requests to Drive; relay 8 MB chunks through the same-origin Worker.
         status.textContent=homeText("Uploading memories…","အမှတ်တရများ တင်နေပါသည်…");
         driveFileId=await uploadThroughWorkerRelay(file,uploadSession,(loaded)=>updateProgress(index,loaded));
@@ -3904,7 +3932,21 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       uploaded++;
     }catch(error){
       failed++;
-      errors.push(file.name+": "+(error.message||"Upload failed"));
+      if(error.code==="drive_reconnect_required"){
+        driveBlocked=true;
+        errors.push(file.name+": "+homeText(
+          "Google Drive authorization expired. Ask your family owner to reconnect Drive in Settings.",
+          "Google Drive ချိတ်ဆက်ခွင့် ပြန်လည်ရယူရန် Settings တွင် မိသားစုပိုင်ရှင်က ပြန်ချိတ်ပေးပါ။"
+        ));
+      }else if(error.code==="drive_unavailable"){
+        driveBlocked=true;
+        errors.push(file.name+": "+homeText(
+          "Google Drive is temporarily unavailable. Please try again later.",
+          "Google Drive ယာယီအသုံးမပြုနိုင်ပါ။ နောက်မှ ပြန်စမ်းပါ။"
+        ));
+      }else{
+        errors.push(file.name+": "+(error.message||"Upload failed"));
+      }
     }finally{
       completed++;
       updateProgress(index,progress[index]);
@@ -3912,9 +3954,30 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
     }
   };
   try{
-    // Three simultaneous family uploads keep mobile memory and Drive traffic balanced.
-    for(let start=0;start<files.length;start+=3){
-      await Promise.all(files.slice(start,start+3).map((file,offset)=>uploadOne(file,start+offset)));
+    // Validate the album's Drive through the first successful upload.
+    // Duplicate or file-specific failures do not authorize parallel uploads.
+    let start=0;
+
+    while(start<files.length&&!driveBlocked&&uploaded===0){
+      await uploadOne(files[start],start);
+      start++;
+    }
+
+    // Continue with bounded parallel uploads only after a successful save.
+    for(;start<files.length&&!driveBlocked;start+=3){
+      await Promise.all(
+        files.slice(start,start+3)
+          .map((file,offset)=>uploadOne(file,start+offset))
+      );
+    }
+
+    if(driveBlocked&&start<files.length){
+      const skipped=files.length-start;
+      failed+=skipped;
+      errors.push(homeText(
+        skipped+" remaining files were not attempted because Drive authorization is unavailable.",
+        "Google Drive ချိတ်ဆက်မှု အဆင်မပြေသဖြင့် ကျန်ဖိုင် "+skipped+" ခုကို ဆက်မတင်ပါ။"
+      ));
     }
     // Release only the saved batch. A failed request leaves the durable fallback queued.
     try{await fetch("/api/memories/upload-batch/complete",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({batchId}),keepalive:true});}catch{}
@@ -3965,22 +4028,47 @@ document.getElementById("connectGoogleDrivePreview").addEventListener("click",as
     button.disabled=false;
   }
 });
+function renderDriveConnectionStatus(result){
+  const button=document.getElementById("openDriveSettings");
+  const state=result.status||
+    (result.connected?"connected":"disconnected");
+
+  const labels={
+    connected:homeText("Storage · Connected","Storage · ချိတ်ဆက်ပြီး"),
+    disconnected:homeText("Storage · Connect","Storage · မချိတ်ရသေး"),
+    reconnect_required:homeText("Storage · Reconnect","Storage · ပြန်ချိတ်ရန်"),
+    unavailable:homeText("Storage · Unavailable","Storage · ယာယီအသုံးမပြုနိုင်")
+  };
+
+  const label=labels[state]||labels.unavailable;
+
+  if(button){
+    button.classList.toggle("is-connected",state==="connected");
+    button.classList.toggle("is-disconnected",state!=="connected");
+    button.setAttribute("aria-label",label);
+    button.querySelector(".drive-status-label")?.replaceChildren(
+      document.createTextNode(label)
+    );
+  }
+
+  const message=document.getElementById("drivePreviewMessage");
+  if(message){
+    message.textContent=state==="connected"
+      ?homeText("Connected Google Account: ","ချိတ်ဆက်ထားသော Google Account: ")+(result.accountEmail||"Google Drive")
+      :state==="reconnect_required"
+      ?homeText("Ask your family owner to reconnect Google Drive in Settings.","Settings တွင် Google Drive ပြန်ချိတ်ရန် မိသားစုပိုင်ရှင်ကို အသိပေးပါ။")
+      :label;
+  }
+}
+
 async function refreshDriveConnectionStatus(){
   try{
-    const result=await window.JoyfulnestAPI.getDriveStatus();
-    const button=document.getElementById("openDriveSettings");
-    if(button){
-      const label=result.connected?(language==="my"?"Storage · ချိတ်ဆက်ပြီး":"Storage · Connected"):(language==="my"?"Storage · မချိတ်ရသေး":"Storage · Connect");
-      button.classList.toggle("is-connected",Boolean(result.connected));
-      button.classList.toggle("is-disconnected",!result.connected);
-      button.setAttribute("aria-label",result.connected?"Google Drive connected. Manage storage":"Google Drive not connected. Connect storage");
-      button.querySelector(".drive-status-label")?.replaceChildren(document.createTextNode(label));
-    }
-    if(result.connected){
-      const message=document.getElementById("drivePreviewMessage");
-      if(message)message.textContent=(language==="my"?"ချိတ်ဆက်ထားသော Google Account: ":"Connected Google Account: ")+(result.accountEmail||"Google Drive");
-    }
-  }catch(error){}
+    renderDriveConnectionStatus(
+      await window.JoyfulnestAPI.getDriveStatus()
+    );
+  }catch(error){
+    renderDriveConnectionStatus({status:"unavailable"});
+  }
 }
 const driveQuery=new URLSearchParams(location.search).get("drive");
 window.joyfulnestDriveCallback=driveQuery;
