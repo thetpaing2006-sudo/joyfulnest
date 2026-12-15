@@ -1,3 +1,4 @@
+import {isolateRecoveryDrive} from "./recovery-drive-isolation.js";
 import {switchRecoveredMembership} from "./recovery-switch.js";
 import {prepareManagedPerson} from "./family-persons.js";
 import {listSelectorFamilies,saveSelectorLabel} from "./family-selector-labels.js";
@@ -267,15 +268,23 @@ export function registrationHandlers({ctx,json,readJson,validOrigin,validEmail,r
     });
      if(!result)return json({error:"Recovery switch unavailable."},409);
      // Membership has committed. Revoke old access first.
+
      try {
       await env.DB.prepare("DELETE FROM sessions WHERE user_id=? AND family_id=?").bind(session.user_id,session.family_id).run();
      } catch { console.warn("Recovery session cleanup deferred"); }
      try {
       await revokeLiveAccess(env,{
        userId:session.user_id,
-       familyId:session.family_id
+       familyId:session.family_id,
+       strict:true
       });
      } catch { console.warn("Recovery live revocation deferred"); }
+      try {
+       await isolateRecoveryDrive(env,String(b.jobId||""));
+      } catch {
+       console.warn("Recovery Drive isolation deferred");
+      }
+
      try {
       const token=await createSession(env.DB,session.user_id,result.familyId);
       return respond({ok:true,...result,reauthRequired:false},[sessionCookie(token)]);

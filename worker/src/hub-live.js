@@ -11,8 +11,18 @@ export class FamilyHubLive {
    if(url.pathname==="/revoke"){
     const tag=url.searchParams.get("tag");
     if(!tag||! /^(session|family|user|waiting):[a-zA-Z0-9_-]{1,80}$/.test(tag))return new Response(null,{status:400});
-    for(const socket of this.ctx.getWebSockets()){try{const tags=this.ctx.getTags(socket);if(!tags.length||tags.includes(tag))socket.close(1008,"Access changed")}catch{}}
-    return new Response(null,{status:204});
+    let failed=false;
+    for(const socket of this.ctx.getWebSockets()){
+     try{
+      const tags=this.ctx.getTags(socket);
+      if(!tags.length||tags.includes(tag)){
+       if(socket.readyState===0||socket.readyState===1){
+        socket.close(1008,"Access changed");
+       }
+      }
+     }catch{failed=true;}
+    }
+    return new Response(null,{status:failed?503:204});
    }
    for(const socket of this.ctx.getWebSockets()){
     try{if(socket.readyState!==1)continue;if(!this.ctx.getTags(socket).length){socket.close(1008,"Reconnect required");continue;}const url=new URL(request.url),path=url.pathname;if(path==="/signals"){for(const kind of url.searchParams.getAll("kind"))if(["refresh","hub","room-memories"].includes(kind))socket.send(kind);continue;}socket.send(path==="/hub-change"?"hub":/^\/room-(calendar|calendar-private|kitchen|personal|memories)$/.test(path)?path.slice(1):"refresh")}catch{/* disconnected */}
@@ -99,8 +109,11 @@ function taggedRequest(request,session,waitingHash){
  headers.set("X-JN-Live-Tags",tags.join(","));
  return new Request(request,{headers});
 }
-export async function revokeLiveAccess(env,{userId,familyId,sessionId,waitingHash}){
- if(!env.HUB_LIVE||!userId)return;
+export async function revokeLiveAccess(env,{userId,familyId,sessionId,waitingHash,strict=false}){
+ if(!env.HUB_LIVE||!userId){
+  if(strict)throw Error("Live revocation unavailable");
+  return;
+ }
  const close=async(scope,id,tag)=>{
   const url=new URL("https://hub.internal/revoke");url.searchParams.set("tag",tag);
   const response=await liveChannel(env,scope,id).fetch(url.toString(),{method:"POST"});
@@ -109,5 +122,12 @@ export async function revokeLiveAccess(env,{userId,familyId,sessionId,waitingHas
  const accountTag=waitingHash?"waiting:"+waitingHash:sessionId?"session:"+sessionId:familyId?"family:"+familyId:null;
  const jobs=accountTag?[close("account",userId,accountTag)]:[];
  if(familyId)jobs.push(close("family",familyId,sessionId?"session:"+sessionId:"user:"+userId));
- if((await Promise.allSettled(jobs)).some(result=>result.status==="rejected"))console.warn("Live revocation failed; HTTP authorization remains enforced");
+ const failed=(await Promise.allSettled(jobs)).some(
+  result=>result.status==="rejected"
+ );
+ if(failed){
+  if(strict)throw Error("Live revocation failed");
+  console.warn("Live revocation failed; HTTP authorization remains enforced");
+ }
+ return !failed;
 }

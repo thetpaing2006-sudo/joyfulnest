@@ -1,7 +1,8 @@
+import {processRecoveryDriveIsolation} from "./recovery-drive-isolation.js";
 import {runRecoveryBatch} from "./recovery-runner.js";
 import {processRecoveryMetadataPurge} from "./recovery-metadata-purge.js";
 import {processRecoveryReadback} from "./recovery-readback.js";
-import {processRecoveryExternalCleanup} from "./recovery-external-cleanup.js";
+import {processRecoveryExternalCleanup,processRecoveryLiveRetry} from "./recovery-external-cleanup.js";
 import {processRecoveryD1Cleanup} from "./recovery-d1-cleanup.js";
 import {processRecoveryBackup} from "./recovery-backup.js";
 import {processRecoveryJobs} from "./recovery-jobs.js";
@@ -476,8 +477,8 @@ async function driveAccountForAlbum(env,familyId,albumId){
 }
 async function getDriveConnection(env,familyId,accountId=null){
   return accountId
-    ? env.DB.prepare("SELECT * FROM family_drive_accounts WHERE family_id=? AND id=?").bind(familyId,accountId).first()
-    : env.DB.prepare("SELECT * FROM family_drive_connections WHERE family_id=?").bind(familyId).first();
+    ? env.DB.prepare("SELECT * FROM family_drive_accounts WHERE family_id=? AND id=? AND refresh_token_encrypted<>''").bind(familyId,accountId).first()
+    : env.DB.prepare("SELECT * FROM family_drive_connections WHERE family_id=? AND refresh_token_encrypted<>''").bind(familyId).first();
 }
 async function getDriveAccessToken(env, familyId, albumId=null, explicitAccountId=null) {
   const accountId=explicitAccountId||await driveAccountForAlbum(env,familyId,albumId);
@@ -2407,6 +2408,10 @@ export default {
     if (env.EMAIL_GATEWAY_ENABLED === "true" && env.TOKEN_ENCRYPTION_KEY) jobs.push(processEmailQueue(env,{decrypt:async value=>JSON.parse(await decryptSecret(value,env))}));
     if(env.FAMILY_RECOVERY_ENABLED==="true")
       jobs.push(runRecoveryPipeline(env));
+    if(env.FAMILY_RECOVERY_ENABLED==="true")
+      jobs.push(processRecoveryLiveRetry(env));
+    if(env.FAMILY_RECOVERY_ENABLED==="true")
+      jobs.push(processRecoveryDriveIsolation(env));
     if(env.FAMILY_RECOVERY_ENABLED==="true") jobs.push((async()=>{await processRecoveryD1Cleanup(env);await processRecoveryExternalCleanup(env);await processRecoveryMetadataPurge(env);})());
     const results = await Promise.allSettled(jobs);
     for (const result of results) if (result.status === "rejected") console.warn("Scheduled maintenance job failed");

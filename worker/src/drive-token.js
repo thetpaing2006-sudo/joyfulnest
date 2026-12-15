@@ -4,6 +4,12 @@
 const caches=new WeakMap();
 const MAX_ENTRIES=256, MARGIN=60_000;
 export async function cachedDriveToken(env,family,account,connection,decrypt,record,fetcher=fetch,now=Date.now){
+ if(!connection?.refresh_token_encrypted){
+  throw Object.assign(
+   new Error("Google Drive is disconnected."),
+   {code:"drive_reconnect_required"}
+  );
+ }
  let cache=caches.get(env);if(!cache){cache=new Map();caches.set(env,cache);}
  const key=JSON.stringify([family,account,connection.refresh_token_encrypted,connection.updated_at]);
  const metric=async name=>{try{await record(env,["oauth:refresh:"+name]);}catch{}};
@@ -31,4 +37,13 @@ export function invalidateDriveToken(env,authorization){
  const token=authorization.slice(7),cache=caches.get(env);
  if(!cache)return;
  for(const [key,entry] of cache)if(entry.token===token)cache.delete(key);
+}
+
+// Remove cached credentials for one family in this isolate.
+export function invalidateFamilyDriveTokens(env,familyId){
+ const cache=caches.get(env);
+ if(!cache)return;
+ for(const key of cache.keys()){
+  if(JSON.parse(key)[0]===familyId)cache.delete(key);
+ }
 }
