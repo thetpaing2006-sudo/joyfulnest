@@ -74,7 +74,7 @@ async function familyNotes(env,s,value){
  if(!member)return response({error:"Member not found."},404);
  const prefix="family.bio.note."+s.family_id+"."+target+".";
  if(value.action==="addBioNote"){if(target===s.user_id)return response({error:"Write a note for another family member."},400);const body=typeof value.text==="string"?value.text.trim():"";if(!body||body.length>1000)return response({error:"Write a note of up to 1,000 characters."},400);const id=crypto.randomUUID(),createdAt=new Date().toISOString();await saveSetting(env,prefix+id,{id,authorId:s.user_id,text:body,createdAt},s,s.family_id);}
- const rows=await env.DB.prepare("SELECT value_json FROM app_settings WHERE scope='family' AND family_id=? AND substr(key,1,?)=? ORDER BY updated_at DESC LIMIT 100").bind(s.family_id,prefix.length,prefix).all();
+ const rows=await env.DB.prepare("SELECT value_json FROM app_settings WHERE scope='family' AND family_id=? AND key>=? AND key<? ORDER BY updated_at DESC LIMIT 100").bind(s.family_id,prefix,prefix.slice(0,-1)+"/").all();
  return response({notes:(rows.results||[]).flatMap(row=>{try{return [JSON.parse(row.value_json)]}catch{return []}})});
 }
 async function getSpace(env,s){
@@ -87,7 +87,7 @@ export async function handleSpaceCustomization(request,env,s){
  if(!s)return response({error:"Unauthorized."},401);
  if(s.role==="guest")return response({error:"Guest accounts cannot access private appearance settings."},403);
  if(request.method==="GET")return response(await getSpace(env,s));
- if(request.method==="POST"){const {value,error}=await parse(request,5000);if(error)return error;if(["bioNotes","addBioNote"].includes(value.action))return familyNotes(env,s,value);if(value.action!=="presence")return response({error:"Invalid action."},400);const prefix="family.presence."+s.family_id+".";const now=new Date().toISOString();await saveSetting(env,prefix+s.user_id,{lastActive:now},s,s.family_id);const rows=await env.DB.prepare("SELECT a.key,a.value_json FROM app_settings a JOIN family_members fm ON fm.family_id=a.family_id AND fm.user_id=substr(a.key,?) AND fm.status='active' AND fm.role<>'guest' WHERE a.scope='family' AND a.family_id=? AND substr(a.key,1,?)=?").bind(prefix.length+1,s.family_id,prefix.length,prefix).all();return response({presence:(rows.results||[]).map(row=>({id:row.key.slice(prefix.length),lastActive:JSON.parse(row.value_json).lastActive})),serverTime:now});}
+ if(request.method==="POST"){const {value,error}=await parse(request,5000);if(error)return error;if(["bioNotes","addBioNote"].includes(value.action))return familyNotes(env,s,value);if(value.action!=="presence")return response({error:"Invalid action."},400);const prefix="family.presence."+s.family_id+".";const now=new Date().toISOString();await saveSetting(env,prefix+s.user_id,{lastActive:now},s,s.family_id);const rows=await env.DB.prepare("SELECT a.key,a.value_json FROM app_settings a JOIN family_members fm ON fm.family_id=a.family_id AND fm.user_id=substr(a.key,?) AND fm.status='active' AND fm.role<>'guest' WHERE a.scope='family' AND a.family_id=? AND a.key>=? AND a.key<?").bind(prefix.length+1,s.family_id,prefix,prefix.slice(0,-1)+"/").all();return response({presence:(rows.results||[]).map(row=>({id:row.key.slice(prefix.length),lastActive:JSON.parse(row.value_json).lastActive})),serverTime:now});}
  if(request.method!=="PATCH")return response({error:"Method not allowed."},405);
  const {value,error}=await parse(request,50000);if(error)return error;
  const scope=value.scope;if(!["family","member"].includes(scope))return response({error:"Choose a settings scope."},400);
@@ -111,7 +111,7 @@ export async function handleSpaceCustomization(request,env,s){
 export async function memberProfilePhotos(env,s,members){
  if(s.role==="guest")return members;
  const prefix="family.member.appearance."+s.family_id+".";
- const rows=await env.DB.prepare("SELECT key,value_json FROM app_settings WHERE scope='family' AND family_id=? AND substr(key,1,?)=?").bind(s.family_id,prefix.length,prefix).all();
+ const rows=await env.DB.prepare("SELECT key,value_json FROM app_settings WHERE scope='family' AND family_id=? AND key>=? AND key<?").bind(s.family_id,prefix,prefix.slice(0,-1)+"/").all();
  const settings=new Map((rows.results||[]).map(row=>[row.key.slice(prefix.length),row.value_json]));
  return Promise.all(members.map(async member=>{let value={};try{value=JSON.parse(settings.get(member.id)||"{}")||{}}catch{};const photo=await approvedPhoto(env,s.family_id,value.profilePhoto);return {...member,profilePhoto:photo?.url||null,profilePhotoRef:photo?value.profilePhoto:null,biography:typeof value.biography==="string"?value.biography:"",bioDetails:await bioFor(env,s,value)}}));
 }

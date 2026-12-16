@@ -24,6 +24,20 @@ export class FamilyHubLive {
     }
     return new Response(null,{status:failed?503:204});
    }
+   if(url.pathname==="/hub-interactions"){
+    const familyId=url.searchParams.get("family");
+    const userId=url.searchParams.get("user");
+    if(!familyId||!userId)return new Response(null,{status:400});
+    for(const socket of this.ctx.getWebSockets()){
+     try{
+      if(socket.readyState!==1)continue;
+      const tags=this.ctx.getTags(socket);
+      if(!tags.length){socket.close(1008,"Reconnect required");continue;}
+      if(tags.includes("family:"+familyId)&&tags.includes("user:"+userId))socket.send("hub-interactions");
+     }catch{/* disconnected */}
+    }
+    return new Response(null,{status:204});
+   }
    for(const socket of this.ctx.getWebSockets()){
     try{if(socket.readyState!==1)continue;if(!this.ctx.getTags(socket).length){socket.close(1008,"Reconnect required");continue;}const url=new URL(request.url),path=url.pathname;if(path==="/signals"){for(const kind of url.searchParams.getAll("kind"))if(["refresh","hub","room-memories"].includes(kind))socket.send(kind);continue;}socket.send(path==="/hub-change"?"hub":/^\/room-(calendar|calendar-private|kitchen|personal|memories)$/.test(path)?path.slice(1):"refresh")}catch{/* disconnected */}
    }
@@ -34,6 +48,10 @@ export class FamilyHubLive {
   const tags=(request.headers.get("X-JN-Live-Tags")||"").split(",").filter(Boolean);
   if(!tags.length)return new Response(null,{status:403});
   this.ctx.acceptWebSocket(server,tags);
+  if(tags.some(tag=>tag.startsWith("user:"))&&
+     tags.some(tag=>tag.startsWith("family:"))){
+   try{server.send("hub-interactions-v1")}catch{}
+  }
   return new Response(null,{status:101,webSocket:client});
  }
  webSocketMessage(socket){socket.close(1008,"Receive only")}
@@ -130,4 +148,24 @@ export async function revokeLiveAccess(env,{userId,familyId,sessionId,waitingHas
   console.warn("Live revocation failed; HTTP authorization remains enforced");
  }
  return !failed;
+}
+
+
+export async function notifyHubInteractions(env,ids,familyId){
+ if(!env.HUB_LIVE||!familyId)return;
+ const recipients=[...new Set(ids.filter(Boolean))];
+ for(let i=0;i<recipients.length;i+=5){
+  const results=await Promise.allSettled(
+   recipients.slice(i,i+5).map(async id=>{
+    const url=new URL("https://hub.internal/hub-interactions");
+    url.searchParams.set("family",familyId);
+    url.searchParams.set("user",id);
+    const response=await liveChannel(env,"account",id)
+     .fetch(url.toString(),{method:"POST"});
+    if(!response.ok)throw Error("Interaction signal unavailable");
+   })
+  );
+  if(results.some(r=>r.status==="rejected"))
+   console.warn("Interaction signal unavailable; polling fallback retained");
+ }
 }

@@ -11,7 +11,7 @@ import {handleEmailAdmin} from "./email-admin.js";
 import {loadEmailSettings} from "./email-settings.js";
 import {renderEmail} from "./email-templates.js";
 import {processEmailQueue,enqueueEmail} from "./email-queue.js";
-import {connectHub,notifyInboxes,notifyRoomAccounts,notifyDeliveredEvents,revokeLiveAccess} from "./hub-live.js";
+import {connectHub,notifyInboxes,notifyRoomAccounts,notifyDeliveredEvents,revokeLiveAccess,notifyHubInteractions} from "./hub-live.js";
 export {FamilyHubLive} from "./hub-live.js";
 import {familyPostEvent,memoryUploadEvent,finishMemoryUploadBatch,uploadBatchId,dispatchEvents} from "./event-engine.js";
 import {storageAdmin,storagePolicy} from "./storage-policy.js";
@@ -2525,17 +2525,22 @@ export default {
         const id=url.searchParams.get("postId");
         if(!id||id.length>128)return json({error:"Invalid post."},400);
         const visible=await (await handleListFamilyHubPosts(env,session,id)).json();
-        if(!visible.posts?.some(p=>p.id===id))return json({error:"Post not found."},404);
+        const interactionPost=visible.posts?.find(p=>p.id===id);
+        if(!interactionPost)return json({error:"Post not found."},404);
+        let interactionChanged=false;
         if(request.method==="POST"){
           const data=await readJson(request);
           const body=typeof data.body==="string"?data.body.trim():"";
           if(!body||body.length>2000)return json({error:"A comment must contain 1–2000 characters."},400);
           await env.DB.prepare("INSERT INTO hub_post_comments(id,family_id,post_id,author_user_id,body,created_at) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),session.family_id,id,session.user_id,body,new Date().toISOString()).run();
+          interactionChanged=true;
         }else if(request.method==="PUT"){
           const data=await readJson(request);
           if(typeof data.active!=="boolean")return json({error:"Invalid reaction."},400);
-          if(data.active)await env.DB.prepare("INSERT OR IGNORE INTO hub_post_reactions(family_id,post_id,user_id,created_at) VALUES(?,?,?,?)").bind(session.family_id,id,session.user_id,new Date().toISOString()).run();
-          else await env.DB.prepare("DELETE FROM hub_post_reactions WHERE family_id=? AND post_id=? AND user_id=?").bind(session.family_id,id,session.user_id).run();
+          const result=data.active
+            ? await env.DB.prepare("INSERT OR IGNORE INTO hub_post_reactions(family_id,post_id,user_id,created_at) VALUES(?,?,?,?)").bind(session.family_id,id,session.user_id,new Date().toISOString()).run()
+            : await env.DB.prepare("DELETE FROM hub_post_reactions WHERE family_id=? AND post_id=? AND user_id=?").bind(session.family_id,id,session.user_id).run();
+          interactionChanged=Boolean(result.meta?.changes);
         }else if(request.method==="DELETE"){
           const commentId=url.searchParams.get("commentId"), reactionUserId=url.searchParams.get("reactionUserId");
           const admin=["owner","admin"].includes(session.role), now=new Date().toISOString();
@@ -2547,7 +2552,37 @@ export default {
             env.DB.prepare(commentId?"DELETE FROM hub_post_comments WHERE family_id=? AND post_id=? AND id=? AND (author_user_id=? OR ?=1)":"DELETE FROM hub_post_reactions WHERE family_id=? AND post_id=? AND user_id=? AND (user_id=? OR ?=1)").bind(session.family_id,id,target,session.user_id,admin?1:0)
           ]);
           if(!result[1]?.meta?.changes)return json({error:"Interaction not found."},404);
+          interactionChanged=true;
         }else if(request.method!=="GET")return json({error:"Method not allowed."},405);
+
+        if(interactionChanged&&env.HUB_LIVE){
+          ctx.waitUntil((async()=>{
+            const guestView=interactionPost.audience==="guests"
+              ? await (await handleListFamilyHubPosts(
+                  env,{...session,role:"guest"},id
+                )).json()
+              : null;
+            const guestVisible=Boolean(
+              guestView?.posts?.some(p=>p.id===id)
+            );
+            const recipients=await env.DB.prepare(`
+              SELECT fm.user_id AS id
+              FROM family_members fm
+              JOIN users u ON u.id=fm.user_id
+              WHERE fm.family_id=?
+              AND fm.status='active'
+              AND u.status='active'
+              AND (fm.role<>'guest' OR ?=1)
+            `).bind(session.family_id,guestVisible?1:0).all();
+            await notifyHubInteractions(
+              env,
+              (recipients.results||[]).map(r=>r.id),
+              session.family_id
+            );
+          })().catch(()=>console.warn(
+            "Hub interaction signal unavailable"
+          )));
+        }
         const comments=await env.DB.prepare("SELECT c.id,c.body,c.created_at AS createdAt,c.author_user_id AS authorId,u.display_name AS authorName FROM hub_post_comments c JOIN users u ON u.id=c.author_user_id JOIN family_members fm ON fm.user_id=u.id AND fm.family_id=c.family_id AND fm.status='active' WHERE c.family_id=? AND c.post_id=? AND u.status='active' ORDER BY c.created_at DESC,c.id DESC LIMIT 100").bind(session.family_id,id).all();
         const reactions=await env.DB.prepare("SELECT COUNT(*) AS count,COALESCE(MAX(r.user_id=?),0) AS mine FROM hub_post_reactions r JOIN family_members fm ON fm.user_id=r.user_id AND fm.family_id=r.family_id AND fm.status='active' JOIN users u ON u.id=r.user_id AND u.status='active' WHERE r.family_id=? AND r.post_id=?").bind(session.user_id,session.family_id,id).first();
         return json({comments:(comments.results||[]).reverse(),count:reactions.count,mine:!!reactions.mine});
@@ -2771,16 +2806,16 @@ export default {
         const rows = await env.DB.prepare("SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate, a.book_style AS bookStyle, a.created_by AS creatorId, EXISTS (SELECT 1 FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.uploaded_by IS NOT a.created_by) AS hasOtherContributors, EXISTS (SELECT 1 FROM memory_upload_sessions u WHERE u.family_id=a.family_id AND u.album_id=a.id AND u.status='pending') AS hasPendingUploads, a.created_at AS createdAt, a.updated_at AS updatedAt FROM family_memory_albums a WHERE a.family_id = ? AND a.deletion_state=\'active\' AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
           .bind(session.family_id).all();
         const configPrefix = "memory_album_config:" + session.family_id + ":";
-        const configRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND substr(key, 1, ?) = ?")
-          .bind(session.family_id, configPrefix.length, configPrefix).all();
+        const configRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND key >= ? AND key < ?")
+          .bind(session.family_id, configPrefix,configPrefix.slice(0,-1)+";").all();
         const bookConfigs = new Map();
         for (const row of configRows.results || []) {
           const albumId = row.key.slice(configPrefix.length);
           try { bookConfigs.set(albumId, normalizeMemoryBookConfig(JSON.parse(row.value_json))); } catch (_) {}
         }
         const albumBookPrefix = "memory_album_book:" + session.family_id + ":";
-        const prepRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND substr(key, 1, ?) = ?")
-          .bind(session.family_id, albumBookPrefix.length, albumBookPrefix).all();
+        const prepRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND key >= ? AND key < ?")
+          .bind(session.family_id, albumBookPrefix,albumBookPrefix.slice(0,-1)+";").all();
         const preparations = new Map();
         for (const row of prepRows.results || []) {
           const albumId = row.key.slice(("memory_album_book:" + session.family_id + ":").length);
@@ -2788,7 +2823,7 @@ export default {
         }
         const locationDetails=await readMemoryMetadataMap(env,session.family_id,"album",(rows.results||[]).map(album=>album.id));
         const coverPrefix="album_cover:"+session.family_id+":";
-        const coverRows=await env.DB.prepare("SELECT key,value_json FROM app_settings WHERE family_id=? AND scope='family' AND substr(key,1,?)=?").bind(session.family_id,coverPrefix.length,coverPrefix).all();
+        const coverRows=await env.DB.prepare("SELECT key,value_json FROM app_settings WHERE family_id=? AND scope='family' AND key>=? AND key<?").bind(session.family_id,coverPrefix,coverPrefix.slice(0,-1)+";").all();
         const covers=new Map();for(const row of coverRows.results||[]){try{covers.set(row.key.slice(coverPrefix.length),JSON.parse(row.value_json));}catch{}}
         const albums = (rows.results || []).map(album => {
           const stored = preparations.get(album.id) || { status: "not_bound", activeVersion: 0, activeManifest: null };
@@ -2834,6 +2869,11 @@ export default {
       if (memoryContentMatch && request.method === "GET") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
+        if(session.role==="guest"){
+          return await handleGuestMemories(
+            request,env,session,memoryContentMatch[1]
+          );
+        }
         return await handleServeApprovedMemory(request, env, session, memoryContentMatch[1]);
       }
       if (url.pathname === "/api/memories/moderation" && request.method === "GET") {

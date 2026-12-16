@@ -113,7 +113,14 @@ test("Family Space has a real overview and year-to-story navigation", () => {
   assert.ok(worker.includes('url.pathname === "/api/family/home"'));
   const featured = readFileSync(new URL("worker/src/featured-memory.js", root), "utf8");
   assert.ok(worker.includes("pickFamilyFeaturedMemory(env.DB,session.family_id,today)"));
-  assert.ok(featured.includes("FROM family_memory_albums a WHERE a.family_id=?`).bind(familyId)"));
+  assert.ok(featured.includes("FROM family_memory_albums a"));
+  assert.ok(featured.includes("WHERE a.family_id=?`).bind(familyId)"));
+  assert.ok(featured.includes("LEFT JOIN family_media cover"));
+  assert.ok(featured.includes("cover.family_id=a.family_id"));
+  assert.ok(featured.includes("cover.album_id=a.id"));
+  assert.ok(featured.includes("cover.moderation_status='approved'"));
+  assert.ok(featured.includes("cover.media_type='image'"));
+  assert.ok(featured.includes("ORDER BY m.created_at DESC,m.id DESC LIMIT 1"));
   assert.ok(featured.includes("m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved'"));
   assert.ok(worker.includes('access.role === "guest"'));
   assert.ok(worker.includes('url.pathname.split("/")[3] !== access.family_id'));
