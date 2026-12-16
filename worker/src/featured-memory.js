@@ -31,9 +31,23 @@ export async function pickFamilyFeaturedMemory(db,familyId,today){
  const [rows,occasions]=await Promise.all([
   db.prepare(`SELECT a.id,a.name,a.moment_date AS momentDate,a.about_notes AS aboutNotes,a.created_at AS createdAt,
    (SELECT COUNT(*) FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved') AS count,
-   (SELECT m.id FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved' AND m.media_type='image' ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS coverId,
-   (SELECT MAX(m.created_at) FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.moderation_status='approved' AND m.media_type='image') AS latestPhotoAt
-   FROM family_memory_albums a WHERE a.family_id=?`).bind(familyId).all(),
+   cover.id AS coverId,
+   cover.created_at AS latestPhotoAt
+   FROM family_memory_albums a
+   LEFT JOIN family_media cover
+     ON cover.family_id=a.family_id
+     AND cover.album_id=a.id
+     AND cover.moderation_status='approved'
+     AND cover.media_type='image'
+     AND cover.id=(
+       SELECT m.id FROM family_media m
+       WHERE m.family_id=a.family_id
+         AND m.album_id=a.id
+         AND m.moderation_status='approved'
+         AND m.media_type='image'
+       ORDER BY m.created_at DESC,m.id DESC LIMIT 1
+     )
+   WHERE a.family_id=?`).bind(familyId).all(),
   db.prepare("SELECT DISTINCT linked_album_id AS id,type FROM family_calendar_events WHERE family_id=? AND visibility='family' AND deleted_at IS NULL AND type IN ('birthday','anniversary') AND linked_album_id IS NOT NULL AND (event_date=? OR (event_date<? AND substr(event_date,6,5)=substr(?,6,5)))").bind(familyId,today,today,today).all().catch(()=>({results:[]}))
  ]);
  const albums=rows.results||[],ids=occasions.results||[];

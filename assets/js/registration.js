@@ -32,10 +32,17 @@
 
  // Shared notification interface, also usable from the waiting lobby.
  function watchInbox(host,inline,load,panel){
-  let socket,key,deadline,retry,heartbeat,refresh,hiddenTimer,delay=2000,lastRead=0;
-  const identity=()=>inline?"waiting":window.currentJoyfulnestUser?.id;
-  const active=()=>host.isConnected&&identity()&&!document.hidden&&navigator.onLine!==false;
+  let socket,key,deadline,retry,heartbeat,refresh,hiddenTimer,delay=2000,lastRead=0,expired=false;
+  const identity=()=>{
+   if(inline)return "waiting";
+   const u=window.currentJoyfulnestUser;
+   return u?.id?JSON.stringify([
+    u.id,u.familyId,u.role
+   ]):null;
+  };
+  const active=()=>!expired&&host.isConnected&&identity()&&!document.hidden&&navigator.onLine!==false;
   function stop(){
+   if(!inline)window.JoyfulnestHubLiveHealth=null;
    clearTimeout(deadline);clearTimeout(retry);retry=null;clearTimeout(refresh);clearTimeout(hiddenTimer);clearInterval(heartbeat);
    const old=socket;socket=null;key=null;old?.close();
   }
@@ -53,7 +60,12 @@
    if(!active()){stop();return}
    if(socket&&identity()===key||retry)return;
    stop();key=identity();
-   let ws,pong=Date.now();
+   const connectionIdentity=key;
+   const connectionUser=window.currentJoyfulnestUser;
+   const connectionUserId=connectionUser?.id;
+   const connectionFamilyId=connectionUser?.familyId;
+   const connectionRole=connectionUser?.role;
+   let ws,pong=Date.now(),interactionCapability=false;
    try{
     const url=new URL("/api/auth/notifications/live",location.href);
     url.protocol=location.protocol==="https:"?"wss:":"ws:";
@@ -74,9 +86,33 @@
    };
    ws.onmessage=e=>{
     if(socket!==ws)return;
-    if(e.data==="pong")pong=Date.now();
+    if(expired||identity()!==connectionIdentity){
+     reconnect();
+     return;
+    }
+    if(e.data==="hub-interactions-v1"&&!inline){
+     interactionCapability=true;
+     window.dispatchEvent(new Event("jn-live-hub-interactions"));
+    }
+    if(e.data==="pong"){
+     pong=Date.now();
+     if(!inline){
+      if(connectionUserId&&connectionFamilyId){
+       window.JoyfulnestHubLiveHealth={
+        userId:connectionUserId,
+        familyId:connectionFamilyId,
+        role:connectionRole,
+        pongAt:pong,
+         interactionCapability,
+        socket:ws
+       };
+      }
+     }
+    }
     if(e.data==="refresh")update();
     if(e.data==="hub"&&!inline)window.dispatchEvent(new Event("jn-live-hub"));
+    if(e.data==="hub-interactions"&&!inline)
+     window.dispatchEvent(new Event("jn-live-hub-interactions"));
     if(!inline&&["room-calendar","room-calendar-private","room-kitchen","room-personal","room-memories"].includes(e.data))window.dispatchEvent(new CustomEvent("jn-live-room",{detail:e.data.slice(5)}));
    };
    ws.onerror=()=>{if(socket===ws)reconnect()};ws.onclose=e=>{if(socket===ws){if(e.code!==1000&&e.code!==1001)console.debug("Live connection closed",e.code);reconnect()}};
@@ -91,6 +127,12 @@
   }
   function visibility(){clearTimeout(hiddenTimer);if(document.hidden){hiddenTimer=setTimeout(stop,30000);return}if(socket?.readyState===WebSocket.OPEN){try{socket.send("ping")}catch{reconnect();return}update();if(!inline){window.dispatchEvent(new Event("jn-live-hub"));window.dispatchEvent(new CustomEvent("jn-live-room",{detail:"all"}));}}else start()}
   const events=[[document,"visibilitychange",visibility],[window,"online",start],[window,"offline",stop],[window,"pageshow",start],[window,"pagehide",stop]];
+  function sessionExpired(){
+   expired=true;
+   stop();
+   closeAndClear();
+  }
+  events.push([window,"jn-session-expired",sessionExpired]);
   if(!inline)events.push([window,"jn-session-change",changed]);
   for(const [target,name,fn] of events)target.addEventListener(name,fn);
   function dispose(){
@@ -231,7 +273,15 @@
  pending=!!data.pendingFamily;family.textContent=data.pendingFamily||"";family.hidden=!pending;state.textContent=pending?T("Awaiting approval","အတည်ပြုချက် စောင့်ဆိုင်းနေသည်"):T("Invitation needed","ဖိတ်ကြားမှု လိုအပ်သည်");
  info.textContent=pending?T("Your family owner will review your request. You will enter automatically once approved.","မိသားစု Owner က စစ်ဆေးအတည်ပြုပေးပါမည်။ အတည်ပြုပြီးပါက အလိုအလျောက် ဝင်ရောက်နိုင်ပါမည်။"):T("Search for your family or create a new one.","မိသားစု ရှာဖွေပါ သို့မဟုတ် အသစ်ဖန်တီးပါ။");
  steps.children[0].className="done";steps.children[1].className=pending?"done":"current";steps.children[2].className=pending?"current":"";form.hidden=pending;setup.hidden=pending;cancel.hidden=!pending;title.textContent=pending?T("Waiting lobby","စောင့်ဆိုင်းခန်း"):T("Find your family","သင့်မိသားစု ရှာရန်");schedule();}
- async function check(auto=false){if(busy||!d.open)return;busy=true;refresh.disabled=join.disabled=logout.disabled=true;stop();try{const data=await request("/auth/me");if(!data.authenticated&&!data.waiting){expired=true;state.textContent=T("Session expired","Session သက်တမ်းကုန်ပါပြီ");form.hidden=true;setup.hidden=true;cancel.hidden=true;msg.textContent=T("Sign out and sign in again.","ထွက်ပြီး ပြန်ဝင်ပါ။");return;}msg.textContent="";show(data)}catch(e){if(!auto)msg.textContent=e.message}finally{busy=false;refresh.disabled=join.disabled=logout.disabled=false;schedule()}}
+ async function check(auto=false){if(expired||busy||!d.open)return;busy=true;refresh.disabled=join.disabled=logout.disabled=true;stop();try{const data=await request("/auth/me");if(!data.authenticated&&!data.waiting){
+ window.JoyfulnestAPI.expireSession();
+ expired=true;state.textContent=T("Session expired","Session သက်တမ်းကုန်ပါပြီ");form.hidden=true;setup.hidden=true;cancel.hidden=true;msg.textContent=T("Sign out and sign in again.","ထွက်ပြီး ပြန်ဝင်ပါ။");return;}msg.textContent="";show(data)}catch(e){
+ if(e.status===401){
+  expired=true;
+  stop();
+  window.JoyfulnestAPI.expireSession();
+ }else if(!auto)msg.textContent=e.message;
+ }finally{busy=false;refresh.disabled=join.disabled=logout.disabled=false;schedule()}}
  function visibility(){if(document.hidden)stop();else if(pending)check(true);}
  d.addEventListener("cancel",e=>e.preventDefault());d.addEventListener("close",()=>{stop();document.removeEventListener("visibilitychange",visibility);if(dialog===d)dialog=null;d.remove()},{once:true});document.body.append(d);d.showModal();notificationInbox(card,true);document.addEventListener("visibilitychange",visibility);
  refresh.onclick=()=>check();form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;refresh.disabled=join.disabled=logout.disabled=true;stop();try{show(await request("/auth/waiting/join",{method:"POST",body:{code:code.value}}));msg.textContent=""}catch(e){msg.textContent=e.message}finally{busy=false;refresh.disabled=join.disabled=logout.disabled=false;schedule()}};

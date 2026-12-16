@@ -6,7 +6,18 @@ const inFlight=new Map();
 export async function countKpis(env,keys,now=Date.now(),units=null){try{
  const day=Math.floor(now/DAY)*DAY;
  const sql="INSERT INTO drive_request_budget(scope,bucket,period,requests) VALUES(?,?,?,?) ON CONFLICT(scope,bucket,period) DO UPDATE SET requests=requests+excluded.requests";
- const rows=keys.map(key=>env.DB.prepare(sql).bind('kpi:'+key,day,DAY,1));
+ // Aggregate identical counters before durable D1 writes.
+ const increments=new Map();
+ for(const key of keys){
+  const scope='kpi:'+key;
+  increments.set(scope,(increments.get(scope)||0)+1);
+ }
+ // Active-family KPIs represent daily membership, not volume.
+ const activeFamilySql="INSERT INTO drive_request_budget(scope,bucket,period,requests) VALUES(?,?,?,1) ON CONFLICT(scope,bucket,period) DO NOTHING";
+ const rows=Array.from(increments,([scope,count])=>
+  scope.startsWith('kpi:family:')
+   ?env.DB.prepare(activeFamilySql).bind(scope,day,DAY)
+   :env.DB.prepare(sql).bind(scope,day,DAY,count));
  if(units!==null)rows.push(env.DB.prepare(sql).bind('kpi:drive:estimated-units',Math.floor(now/MIN)*MIN,MIN,units));
  await env.DB.batch(rows);
  }catch{console.warn('Usage telemetry write failed');}}
@@ -58,7 +69,7 @@ export async function budgetedDriveFetch(env,family,url,options={},source="other
     await countKpis(env,["drive:blocked"]);
     return new Response(JSON.stringify({error:{message:"Family storage is busy. Please try again later."}}),{status:429,headers:{"Content-Type":"application/json","Retry-After":"60"}});
    }
-   const units=estimatedDriveUnits(u,method),metrics=["drive:attempt","drive:observed-v2","drive:kind:"+kind,"drive:source:"+source,"family:"+family,units===null?"drive:unclassified":"drive:classified"];
+   const units=estimatedDriveUnits(u,method),metrics=["drive:attempt","drive:kind:"+kind,"drive:source:"+source,"family:"+family,units===null?"drive:unclassified":"drive:classified"];
    if(duplicate&&attempt===0)metrics.push("drive:overlap");if(attempt>0)metrics.push("drive:retry");
    let response,error,retry=false;
    const fetchStart=Date.now();
