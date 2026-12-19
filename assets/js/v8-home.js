@@ -2,7 +2,8 @@
 (()=>{
 "use strict";
 const localHost=["localhost","127.0.0.1","[::1]"].includes(location.hostname);
-if(!localHost||new URLSearchParams(location.search).get("jnv8")!=="1")return;
+const productionHost=location.hostname==="joyfulnest.life";
+if((!localHost&&!productionHost)||new URLSearchParams(location.search).get("jnv8")!=="1")return;
 const root=document.documentElement, $=id=>document.getElementById(id);
 const dashboard=$("dashboard"),home=$("familyHomeContent"),native=$("familyMobileNav");
 if(!dashboard||!home||!native||$("jn-v8-dock"))return;
