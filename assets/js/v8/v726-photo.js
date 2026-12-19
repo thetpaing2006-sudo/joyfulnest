@@ -97,5 +97,20 @@ async function decodePhoto(file){
  const job=decodeTail.then(()=>decodeHeic(file));decodeTail=job.catch(()=>{});
  try{return await job;}catch(e){throw Error('HEIC decode: '+(e?.message||String(e)),{cause:e});}
 }
-window.JN726Compress=async file=>{const bitmap=await decodePhoto(file);try{if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>80000000)throw Error('Image dimensions');const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(bitmap.width,bitmap.height));for(let step=0;step<8;step++){canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);for(const quality of [.82,.76,.68,.60]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(!blob||blob.type!=='image/webp')throw Error('WebP unavailable');if(blob.size<=200000||(quality===.60&&blob.size<=250000)){return clean(await blob.arrayBuffer());}}scale*=.8;}throw Error('Size limit');}finally{bitmap.close();}};
+const PHOTO_PROFILES=Object.freeze({
+ memory:Object.freeze({
+  maxEdge:2560,targetBytes:500000,maxBytes:800000
+ }),
+ living:Object.freeze({
+  maxEdge:1280,targetBytes:200000,maxBytes:250000
+ })
+});
+
+window.JN726PhotoProfiles=PHOTO_PROFILES;
+
+window.JN726Compress=async (file,profileName='living')=>{
+ if(!Object.hasOwn(PHOTO_PROFILES,profileName))
+  throw Error('Unknown photo profile');
+ const profile=PHOTO_PROFILES[profileName];
+const bitmap=await decodePhoto(file);try{if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>80000000)throw Error('Image dimensions');const canvas=document.createElement('canvas');let scale=Math.min(1,profile.maxEdge/Math.max(bitmap.width,bitmap.height));for(let step=0;step<8;step++){canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);for(const quality of [.82,.76,.68,.60]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(!blob||blob.type!=='image/webp')throw Error('WebP unavailable');if(blob.size<=profile.targetBytes||(quality===.60&&blob.size<=profile.maxBytes)){return clean(await blob.arrayBuffer());}}scale*=.8;}throw Error('Size limit');}finally{bitmap.close();}};
 })();

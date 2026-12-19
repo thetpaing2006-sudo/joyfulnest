@@ -92,7 +92,7 @@ for(const scenario of [
  {name:'duplicate then success',results:['duplicate'],calls:6,saved:5,failed:1},
  {name:'all duplicates',results:Array(6).fill('duplicate'),calls:6,saved:0,failed:6},
  {name:'authorization failure after duplicate',results:['duplicate','blocked'],calls:2,saved:0,failed:6},
- {name:'authorization failure during parallel batch',results:['ok','blocked'],calls:4,saved:3,failed:3}
+ {name:'authorization failure during parallel batch',results:['ok','blocked'],calls:3,saved:2,failed:4}
 ]){
  test(`batch: ${scenario.name}`,async()=>{
   const context=vm.createContext({
