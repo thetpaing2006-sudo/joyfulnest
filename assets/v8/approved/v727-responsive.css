@@ -1,0 +1,8 @@
+/* Living Room only; inherit current theme tokens. */
+#feed .jn722-field,#feed .jn721-stream,#feed .jn725-controls{min-width:0;max-width:100%}
+#feed .jn722-tools select,#feed .jn725-controls select{max-width:100%;min-width:0}
+#feed .jn722-status{overflow-wrap:anywhere}
+#feed:lang(my) :is(.jn722-field,.jn725-controls,.jn723-panel,.jn721-context){font-family:"JN Pauklay",sans-serif;line-height:1.7}
+#feed :is(.jn722-field,.jn725-controls,.jn723-panel) :is(button,select,textarea,input){font-family:inherit}
+#feed .jn722-field[aria-busy=true] .jn722-submit{cursor:wait}
+@media(max-width:650px){.jn-v7-feed-view #feed .jn721-layout{gap:14px}.jn-v7-feed-view #feed .jn721-stream{gap:12px}#feed .jn722-tools{gap:8px}#feed .jn722-privacy,#feed .jn725-destination{max-width:100%;flex-wrap:wrap}#feed .jn722-photo img{max-height:200px}#feed .jn723-reply input{width:100%;flex-basis:100%}#feed .jn722-submit{margin-left:auto}}

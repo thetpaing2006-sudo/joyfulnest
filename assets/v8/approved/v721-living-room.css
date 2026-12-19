@@ -1,0 +1,26 @@
+/* V7.21.1 — Living Room only; Home baseline unchanged */
+.home-shell.jn-v7-feed-view #feed { max-width:1100px!important; padding:0 0 32px; border:0; opacity:1; transform:none; }
+.jn-v7-feed-view #feed > .section-head { margin:0 0 24px; align-items:center; }
+.jn-v7-feed-view #feed-title { font-size:clamp(30px,4vw,46px); line-height:1.25; }
+.jn-v7-feed-view #feed .eyebrow { font-size:11px; }
+.jn-v7-feed-view #feed .privacy-note { font-size:12px; }
+.jn-v7-feed-view #feed .jn721-layout { display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:24px; align-items:start; }
+.jn-v7-feed-view #feed .jn721-stream { min-width:0; display:grid; gap:18px; }
+.jn-v7-feed-view #feed .composer, .jn-v7-feed-view #feed .post-card, .jn-v7-feed-view #feed .jn721-context { background:var(--surface-solid); border:1px solid var(--line); border-radius:18px; padding:22px; min-width:0; box-sizing:border-box; }
+.jn-v7-feed-view #feed .composer-field { min-width:0; }
+.jn-v7-feed-view #feed .composer-field input { font-size:15px; min-height:48px; }
+.jn-v7-feed-view #feed .composer-tools { flex-wrap:wrap; }
+.jn-v7-feed-view #feed .composer-hint, .jn-v7-feed-view #feed .post-head small, .jn-v7-feed-view #feed .post-privacy { font-size:12px; }
+.jn-v7-feed-view #feed .post-head strong { font-size:15px; }
+.jn-v7-feed-view #feed .post-copy { font-size:15px; line-height:1.8; font-family:var(--sans); }
+.jn-v7-feed-view #feed .post-photo { height:auto; aspect-ratio:16/9; }
+.jn-v7-feed-view #feed .post-actions { flex-wrap:wrap; }
+.jn-v7-feed-view #feed .quiet-button, .jn-v7-feed-view #feed .primary-button, .jn-v7-feed-view #feed .reaction-button { min-height:44px; font-size:13px; }
+.jn-v7-feed-view #feed .jn721-context h3 { font-family:var(--serif); font-size:24px; font-weight:400; margin:12px 0; }
+.jn-v7-feed-view #feed .jn721-context p { font-size:13px; line-height:1.75; color:var(--muted-dark); margin:10px 0; }
+.jn-v7-feed-view #feed .jn721-context .jn721-family { color:var(--text); font-weight:600; overflow-wrap:anywhere; }
+.jn-v7-feed-view #feed .jn721-context img { width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:12px; display:block; }
+.jn-v7-feed-view #feed .comment-row[hidden] { display:none!important; }
+.jn-v7-feed-view #feed:lang(my) .jn721-context, .jn-v7-feed-view #feed:lang(my) #feed-title { font-family:"JN Pauklay",var(--myanmar); }
+@media(max-width:900px){ .jn-v7-feed-view #feed .jn721-layout { grid-template-columns:minmax(0,1fr); } .jn-v7-feed-view #feed .jn721-context { order:2; } }
+@media(max-width:650px){ .jn-v7-feed-view #feed .composer, .jn-v7-feed-view #feed .post-card, .jn-v7-feed-view #feed .jn721-context { padding:16px; } }

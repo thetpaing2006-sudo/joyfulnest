@@ -283,6 +283,7 @@ async function loadFamilyHome(user,{preservePhoto=false}={}){
  }else homeMessage(memberHost,homeText("Family directory is unavailable. Try again later.","မိသားစုစာရင်း ဖတ်၍မရပါ။"));
  if(!privateAccess)return;
  if(data.status!=="fulfilled"){homeElement("familyHomeFeatureStory").textContent=homeText("Memories could not be loaded. Open the archive to retry.","အမှတ်တရများ ဖတ်၍မရပါ။");homeMessage(activity,homeText("Recent activity is unavailable.","လတ်တလောအချက်အလက် မရရှိပါ။"));return;}
+ window.JoyfulnestApprovedHome?.receiveHome(user,data.value);
  const featured=data.value.featured;
  if(featured){
   const memoryLabels={on_this_day:["ON THIS DAY","ယနေ့၏ အမှတ်တရ"],birthday:["HAPPY BIRTHDAY","ပျော်ရွှင်ဖွယ် မွေးနေ့ပါ"],anniversary:["HAPPY ANNIVERSARY","ပျော်ရွှင်ဖွယ် နှစ်ပတ်လည်နေ့ပါ"],new_album:["NEW ALBUM","အယ်လ်ဘမ်အသစ်"],new_photos:["NEW MEMORIES","အမှတ်တရအသစ်များ"],rediscover:["FROM OUR MEMORIES","အမှတ်တရဟောင်းများ"]};
@@ -297,6 +298,7 @@ async function loadFamilyHome(user,{preservePhoto=false}={}){
  renderHomeFeed(data.value.activity);
 }
 function renderHomeFeed(entries){
+ window.JoyfulnestApprovedHome?.receiveActivity(window.currentJoyfulnestUser,entries);
  const activity=homeElement("familyHomeActivity"); activity.replaceChildren();
  for(const entry of (entries||[]).filter(item=>item.kind==="post").slice(0,4)){
   const row=document.createElement("button");row.type="button";row.className="family-home-activity";

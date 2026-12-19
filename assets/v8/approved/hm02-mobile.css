@@ -1,0 +1,1551 @@
+#jn-mobile-dock,#jn-hm-preview[hidden]{display:none!important}
+@media(max-width:1199px){
+html[data-jn-mobile-screen] #jn-mobile-dock{display:block!important;position:fixed;z-index:90;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(360px,calc(100% - 28px));box-sizing:border-box;border:1px solid var(--line);border-radius:30px;background:rgba(248,245,238,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 28px #0002;color:var(--text);padding:5px}
+html[data-theme=night] #jn-mobile-dock{background:rgba(37,45,56,.88)}
+#jn-mobile-dock .jn-hm-bar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+#jn-mobile-dock button{border:0;background:transparent;color:var(--muted);min-width:44px;min-height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;font:inherit}
+#jn-mobile-dock button[aria-current=page],#jn-mobile-dock button[aria-expanded=true]{color:#a17b39;background:#c7a66f22;box-shadow:inset 0 0 14px #c7a66f20}
+html[data-theme=night] #jn-mobile-dock button[aria-current=page],html[data-theme=night] #jn-mobile-dock button[aria-expanded=true]{color:#c7a66f}
+#jn-mobile-dock svg{width:25px;height:25px;flex:none}
+#jn-mobile-dock button:focus-visible{outline:2px solid #c7a66f;outline-offset:-2px}
+#jn-mobile-dock .jn-hm-slider[hidden]{display:none!important}
+#jn-mobile-dock .jn-hm-track{position:relative;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:4px;padding:8px calc(50% - 48px);border-bottom:1px solid var(--line);touch-action:pan-x;overscroll-behavior-x:contain}
+#jn-mobile-dock .jn-hm-track::-webkit-scrollbar{display:none}
+#jn-mobile-dock .jn-hm-track button{flex:0 0 96px;height:82px;scroll-snap-align:center;flex-direction:column;gap:5px;opacity:.45;transition:opacity .2s,transform .2s;transform:scale(.84)}
+#jn-mobile-dock .jn-hm-track button[data-distance="1"]{opacity:.72;transform:scale(.93)}
+#jn-mobile-dock .jn-hm-track button[data-distance="0"]{opacity:1;transform:none;color:var(--text)}
+#jn-mobile-dock .jn-hm-track span{font-size:11px;line-height:1.3;visibility:hidden;text-align:center}
+#jn-mobile-dock .jn-hm-track [data-distance="0"] span{visibility:visible}
+html[data-jn-mobile-screen] #site-header .top-nav{display:none!important}
+html[data-jn-mobile-screen] .app-shell{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;min-width:0!important}
+html[data-jn-mobile-screen] .home-shell{display:block!important;min-width:0!important;width:100%!important;max-width:100%!important}
+html[data-jn-mobile-screen] .home-shell>:is(.today-column,.home-stage,.home-rail){width:100%!important;min-width:0!important;max-width:100%!important}
+html[data-jn-mobile-screen=home] #feed{display:none!important}
+html[data-jn-mobile-screen]:not([data-jn-mobile-screen=home]) .home-shell>.today-column,html[data-jn-mobile-screen]:not([data-jn-mobile-screen=home]) .home-shell>.home-stage,html[data-jn-mobile-screen]:not([data-jn-mobile-screen=home]) .home-shell>.home-rail{display:none!important}
+html[data-jn-mobile-screen=living] .home-shell>.home-stage,html[data-jn-mobile-screen=memories] .home-shell>.home-stage,html[data-jn-mobile-screen=calendar] .home-shell>.today-column,html[data-jn-mobile-screen=kitchen] .home-shell>.home-rail{display:block!important}
+html[data-jn-mobile-screen=living] .home-stage>:not(#feed),html[data-jn-mobile-screen=memories] .home-stage>:not(#memory),html[data-jn-mobile-screen=calendar] .today-column>:not(#agenda),html[data-jn-mobile-screen=kitchen] .home-rail>:not(.meal-card){display:none!important}
+html[data-jn-mobile-screen=living] #feed,html[data-jn-mobile-screen=calendar] #agenda{display:block!important;width:100%!important;max-width:100%!important;margin:0!important}
+#jn-hm-preview:not([hidden]){display:block;padding:20px;border-radius:20px;background:var(--surface);color:var(--text)}
+}
+@media(prefers-reduced-motion:reduce){#jn-mobile-dock *{transition:none!important;scroll-behavior:auto!important}}
+
+
+/* JN-HM02.1-COMPACT-SLIDER */
+@media(max-width:1199px){
+
+  html[data-jn-mobile-screen] #jn-mobile-dock{
+    background:rgba(248,245,238,.76);
+  }
+
+  html[data-theme=night][data-jn-mobile-screen]
+  #jn-mobile-dock{
+    background:rgba(37,45,56,.76);
+  }
+
+  #jn-mobile-dock .jn-hm-track{
+    gap:0;
+    padding:4px calc(50% - 40px);
+    border-bottom:1px solid rgba(150,150,150,.13);
+  }
+
+  #jn-mobile-dock .jn-hm-track button{
+    flex:0 0 80px;
+    height:64px;
+    gap:3px;
+    opacity:.38;
+    transform:scale(.82);
+  }
+
+  #jn-mobile-dock .jn-hm-track svg{
+    width:24px;
+    height:24px;
+  }
+
+  #jn-mobile-dock .jn-hm-track
+  button[data-distance="1"]{
+    opacity:.68;
+    transform:scale(.92);
+  }
+
+  #jn-mobile-dock .jn-hm-track
+  button[data-distance="0"]{
+    opacity:1;
+    transform:none;
+  }
+
+  #jn-mobile-dock .jn-hm-track
+  button[data-distance="0"] svg{
+    width:32px;
+    height:32px;
+    color:#C7A66F;
+  }
+
+  #jn-mobile-dock .jn-hm-track span{
+    font-size:10px;
+    line-height:1.2;
+  }
+
+  #jn-mobile-dock .jn-hm-bar
+  button[aria-expanded=true]:not([aria-current=page]){
+    color:var(--text);
+    background:transparent;
+    box-shadow:none;
+    outline:1px solid rgba(199,166,111,.35);
+    outline-offset:-3px;
+  }
+
+}
+
+/* JN-HM023-DUAL-ACTIONS */
+@media(max-width:1199px){
+#jn-mobile-dock #jn-hm-actions .jn-hm-track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px 4px 8px;overflow:visible;scroll-snap-type:none;touch-action:manipulation;}
+#jn-mobile-dock #jn-hm-actions button{width:100%;height:auto;min-height:70px;opacity:1;transform:none;gap:5px;color:var(--text);border-radius:18px;padding:8px 4px;}
+#jn-mobile-dock #jn-hm-actions svg{width:27px;height:27px;color:#a17b39;}
+html[data-theme=night] #jn-mobile-dock #jn-hm-actions svg{color:#C7A66F;}
+#jn-mobile-dock #jn-hm-actions span{visibility:visible;font-size:12px;line-height:1.4;white-space:normal;}
+#jn-mobile-dock #jn-hm-actions button:active{background:#c7a66f22;}
+}
+
+/* JN-HM025 — Complete Mobile Home composition.
+   Only active with HM mobile navigation; original desktop cascade unchanged. */
+@media(max-width:1199px){
+  html[data-jn-mobile-screen]{
+    --jn-hm-gap:16px;
+    --jn-hm-radius:20px;
+    --jn-hm-panel:var(--surface-solid);
+  }
+  html[data-jn-mobile-screen] .app-shell{
+    box-sizing:border-box; padding-inline:clamp(12px,3vw,24px)!important;
+    padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;
+  }
+  /* One compact utility header, no repeated navigation. */
+  html[data-jn-mobile-screen] #site-header{
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center;
+    gap:5px!important;padding:6px 8px!important;margin:8px 0 18px!important;
+    min-height:58px!important;min-width:0!important;
+    top:calc(6px + env(safe-area-inset-top,0px))!important;border-radius:18px;
+    z-index:50;overflow:visible!important;
+  }
+  html[data-jn-mobile-screen] #site-header > .brand{
+    grid-column:1;grid-row:1;min-width:44px;max-width:100%;min-height:44px;
+    margin:0!important;gap:5px;justify-self:start;
+  }
+  html[data-jn-mobile-screen] #site-header .jn-desktop-lockup{display:none!important}
+  html[data-jn-mobile-screen] #site-header .brand-mark{display:inline-block!important;flex-shrink:0}
+  html[data-jn-mobile-screen] #site-header .brand-wordmark{font-size:18px;white-space:nowrap}
+  html[data-jn-mobile-screen] #site-header > .header-actions{
+    grid-column:2;grid-row:1;min-width:0;max-width:100%;justify-self:end;gap:3px!important;margin:0!important;
+  }
+  html[data-jn-mobile-screen] #site-header .jn-header-controls{gap:3px!important;min-width:0}
+  html[data-jn-mobile-screen] #site-header .jn-language-toggle{width:62px!important;min-width:62px!important}
+  html[data-jn-mobile-screen] #site-header .jn-theme-toggle{width:84px!important;min-width:84px!important}
+  html[data-jn-mobile-screen] #site-header .jn-switch-track{height:32px}
+  html[data-jn-mobile-screen] #site-header .jn-switch-option{font-size:10px}
+  html[data-jn-mobile-screen] #site-header .jn-switch-option svg{width:15px;height:15px}
+  html[data-jn-mobile-screen] #site-header :is(.space-selector,.profile-button){
+    min-height:44px;min-width:44px;max-width:130px;justify-content:center;
+    padding:5px!important;gap:4px;
+  }
+  html[data-jn-mobile-screen] #site-header .profile-name,
+  html[data-jn-mobile-screen] #site-header .profile-button > .chevron,
+  html[data-jn-mobile-screen] #site-header [data-popover="notification-popover"]{display:none!important}
+  html[data-jn-mobile-screen] #site-header .space-selector > span:nth-child(2){
+    display:block!important;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  html[data-jn-mobile-screen] #site-header .popover{
+    box-sizing:border-box;max-width:calc(100% - 12px)!important;right:6px!important;
+  }
+  html[data-jn-mobile-screen] .simulator-panel{display:none!important}
+  html[data-jn-mobile-screen] #toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+  html[data-jn-mobile-screen] #jn-mobile-dock{
+    width:min(380px,calc(100% - 24px))!important;
+    bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar button{min-height:48px}
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar [data-key=notifications]{position:relative}
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar [data-unread=true]::after{
+    content:"";position:absolute;top:7px;left:calc(50% + 9px);width:6px;height:6px;
+    border:1px solid var(--surface-solid);border-radius:50%;background:var(--champagne);
+  }
+
+  /* HOME only. Retain source nodes; the mobile router moves and restores them. */
+  html[data-jn-mobile-screen=home] #top{
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:var(--jn-hm-gap)!important;align-items:start;
+  }
+  html[data-jn-mobile-screen=home] #top > :is(.today-column,.home-stage,.home-rail){
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+    gap:var(--jn-hm-gap)!important;order:initial!important;padding-top:0!important;margin:0!important;
+    align-items:start;
+  }
+  html[data-jn-mobile-screen=home] #top > :is(.today-column,.home-stage,.home-rail) > *{
+    min-width:0!important;max-width:100%!important;
+  }
+  html[data-jn-mobile-screen=home] #top > .today-column{
+    grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)!important;align-items:center;
+    column-gap:12px!important;row-gap:var(--jn-hm-gap)!important;
+  }
+  html[data-jn-mobile-screen=home] #top > .today-column > :not(.family-intro,.celestial-panel){
+    grid-column:1/-1!important;
+  }
+  html[data-jn-mobile-screen=home] #top .family-intro{
+    grid-column:1!important;align-self:center;margin:0!important;padding:0!important;
+  }
+  html[data-jn-mobile-screen=home] .family-intro .eyebrow{
+    font-size:9px;letter-spacing:.09em;line-height:1.4;
+  }
+  html[data-jn-mobile-screen=home] .family-intro .eyebrow-line{width:12px;margin-right:5px}
+  html[data-jn-mobile-screen=home] .family-intro h1{
+    font-size:clamp(23px,5.8vw,36px)!important;font-weight:400;line-height:1.16!important;
+    margin:7px 0 5px!important;overflow-wrap:anywhere;letter-spacing:-.025em;
+  }
+  html[data-jn-mobile-screen=home] .family-intro .jn-greeting-name{margin-top:3px}
+  html[data-jn-mobile-screen=home] .family-intro > p{
+    max-width:100%!important;margin:7px 0 0!important;font-size:12px!important;
+    line-height:1.5!important;overflow-wrap:anywhere;
+  }
+  html[data-jn-mobile-screen=home] .family-intro[data-jn-lang=my] .eyebrow{letter-spacing:normal;font-size:11px}
+  html[data-jn-mobile-screen=home] .family-intro[data-jn-lang=my] > p{line-height:1.75!important}
+  html[data-jn-mobile-screen=home] .celestial-panel{
+    grid-column:2!important;align-self:center;position:relative;
+    margin:0!important;padding:5px!important;background:var(--jn-hm-panel);
+    border:1px solid var(--line);border-radius:16px;box-sizing:border-box;min-width:0;
+  }
+  /* Preserve the semantic sky title and dynamic clock; omit the duplicate visible title. */
+  html[data-jn-mobile-screen=home] .celestial-top{
+    position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;
+    padding:0!important;overflow:hidden!important;clip-path:inset(50%);
+  }
+  html[data-jn-mobile-screen=home] #jn-sky{
+    width:100%!important;max-width:100%!important;margin:0!important;border-radius:12px;
+  }
+  html[data-jn-mobile-screen=home] #jn-sky svg{display:block;width:100%;height:auto}
+  html[data-jn-mobile-screen=home] #jn-landscape-clock{font-size:44px}
+  html[data-jn-mobile-screen=home] #jn-landscape-period{font-size:13px;letter-spacing:1.3px}
+  html[data-jn-mobile-screen=home] #jn-landscape-phase{font-size:13px;letter-spacing:.7px}
+  html[data-jn-mobile-screen=home] .celestial-readout{
+    padding:5px 1px 1px!important;justify-content:center!important;min-width:0;
+  }
+  html[data-jn-mobile-screen=home] #celestial-location{
+    font-size:9px;line-height:1.35;text-align:center;overflow-wrap:anywhere;
+  }
+
+  /* Family Memory is the visual anchor, before the day's planning. */
+  html[data-jn-mobile-screen] #memory.memory-frame{
+    box-sizing:border-box;width:100%!important;max-width:100%!important;min-height:0!important;
+    height:auto!important;margin:0!important;border-radius:var(--jn-hm-radius);isolation:isolate;
+  }
+  html[data-jn-mobile-screen] #memory .memory-content{
+    box-sizing:border-box;min-height:clamp(224px,58vw,350px)!important;height:auto!important;
+    padding:clamp(14px,4vw,24px)!important;gap:12px;
+  }
+  html[data-jn-mobile-screen] #memory .memory-topline{gap:6px;flex-wrap:wrap}
+  html[data-jn-mobile-screen] #memory .memory-topline .glass-button{min-height:44px;padding-inline:12px}
+  html[data-jn-mobile-screen] #memory .memory-copy h2{
+    font-size:clamp(26px,6.6vw,42px)!important;line-height:1.12!important;
+    overflow-wrap:anywhere;margin:5px 0 8px;
+  }
+  html[data-jn-mobile-screen] #memory .memory-meta{flex-wrap:wrap;gap:5px 9px}
+  html[data-jn-mobile-screen] #memory .memory-bottom{align-items:center;gap:6px}
+  html[data-jn-mobile-screen] #memory .slideshow-controls button{min-width:44px;min-height:44px}
+  html[data-jn-mobile-screen] #memory .memory-credit{min-width:0}
+  html[data-jn-mobile-screen] #memory .memory-copy .eyebrow{font-size:9px}
+
+  /* Useful family information, in quiet, coherent surfaces. */
+  html[data-jn-mobile-screen=home] #top :is(#agenda,.family-card,#jn-v718-preview,.meal-card,.jn-v6-card){
+    margin:0!important;box-sizing:border-box;padding:14px!important;
+    border-radius:var(--jn-hm-radius)!important;border:1px solid var(--line)!important;
+    background:var(--jn-hm-panel);box-shadow:none;
+    min-width:0;max-width:100%;
+  }
+  html[data-jn-mobile-screen=home] #top :is(.section-head,.compact-head){
+    align-items:center;gap:8px;margin-bottom:10px!important;min-width:0;
+  }
+  html[data-jn-mobile-screen=home] #top :is(.section-head,.compact-head) > div{min-width:0}
+  html[data-jn-mobile-screen=home] #top :is(.section-head h2,.jn-preview-header h2,.jn-v6-card h3){
+    font-family:var(--serif);font-weight:400;font-size:clamp(19px,4.8vw,24px)!important;
+    line-height:1.3!important;overflow-wrap:anywhere;
+  }
+  html[data-jn-mobile-screen=home] #top :is(.section-head .eyebrow,.jn-v6-card .eyebrow){
+    font-size:9px;letter-spacing:.1em;line-height:1.4;
+  }
+  html[data-jn-mobile-screen=home] #top :lang(my).eyebrow{letter-spacing:normal}
+  html[data-jn-mobile-screen=home] #top .section-head button{flex-shrink:0}
+  html[data-jn-mobile-screen] #agenda{width:100%!important;max-width:100%!important}
+  html[data-jn-mobile-screen] #agenda .date-panel{
+    width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;border:0!important;
+  }
+  html[data-jn-mobile-screen] #agenda .date-panel .section-head{
+    position:relative;display:flex!important;justify-content:space-between;align-items:center;
+    width:100%!important;max-width:100%!important;padding:0!important;
+  }
+  html[data-jn-mobile-screen] #agenda .month-controls{
+    position:static!important;inset:auto!important;display:flex!important;gap:2px!important;flex-shrink:0;
+  }
+  html[data-jn-mobile-screen] #agenda .month-controls button{min-height:44px;min-width:38px;font-size:19px}
+  html[data-jn-mobile-screen] #week-row{
+    width:100%!important;max-width:100%!important;display:grid!important;
+    grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:2px!important;
+  }
+  html[data-jn-mobile-screen] #week-row .week-day{
+    min-width:0!important;max-width:100%!important;width:100%!important;
+    min-height:52px;padding:5px 0!important;gap:4px!important;border-radius:10px;
+  }
+  html[data-jn-mobile-screen] #week-row .week-day > *{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  html[data-jn-mobile-screen] #week-row .week-day strong{font-size:15px}
+  html[data-jn-mobile-screen] #week-row .week-day small{font-size:9px;letter-spacing:0}
+  html[data-jn-mobile-screen] #week-row .jn-v714-lunar{font-size:9px;line-height:1.25}
+  html[data-jn-mobile-screen] #agenda .jn-today-bridge{
+    display:flex!important;align-items:center;justify-content:center;margin:3px 0 10px!important;
+  }
+  html[data-jn-mobile-screen] #agenda .jn-today-bridge button{min-height:44px;font-size:12px}
+  html[data-jn-mobile-screen] #agenda .jn-planning-grid{
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px!important;
+    width:100%!important;max-width:100%!important;margin:0!important;
+  }
+  html[data-jn-mobile-screen] #agenda :is(.jn-planning-tasks,.upcoming-panel){
+    min-width:0;max-width:100%;margin:0!important;padding:12px 0 0!important;border-top:1px solid var(--line)!important;
+  }
+  html[data-jn-mobile-screen] #agenda #agenda-list{
+    min-height:0!important;max-height:250px;overflow-y:auto;overscroll-behavior-y:auto;
+    margin:8px 0!important;min-width:0;
+  }
+  html[data-jn-mobile-screen] #agenda .agenda-item{min-width:0;gap:8px}
+  html[data-jn-mobile-screen] #agenda .agenda-time{white-space:nowrap;font-size:11px}
+  html[data-jn-mobile-screen] #agenda .agenda-item p{overflow-wrap:anywhere}
+  html[data-jn-mobile-screen] #agenda .upcoming-list{gap:8px}
+  html[data-jn-mobile-screen] #agenda .upcoming-row{min-width:0;min-height:44px}
+  html[data-jn-mobile-screen] #agenda :is(.jn-calendar-link,.add-plan-row button){min-height:44px}
+  html[data-jn-mobile-screen] #agenda .add-plan-row{flex-wrap:wrap}
+
+  /* Family members are people, not a feed. A compact, readable two-column list. */
+  html[data-jn-mobile-screen=home] .family-card .member-list{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px 10px!important;
+  }
+  html[data-jn-mobile-screen=home] .family-card .member-row{
+    min-width:0!important;display:flex!important;align-items:center;gap:8px!important;
+    padding:7px 0!important;min-height:46px;justify-content:flex-start!important;
+  }
+  html[data-jn-mobile-screen=home] .family-card .member-row .avatar{
+    width:34px!important;height:34px!important;flex:0 0 34px!important;
+  }
+  html[data-jn-mobile-screen=home] .family-card .member-row > span:last-child{min-width:0}
+  html[data-jn-mobile-screen=home] .family-card .member-row strong{font-size:12px;overflow-wrap:anywhere}
+  html[data-jn-mobile-screen=home] .family-card .member-row small{font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+  html[data-jn-mobile-screen=home] .family-card .jn-presence-summary{margin:0 0 8px;font-size:11px}
+  html[data-jn-mobile-screen=home] .family-card :is(.family-link,.icon-button){min-height:44px}
+
+  /* A horizontal glimpse of recent moments, not a second full social feed. */
+  html[data-jn-mobile-screen=home] #jn-v718-preview[hidden]{display:none!important}
+  html[data-jn-mobile-screen=home] #jn-v718-preview .jn-preview-header h2{margin:4px 0 12px}
+  html[data-jn-mobile-screen=home] #jn-v718-preview .jn-preview-grid{
+    display:grid!important;grid-template-columns:none!important;grid-auto-flow:column;
+    grid-auto-columns:min(78%,240px);gap:10px!important;min-width:0;max-width:100%;
+    overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;
+    padding:1px 0 8px;scrollbar-width:thin;
+  }
+  html[data-jn-mobile-screen=home] #jn-v718-preview .jn-preview-post{
+    min-width:0;scroll-snap-align:start;overflow:hidden;background:var(--surface-soft);
+    border:1px solid var(--line);border-radius:14px;padding:9px;
+  }
+  html[data-jn-mobile-screen=home] #jn-v718-preview :is(.jn-preview-photo,.jn-preview-note){
+    display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;
+    margin:0 0 9px!important;overflow:hidden;
+  }
+  html[data-jn-mobile-screen=home] #jn-v718-preview .jn-preview-note{
+    display:flex;align-items:center;justify-content:center;background:var(--surface-solid);padding:10px;
+  }
+  html[data-jn-mobile-screen=home] #jn-v718-preview .jn-preview-post p{
+    min-height:0!important;overflow-wrap:anywhere;line-height:1.5;
+  }
+  html[data-jn-mobile-screen=home] #jn-v718-preview .jn-preview-meta{flex-wrap:wrap;gap:7px}
+  html[data-jn-mobile-screen=home] #jn-v718-preview .jn-preview-footer{margin-top:8px}
+
+  /* Existing room artwork and destinations. No invented rooms or asset requests. */
+  html[data-jn-mobile-screen=home] #jn-v702-spaces{margin:0!important;min-width:0}
+  html[data-jn-mobile-screen=home] #jn-v702-spaces > h2{
+    font-family:var(--serif);font-size:22px;font-weight:400;margin:0 0 12px;
+  }
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .jn-v702-grid{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:10px!important;grid-auto-rows:auto!important;min-width:0;
+  }
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .jn-v702-tile{
+    position:relative;display:grid;align-content:end;min-width:0;min-height:112px;
+    grid-column:auto!important;grid-row:auto!important;overflow:hidden;
+    box-sizing:border-box;border:1px solid var(--line);border-radius:16px;background-color:var(--surface-solid);
+  }
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .jn-v702-tile:not(.jn-v702-goals) .jn-v719-copy{
+    display:none!important;
+  }
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .jn-v702-tile > .room-card{
+    display:block!important;position:relative;width:100%!important;min-width:0!important;
+    height:100%!important;min-height:112px!important;margin:0!important;border-radius:inherit!important;
+  }
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .room-card .room-label{
+    display:block!important;padding:0!important;max-width:calc(100% - 32px);left:10px;bottom:12px;z-index:3;
+  }
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .room-card .room-label small{display:none!important}
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .room-card .room-label strong{display:block!important;font-size:16px;line-height:1.25}
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .jn-v702-context{display:none!important}
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .jn-v702-label{
+    position:relative!important;inset:auto!important;display:block!important;margin:0!important;z-index:2;
+    padding:11px!important;max-width:100%;font-size:15px!important;line-height:1.4;
+    overflow-wrap:anywhere;color:var(--text);background:var(--surface);
+  }
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .jn-v702-tile[role=button]{cursor:pointer}
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .jn-v702-tile[role=button]:focus-visible{
+    outline:2px solid var(--champagne);outline-offset:2px;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-home-layout=ready] .jn-v702-family{display:none!important}
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .jn-v702-goals{
+    grid-column:1/-1!important;min-height:0;display:block;border:0!important;
+  }
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .jn-v702-goals > .jn-v719-copy{display:none!important}
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .jn-v702-goals > .jn-v6-card{width:100%!important;height:auto!important}
+
+  /* Daily life: meal, whiteboard, tasks and goals use the same quiet surface. */
+  html[data-jn-mobile-screen=home] .home-rail .preferences-panel{display:none!important}
+  html[data-jn-mobile-screen=home] .home-rail .meal-card{min-height:0!important}
+  html[data-jn-mobile-screen=home] .meal-card h2{
+    font-family:var(--serif);font-size:22px!important;line-height:1.3;
+  }
+  html[data-jn-mobile-screen=home] .meal-card .meal-orbit{max-width:100%;flex-shrink:0}
+  html[data-jn-mobile-screen=home] .meal-card .quiet-button{min-height:44px}
+  html[data-jn-mobile-screen=home] .jn-v6-feature-stack{
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:var(--jn-hm-gap)!important;
+    min-width:0;
+  }
+  html[data-jn-mobile-screen=home] .jn-v6-card h3{margin:5px 0 10px!important}
+  html[data-jn-mobile-screen=home] .jn-v6-card p{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+  html[data-jn-mobile-screen=home] .jn-v6-card .jn-v6-note{
+    padding:10px;margin:7px 0;border-radius:10px;background:var(--surface-soft);
+  }
+  html[data-jn-mobile-screen=home] .jn-v6-card .jn-v6-task{
+    display:flex;align-items:center;gap:9px;min-height:44px;border-bottom:1px solid var(--line);font-size:13px;
+  }
+  html[data-jn-mobile-screen=home] .jn-v6-check{
+    display:grid;place-items:center;flex:0 0 16px;width:16px;height:16px;
+    border:1px solid var(--line-strong,var(--line));border-radius:4px;color:var(--champagne);
+  }
+  html[data-jn-mobile-screen=home] .jn-v6-card .jn-v6-action{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;
+    color:var(--champagne);font-size:12px;margin-top:7px;
+  }
+  html[data-jn-mobile-screen=home] .jn-v6-progress{
+    height:5px;background:var(--surface-soft);border-radius:6px;overflow:hidden;margin:12px 0;
+  }
+  html[data-jn-mobile-screen=home] .jn-v6-progress span{display:block;height:100%;width:65%;background:var(--champagne)}
+  html[data-jn-mobile-screen=home] .jn-v6-kitchen-actions{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+    border-top:1px solid var(--line);padding-top:10px;margin-top:10px;
+  }
+  html[data-jn-mobile-screen=home] .jn-v6-kitchen-actions .jn-v6-kitchen-action{
+    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;
+    min-height:52px;min-width:0;text-align:center;font-size:10px;overflow-wrap:anywhere;
+  }
+  html[data-jn-mobile-screen=home] .jn-v6-kitchen-actions svg{width:20px;height:20px;stroke:currentColor;fill:none}
+  html[data-jn-mobile-screen=home] .site-footer{display:none!important}
+  html[data-jn-mobile-screen] .site-footer{box-sizing:border-box}
+  html[data-jn-mobile-screen] #jn-hm-preview .notification-item{align-items:flex-start;overflow-wrap:anywhere}
+  html[data-jn-mobile-screen] #jn-hm-preview .notification-item strong{font-size:14px}
+  html[data-jn-mobile-screen] #jn-hm-preview .notification-item small{font-size:12px}
+}
+/* Compact phones: the brand stays accessible, full wordmark on wider phones. */
+@media(max-width:599px){
+  html[data-jn-mobile-screen] #site-header .space-selector > span:nth-child(2){
+    display:block!important;position:absolute!important;width:1px!important;height:1px!important;
+    margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);
+  }
+}
+@media(max-width:459px){
+  html[data-jn-mobile-screen] #site-header .brand-wordmark{
+    position:absolute!important;width:1px!important;height:1px!important;
+    margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);
+  }
+}
+@media(max-width:359px){
+  html[data-jn-mobile-screen] #site-header{padding-inline:5px!important;gap:2px!important}
+  html[data-jn-mobile-screen] #site-header .jn-header-controls{gap:2px!important}
+  html[data-jn-mobile-screen] #site-header .jn-theme-toggle{width:78px!important;min-width:78px!important}
+  html[data-jn-mobile-screen] #site-header .jn-language-toggle{width:58px!important;min-width:58px!important}
+  html[data-jn-mobile-screen=home] .family-intro .eyebrow{font-size:8px}
+  html[data-jn-mobile-screen=home] #top > .today-column{column-gap:8px!important}
+  html[data-jn-mobile-screen=home] #top :is(#agenda,.family-card,#jn-v718-preview,.meal-card,.jn-v6-card){padding:11px!important}
+}
+@media(min-width:640px) and (max-width:1199px){
+  html[data-jn-mobile-screen=home] #top > .today-column{column-gap:18px!important}
+  html[data-jn-mobile-screen=home] #top #agenda .jn-planning-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html[data-jn-mobile-screen=home] #jn-v718-preview .jn-preview-grid{
+    grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    overflow:visible;
+  }
+  html[data-jn-mobile-screen=home] .jn-v6-feature-stack{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .jn-v702-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(min-width:900px) and (max-width:1199px){
+  html[data-jn-mobile-screen=home] #top{
+    grid-template-columns:minmax(0,1.16fr) minmax(0,1fr)!important;
+  }
+  html[data-jn-mobile-screen=home] #top > .today-column{grid-column:1}
+  html[data-jn-mobile-screen=home] #top > .home-stage{grid-column:2}
+  html[data-jn-mobile-screen=home] #top > .home-rail{
+    grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)!important;
+  }
+  html[data-jn-mobile-screen=home] #top #agenda .jn-planning-grid{grid-template-columns:minmax(0,1fr)!important}
+  html[data-jn-mobile-screen=home] #jn-v718-preview .jn-preview-grid{
+    grid-auto-flow:column;grid-auto-columns:min(78%,230px);grid-template-columns:none!important;overflow-x:auto;
+  }
+  html[data-jn-mobile-screen=home] #jn-v702-spaces .jn-v702-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+
+/* JN-HM026 — Calm Home hierarchy and utility header. Mobile only. */
+@media(max-width:1199px){
+  /* A real header, not a floating toolbar over the greeting. The dock remains fixed. */
+  html[data-jn-mobile-screen] #site-header{
+    position:relative!important;top:auto!important;inset-block-start:auto!important;
+    margin:6px 0 14px!important;padding:4px 6px 8px!important;
+    min-height:54px!important;border:0!important;border-bottom:1px solid var(--line)!important;
+    border-radius:0!important;background:transparent!important;box-shadow:none!important;
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;gap:6px!important;
+    grid-template-columns:minmax(0,1fr) auto!important;z-index:50;
+  }
+  html[data-jn-mobile-screen] #site-header > .brand{gap:6px!important;max-width:100%!important;min-width:0!important}
+  html[data-jn-mobile-screen] #site-header .brand-wordmark{
+    position:static!important;width:auto!important;height:auto!important;margin:0!important;
+    overflow:visible!important;clip-path:none!important;
+    display:block!important;font-size:clamp(17px,4.6vw,22px)!important;white-space:nowrap;
+  }
+  html[data-jn-mobile-screen] #site-header > .header-actions{gap:6px!important}
+  html[data-jn-mobile-screen] #site-header .space-selector{
+    display:inline-flex!important;align-items:center;justify-content:center;
+    min-width:44px!important;min-height:44px!important;max-width:124px!important;
+    border:1px solid var(--line)!important;border-radius:24px!important;
+    background:var(--surface)!important;padding:4px 9px!important;gap:5px!important;
+  }
+  html[data-jn-mobile-screen] #site-header .space-selector > span:nth-child(2){
+    display:block!important;position:static!important;width:auto!important;height:auto!important;
+    margin:0!important;clip-path:none!important;max-width:73px!important;
+    overflow:hidden!important;text-overflow:ellipsis;white-space:nowrap;font-size:11px;
+  }
+  html[data-jn-mobile-screen] #site-header .profile-button{
+    min-width:44px!important;min-height:44px!important;padding:3px!important;
+    border-radius:50%!important;background:transparent!important;border:0!important;
+  }
+  html[data-jn-mobile-screen] #site-header :is(.space-selector,.profile-button):focus:not(:focus-visible){
+    outline:none!important;box-shadow:none!important;
+  }
+  html[data-jn-mobile-screen] #site-header .popover{
+    top:calc(100% + 4px)!important;right:0!important;width:min(320px,100%)!important;
+    max-width:100%!important;border-radius:18px!important;padding:14px!important;
+    background:var(--surface-solid)!important;z-index:55;
+    max-height:calc(100dvh - 100px);overflow:auto;box-sizing:border-box;
+  }
+  /* Actual existing switch controls, relocated into the profile menu. */
+  html[data-jn-mobile-screen] #profile-popover .jn-hm-preferences{
+    display:grid;gap:4px;padding:10px 0;margin:8px 0;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  }
+  html[data-jn-mobile-screen] #profile-popover .jn-hm-pref-row{
+    min-height:48px;display:grid;grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;gap:10px;font-size:13px;color:var(--text);
+  }
+  html[data-jn-mobile-screen] #profile-popover .jn-hm-pref-label{line-height:1.45;overflow-wrap:anywhere}
+  html[data-jn-mobile-screen] #profile-popover .jn-header-controls{display:none!important}
+  html[data-jn-mobile-screen] #profile-popover .jn-hm-pref-options{
+    display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft);
+  }
+  html[data-jn-mobile-screen] #profile-popover .jn-hm-pref-options button{
+    min-width:44px;min-height:44px;display:grid;place-items:center;padding:4px 7px;
+    border:0;border-radius:11px;background:transparent;color:var(--muted);
+    font:inherit;font-size:12px;cursor:pointer;
+  }
+  html[data-jn-mobile-screen] #profile-popover .jn-hm-pref-options button[aria-pressed=true]{
+    background:var(--surface-solid);color:var(--champagne);box-shadow:0 1px 4px #0001;
+  }
+  html[data-jn-mobile-screen] #profile-popover .jn-hm-pref-options button svg{width:19px;height:19px}
+  html[data-jn-mobile-screen] #profile-popover .popover-link{min-height:44px}
+  html[data-jn-mobile-screen] #profile-popover .motion-row{gap:8px;flex-wrap:wrap}
+  html[data-jn-mobile-screen] #profile-popover .motion-row button{min-height:38px}
+
+  /* Home: greet and glance at the sky, then the memory. */
+  html[data-jn-mobile-screen=home]{--jn-hm-gap:14px}
+  html[data-jn-mobile-screen=home] #top > .today-column{
+    grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)!important;
+    align-items:center;column-gap:12px!important;row-gap:14px!important;
+  }
+  html[data-jn-mobile-screen=home] .family-intro .eyebrow{
+    font-size:9px!important;letter-spacing:.08em!important;
+  }
+  html[data-jn-mobile-screen=home] .family-intro[data-jn-lang=my] .eyebrow{letter-spacing:normal!important}
+  html[data-jn-mobile-screen=home] .family-intro h1{
+    font-size:clamp(23px,5.8vw,34px)!important;line-height:1.23!important;margin:5px 0 4px!important;
+  }
+  html[data-jn-mobile-screen=home] .family-intro > p{font-size:12px!important;margin:5px 0 0!important}
+  html[data-jn-mobile-screen=home] .celestial-panel{
+    width:100%!important;max-width:230px!important;justify-self:end;align-self:center;
+    padding:4px!important;border-radius:15px!important;
+  }
+  html[data-jn-mobile-screen=home] .celestial-readout{padding-top:4px!important}
+  html[data-jn-mobile-screen=home] #celestial-location{font-size:9px!important}
+  html[data-jn-mobile-screen=home] #jn-landscape-clock{font-size:48px!important}
+  html[data-jn-mobile-screen=home] #jn-landscape-period{font-size:14px!important}
+  html[data-jn-mobile-screen=home] #jn-landscape-phase{font-size:13px!important}
+
+  /* Existing memory photo, fewer overlays. Keep full-size previous/next targets. */
+  html[data-jn-mobile-screen] #memory .memory-content{
+    min-height:clamp(230px,58vw,350px)!important;gap:9px!important;
+    padding:13px!important;justify-content:space-between!important;
+  }
+  html[data-jn-mobile-screen] #memory .memory-wash{
+    background:linear-gradient(180deg,rgba(12,18,21,.42),transparent 35%),
+      linear-gradient(0deg,rgba(11,17,19,.82),rgba(12,16,19,.24) 55%,transparent 80%)!important;
+  }
+  html[data-jn-mobile-screen] #memory .memory-topline{
+    flex-wrap:nowrap!important;align-items:center;gap:8px!important;
+  }
+  html[data-jn-mobile-screen] #memory .memory-reason{
+    font-size:9px!important;letter-spacing:.09em;line-height:1.3;min-width:0;
+  }
+  html[data-jn-mobile-screen] #memory .memory-topline .glass-button{
+    min-height:36px!important;min-width:44px!important;padding:7px 10px!important;flex-shrink:0;
+    font-size:11px!important;line-height:1.2;background:rgba(12,17,20,.55)!important;
+    border:1px solid #ffffff30!important;box-shadow:none!important;backdrop-filter:none!important;
+    border-radius:20px!important;color:#fffdf7!important;
+  }
+  html[data-jn-mobile-screen] #memory .memory-copy{margin-top:auto!important;min-width:0}
+  html[data-jn-mobile-screen] #memory .memory-copy > .eyebrow{display:none!important}
+  html[data-jn-mobile-screen] #memory .memory-copy h2{
+    font-size:clamp(27px,6.8vw,38px)!important;line-height:1.12!important;margin:0 0 5px!important;
+    letter-spacing:-.025em!important;color:#fffdf7!important;
+  }
+  html[data-jn-mobile-screen] #memory .memory-meta{font-size:11px!important;color:#fffdf7!important;line-height:1.4}
+  html[data-jn-mobile-screen] #memory .memory-bottom{
+    justify-content:flex-end!important;gap:6px!important;min-height:44px!important;
+  }
+  html[data-jn-mobile-screen] #memory .memory-credit{margin-right:auto}
+  html[data-jn-mobile-screen] #memory .slideshow-controls{
+    display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:1px!important;
+    min-width:0!important;max-width:100%!important;width:auto!important;
+  }
+  /* If the counter could not be attached, small dots remain operational. */
+  html[data-jn-mobile-screen] #memory .slideshow-controls .memory-indicators button{
+    display:inline-block!important;width:6px!important;height:6px!important;
+    min-height:0!important;min-width:0!important;padding:0!important;margin:0!important;border:0!important;
+    border-radius:50%!important;background:#ffffff74!important;
+  }
+  html[data-jn-mobile-screen] #memory .slideshow-controls .memory-indicators button.is-active{
+    width:15px!important;border-radius:4px!important;background:#e7c981!important;
+  }
+  html[data-jn-mobile-screen] #memory[data-jn-hm-counter=ready] .memory-indicators{display:none!important}
+  html[data-jn-mobile-screen] #memory .jn-hm-memory-count{
+    min-width:42px;text-align:center;font:600 12px/1.2 var(--sans);font-variant-numeric:tabular-nums;color:#fffdf7;
+  }
+  html[data-jn-mobile-screen] #memory .slideshow-controls button[data-action]{
+    display:grid!important;place-items:center!important;width:44px!important;height:44px!important;
+    min-width:44px!important;min-height:44px!important;padding:0!important;margin:0!important;
+    background:transparent!important;border:0!important;border-radius:12px!important;box-shadow:none!important;
+  }
+  html[data-jn-mobile-screen] #memory .slideshow-controls button[data-action] svg{
+    display:block!important;width:17px!important;height:17px!important;stroke:currentColor!important;
+  }
+  html[data-jn-mobile-screen] #memory .slideshow-controls button[data-action]:focus:not(:focus-visible){outline:0!important}
+  html[data-jn-mobile-screen] #memory .slideshow-controls button[data-action]:focus-visible{outline:2px solid #e7c981!important;outline-offset:-3px!important}
+
+  /* Real family members directly below the memory. Horizontal, compact, no omissions. */
+  html[data-jn-mobile-screen=home] #top .family-card{
+    padding:12px!important;overflow:hidden;
+  }
+  html[data-jn-mobile-screen=home] .family-card .section-head{margin-bottom:5px!important}
+  html[data-jn-mobile-screen=home] .family-card .jn-presence-summary{margin:0 0 5px!important}
+  html[data-jn-mobile-screen=home] .family-card .member-list{
+    display:grid!important;grid-template-columns:none!important;grid-auto-flow:column;
+    grid-auto-columns:minmax(68px,21%);gap:5px!important;overflow-x:auto;
+    scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin;
+    padding:6px 2px!important;max-width:100%;min-width:0;
+  }
+  html[data-jn-mobile-screen=home] .family-card .member-row{
+    display:flex!important;flex-direction:column!important;justify-content:flex-start!important;
+    align-items:center!important;text-align:center;gap:5px!important;padding:2px!important;
+    min-width:0!important;min-height:72px!important;scroll-snap-align:start;
+  }
+  html[data-jn-mobile-screen=home] .family-card .member-row .avatar{
+    width:39px!important;height:39px!important;flex:0 0 39px!important;
+  }
+  html[data-jn-mobile-screen=home] .family-card .member-row > span:last-child{width:100%;min-width:0;text-align:center}
+  html[data-jn-mobile-screen=home] .family-card .member-row strong{font-size:11px!important;line-height:1.3!important}
+  html[data-jn-mobile-screen=home] .family-card .member-row small{font-size:9px!important;line-height:1.35!important}
+  html[data-jn-mobile-screen=home] .family-card .family-link{margin-top:2px!important;min-height:36px}
+
+  /* Home calendar = glance + selected-day events. Full planner is a separate route. */
+  html[data-jn-mobile-screen=home] #top #agenda{padding:12px!important}
+  html[data-jn-mobile-screen=home] #agenda .date-panel .section-head{margin:0 0 5px!important}
+  html[data-jn-mobile-screen=home] #agenda #calendar-title{
+    font-size:20px!important;line-height:1.25!important;letter-spacing:normal!important;margin:2px 0!important;
+  }
+  html[data-jn-mobile-screen=home] #agenda .date-panel .month-controls button{
+    min-width:34px!important;min-height:44px!important;padding:0!important;
+  }
+  html[data-jn-mobile-screen=home] #agenda #week-row{margin:3px 0 0!important;gap:2px!important}
+  html[data-jn-mobile-screen=home] #agenda #week-row .week-day{
+    display:grid!important;align-content:center!important;justify-content:center!important;
+    min-height:64px!important;height:auto!important;max-height:none!important;
+    padding:5px 1px!important;gap:3px!important;border-radius:10px!important;
+  }
+  html[data-jn-mobile-screen=home] #agenda #week-row :is(.jn-v714-number,.week-day > strong){
+    font-size:19px!important;line-height:1.15!important;font-weight:500!important;
+  }
+  html[data-jn-mobile-screen=home] #agenda #week-row :is(.jn-v714-weekday,.week-day > small){
+    font-size:9px!important;line-height:1.2!important;letter-spacing:0!important;
+  }
+  html[data-jn-mobile-screen=home] #agenda #week-row .jn-v714-lunar,
+  html[data-jn-mobile-screen=home] #agenda #week-row .jn-v714-lunar *{
+    font-size:8px!important;line-height:1.25!important;letter-spacing:0!important;
+  }
+  html[data-jn-mobile-screen=home] #agenda #week-row .jn-v714-dots{min-height:5px!important;margin:0!important;padding:0!important}
+  html[data-jn-mobile-screen=home] #agenda .jn-today-bridge{
+    display:flex!important;align-items:center!important;justify-content:space-between!important;
+    gap:8px!important;margin:4px 0!important;padding:0!important;
+  }
+  html[data-jn-mobile-screen=home] #agenda .jn-today-bridge::before,
+  html[data-jn-mobile-screen=home] #agenda .jn-today-bridge::after{display:none!important}
+  html[data-jn-mobile-screen=home] #agenda .jn-today-bridge :is(button,.jn-hm-calendar-open){
+    display:inline-flex!important;align-items:center;gap:5px;min-height:44px!important;
+    width:auto!important;max-width:100%!important;margin:0!important;padding:5px 2px!important;
+    border:0!important;background:transparent!important;box-shadow:none!important;font-size:11px!important;
+  }
+  html[data-jn-mobile-screen=home] #agenda .jn-hm-calendar-open{color:var(--champagne);text-align:right}
+  html[data-jn-mobile-screen=home] #agenda .jn-hm-calendar-open svg{
+    width:15px;height:15px;stroke:currentColor;fill:none;flex-shrink:0;
+  }
+  html[data-jn-mobile-screen=home] #agenda .jn-planning-grid{grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+  html[data-jn-mobile-screen=home] #agenda .jn-planning-tasks{padding:8px 0 0!important}
+  html[data-jn-mobile-screen=home] #agenda .jn-planning-tasks .section-head{margin:0 0 4px!important}
+  html[data-jn-mobile-screen=home] #agenda .jn-planning-tasks .section-head .eyebrow{display:none!important}
+  html[data-jn-mobile-screen=home] #agenda #agenda-title{font-size:17px!important;line-height:1.3!important;margin:0!important}
+  html[data-jn-mobile-screen=home] #agenda #agenda-list{
+    max-height:128px!important;min-height:0!important;height:auto!important;overflow-y:auto!important;
+    margin:4px 0!important;overscroll-behavior-y:contain;scrollbar-width:thin;
+  }
+  html[data-jn-mobile-screen=home] #agenda .agenda-item{min-height:40px!important;padding-block:5px!important}
+  /* Hide only when the full-calendar shortcut was installed; planner route unaffected. */
+  html[data-jn-mobile-screen=home] #agenda[data-jn-hm-calendar=ready] .upcoming-panel{display:none!important}
+  html[data-jn-mobile-screen=home] #agenda[data-jn-hm-calendar=ready] .add-plan-row{display:none!important}
+  html[data-jn-mobile-screen]:not([data-jn-mobile-screen=home]) .jn-hm-calendar-open{display:none!important}
+}
+@media(max-width:354px){
+  html[data-jn-mobile-screen] #site-header .space-selector > span:nth-child(2){
+    position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;
+    overflow:hidden!important;clip-path:inset(50%)!important;
+  }
+  html[data-jn-mobile-screen] #site-header .space-selector{min-width:44px!important;padding:4px 6px!important}
+  html[data-jn-mobile-screen=home] #top > .today-column{column-gap:8px!important}
+}
+
+/* JN-HM027 — Reversible Living Home trial, mobile only. */
+.jn-lh-quick,.jn-lh-footer,.jn-lh-family-link,.jn-lh-back-row{display:none}
+@media(max-width:1199px){
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready]{
+   --jn-lh-gap:9px;
+   display:block!important;width:min(100%,680px)!important;max-width:680px!important;
+   margin-inline:auto!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] > :is(.home-stage,.home-rail){
+   display:none!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] > .today-column{
+   display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)!important;
+   gap:var(--jn-lh-gap)!important;align-items:center;
+   width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .today-column > #agenda{display:none!important}
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-intro{
+   min-width:0!important;align-self:center;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-intro h1{
+   font-size:clamp(22px,5.7vw,34px)!important;line-height:1.18!important;margin:4px 0 2px!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-intro > p{
+   font-size:11px!important;line-height:1.45!important;margin:5px 0 0!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-intro .eyebrow{
+   font-size:8.5px!important;line-height:1.3;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .celestial-panel{
+   max-width:154px!important;padding:4px!important;border-radius:14px!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] #celestial-location{
+   font-size:8px!important;line-height:1.1!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] #memory.memory-frame{
+   border-radius:20px!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] #memory .memory-content{
+   min-height:clamp(192px,27dvh,280px)!important;padding:11px 12px 7px!important;gap:4px!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] #memory .memory-copy h2{
+   font-size:clamp(24px,6.3vw,36px)!important;line-height:1.13!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] #memory .memory-meta{
+   font-size:10px!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] #memory .memory-bottom{
+   min-height:44px!important;align-self:stretch;justify-content:flex-end!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-quick{
+   display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+   grid-column:1/-1!important;min-width:0;
+ }
+ html[data-jn-mobile-screen] .jn-lh-card,html[data-jn-mobile-screen] .jn-lh-link{
+   color:var(--text);background:var(--surface-solid);border:1px solid var(--line);
+   border-radius:16px;box-sizing:border-box;min-width:0;text-align:left;
+   font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;
+ }
+ html[data-jn-mobile-screen] .jn-lh-card{
+   display:grid;grid-template-columns:20px minmax(0,1fr) 14px;
+   grid-template-areas:"icon label arrow" "value value value" "meta meta meta";
+   align-items:center;align-content:center;column-gap:6px;row-gap:4px;
+   min-height:83px;padding:10px 9px;
+ }
+ html[data-jn-mobile-screen] .jn-lh-icon{grid-area:icon;display:grid;place-items:center;color:var(--champagne)}
+ html[data-jn-mobile-screen] .jn-lh-icon svg{display:block;width:18px;height:18px}
+ html[data-jn-mobile-screen] .jn-lh-arrow{grid-area:arrow;display:grid;place-items:center;color:var(--muted)}
+ html[data-jn-mobile-screen] .jn-lh-arrow svg{display:block;width:14px;height:14px}
+ html[data-jn-mobile-screen] .jn-lh-label{
+   grid-area:label;min-width:0;font-size:11px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;
+ }
+ html[data-jn-mobile-screen] .jn-lh-value{
+   grid-area:value;min-width:0;font-family:var(--serif);font-size:15px;line-height:1.26;font-weight:400;
+   overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+ }
+ html[data-jn-mobile-screen] .jn-lh-meta{
+   grid-area:meta;font-size:10px;line-height:1.3;color:var(--muted);
+ }
+ html[data-jn-mobile-screen] :is(.jn-lh-value,.jn-lh-meta)[hidden]{display:none!important}
+ html[data-jn-mobile-screen] :is(.jn-lh-card,.jn-lh-link,.jn-lh-back):focus-visible{
+   outline:2px solid var(--champagne);outline-offset:2px;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-family-link{
+   display:flex!important;justify-content:flex-end;grid-column:1/-1!important;
+   margin-bottom:-9px!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-family-link .jn-lh-link{
+   border:0;background:transparent;padding:0 4px;min-height:44px;width:100%;
+ }
+ html[data-jn-mobile-screen] .jn-lh-link{
+   display:inline-grid;grid-template-columns:20px minmax(0,1fr) 14px;grid-template-areas:"icon label arrow";
+   gap:6px;align-items:center;padding:6px 10px;min-height:44px;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-card{
+   padding:6px 8px!important;min-width:0;background:transparent!important;border:0!important;
+   overflow:hidden;margin:0!important;grid-column:1/-1!important;box-shadow:none!important;
+ }
+ /* Presence information remains available in the dedicated family view. Home is a glance. */
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-card :is(.section-head,.jn-presence-summary,.family-link){display:none!important}
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-card .member-list{
+   grid-auto-columns:minmax(57px,18%)!important;gap:4px!important;padding:5px 2px!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-card .member-row{
+   min-height:0!important;gap:4px!important;padding:1px!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-card .member-row .avatar{
+   width:33px!important;height:33px!important;flex-basis:33px!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-card .member-row strong{
+   font-size:10px!important;line-height:1.2!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-card .member-row small{display:none!important}
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-footer{
+   display:flex!important;justify-content:center;grid-column:1/-1!important;margin:0!important;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-footer .jn-lh-link{
+   align-items:center;min-height:44px;border:0;background:transparent;color:var(--muted);
+ }
+ html[data-jn-mobile-screen] .jn-lh-back-row:not([hidden]){
+   display:flex!important;align-items:center;width:100%;padding:0 0 8px;
+ }
+ html[data-jn-mobile-screen] .jn-lh-back{
+   border:0;background:transparent;color:var(--champagne);min-height:44px;
+   padding:0 10px;font:inherit;cursor:pointer;
+ }
+ html[data-jn-mobile-screen] .jn-lh-back{display:inline-flex;align-items:center;gap:6px}
+ html[data-jn-mobile-screen] .jn-lh-back svg{width:18px;height:18px}
+ html[data-jn-mobile-screen=home] .jn-lh-back-row{display:none!important}
+ html[data-jn-mobile-screen=home] .app-shell{
+   padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important;
+ }
+ html[data-jn-mobile-screen=home] #site-header{margin-bottom:9px!important}
+
+ /* More Spaces and Family are real detail surfaces with their original nodes restored. */
+ html[data-jn-mobile-screen=family] #top.home-shell > .home-rail,
+ html[data-jn-mobile-screen=spaces] #top.home-shell > :is(.home-stage,.home-rail){
+   display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px!important;
+   padding:0!important;margin:0 0 14px!important;min-width:0;max-width:100%;
+ }
+ html[data-jn-mobile-screen=family] #top > .home-rail > :not(.family-card){display:none!important}
+ html[data-jn-mobile-screen=spaces] #top > .home-stage > :not(#jn-v702-spaces,#jn-v718-preview){display:none!important}
+ html[data-jn-mobile-screen=spaces] #top > .home-rail > .family-card{display:none!important}
+ html[data-jn-mobile-screen=spaces] #top #jn-v718-preview[hidden]{display:none!important}
+ html[data-jn-mobile-screen=family] #top .family-card,
+ html[data-jn-mobile-screen=spaces] #top :is(.meal-card,.jn-v6-card,#jn-v718-preview){
+   box-sizing:border-box;min-width:0;max-width:100%;padding:14px!important;margin:0!important;
+   border-radius:18px!important;border:1px solid var(--line)!important;background:var(--surface-solid);
+ }
+ html[data-jn-mobile-screen=family] #top .family-card .member-list{
+   display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px;
+ }
+ html[data-jn-mobile-screen=family] #top .family-card .member-row{
+   display:flex!important;align-items:center;gap:8px;min-width:0;min-height:54px;
+ }
+ html[data-jn-mobile-screen=family] #top .family-card .member-row .avatar{width:37px;height:37px;flex:0 0 37px}
+ html[data-jn-mobile-screen=family] #top .family-card .member-row > span:last-child{min-width:0;overflow-wrap:anywhere}
+ html[data-jn-mobile-screen=spaces] #jn-v702-spaces{min-width:0}
+ html[data-jn-mobile-screen=spaces] #jn-v702-spaces .jn-v702-grid{
+   display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:auto!important;gap:10px!important;
+ }
+ html[data-jn-mobile-screen=spaces] #jn-v702-spaces .jn-v702-tile{
+   position:relative;display:grid;align-content:end;min-width:0;min-height:114px;overflow:hidden;
+   border-radius:16px;border:1px solid var(--line);background-color:var(--surface-solid);
+   grid-column:auto!important;grid-row:auto!important;
+ }
+ html[data-jn-mobile-screen=spaces] #jn-v702-spaces .jn-v719-copy{display:none!important}
+ html[data-jn-mobile-screen=spaces] #jn-v702-spaces .jn-v702-context{display:none!important}
+ html[data-jn-mobile-screen=spaces] #jn-v702-spaces .jn-v702-tile .room-card{
+   display:block!important;width:100%!important;min-width:0!important;min-height:114px!important;margin:0!important;
+ }
+ html[data-jn-mobile-screen=spaces] #jn-v702-spaces .room-card .room-label{
+   display:block!important;z-index:3;max-width:calc(100% - 30px);
+ }
+ html[data-jn-mobile-screen=spaces] #jn-v702-spaces .room-card .room-label small{display:none!important}
+ html[data-jn-mobile-screen=spaces] #jn-v702-spaces .room-card .room-label strong{font-size:15px}
+ html[data-jn-mobile-screen=spaces] #jn-v702-spaces .jn-v702-label{
+   display:block!important;position:relative!important;inset:auto!important;z-index:2;
+   padding:10px;color:var(--text);background:var(--surface);font-size:14px;line-height:1.4;
+ }
+ html[data-jn-mobile-screen=spaces] #jn-v702-spaces .jn-v702-family{display:none!important}
+ html[data-jn-mobile-screen=spaces] #jn-v702-spaces .jn-v702-goals{grid-column:1/-1!important;display:block;min-height:0}
+ html[data-jn-mobile-screen=spaces] .jn-v6-feature-stack{display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px}
+ html[data-jn-mobile-screen=spaces] .jn-v6-card h3{font-family:var(--serif);font-size:21px;margin:6px 0 10px;font-weight:400}
+ html[data-jn-mobile-screen=spaces] .jn-v6-note{background:var(--surface-soft);border-radius:10px;padding:10px;margin:6px 0}
+ html[data-jn-mobile-screen=spaces] .jn-v6-task{
+   display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid var(--line);
+ }
+ html[data-jn-mobile-screen=spaces] .jn-v6-check{width:16px;height:16px;flex:0 0 16px;display:grid;place-items:center;border:1px solid var(--line);border-radius:4px}
+ html[data-jn-mobile-screen=spaces] .jn-v6-action{display:flex;justify-content:space-between;align-items:center;min-height:44px;color:var(--champagne)}
+ html[data-jn-mobile-screen=spaces] .jn-v6-progress{height:5px;border-radius:6px;background:var(--surface-soft);overflow:hidden;margin:10px 0}
+ html[data-jn-mobile-screen=spaces] .jn-v6-progress span{display:block;width:65%;height:100%;background:var(--champagne)}
+ html[data-jn-mobile-screen=spaces] #jn-v718-preview .jn-preview-grid{
+   display:grid!important;grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:min(75%,250px);
+   overflow-x:auto;min-width:0;max-width:100%;gap:10px;scroll-snap-type:x proximity;
+ }
+ html[data-jn-mobile-screen=spaces] #jn-v718-preview .jn-preview-post{
+   min-width:0;scroll-snap-align:start;border-radius:12px;padding:8px;background:var(--surface-soft);
+ }
+ html[data-jn-mobile-screen=spaces] #jn-v718-preview :is(.jn-preview-photo,.jn-preview-note){
+   width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;overflow:hidden;
+ }
+ html[data-jn-mobile-screen=spaces] #top .preferences-panel{display:none!important}
+ /* The prototype no longer needs the theme description panel; controls remain in Profile. */
+ html[data-jn-mobile-screen] #top .jn-lh-card svg{flex-shrink:0}
+}
+@media(max-width:359px){
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready]{
+   --jn-lh-gap:7px;
+ }
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .celestial-panel{max-width:130px!important}
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] #memory .memory-content{min-height:192px!important}
+ html[data-jn-mobile-screen=home] .jn-lh-card{min-height:76px;padding:8px}
+}
+@media(min-width:640px) and (max-width:1199px){
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .celestial-panel{max-width:180px!important}
+ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-card .member-list{
+   grid-auto-columns:minmax(65px,13%)!important;
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ ::view-transition-group(jn-living-card){animation-duration:280ms;animation-timing-function:cubic-bezier(.2,.7,.25,1)}
+ ::view-transition-old(jn-living-card),::view-transition-new(jn-living-card){animation-duration:240ms}
+}
+
+@media(max-width:1199px){html[data-jn-mobile-screen] :is(.jn-lh-card,.jn-lh-link)[hidden]{display:none!important}}
+
+@media(max-width:1199px){html[data-jn-mobile-screen=home] .jn-lh-card[data-emphasis=true]{border-color:color-mix(in srgb,var(--champagne) 48%,var(--line));background:color-mix(in srgb,var(--champagne) 5%,var(--surface-solid));}}
+
+/* JN-HM028 — Clear glass dock with one-click Family Connect on Home. */
+@media(max-width:1199px){
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-family-link{
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    align-items:center;gap:8px!important;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-family-link > .jn-lh-link{
+    min-width:0;min-height:44px!important;padding:3px 5px!important;gap:4px;
+    width:100%;grid-template-columns:18px minmax(0,1fr) 12px;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-family-link > [data-living-route=familyConnect]{
+    background:color-mix(in srgb,var(--champagne) 8%,var(--surface-solid))!important;
+    border:1px solid color-mix(in srgb,var(--champagne) 35%,var(--line))!important;
+    border-radius:14px!important;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-family-link > [data-living-route=familyConnect] .jn-lh-label{
+    color:var(--text);font-weight:650;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-family-link > .jn-lh-link[hidden]{display:none!important}
+  html[data-jn-mobile-screen=familyConnect] #jn-hm-preview{
+    border:1px solid var(--line);background:var(--surface-solid);padding:18px!important;
+    width:100%;max-width:480px;box-sizing:border-box;margin:0 auto!important;border-radius:20px;
+  }
+  html[data-jn-mobile-screen=familyConnect] #jn-hm-preview > h2{
+    margin:0 0 10px;font-family:var(--serif);font-size:clamp(22px,5.8vw,28px);font-weight:400;
+  }
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-intro{
+    margin:0 0 18px;font-size:13px;line-height:1.7;color:var(--text);
+  }
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-options{display:grid;gap:10px}
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-option{
+    display:flex;align-items:center;gap:10px;text-align:left;color:var(--muted);
+    min-height:58px;padding:11px;border:1px solid var(--line);border-radius:14px;
+    background:var(--surface-soft);font:inherit;font-size:13px;
+  }
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-option:disabled{opacity:.68;cursor:not-allowed}
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-option-icon{
+    display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;color:var(--champagne);
+  }
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-option-icon svg{width:20px;height:20px}
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-status{
+    margin:15px 0 0;font-size:11px;color:var(--muted);line-height:1.6;
+  }
+
+  /* Clear Liquid Glass: original 4-button dock and its 2-action surface share one frosted shell.
+     High-contrast glyphs, calm gold indication, no additional navigation item. */
+  html[data-jn-mobile-screen] #jn-mobile-dock{
+    --jn-glass-ink:#394844;
+    --jn-glass-active:#80591f;
+    --jn-glass-border:rgba(255,255,255,.74);
+    --jn-glass-high:rgba(255,255,255,.39);
+    --jn-glass-low:rgba(239,237,229,.10);
+    --jn-glass-tint:rgba(248,246,240,.55);
+    --jn-glass-fallback:rgba(248,246,240,.95);
+    --jn-glass-divider:rgba(72,80,77,.17);
+    --jn-glass-active-fill:rgba(199,166,111,.17);
+    --jn-glass-shadow:rgba(43,51,48,.16);
+    isolation:isolate;
+    padding:5px!important;
+    border:1px solid var(--jn-glass-border)!important;
+    border-radius:32px!important;
+    background:var(--jn-glass-fallback)!important;
+    box-shadow:0 7px 22px var(--jn-glass-shadow),inset 0 1px 0 rgba(255,255,255,.48),
+      inset 0 -1px 0 rgba(77,91,84,.09)!important;
+    color:var(--jn-glass-ink)!important;
+  }
+  html[data-jn-mobile-screen][data-theme=night] #jn-mobile-dock{
+    --jn-glass-ink:#e0e7e9;
+    --jn-glass-active:#f1d398;
+    --jn-glass-border:rgba(224,239,250,.27);
+    --jn-glass-high:rgba(222,237,246,.13);
+    --jn-glass-low:rgba(8,14,22,.11);
+    --jn-glass-tint:rgba(27,35,46,.57);
+    --jn-glass-fallback:rgba(32,41,53,.96);
+    --jn-glass-divider:rgba(224,239,250,.16);
+    --jn-glass-active-fill:rgba(199,166,111,.15);
+    --jn-glass-shadow:rgba(0,0,0,.33);
+  }
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    html[data-jn-mobile-screen] #jn-mobile-dock{
+      background:linear-gradient(165deg,var(--jn-glass-high),transparent 48%,var(--jn-glass-low)),var(--jn-glass-tint)!important;
+      backdrop-filter:blur(18px) saturate(150%)!important;
+      -webkit-backdrop-filter:blur(18px) saturate(150%)!important;
+    }
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar{
+    gap:4px!important;position:relative;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar > button{
+    border:1px solid transparent!important;min-height:48px!important;min-width:44px!important;
+    background:transparent!important;box-shadow:none!important;
+    color:var(--jn-glass-ink)!important;outline:0!important;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar > button[aria-current=page]{
+    color:var(--jn-glass-active)!important;
+    border-color:color-mix(in srgb,var(--jn-glass-active) 19%,transparent)!important;
+    background:linear-gradient(170deg,var(--jn-glass-high),var(--jn-glass-active-fill))!important;
+    box-shadow:inset 0 1px 0 var(--jn-glass-high),0 1px 4px #0001!important;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar > button[aria-expanded=true]:not([aria-current=page]){
+    color:var(--jn-glass-active)!important;
+    border-color:color-mix(in srgb,var(--jn-glass-active) 25%,transparent)!important;
+    background:var(--jn-glass-active-fill)!important;
+    box-shadow:none!important;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar > button:focus-visible,
+  html[data-jn-mobile-screen] #jn-mobile-dock #jn-hm-actions button:focus-visible{
+    outline:2px solid var(--jn-glass-active)!important;outline-offset:-3px!important;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar > button svg{
+    width:25px;height:25px;stroke:currentColor;filter:drop-shadow(0 1px 1px rgba(0,0,0,.10));
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock #jn-hm-actions .jn-hm-track{
+    border-bottom:1px solid var(--jn-glass-divider)!important;
+    padding:5px 5px 8px!important;gap:6px!important;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock #jn-hm-actions button{
+    min-height:70px!important;
+    background:transparent!important;color:var(--jn-glass-ink)!important;
+    border:1px solid transparent!important;border-radius:20px!important;box-shadow:none!important;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock #jn-hm-actions button:active{
+    background:var(--jn-glass-active-fill)!important;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock #jn-hm-actions svg{
+    color:var(--jn-glass-active)!important;width:26px;height:26px;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock #jn-hm-actions span{
+    color:var(--jn-glass-ink)!important;font-weight:550;
+  }
+}
+@media(max-width:1199px) and (prefers-reduced-transparency:reduce){
+  html[data-jn-mobile-screen] #jn-mobile-dock{
+    background:var(--jn-glass-fallback)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+}
+
+/* JN-HM029 — genuinely clear glass + original Memory dot/line indicators. */
+@media(max-width:1199px){
+  html[data-jn-mobile-screen] #jn-mobile-dock{
+    --jn-glass-ink:#263c36;
+    --jn-glass-active:#78531c;
+    --jn-glass-border:rgba(123,138,128,.39);
+    --jn-glass-high:rgba(255,255,255,.26);
+    --jn-glass-low:rgba(32,43,38,.035);
+    --jn-glass-tint:rgba(255,255,255,.10);
+    --jn-glass-active-fill:rgba(199,166,111,.13);
+    --jn-glass-shadow:rgba(35,48,41,.15);
+    border:1px solid var(--jn-glass-border)!important;
+    box-shadow:0 7px 20px var(--jn-glass-shadow),
+      0 0 0 1px rgba(255,255,255,.19),
+      inset 0 1px 0 rgba(255,255,255,.80),
+      inset 0 -1px 0 rgba(75,96,84,.13)!important;
+    background:var(--jn-glass-fallback)!important;
+  }
+  html[data-jn-mobile-screen][data-theme=night] #jn-mobile-dock{
+    --jn-glass-ink:#eef2f2;
+    --jn-glass-active:#f3d79b;
+    --jn-glass-border:rgba(224,239,250,.34);
+    --jn-glass-high:rgba(225,239,247,.12);
+    --jn-glass-low:rgba(8,14,22,.045);
+    --jn-glass-tint:rgba(25,34,45,.15);
+    --jn-glass-active-fill:rgba(199,166,111,.13);
+    --jn-glass-shadow:rgba(0,0,0,.36);
+    box-shadow:0 7px 20px var(--jn-glass-shadow),
+      inset 0 1px 0 rgba(236,246,253,.43),
+      inset 0 -1px 0 rgba(0,0,0,.18)!important;
+  }
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    html[data-jn-mobile-screen] #jn-mobile-dock{
+      /* Very light tint. Blur is deliberately low so the real backing remains recognisable. */
+      background:linear-gradient(170deg,var(--jn-glass-high) 0%,transparent 30%,transparent 72%,var(--jn-glass-low) 100%),var(--jn-glass-tint)!important;
+      backdrop-filter:blur(3px) saturate(125%)!important;
+      -webkit-backdrop-filter:blur(3px) saturate(125%)!important;
+    }
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar > button[aria-current=page]{
+    background:var(--jn-glass-active-fill)!important;
+    border-color:color-mix(in srgb,var(--jn-glass-active) 25%,transparent)!important;
+    box-shadow:inset 0 1px 0 var(--jn-glass-high)!important;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar > button[aria-expanded=true]:not([aria-current=page]){
+    background:transparent!important;
+    border-color:color-mix(in srgb,var(--jn-glass-active) 32%,transparent)!important;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar > button svg{
+    filter:drop-shadow(0 0 1px rgba(255,255,255,.65))!important;
+  }
+  html[data-jn-mobile-screen][data-theme=night] #jn-mobile-dock .jn-hm-bar > button svg{
+    filter:drop-shadow(0 1px 2px rgba(0,0,0,.60))!important;
+  }
+  /* The expandable action row is still the same translucent shell, not an opaque card. */
+  html[data-jn-mobile-screen] #jn-mobile-dock #jn-hm-actions,
+  html[data-jn-mobile-screen] #jn-mobile-dock #jn-hm-actions .jn-hm-track{
+    background:transparent!important;box-shadow:none!important;
+  }
+
+  /* Use actual original clickable slide indicators, not a second index/counter. */
+  html[data-jn-mobile-screen] #memory .jn-hm-memory-count{display:none!important}
+  html[data-jn-mobile-screen] #memory #memory-indicators{
+    display:flex!important;align-items:center!important;justify-content:flex-start!important;
+    gap:0!important;margin:0!important;padding:0!important;min-width:0!important;
+    max-width:100%!important;overflow-x:auto;scrollbar-width:none;
+    overscroll-behavior-x:contain;
+  }
+  html[data-jn-mobile-screen] #memory #memory-indicators::-webkit-scrollbar{display:none}
+  html[data-jn-mobile-screen] #memory .slideshow-controls #memory-indicators button{
+    /* Small visual dot, larger transparent hit area. */
+    position:relative!important;display:grid!important;place-items:center!important;
+    flex:0 0 22px!important;width:22px!important;min-width:22px!important;max-width:22px!important;
+    height:44px!important;min-height:44px!important;max-height:44px!important;
+    margin:0!important;padding:0!important;
+    border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;
+    color:inherit!important;
+  }
+  html[data-jn-mobile-screen] #memory .slideshow-controls #memory-indicators button::before{
+    content:"";display:block;width:5px;height:5px;border-radius:50%;
+    background:rgba(255,255,255,.60);box-shadow:0 1px 2px #0004;
+  }
+  html[data-jn-mobile-screen] #memory .slideshow-controls #memory-indicators button:is(.is-active,[aria-current=true],[aria-selected=true])::before{
+    width:16px;height:5px;border-radius:5px;background:#e7c981;
+  }
+  html[data-jn-mobile-screen] #memory .slideshow-controls #memory-indicators button:focus-visible{
+    outline:2px solid #e7c981!important;outline-offset:-4px!important;
+  }
+  html[data-jn-mobile-screen] #memory .slideshow-controls #memory-indicators button:focus:not(:focus-visible){outline:0!important}
+  html[data-jn-mobile-screen] #memory .slideshow-controls{
+    flex:0 1 auto!important;gap:1px!important;max-width:100%!important;
+  }
+  html[data-jn-mobile-screen] #memory .slideshow-controls button[data-action]{flex:0 0 44px!important}
+}
+@media(max-width:1199px) and (prefers-reduced-transparency:reduce){
+  html[data-jn-mobile-screen] #jn-mobile-dock{
+    background:var(--jn-glass-fallback)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+}
+
+/* JN-HM030 — signature icons, coherent artwork and shared clear-glass surfaces. */
+@media(max-width:1199px){
+  html[data-jn-mobile-screen]{
+    --jn-hm-glass-tint:rgba(255,255,255,.13);
+    --jn-hm-glass-edge:rgba(111,131,118,.35);
+    --jn-hm-glass-high:rgba(255,255,255,.76);
+    --jn-hm-glass-low:rgba(50,70,58,.05);
+    --jn-hm-glass-shadow:rgba(35,48,41,.13);
+    --jn-hm-glass-menu:rgba(247,246,239,.76);
+    --jn-hm-glass-selected:rgba(180,142,77,.16);
+  }
+  html[data-jn-mobile-screen][data-theme=night]{
+    --jn-hm-glass-tint:rgba(27,36,48,.15);
+    --jn-hm-glass-edge:rgba(223,239,250,.30);
+    --jn-hm-glass-high:rgba(233,246,255,.32);
+    --jn-hm-glass-low:rgba(0,0,0,.07);
+    --jn-hm-glass-shadow:rgba(0,0,0,.28);
+    --jn-hm-glass-menu:rgba(25,34,46,.78);
+    --jn-hm-glass-selected:rgba(199,166,111,.17);
+  }
+  /* Header remains in normal flow, so it cannot cover greeting/clock. */
+  html[data-jn-mobile-screen] #site-header{
+    border:1px solid var(--jn-hm-glass-edge)!important;
+    border-radius:22px!important;padding:5px 8px!important;
+    background:var(--surface-solid)!important;
+    box-shadow:0 5px 16px var(--jn-hm-glass-shadow),inset 0 1px 0 var(--jn-hm-glass-high)!important;
+  }
+  html[data-jn-mobile-screen] #site-header :is(.space-selector,.profile-button),
+  html[data-jn-mobile-screen] .jn-lh-back,
+  html[data-jn-mobile-screen] #top .jn-lh-family-link > .jn-lh-link,
+  html[data-jn-mobile-screen] #top .jn-lh-footer > .jn-lh-link,
+  html[data-jn-mobile-screen] #top .jn-lh-quick > .jn-lh-card{
+    border:1px solid var(--jn-hm-glass-edge)!important;
+    background:var(--surface-solid)!important;
+    box-shadow:0 2px 8px var(--jn-hm-glass-shadow),inset 0 1px 0 var(--jn-hm-glass-high)!important;
+  }
+  html[data-jn-mobile-screen] #site-header .popover{
+    border:1px solid var(--jn-hm-glass-edge)!important;
+    background:var(--surface-solid)!important;
+    box-shadow:0 12px 32px var(--jn-hm-glass-shadow),inset 0 1px 0 var(--jn-hm-glass-high)!important;
+  }
+  html[data-jn-mobile-screen] #profile-popover .jn-hm-pref-options{
+    background:transparent!important;border-color:var(--jn-hm-glass-edge)!important;
+  }
+  html[data-jn-mobile-screen] #profile-popover .jn-hm-pref-options button[aria-pressed=true]{
+    background:var(--jn-hm-glass-selected)!important;
+    box-shadow:inset 0 1px 0 var(--jn-hm-glass-high)!important;
+  }
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    html[data-jn-mobile-screen] #site-header,
+    html[data-jn-mobile-screen] .jn-lh-back,
+    html[data-jn-mobile-screen] #top .jn-lh-family-link > .jn-lh-link,
+    html[data-jn-mobile-screen] #top .jn-lh-footer > .jn-lh-link,
+    html[data-jn-mobile-screen] #top .jn-lh-quick > .jn-lh-card{
+      background:linear-gradient(165deg,var(--jn-hm-glass-low),transparent 40%),var(--jn-hm-glass-tint)!important;
+      backdrop-filter:blur(4px) saturate(125%)!important;
+      -webkit-backdrop-filter:blur(4px) saturate(125%)!important;
+    }
+    /* Avoid nested backdrop roots in the header and preserve readable popover content. */
+    html[data-jn-mobile-screen] #site-header :is(.space-selector,.profile-button){
+      background:var(--jn-hm-glass-tint)!important;
+    }
+    html[data-jn-mobile-screen] #site-header .popover{
+      background:var(--jn-hm-glass-menu)!important;
+      backdrop-filter:blur(10px) saturate(125%)!important;
+      -webkit-backdrop-filter:blur(10px) saturate(125%)!important;
+    }
+    html[data-jn-mobile-screen] #memory .memory-topline .glass-button,
+    html[data-jn-mobile-screen] #memory .slideshow-controls{
+      background:rgba(15,22,25,.18)!important;
+      backdrop-filter:blur(3px) saturate(125%)!important;
+      -webkit-backdrop-filter:blur(3px) saturate(125%)!important;
+    }
+  }
+  html[data-jn-mobile-screen] #memory .memory-topline .glass-button,
+  html[data-jn-mobile-screen] #memory .slideshow-controls{
+    border:1px solid rgba(255,255,255,.38)!important;
+    border-radius:24px!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 2px 9px #0002!important;
+    color:#fffdf7!important;
+  }
+  html[data-jn-mobile-screen] #memory .memory-topline .glass-button{min-height:44px!important}
+  html[data-jn-mobile-screen] #memory .slideshow-controls{padding-inline:2px!important}
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar > button svg{width:27px!important;height:27px!important;stroke-width:1.6}
+  html[data-jn-mobile-screen] #jn-mobile-dock #jn-hm-actions svg{width:28px!important;height:28px!important}
+
+  /* Room artwork is preserved. Only the title treatment and tile geometry change. */
+  html[data-jn-mobile-screen] #jn-v702-spaces .jn-v702-grid > .jn-v702-tile:not(.jn-v702-goals):not(.jn-v702-family){
+    position:relative!important;display:block!important;isolation:isolate;
+    aspect-ratio:1.53;min-height:108px!important;min-width:0;
+    overflow:hidden!important;border-radius:16px!important;border:1px solid var(--jn-hm-glass-edge)!important;
+    background-size:cover!important;background-position:center!important;
+    box-shadow:0 2px 8px var(--jn-hm-glass-shadow)!important;
+  }
+  html[data-jn-mobile-screen] #jn-v702-spaces .jn-v702-tile:not(.jn-v702-goals) > .room-card{
+    position:absolute!important;inset:0!important;display:block!important;
+    width:100%!important;height:100%!important;min-height:0!important;
+    margin:0!important;padding:0!important;border:0!important;border-radius:inherit!important;overflow:hidden!important;
+  }
+  html[data-jn-mobile-screen] #jn-v702-spaces .room-card .room-image{
+    position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+    background-size:cover!important;background-position:center!important;
+  }
+  html[data-jn-mobile-screen] #jn-v702-spaces .room-card .room-overlay{opacity:0!important}
+  html[data-jn-mobile-screen] #jn-v702-spaces .jn-space-wash{
+    position:absolute!important;inset:0!important;z-index:2;pointer-events:none;
+    display:block!important;border-radius:inherit;
+    background:linear-gradient(180deg,transparent 36%,rgba(9,14,17,.24) 60%,rgba(9,14,17,.85) 100%)!important;
+  }
+  html[data-jn-mobile-screen] #jn-v702-spaces :is(.jn-v702-label,.room-card .room-label){
+    position:absolute!important;inset:auto 10px 10px!important;display:block!important;z-index:3!important;
+    width:auto!important;max-width:none!important;margin:0!important;padding:0!important;
+    border:0!important;background:transparent!important;box-shadow:none!important;
+    color:#fffdf7!important;font-family:var(--serif,serif)!important;font-size:clamp(15px,3.5vw,19px)!important;
+    font-weight:400!important;line-height:1.24!important;letter-spacing:normal!important;
+    text-align:left!important;text-shadow:0 1px 4px #000a;overflow-wrap:anywhere;white-space:normal!important;
+  }
+  html[data-jn-mobile-screen] #jn-v702-spaces .room-card .room-label strong{
+    font:inherit!important;color:inherit!important;display:block!important;white-space:normal!important;
+  }
+  html[data-jn-mobile-screen] #jn-v702-spaces .room-card :is(.room-arrow,.room-label small),
+  html[data-jn-mobile-screen] #jn-v702-spaces .jn-v702-tile:not(.jn-v702-goals) :is(.jn-v719-copy,.jn-v702-context){display:none!important}
+  html[data-jn-mobile-screen] #jn-v702-spaces > h2{
+    font-family:var(--serif,serif)!important;font-weight:400!important;font-size:clamp(22px,5vw,28px)!important;
+  }
+  html[data-jn-mobile-screen] #jn-v702-spaces .jn-v702-goals{
+    border:1px solid var(--jn-hm-glass-edge)!important;border-radius:16px!important;overflow:hidden!important;
+  }
+  html[data-jn-mobile-screen] #jn-v702-spaces .jn-v702-goals > .jn-v6-card{
+    border:0!important;border-radius:inherit!important;box-shadow:none!important;
+  }
+  html[lang=my][data-jn-mobile-screen] #jn-v702-spaces :is(.jn-v702-label,.room-card .room-label),
+  html[lang=my][data-jn-mobile-screen] #jn-v702-spaces > h2,
+  html[lang=my][data-jn-mobile-screen] #jn-v702-spaces .jn-v702-goals h3,
+  html[lang=my][data-jn-mobile-screen] #jn-v718-preview .jn-preview-header h2{
+    font-family:MyanmarPauklay,"JN Pauklay",var(--sans,sans-serif)!important;line-height:1.5!important;letter-spacing:normal!important;
+  }
+  html[lang=my][data-jn-mobile-screen] #jn-v702-spaces :is(.jn-v702-label,.room-card .room-label){
+    font-size:clamp(13px,3.2vw,17px)!important;
+  }
+}
+@media(max-width:1199px) and (prefers-reduced-transparency:reduce){
+  html[data-jn-mobile-screen] #site-header,
+  html[data-jn-mobile-screen] #site-header :is(.space-selector,.profile-button,.popover),
+  html[data-jn-mobile-screen] .jn-lh-back,
+  html[data-jn-mobile-screen] #top :is(.jn-lh-link,.jn-lh-card){
+    background:var(--surface-solid)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+  html[data-jn-mobile-screen] #memory :is(.memory-topline .glass-button,.slideshow-controls){
+    background:#20282c!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+}
+@media(max-width:1199px){
+  html[data-jn-mobile-screen] #jn-v702-spaces .jn-v702-grid > .jn-v702-tile[hidden]{display:none!important}
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-family-link > .jn-lh-link{
+    border:1px solid var(--jn-hm-glass-edge)!important;
+    border-radius:14px!important;background:var(--surface-solid)!important;
+  }
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-family-link > .jn-lh-link{
+      background:var(--jn-hm-glass-tint)!important;
+    }
+    html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-family-link > [data-living-route=familyConnect]{
+      border-color:color-mix(in srgb,var(--champagne) 48%,var(--jn-hm-glass-edge))!important;
+      background:var(--jn-hm-glass-selected)!important;
+    }
+  }
+}
+@media(max-width:1199px) and (prefers-reduced-transparency:reduce){
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-family-link > .jn-lh-link{background:var(--surface-solid)!important}
+}
+/* One visible dock selection: expanded group wins while the actual page remains accessible. */
+@media(max-width:1199px){
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar > button[data-highlight=false]{
+    color:var(--jn-glass-ink)!important;background:transparent!important;
+    border-color:transparent!important;box-shadow:none!important;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar > button[data-highlight=true]{
+    color:var(--jn-glass-active)!important;
+    background:var(--jn-glass-active-fill)!important;
+    border-color:color-mix(in srgb,var(--jn-glass-active) 25%,transparent)!important;
+    box-shadow:inset 0 1px 0 var(--jn-glass-high)!important;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar > button:focus:not(:focus-visible){
+    outline:0!important;
+  }
+  html[data-jn-mobile-screen] #jn-mobile-dock .jn-hm-bar > button:focus-visible{
+    outline:2px solid var(--jn-glass-active)!important;outline-offset:-4px!important;
+  }
+}
+
+/* JN-HM031 — readable Frosted Glass for menus; Clear Glass dock remains unchanged. */
+@media(max-width:1199px){
+  html[data-jn-mobile-screen]{
+    --jn-hm-menu-frost:rgba(247,245,238,.86);
+  }
+  html[data-jn-mobile-screen][data-theme=night]{
+    --jn-hm-menu-frost:rgba(31,39,51,.86);
+  }
+  /* An ancestor backdrop-filter creates a backdrop root, preventing a nested
+     popover from blurring the page. The in-flow header keeps its glass tint,
+     border and highlights, without creating that root. */
+  html[data-jn-mobile-screen] #site-header,
+  html[data-jn-mobile-screen] #site-header .header-actions{
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+  html[data-jn-mobile-screen] #site-header .popover{
+    background:var(--surface-solid,#f7f5ee)!important;
+    box-shadow:0 12px 32px var(--jn-hm-glass-shadow),inset 0 1px 0 var(--jn-hm-glass-high)!important;
+  }
+  html[data-jn-mobile-screen][data-theme=night] #site-header .popover{
+    background:var(--surface-solid,#1f2733)!important;
+  }
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    html[data-jn-mobile-screen] #site-header .popover{
+      background:var(--jn-hm-menu-frost)!important;
+      backdrop-filter:blur(24px) saturate(110%)!important;
+      -webkit-backdrop-filter:blur(24px) saturate(110%)!important;
+    }
+    html[data-jn-mobile-screen][data-theme=night] #site-header .popover{
+      background:var(--jn-hm-menu-frost)!important;
+    }
+  }
+}
+@media(max-width:1199px) and (prefers-reduced-transparency:reduce){
+  html[data-jn-mobile-screen] #site-header .popover{
+    background:#f7f5ee!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+  html[data-jn-mobile-screen][data-theme=night] #site-header .popover{
+    background:#1f2733!important;
+  }
+}
+
+/* JN-HM032 — mobile layout reserve, tidy Home spacing, Family Connect identity card. */
+@media(max-width:1199px){
+  html[data-jn-mobile-screen]{
+    --jn-hm-bottom-reserve:calc(var(--jn-hm-dock-height,64px) + 30px + env(safe-area-inset-bottom,0px));
+    scroll-padding-bottom:var(--jn-hm-bottom-reserve);
+  }
+  html[data-jn-mobile-screen] .app-shell,
+  html[data-jn-mobile-screen=home] .app-shell{
+    padding-bottom:var(--jn-hm-bottom-reserve)!important;
+  }
+  html[data-jn-mobile-screen] #top .jn-lh-footer button,
+  html[data-jn-mobile-screen] #jn-hm-preview :is(button,code){
+    scroll-margin-bottom:var(--jn-hm-bottom-reserve);
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] > .today-column{
+    row-gap:12px!important;column-gap:10px!important;
+    padding-bottom:0!important;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-family-link{
+    margin:0!important;gap:10px!important;align-items:stretch!important;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-family-link > .jn-lh-link{
+    min-height:48px!important;align-items:center!important;padding:6px 8px!important;
+    grid-template-columns:19px minmax(0,1fr) 12px!important;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-quick{
+    align-items:stretch;gap:10px!important;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-quick > .jn-lh-card{
+    align-content:start;min-height:92px!important;padding:10px!important;
+    grid-template-rows:auto auto auto;min-width:0;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-card .jn-lh-label{
+    font-size:12px!important;line-height:1.4!important;overflow-wrap:break-word;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-card .jn-lh-value{
+    font-size:clamp(14px,3vw,17px)!important;line-height:1.35!important;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-card{
+    min-height:0!important;height:auto!important;padding:7px 5px!important;margin:0!important;
+    border:1px solid var(--jn-hm-glass-edge)!important;border-radius:16px!important;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-card .member-list{
+    display:flex!important;gap:6px!important;padding:5px 2px!important;justify-content:flex-start;
+    width:100%!important;box-sizing:border-box!important;margin:0!important;overflow-x:auto!important;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-card .member-row{
+    flex:1 0 61px!important;max-width:106px;min-height:0!important;height:auto!important;
+    padding:5px 1px!important;margin:0!important;justify-content:center!important;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-footer{
+    margin:0!important;justify-content:stretch!important;width:100%;
+  }
+  html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .jn-lh-footer > .jn-lh-link{
+    width:100%!important;min-height:48px!important;padding:7px 12px!important;
+    grid-template-columns:20px minmax(0,1fr) 14px!important;
+    text-align:left!important;box-shadow:none!important;color:var(--text)!important;
+  }
+  html[data-jn-mobile-lang=my][data-jn-mobile-screen] :is(.jn-lh-label,.jn-lh-value,.jn-lh-meta,.jn-hm-pref-label,.jn-fc-intro,.jn-fc-status,.jn-fc-feedback,.jn-fc-identity h3,.jn-fc-option,.jn-fc-copy,.jn-fc-demo),
+  html[data-jn-mobile-lang=my][data-jn-mobile-screen] #jn-hm-preview > h2,
+  html[data-jn-mobile-lang=my][data-jn-mobile-screen] #jn-v702-spaces :is(.jn-v702-label,.room-card .room-label),
+  html[data-jn-mobile-lang=my][data-jn-mobile-screen] #jn-v702-spaces > h2,
+  html[data-jn-mobile-lang=my][data-jn-mobile-screen] #jn-v702-spaces .jn-v702-goals h3,
+  html[data-jn-mobile-lang=my][data-jn-mobile-screen] #jn-v718-preview .jn-preview-header h2{
+    font-family:"JN Pauklay",MyanmarPauklay,var(--sans,sans-serif)!important;line-height:1.55!important;letter-spacing:normal!important;
+  }
+  html[data-jn-mobile-lang=my][data-jn-mobile-screen] #jn-v702-spaces :is(.jn-v702-label,.room-card .room-label){
+    font-size:clamp(13px,3.2vw,17px)!important;
+  }
+  html[data-jn-mobile-screen=familyConnect] #jn-hm-preview{
+    display:block;max-width:480px;width:100%;padding:16px!important;
+    border-radius:20px!important;min-width:0;box-sizing:border-box;
+  }
+  html[data-jn-mobile-screen=familyConnect] #jn-hm-preview[hidden]{display:none!important}
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-identity{
+    text-align:center;display:grid;justify-items:center;gap:9px;padding:16px 12px;
+    border:1px solid var(--line);border-radius:17px;background:var(--surface-soft);
+    min-width:0;box-sizing:border-box;margin:0 0 15px;
+  }
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-identity h3{
+    font:400 20px/1.35 var(--serif,serif);margin:0;color:var(--text);
+  }
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-demo{
+    font-size:11px;color:var(--muted);
+  }
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-qr{
+    display:block;width:min(100%,164px);aspect-ratio:1;border-radius:12px;overflow:hidden;background:#fff;
+    box-shadow:0 3px 12px #0001;
+  }
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-qr svg{display:block;width:100%;height:100%}
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-code-row{
+    display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:100%;min-width:0;
+  }
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-code-row code{
+    font-size:clamp(15px,3.8vw,19px);font-weight:600;letter-spacing:.05em;user-select:all;color:var(--text);
+    overflow-wrap:anywhere;max-width:100%;
+  }
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-copy{
+    min-height:44px;min-width:58px;padding:6px 12px;background:var(--jn-hm-glass-selected);
+    border:1px solid var(--jn-hm-glass-edge);border-radius:12px;color:var(--text);font:inherit;cursor:pointer;
+  }
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-feedback{
+    margin:0;color:var(--muted);font-size:12px;line-height:1.4;
+  }
+  html[data-jn-mobile-screen=familyConnect] .jn-fc-feedback[hidden]{display:none!important}
+}

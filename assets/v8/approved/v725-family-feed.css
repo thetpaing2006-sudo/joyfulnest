@@ -1,0 +1,17 @@
+.jn-v7-feed-view #feed #composer-form{padding:14px;position:relative;align-items:flex-start}
+#feed .jn722-field textarea{resize:none;min-height:52px;max-height:180px;padding:10px 38px 10px 12px}
+#feed .jn722-field:has(.jn722-extra:not([hidden])) textarea{min-height:64px}
+#feed .jn722-photo{position:relative;width:fit-content;max-width:100%;margin-top:8px}
+#feed .jn722-photo img{max-height:240px;max-width:100%;width:auto;height:auto;object-fit:contain}
+#feed .jn722-remove,#feed .jn722-close{position:absolute;top:4px;right:4px;border-radius:50%;width:44px;min-height:44px;padding:0;font-size:22px;background:var(--surface-solid);border:1px solid var(--line)}
+#feed .jn722-close{top:14px;right:14px}
+#feed .jn722-tools{gap:8px;margin-top:8px;align-items:center}
+#feed .jn722-privacy{flex-direction:row;align-items:center;flex-wrap:wrap}
+#feed .jn722-pick,#feed .jn722-submit{border-radius:22px;padding:0 14px}
+#feed .jn722-submit{background:linear-gradient(145deg,#f4dfad,#c6a05b);color:#352810;border:1px solid #c6a05b}
+#feed .jn722-field :focus-visible,#feed .jn725-controls :focus-visible{outline:2px solid #bd9855;outline-offset:3px}
+#feed .jn725-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px}
+#feed .jn725-controls label,#feed .jn725-destination{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#feed .jn725-controls select,#feed .jn725-destination select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface-solid);color:inherit;font:inherit;padding:6px;max-width:100%}
+#feed .jn725-source{display:block;font-size:12px;opacity:.8;margin:6px 0}
+#feed [hidden]{display:none!important}
