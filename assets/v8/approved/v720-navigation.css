@@ -1,0 +1,85 @@
+/* JN-V7.20 — Pure Minimal Header */
+
+@media (min-width: 1200px) {
+  #site-header {
+    display: grid !important;
+    grid-template-columns: max-content minmax(0, 1fr) !important;
+    align-items: center !important;
+    column-gap: 16px !important;
+  }
+
+  #site-header > .top-nav {
+    display: none !important;
+  }
+
+  #site-header > .brand {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    justify-self: start !important;
+    margin: 0 !important;
+  }
+
+  #site-header > .header-actions {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    justify-self: end !important;
+    margin: 0 !important;
+  }
+}
+
+/* Contextual Back Navigation */
+
+#jn-context-back {
+  display: none !important;
+}
+
+@media (min-width: 1200px) {
+  #jn-context-back:not([hidden]) {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 44px;
+    margin: 0 0 18px;
+    padding: 0 4px;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: inherit;
+    opacity: .72;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 250ms ease, opacity 250ms ease;
+  }
+
+  #jn-context-back:hover {
+    color: #c4aa73 !important;
+    opacity: 1;
+  }
+
+  #jn-context-back svg {
+    transition: transform 250ms ease;
+  }
+
+  #jn-context-back:hover svg {
+    transform: translateX(-3px);
+  }
+
+  #jn-context-back:lang(my) {
+    font-family: "JN Pauklay", sans-serif;
+  }
+
+  #jn-context-back:focus-visible {
+    outline: 1px solid #c4aa73;
+    outline-offset: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #jn-context-back,
+  #jn-context-back svg {
+    transition: none !important;
+  }
+}

@@ -1,6 +1,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {remapHubPhotoLinksStatement} from './hub-photos.js';
 const src=readFileSync(new URL('./index.js',import.meta.url),'utf8');
 const db0=new DatabaseSync(':memory:');
 db0.exec(`CREATE TABLE family_media(id TEXT,family_id TEXT,album_id TEXT,drive_file_id TEXT,moderation_status TEXT,media_type TEXT,caption TEXT,story TEXT,updated_at TEXT);
@@ -14,6 +15,13 @@ INSERT INTO memory_comments VALUES('c',NULL,'f','drop'),('reply','c','f','drop')
 INSERT INTO memory_reactions VALUES('f','drop','u','heart','1'),('f','keep','u','heart','2'),('f','drop','v','heart','3');
 INSERT INTO app_settings VALUES('hub.memory.post','"drop"','family','f'),('album_cover:f:album','{"id":"drop","crop":{"x":1}}','family','f'),('auth.notification.u.n','{"type":"memory_comment","familyId":"f","mediaId":"drop"}','platform',NULL);
 `);
+// Exercise the same imported V8 multi-photo SQL used by the real handler.
+const links=[{photoId:'photo-1',memoryId:'drop',caption:'first'},{photoId:'photo-2',memoryId:'keep',caption:'second'}];
+const otherLinks=[{photoId:'other-photo',memoryId:'drop',caption:'foreign'}];
+const addLinks=db0.prepare("INSERT INTO app_settings(key,value_json,scope,family_id) VALUES('hub.photos.post',?,'family',?)");
+addLinks.run(JSON.stringify(links),'f');
+addLinks.run(JSON.stringify(otherLinks),'other');
+const getLinks=f=>JSON.parse(db0.prepare("SELECT value_json FROM app_settings WHERE key='hub.photos.post' AND family_id=?").get(f).value_json);
 const db={prepare(sql){return {bind(...args){return {first:async()=>db0.prepare(sql).get(...args),run:()=>({meta:{changes:Number(db0.prepare(sql).run(...args).changes)}})}}}},async batch(stmts){db0.exec('BEGIN');try{const r=stmts.map(x=>x.run());db0.exec('COMMIT');return r}catch(e){db0.exec('ROLLBACK');throw e}}};
 const json=(body,status=200)=>({body,status}),readJson=r=>r.json(), getDriveAccessToken=async()=>'', ensureAlbumHashIndex=async()=>{},markMemoryAlbumNeedsBinding=async()=>{},clearFamilyMediaCache=async()=>{},clearFamilyMemoryListCaches=async()=>{},purgeFamilyMediaWorkerCache=async()=>{};
 let mismatch=true;
@@ -28,6 +36,8 @@ assert.equal(db0.prepare("SELECT count(*) n FROM memory_comments WHERE family_id
 assert.equal(db0.prepare("SELECT parent_id FROM memory_comments WHERE id='reply'").get().parent_id,'c');
 assert.equal(db0.prepare("SELECT count(*) n FROM memory_reactions WHERE media_id='keep'").get().n,2);
 assert.equal(db0.prepare("SELECT value_json FROM app_settings WHERE key='hub.memory.post'").get().value_json,'"keep"');
+assert.deepEqual(getLinks('f'),links.map(photo=>({...photo,memoryId:'keep'})),'V8 photo identities, order and captions survive consolidation');
+assert.deepEqual(getLinks('other'),otherLinks,'foreign family photo references remain unchanged');
 assert.equal(db0.prepare("SELECT moderation_status FROM family_media WHERE id='drop'").get().moderation_status,'deleting');
 assert.equal((await fn(req(),{DB:db},{role:'owner',family_id:'f'},{})).status,409);
-console.log('PASS: role, mismatch, merge, reply, unique reaction, hub reference, cleanup, retry');
+console.log('PASS: role, mismatch, merge, reply, unique reaction, legacy and V8 hub references, family isolation, cleanup, retry');

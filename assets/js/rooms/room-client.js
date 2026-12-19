@@ -127,6 +127,7 @@ const agendaHost=document.getElementById("homeTodayEvents");if(agendaHost){agend
 async function loadHub(){const u=user(),seq=++hubToken;if(!u||u.role==="guest")return;layoutHomeColumns();const today=dateKey(new Date()),end=dateKey(addDays(new Date(),6));const todayHost=document.getElementById("homeTodayEvents"),upcoming=document.getElementById("homeUpcomingEvents"),meal=document.getElementById("homeTonightMeal");
  for(const h of [todayHost,upcoming,meal])h.replaceChildren(status(T("Loading…","ဖတ်နေသည်…")));
  const [cal,kitchen,personal]=await Promise.allSettled([request("calendar","?from="+today+"&to="+end),request("kitchen"),request("personal")]);if(seq!==hubToken||user()?.id!==u.id||user()?.familyId!==u.familyId)return;
+ window.JoyfulnestApprovedHome?.receiveRooms(u,cal.status==="fulfilled"?cal.value.events:null,kitchen.status==="fulfilled"?kitchen.value.items:null);
  if(cal.status==="fulfilled"){
   const visible=cal.value.events||[],shared=visible.filter(e=>e.visibility==="family"),members=new Map((cal.value.members||[]).map(m=>[m.id,m.displayName]));
   window.JoyfulnestEditorial?.agenda(shared);
