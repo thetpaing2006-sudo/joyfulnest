@@ -4138,7 +4138,8 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
   };
   const uploadOne=async(file,index)=>{
     try{
-      if(memoryFileMime(file).startsWith("image/")){
+      if(memoryFileMime(file).startsWith("image/") &&
+         window.JN_V8_MEMORY_COMPRESSION_READY === true){
         status.textContent=homeText(
           "Optimizing photo…",
           "ဓာတ်ပုံ အရွယ်အစား လျှော့ချနေပါသည်…"
