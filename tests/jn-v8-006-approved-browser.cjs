@@ -61,6 +61,36 @@ if(process.argv[2]==="--serve"){
  assert.equal(await frame.locator(".member-list .member-row").count(),2);
  assert.equal(await frame.locator("#agenda-list").textContent().then(t=>t.includes("Own task")),false,"Other-member private event must not leak");
  assert.equal(await frame.locator("html").getAttribute("data-theme"),"night");
+ // Restore the original motion row, chevrons, indicators and real layer effects.
+ assert.equal(await frame.locator("html").getAttribute("data-motion"),"normal");
+ assert.equal(await frame.locator("#memory-indicators .memory-indicator").count(),2);
+ assert.equal(await frame.locator('[data-action="memory-prev"] svg path').getAttribute("d"),"M15 5L8 12L15 19");
+ assert.equal(await frame.locator('[data-action="memory-next"] svg path').getAttribute("d"),"M9 5L16 12L9 19");
+ await frame.locator(".profile-button").click();
+ assert.equal(await frame.locator(".profile-button").getAttribute("aria-expanded"),"true");
+ await frame.locator('#profile-popover button[data-motion="cinematic"]').click();
+ assert.equal(await frame.locator("html").getAttribute("data-motion"),"cinematic");
+ assert.equal(await frame.locator('#profile-popover button[data-motion="cinematic"]').getAttribute("aria-pressed"),"true");
+ assert.equal(await page.evaluate(()=>localStorage.getItem("joyfulnest-motion")),"cinematic");
+ await frame.locator(".profile-button").click();
+ await frame.locator('#memory [data-action="memory-next"]').click();
+ await frame.locator('.jn-memory-layer[style*="fixture-second"][style*="opacity: 1"]').waitFor({state:"attached"});
+ assert.equal(await frame.locator('.memory-indicator.is-active').getAttribute("data-memory-index"),"1");
+ const animated=frame.locator('.jn-memory-layer[style*="fixture-second"][style*="opacity: 1"]');
+ assert.equal(await animated.evaluate(e=>getComputedStyle(e).animationName),"jnSlowMemoryZoom");
+ assert.equal(await frame.locator("#memory-title .jn-memory-lens").textContent(),"Together again");
+ await page.emulateMedia({reducedMotion:"reduce"});
+ assert.equal(await animated.evaluate(e=>getComputedStyle(e).animationName),"none");
+ await frame.locator('[data-action="memory-prev"]').click();
+ await frame.locator('.memory-indicator.is-active[data-memory-index="0"]').waitFor({state:"attached"});
+ await page.emulateMedia({reducedMotion:"no-preference"});
+ await frame.locator(".profile-button").click();
+ await frame.locator('#profile-popover button[data-motion="normal"]').click();
+ assert.equal(await frame.locator("html").getAttribute("data-motion"),"normal");
+ assert.equal(await page.evaluate(()=>localStorage.getItem("joyfulnest-motion")),"normal");
+ await frame.locator('#profile-popover button[data-motion="cinematic"]').click();
+ await frame.locator(".profile-button").click();
+
  await frame.locator(".jn-v702-memories").click();assert.equal(await page.evaluate(()=>actions.length),1);
  await frame.locator("#jn-language-toggle").click();await frame.locator("html[lang=my]").waitFor({state:"attached"});
  // The archived mixed-language view retains Marcellus on English room titles.
@@ -79,7 +109,8 @@ if(process.argv[2]==="--serve"){
  await frame.locator(".profile-button").click();await frame.locator('[data-approved-action="logout"]').click();assert.equal(await page.evaluate(()=>actions.at(-1)),"logoutButton");
  await page.setViewportSize({width:390,height:850});await host.waitFor({state:"detached"});
  await page.setViewportSize({width:1440,height:1000});await host.waitFor({state:"visible"});
+ await frame.locator("html[data-motion=cinematic]").waitFor({state:"attached"});
  await page.evaluate(()=>{window.currentJoyfulnestUser.role="guest";window.dispatchEvent(new Event("jn-session-change"))});await host.waitFor({state:"detached"});
- assert.deepEqual(errors,[]);console.log("PASS approved source, real control bridge, theme/language, responsive restoration, private event filtering, guest isolation (offline fixture)");
+ assert.deepEqual(errors,[]);console.log("PASS approved source, motion modes, saved preference, chevrons, indicators, reduced motion, real control bridge, theme/language, responsive restoration, private event filtering, guest isolation (offline fixture)");
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -2,10 +2,13 @@
  * local mock family writes, duplicated API credentials, or backend changes. */
 "use strict";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const state={themeMode:"auto",simulatedMinutes:0,language:"en"};
+// Approved device-local preference; never save it as a family setting.
+function readMotion(){try{return localStorage.getItem("joyfulnest-motion")==="cinematic"?"cinematic":"normal"}catch{return "normal"}}
+const state={themeMode:"auto",simulatedMinutes:0,language:"en",motion:readMotion()};
 let jnAstronomicalTheme=null;
-let model=null,selected=null,memoryIndex=0,memoryKey="",clockTimer,slideTimer,ready=false;
-let photoRequest=0,activeLayer=-1,displayedURL="",pendingURL="",fadeTimer;
+let model=null,selected=null,memoryIndex=0,memoryKey="",clockTimer,ready=false;
+let photoRequest=0,activeLayer=-1,displayedURL="",pendingURL="",fadeTimer,displayedIndex=-1;
+let scheduleRotation=()=>{},stopRotation=()=>{};
 const layers=[];
 const bridge=()=>{try{return parent!==window&&parent.JoyfulnestApprovedHome||null}catch{return null}};
 const action=(name,arg)=>bridge()?.action(window,name,arg);
@@ -19,7 +22,21 @@ const n=(tag,cls,value)=>{const e=document.createElement(tag);if(cls)e.className
 function themeForTime(minutes){return minutes<300||minutes>=1140?"night":minutes<660?"morning":minutes<960?"daylight":"twilight"}
 function formatTime(minutes){return String(Math.floor(minutes/60)%24).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0")}
 function jnStoreIfChanged(){/* The host owns settings; the extracted live clock never writes simulation state. */}
-function applyTheme(){document.documentElement.dataset.theme=state.themeMode==="dark"?"night":state.themeMode==="light"?"daylight":jnAstronomicalTheme||themeForTime(state.simulatedMinutes)}
+function applyTheme(){
+ const root=document.documentElement;
+ root.dataset.theme=state.themeMode==="dark"?"night":state.themeMode==="light"?"daylight":jnAstronomicalTheme||themeForTime(state.simulatedMinutes);
+ if(root.dataset.motion!==state.motion)root.dataset.motion=state.motion;
+ for(const button of $$("button[data-motion]")){
+  const selected=button.dataset.motion===state.motion;
+  button.classList.toggle("is-active",selected);button.setAttribute("aria-pressed",String(selected));
+ }
+}
+function setMotion(mode){
+ if(!["normal","cinematic"].includes(mode)||mode===state.motion)return;
+ state.motion=mode;
+ try{localStorage.setItem("joyfulnest-motion",mode)}catch{/* Preference is usable for the current view. */}
+ applyTheme();jnSyncMemoryMotion();
+}
 function renderLivingGreeting(){if(model)JNGreetingEngine.render({role:["family_admin","parent"].includes(model.role)?"adult":model.role,language:state.language,name:model.name,minutes:state.simulatedMinutes})}
 function tick(){if(!model||document.hidden)return;try{updateCelestial();applyTheme()}catch(e){console.error("Approved clock",e)}}
 function localDate(key,opts){return new Intl.DateTimeFormat(state.language==="my"?"my-MM":"en-US",opts).format(JNCalendarEngine.civilDate(key))}
@@ -41,29 +58,93 @@ function renderRooms(){for(const [i,[key,route]] of tiles.entries()){
  const tile=$(".jn-v702-"+key);if(!tile)continue;tile.dataset.route=route;tile.hidden=key==="finance"&&!model.finance;tile.tabIndex=tile.hidden?-1:0;tile.setAttribute("role","button");tile.setAttribute("aria-label",tile.querySelector("strong")?.textContent||key);
  const image=safeURL(model.roomPhotos?.[i]);if(image){tile.style.setProperty("--jn-room-artwork",'url("'+image+'")');const crop=cropSettings(model.roomPhotos?.[i]?.crop,tile.clientWidth/Math.max(1,tile.clientHeight));tile.style.setProperty("--jn-bound-art-size",crop.size);tile.style.setProperty("--jn-bound-art-position",crop.position)}else{tile.style.removeProperty("--jn-room-artwork");tile.style.removeProperty("--jn-bound-art-size");tile.style.removeProperty("--jn-bound-art-position")}
  }}
+// V8-006.4: recover approved Step-04 motion and rotation from archive
+// c26de51f2621e8a0d619315367a4f6059e10bc96; sources are still real authorized album photos.
+function memoryIds(){const f=model?.featured;return f?[...new Set([f.coverId,...(f.coverPhotoIds||[])].filter(Boolean))]:[]}
+function renderMemoryIndicators(){
+ const dots=$("#memory-indicators"),ids=memoryIds();
+ // Keep focused indicator nodes stable on unrelated host updates.
+ if(dots.children.length!==ids.length){
+  dots.replaceChildren(...ids.map((_,i)=>{const b=n("button","memory-indicator");b.type="button";b.setAttribute("aria-label","Show memory "+(i+1));b.dataset.memoryIndex=String(i);return b}));
+ }
+ [...dots.children].forEach((b,i)=>{b.classList.toggle("is-active",i===memoryIndex);b.setAttribute("aria-current",String(i===memoryIndex))});
+}
+function renderMemoryTitle(animate=false){
+ const title=$("#memory-title"),value=model.featured?.name||text("Our family memories","မိသားစုအမှတ်တရများ");
+ if(!animate&&title.textContent===value&&title.querySelector(".jn-memory-lens"))return;
+ title.getAnimations({subtree:true}).forEach(a=>a.cancel());
+ const lens=n("span","jn-memory-lens",value),drift=n("span","jn-memory-drift");
+ drift.style.display="inline-block";drift.style.transformOrigin="left center";drift.append(lens);
+ title.lang=contentLang(value);title.replaceChildren(drift);
+ if(animate&&state.motion==="cinematic"&&!document.hidden&&!jnMotionPreference.matches){
+  lens.style.transformOrigin="left center";
+    // Fast cinematic lens focus
+    lens.animate(
+      [
+        { filter: 'blur(12px)', opacity: 0.7 },
+        { filter: 'blur(5px)', opacity: 0.9 },
+        { filter: 'blur(0px)', opacity: 1 }
+      ],
+      {
+        duration: 2200,
+        easing: 'cubic-bezier(.2,.65,.3,1)',
+        fill: 'none'
+      }
+    );
+
+    // Gentle typography pan and zoom
+    drift.animate(
+      [
+        { transform: 'translateX(0px) scale(1)' },
+        { transform: 'translate(16px, -6px) scale(1.08)' }
+      ],
+      {
+        duration: 10000,
+        easing: 'linear',
+        fill: 'forwards'
+      }
+    );
+
+ }
+ queueMicrotask(jnSyncMemoryMotion);
+}
+function resetMemoryLayers(){
+ ++photoRequest;clearTimeout(fadeTimer);activeLayer=-1;displayedIndex=-1;displayedURL="";pendingURL="";
+ for(const layer of layers){layer.style.transition="none";layer.style.opacity="0";layer.style.removeProperty("background-image");layer.style.removeProperty("z-index")}
+}
 function renderMemory(){
- const f=model.featured,ids=f?[...new Set([f.coverId,...(f.coverPhotoIds||[])].filter(Boolean))]:[];
- const key=JSON.stringify([f?.id,ids,f?.coverCrop]);if(key!==memoryKey){memoryKey=key;memoryIndex=0}
+ const f=model.featured,ids=memoryIds();
+ const key=JSON.stringify([model.identity,f?.id,ids,f?.coverCrop]);
+ if(key!==memoryKey){memoryKey=key;memoryIndex=0;resetMemoryLayers();scheduleRotation()}
  const reason={on_this_day:"ON THIS DAY",birthday:"HAPPY BIRTHDAY",anniversary:"HAPPY ANNIVERSARY",new_album:"NEW ALBUM",new_photos:"NEW MEMORIES",rediscover:"FROM OUR MEMORIES"};
  put($("#memory-reason"),f?(reason[f.featuredLabel]||"FAMILY MEMORY"):"FAMILY MEMORY");
- put($("#memory-title"),f?.name||text("Our family memories","မိသားစုအမှတ်တရများ"));
+ renderMemoryTitle();
  put($(".memory-meta"),f?[f.momentDate,f.aboutNotes].filter(Boolean).join(" · "):text("Your family archive","မိသားစု အမှတ်တရများ"));
- const photo=ids[memoryIndex],art=$("#memory-image");
+ const photo=ids[memoryIndex];
  const url=photo?(memoryIndex===0&&model.coverURL?safeURL(model.coverURL):"/api/memories/"+encodeURIComponent(photo)+"/thumbnail"):null;
- showMemoryPhoto(url||"../rooms/memories.webp",memoryIndex===0?f?.coverCrop:null);
- const controls=$(".slideshow-controls");controls.hidden=ids.length<2;
- const dots=$("#memory-indicators");dots.replaceChildren(...ids.map((_,i)=>{const b=n("button",i===memoryIndex?"is-active":"");b.type="button";b.setAttribute("aria-label","Memory "+(i+1));b.dataset.slide=String(i);return b}));
- const credit=$(".memory-credit");put(credit,f?.count?text(f.count+" memories",f.count+" အမှတ်တရများ"):"");
+ showMemoryPhoto(url||"../rooms/memories.webp",memoryIndex===0?f?.coverCrop:null,memoryIndex);
+ $(".slideshow-controls").hidden=ids.length<2;
+ renderMemoryIndicators();
+ put($(".memory-credit"),f?.count?text(f.count+" memories",f.count+" အမှတ်တရများ"):"");
  $(".memory-topline button").dataset.approvedAction="feature";
- for(const b of $$('[data-action="memory-prev"],[data-action="memory-next"]')){b.disabled=ids.length<2;if(!b.textContent.trim())b.textContent=b.dataset.action==="memory-prev"?"‹":"›"}
+ for(const b of $$('[data-action="memory-prev"],[data-action="memory-next"]'))b.disabled=ids.length<2;
 }
-// Approved two-layer crossfade. Only the photo source changes from local mock
-// files to authorized production thumbnails; keep the original 1200ms fade.
-async function showMemoryPhoto(url,crop){
- if(url===pendingURL||url===displayedURL)return;
+// Approved two-layer 1200ms crossfade; decode before swap, discard stale loads.
+async function showMemoryPhoto(url,crop,index){
+ if(url===pendingURL)return;
+ if(url===displayedURL){
+  // Returning to the current photo must also invalidate an outstanding decode.
+  if(pendingURL){photoRequest++;pendingURL=""}
+  displayedIndex=index;return;
+ }
  const version=++photoRequest;pendingURL=url;
  const image=new Image();image.src=url;
- try{await image.decode()}catch{if(version===photoRequest){pendingURL="";if(activeLayer<0&&url!=="../rooms/memories.webp")showMemoryPhoto("../rooms/memories.webp",null)}return}
+ try{await image.decode()}catch{
+  if(version===photoRequest){pendingURL="";
+   if(displayedIndex>=0){memoryIndex=displayedIndex;renderMemoryIndicators()}
+   else if(url!=="../rooms/memories.webp")showMemoryPhoto("../rooms/memories.webp",null,index);
+  }return;
+ }
  if(version!==photoRequest||!model)return;
  clearTimeout(fadeTimer);const first=activeLayer<0,next=first?0:1-activeLayer,incoming=layers[next],outgoing=layers[activeLayer];
  incoming.style.transition="none";incoming.style.opacity=first?"1":"0";incoming.style.zIndex="0";incoming.style.backgroundImage='url("'+url+'")';
@@ -71,9 +152,218 @@ async function showMemoryPhoto(url,crop){
  if(outgoing){outgoing.style.transition="none";outgoing.style.opacity="1";outgoing.style.zIndex="-1"}
  incoming.getBoundingClientRect();incoming.style.transition="";incoming.style.opacity="1";
  if(outgoing)fadeTimer=setTimeout(()=>{outgoing.style.transition="none";outgoing.style.opacity="0"},1250);
- activeLayer=next;displayedURL=url;pendingURL="";
+ activeLayer=next;displayedURL=url;displayedIndex=index;pendingURL="";
+ renderMemoryTitle(true);
 }
-function nextSlide(dir){const ids=[...new Set([model.featured?.coverId,...(model.featured?.coverPhotoIds||[])].filter(Boolean))];if(ids.length>1){memoryIndex=(memoryIndex+dir+ids.length)%ids.length;renderMemory()}}
+function nextSlide(dir){const ids=memoryIds();if(ids.length>1){memoryIndex=(memoryIndex+dir+ids.length)%ids.length;renderMemory()}}
+function jnRestoreMemoryChevrons() {
+  ['prev', 'next'].forEach(direction => {
+    const el = document.getElementById("memory").querySelector(
+      '[data-action="memory-' +
+      direction + '"] [data-icon]'
+    );
+
+    if (!el) return;
+
+    const path = direction === 'prev'
+      ? 'M15 5L8 12L15 19'
+      : 'M9 5L16 12L9 19';
+
+    el.innerHTML = `
+      <svg viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true">
+        <path d="${path}"/>
+      </svg>
+    `;
+  });
+}
+
+// JN-STEP-04-09-MOTION-LIFECYCLE
+
+let jnMotionVisible = false;
+
+const jnMotionPreference = window.matchMedia(
+  '(prefers-reduced-motion: reduce)'
+);
+
+function jnSyncMemoryMotion() {
+  const frame = document.getElementById('memory');
+  if (!frame) return;
+
+  const enabled =
+    state.motion === 'cinematic' &&
+    !jnMotionPreference.matches;
+
+  const visible =
+    jnMotionVisible && !document.hidden;
+
+  frame.dataset.motionPaused =
+    visible ? 'false' : 'true';
+
+  const layers = frame.querySelectorAll(
+    '.jn-memory-lens, .jn-memory-drift'
+  );
+
+  layers.forEach(layer => {
+    layer.getAnimations().forEach(animation => {
+      if (!enabled) {
+        animation.cancel();
+      } else if (!visible) {
+        animation.pause();
+      } else if (animation.playState === 'paused') {
+        animation.play();
+      }
+    });
+  });
+}
+
+function jnInitMemoryMotion() {
+  const frame = document.getElementById('memory');
+
+  if (!frame || frame.dataset.motionReady === 'true') {
+    return;
+  }
+
+  frame.dataset.motionReady = 'true';
+
+  const observer = new IntersectionObserver(entries => {
+    const entry = entries[0];
+
+    jnMotionVisible =
+      entry.isIntersecting &&
+      entry.intersectionRatio >= 0.25;
+
+    jnSyncMemoryMotion();
+
+  }, { threshold: [0, 0.25] });
+
+  observer.observe(frame);
+
+  document.addEventListener(
+    'visibilitychange',
+    jnSyncMemoryMotion
+  );
+
+  jnMotionPreference.addEventListener(
+    'change',
+    jnSyncMemoryMotion
+  );
+
+  const modeObserver = new MutationObserver(
+    jnSyncMemoryMotion
+  );
+
+  modeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-motion']
+  });
+
+  window.addEventListener('pageshow', jnSyncMemoryMotion);
+
+  jnSyncMemoryMotion();
+}
+
+// END JN-STEP-04-09-MOTION-LIFECYCLE
+
+function startMemoryRotation() {
+  const frame = document.getElementById('memory');
+
+  if (!frame || frame.dataset.rotationReady === 'true') {
+    return;
+  }
+
+  frame.dataset.rotationReady = 'true';
+
+  const reduced = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
+  );
+
+  let timer = null;
+  let visible = false;
+
+  const stop = () => {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+
+  const eligible = () =>
+    visible &&
+    !document.hidden &&
+    !reduced.matches &&
+    !navigator.connection?.saveData &&
+    memoryIds().length > 1;
+
+  const schedule = () => {
+    stop();
+
+    if (!eligible()) return;
+
+    const delay =
+      state.motion === 'cinematic' ? 10000 : 8000;
+
+    timer = setTimeout(() => {
+      timer = null;
+
+      if (!eligible()) return;
+
+      nextSlide(1);
+      schedule();
+    }, delay);
+  };
+
+  const observer = new IntersectionObserver(
+    entries => {
+      const entry = entries[0];
+
+      visible =
+        entry.isIntersecting &&
+        entry.intersectionRatio >= 0.25;
+
+      schedule();
+    },
+    { threshold: [0, 0.25] }
+  );
+
+  observer.observe(frame);
+  scheduleRotation = schedule;
+  stopRotation = stop;
+  navigator.connection?.addEventListener?.('change', schedule);
+
+  document.addEventListener(
+    'visibilitychange',
+    schedule
+  );
+
+  reduced.addEventListener('change', schedule);
+
+  const motionObserver = new MutationObserver(schedule);
+
+  motionObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-motion']
+  });
+
+  frame.addEventListener('click', event => {
+    if (event.target.closest(
+      '[data-memory-index], ' +
+      '[data-action="memory-prev"], ' +
+      '[data-action="memory-next"]'
+    )) {
+      schedule();
+    }
+  });
+
+  window.addEventListener('pagehide', stop);
+  window.addEventListener('pageshow', schedule);
+}
+
 function renderCalendar(){
  const engine=JNCalendarEngine,today=dateKey();selected=selected||today;
  const week=engine.weekFor(selected);put($("#calendar-title"),localDate(selected,{month:"long",year:"numeric"}));
@@ -114,19 +404,20 @@ function renderFeed(){
 function render(snapshot){if(!snapshot||!snapshot.identity)return;const same=model?.identity===snapshot.identity;model=snapshot;if(!same){selected=dateKey();memoryKey=""}
  state.language=snapshot.language==="my"?"my":"en";state.themeMode=snapshot.theme==="dark"?"dark":snapshot.theme==="light"?"light":"auto";
  document.documentElement.lang=state.language;document.body.lang="en";renderHeader();renderLivingGreeting();renderRooms();renderMemory();renderCalendar();renderMembers();renderRail();renderFeed();applyTheme();
- if(!ready){ready=true;tick();document.body.removeAttribute("data-awaiting-session");clockTimer=setInterval(tick,30000);if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&!navigator.connection?.saveData)slideTimer=setInterval(()=>{if(!document.hidden)nextSlide(1)},8000)}
+ if(!ready){ready=true;tick();document.body.removeAttribute("data-awaiting-session");clockTimer=setInterval(tick,30000);jnInitMemoryMotion();startMemoryRotation()}
 }
 function route(e){const el=e.target.closest("button,[data-route],.jn-v6-action,[data-post],.brand");if(!el)return;
  const tile=el.closest("[data-route]");if(tile){e.preventDefault();action(tile.dataset.route);return}
  if(el.closest(".brand")){e.preventDefault();scrollTo({top:0,behavior:"smooth"});return}
  if(el.dataset.post){action("hub-post",el.dataset.post);return}
  if(el.dataset.day){selected=el.dataset.day;renderCalendar();return}
- if(el.dataset.slide!==undefined){memoryIndex=Number(el.dataset.slide);renderMemory();return}
+ if(el.dataset.memoryIndex!==undefined){const index=Number(el.dataset.memoryIndex);if(Number.isInteger(index)&&index>=0&&index<memoryIds().length){memoryIndex=index;renderMemory()}return}
+ if(el.dataset.motion){setMotion(el.dataset.motion);return}
  if(el.id==="jn-language-toggle"){action("language",state.language==="en"?"my":"en");return}
  if(el.id==="jn-theme-toggle"){action("theme",state.themeMode==="light"?"system":state.themeMode==="auto"?"dark":"light");return}
  if(el.matches(".space-selector")){action("family-selector");return}
- if(el.matches(".profile-button")){$("#profile-popover").hidden=!$("#profile-popover").hidden;return}
- if(el.dataset.approvedAction){if(el.closest("#profile-popover"))$("#profile-popover").hidden=true;action(el.dataset.approvedAction);return}
+ if(el.matches(".profile-button")){setProfileOpen($("#profile-popover").hidden);return}
+ if(el.dataset.approvedAction){if(el.closest("#profile-popover"))setProfileOpen(false);action(el.dataset.approvedAction);return}
  const what=el.dataset.action;if(what==="memory-prev"||what==="memory-next"){nextSlide(what==="memory-prev"?-1:1);return}
  if(what==="month-prev"||what==="month-next"){selected=JNCalendarEngine.addDays(selected,what==="month-prev"?-7:7);renderCalendar();action("calendar-week",selected);return}
  if(what==="today"){selected=dateKey();renderCalendar();action("calendar-week",selected);return}
@@ -139,14 +430,16 @@ function route(e){const el=e.target.closest("button,[data-route],.jn-v6-action,[
  if(el.closest(".jn-v717-tasks")){action("calendar");return}
  if(el.closest(".jn-v6-feature-stack")){action("hub");return}
 }
+function setProfileOpen(open){$("#profile-popover").hidden=!open;$(".profile-button").setAttribute("aria-expanded",String(open))}
 function init(){
- const art=$("#memory-image");for(let i=0;i<2;i++){const layer=n("div","jn-memory-layer");art.after(layer);layers.push(layer)}
- const menu=$("#profile-popover");menu.classList.add("jn-bound-profile-menu");for(const [a,label] of [["profile","My profile"],["settings","Family settings"],["logout","Sign out"]]){const b=n("button","popover-link",label);b.type="button";b.dataset.approvedAction=a;menu.append(b)}
+ const art=$("#memory-image");for(let i=0;i<2;i++){const layer=n("div","jn-memory-layer");layer.setAttribute("aria-hidden","true");art.after(layer);layers.push(layer)}
+ jnRestoreMemoryChevrons();applyTheme();
+ const menu=$("#profile-popover");menu.classList.add("jn-bound-profile-menu");for(const [a,label] of [["profile","My profile"],["settings","Family settings"],["logout","Sign out"]]){const b=n("button","popover-link",label);b.type="button";b.dataset.approvedAction=a;menu.insertBefore(b,menu.querySelector(".motion-row"))}
  document.addEventListener("click",route);
  document.addEventListener("pointerdown",e=>{if(!e.target.closest('[data-popover="notification-popover"]'))action("dismiss-notifications")});
- document.addEventListener("click",e=>{if(!e.target.closest(".profile-button,#profile-popover"))menu.hidden=true});
- document.addEventListener("keydown",e=>{if(e.key==="Escape"){menu.hidden=true;action("dismiss-notifications")}if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-route],[data-post]")){e.preventDefault();e.target.click()}});
- window.addEventListener("pagehide",()=>{clearInterval(clockTimer);clearInterval(slideTimer);clearTimeout(fadeTimer);photoRequest++});
+ document.addEventListener("click",e=>{if(!e.target.closest(".profile-button,#profile-popover"))setProfileOpen(false)});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!menu.hidden){setProfileOpen(false);$(".profile-button").focus()}action("dismiss-notifications")}if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-route],[data-post]")){e.preventDefault();e.target.click()}});
+ window.addEventListener("pagehide",()=>{clearInterval(clockTimer);stopRotation();clearTimeout(fadeTimer);photoRequest++});
  window.JoyfulnestApprovedRender=render;bridge()?.ready(window);
 }
 init();
