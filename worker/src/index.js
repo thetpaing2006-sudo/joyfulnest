@@ -28,7 +28,9 @@ import {storageConsistencyAudit} from "./storage-audit.js";
 import {handlePortalCopy,handleSpaceCustomization,memberProfilePhotos,readProfileAsset,saveUploadedProfile} from "./space-customization.js";
 import { cleanLocation,validTime,readMemoryMetadata,writeMemoryMetadata,readMemoryMetadataMap,importDriveMetadata,memoryIntelligenceEnabled,getAdminMemoryAccess,publicMemoryLocation,setManualPhotoLocation,resolvePhotoPlace } from "./memory-metadata.js";
 import {pickFamilyFeaturedMemory} from "./featured-memory.js";
-import {hubPhotosEnabled,prepareHubPhotoLinks,hubPhotoLinksStatement,attachVisibleHubPhotos,hubPhotoMediaId} from "./hub-photos.js";
+import {hubPhotosEnabled,prepareHubPhotoLinks,hubPhotoLinksStatement,attachVisibleHubPhotos,hubPhotoMediaId,remapHubPhotoLinksStatement} from "./hub-photos.js";
+import {deviceStageConfigured,deviceFamilyAllowed,handleDeviceStage} from "./hub-device-runtime.mjs";
+import {attachDevicePosts} from "../pilots/hub-device-photos/hub-device-posts.mjs";
 const SESSION_COOKIE = "jn_session";
 const SESSION_DAYS = 7;
 const PBKDF2_ITERATIONS = 100000;
@@ -291,7 +293,7 @@ async function handleFamilyHome(request, env, session) {
 }
 
 async function guestAllowed(env,session,permission){if(session.role!=="guest"||["living_room_read","living_room_post","memories_read","memories_comment","memories_react"].includes(permission))return true;const row=await env.DB.prepare("SELECT enabled FROM family_guest_permissions WHERE family_id=? AND user_id=? AND permission=?").bind(session.family_id,session.user_id,permission).first();return row?.enabled===1;}
-async function handleListFamilyHubPosts(env, session, postId = null, after = null) {
+async function handleListFamilyHubPosts(env, session, postId = null, after = null, device = false) {
   const rows = await env.DB.prepare(`
     SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
            u.id AS authorId, u.display_name AS authorName, CASE WHEN a.key IS NULL THEN 'family' ELSE 'guests' END AS audience, m.id AS memoryId, m.media_type AS memoryType
@@ -309,7 +311,7 @@ async function handleListFamilyHubPosts(env, session, postId = null, after = nul
     LIMIT 100
   `).bind(session.family_id,session.role==='guest'?1:0,postId,postId,...(after?[after,session.family_id,after]:[])).all();
   const posts=hubPhotosEnabled(env)?await attachVisibleHubPhotos(env.DB,session,rows.results||[]):(rows.results||[]);
-  return json({ posts, canPost:await guestAllowed(env,session,"living_room_post") });
+  return json({ posts:device?await attachDevicePosts(env.DB,session,posts):posts, canPost:await guestAllowed(env,session,"living_room_post") });
 }
 
 async function handleCreateFamilyHubPost(request, env, session, ctx) {
@@ -1032,6 +1034,35 @@ async function handleMemoryUpload(request, env, session, ctx) {
    // Completed media can be reconciled by the existing recovery worker.
    await env.DB.prepare("UPDATE memory_upload_sessions SET status='complete',media_id=(SELECT media_id FROM album_upload_hashes WHERE family_id=? AND album_id=? AND sha256=?),updated_at=? WHERE id=? AND status='pending' AND EXISTS (SELECT 1 FROM album_upload_hashes h JOIN family_media m ON m.id=h.media_id AND m.family_id=h.family_id WHERE h.family_id=? AND h.album_id=? AND h.sha256=? AND m.moderation_status='approved')").bind(session.family_id,album.albumId,hash,new Date().toISOString(),reservationId,session.family_id,album.albumId,hash).run();
   }
+}
+
+// Stage only: same moderation criteria as the existing Memory workflow.
+async function approveHubDevicePhoto(env,bytes){
+ if(!env.AI)return false;
+ try{
+ const dataUrl="data:image/webp;base64,"+bytesToBase64(bytes);
+    const prompt = "You are reviewing a private family photo/video sharing service. Identify explicit pornography or clearly explicit sexual activity/nudity intended to be sexual. Ordinary family photos, babies in ordinary non-sexual contexts, swimwear, beachwear, breastfeeding, medical contexts, and non-explicit affectionate family moments are not automatically disallowed. If there is any uncertainty, choose manual_review. Do not infer age or identity. Never describe or reproduce explicit details.";
+    const aiInput = {
+      model: "clef-omni",
+      state: prompt,
+      questions: {
+        content_safety: {
+          type: "choice",
+          instructions: "Choose the single best moderation outcome for this media. Do not treat ordinary non-explicit family content or swimwear as explicit.",
+          criteria: {
+            safe: "Clearly non-explicit content suitable for a private family gallery.",
+            explicit_sexual: "Clearly pornographic, sexually explicit, or explicit sexual activity.",
+            manual_review: "Ambiguous, borderline, unclear, low quality, or otherwise uncertain content."
+          }
+        }
+      }
+    };
+
+ aiInput.images=[dataUrl];
+ const verdict=await env.AI.run("@cf/cloudflare/clef-omni",aiInput);
+ const a=verdict?.answers?.content_safety||{};
+ return (a.choice||a.value||a.selected)==="safe"&&Number(a.confidence)>=0.82&&Number(a.probabilities?.safe)>=0.82;
+ }catch{return false;}
 }
 
 async function handleModerateMemory(request, env, session, mediaId) {
@@ -1960,6 +1991,7 @@ async function handleMergeDuplicateMemory(request,env,session,ctx) {
     db.prepare("INSERT INTO memory_reactions(family_id,media_id,user_id,reaction,created_at) SELECT family_id,?,user_id,reaction,created_at FROM memory_reactions WHERE family_id=? AND media_id=? AND "+guard+" ON CONFLICT(family_id,media_id,user_id) DO NOTHING").bind(keepId,f,mediaId,job),
     db.prepare("DELETE FROM memory_reactions WHERE family_id=? AND media_id=? AND "+guard).bind(f,mediaId,job),
     db.prepare("UPDATE app_settings SET value_json=json_quote(?) WHERE family_id=? AND scope='family' AND key LIKE 'hub.memory.%' AND value_json=json_quote(?) AND "+guard).bind(keepId,f,mediaId,job),
+    remapHubPhotoLinksStatement(db,f,mediaId,keepId,job),
     db.prepare("UPDATE app_settings SET value_json=json_set(value_json,'$.id',?) WHERE family_id=? AND scope='family' AND key=? AND json_valid(value_json) AND json_extract(value_json,'$.id')=? AND "+guard).bind(keepId,f,"album_cover:"+f+":"+keep.album_id,mediaId,job),
     db.prepare("UPDATE app_settings SET value_json=json_quote(?) WHERE family_id=? AND scope='family' AND key=? AND value_json=json_quote(?) AND "+guard).bind(keepId,f,"album_cover:"+f+":"+keep.album_id,mediaId,job),
     db.prepare("UPDATE app_settings SET value_json=json_set(value_json,'$.mediaId',?) WHERE scope='platform' AND key LIKE 'auth.notification.%' AND json_valid(value_json) AND json_extract(value_json,'$.type')='memory_comment' AND json_extract(value_json,'$.familyId')=? AND json_extract(value_json,'$.mediaId')=? AND "+guard).bind(keepId,f,mediaId,job),
@@ -2485,6 +2517,13 @@ export default {
       if (url.pathname === "/api/admin/storage/audit") return await storageConsistencyAudit(request,env,await getSession(request,env));
       if (url.pathname === "/api/admin/storage") return await storageAdmin(request,env,await getSession(request,env));
       if (url.pathname === "/api/admin/memory-intelligence") return await getAdminMemoryAccess(request,env,await getSession(request,env));
+      if(url.pathname.startsWith("/api/family/hub/device/")){
+        if(!deviceStageConfigured(env,request))return json({error:"Device photo pilot unavailable."},404);
+        const session=await getSession(request,env);
+        const response=await handleDeviceStage(request,env,session,{getConnection:getDriveConnection,getToken:getDriveAccessToken,request:budgetedDriveFetch,checkCapacity:uploadStorageGuard,approvePhoto:bytes=>approveHubDevicePhoto(env,bytes)});
+        if(url.pathname.endsWith("/publish")&&response.status===201)ctx.waitUntil(dispatchEvents(env.DB,20,(ids,signals)=>notifyDeliveredEvents(env,ids,signals)).catch(()=>console.warn("Event dispatch deferred")));
+        return response;
+      }
       // Private routes require an active non-guest membership, including signed media links.
       if (url.pathname !== "/api/drive/callback" && /^\/(?:api\/(?:memories|memory-albums|drive|family\/hub)(?:\/|$)|media\/family\/)/.test(url.pathname)) {
         const access = await getSession(request, env);
@@ -2524,7 +2563,7 @@ export default {
         if(!session)return json({error:"Unauthorized."},401);
         const id=url.searchParams.get("postId");
         if(!id||id.length>128)return json({error:"Invalid post."},400);
-        const visible=await (await handleListFamilyHubPosts(env,session,id)).json();
+        const visible=await (await handleListFamilyHubPosts(env,session,id,null,deviceFamilyAllowed(env,request,session))).json();
         const post=visible.posts?.find(p=>p.id===id);
         const photoId=url.searchParams.get('photoId');
         const mediaId=photoId===null?post?.memoryId:(hubPhotosEnabled(env)?hubPhotoMediaId(post,photoId):null);
@@ -2538,7 +2577,7 @@ export default {
         if(!session)return json({error:"Unauthorized."},401);
         const id=url.searchParams.get("postId");
         if(!id||id.length>128)return json({error:"Invalid post."},400);
-        const visible=await (await handleListFamilyHubPosts(env,session,id)).json();
+        const visible=await (await handleListFamilyHubPosts(env,session,id,null,deviceFamilyAllowed(env,request,session))).json();
         const interactionPost=visible.posts?.find(p=>p.id===id);
         if(!interactionPost)return json({error:"Post not found."},404);
         let interactionChanged=false;
@@ -2613,7 +2652,7 @@ export default {
             ORDER BY p.created_at DESC LIMIT 1`).bind(session.family_id).first();
           return json({id:latest?.id||null});
         }
-        return await handleListFamilyHubPosts(env, session, url.searchParams.get('postId'),url.searchParams.get('after'));
+        return await handleListFamilyHubPosts(env, session, url.searchParams.get('postId'),url.searchParams.get('after'),deviceFamilyAllowed(env,request,session));
       }
       if (url.pathname === "/api/family/hub/posts" && request.method === "DELETE") {
         const session = await getSession(request, env);

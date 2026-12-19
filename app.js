@@ -602,7 +602,7 @@ function renderFamilyHubPosts(posts,host=document.getElementById("hubFeed")){
   const privateLabel=document.createElement("small");
   privateLabel.textContent=language==="my"?"သီးသန့် မိသားစု Feed":"Private family feed";
   footer.append(privateLabel);
-  article.append(header,text);if(post.memoryId){const media=document.createElement(post.memoryType==="video"?"video":"img");media.style.maxWidth="100%";media.style.maxHeight="420px";if(post.memoryType==="video"){media.controls=true;media.preload="none";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/content"}else{media.loading="lazy";media.alt="";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/thumbnail";media.onerror=()=>{media.remove()}}const open=document.createElement("button");open.type="button";open.className="auth-secondary";open.textContent=homeText("Open memory","အမှတ်တရ ဖွင့်ရန်");open.onclick=async()=>{open.disabled=true;try{await window.JoyfulnestOpenSharedMemory(post.memoryId)}catch(e){open.textContent=e.message}finally{open.disabled=false}};if(post.memoryType!=="video"){media.style.cursor="pointer";media.onclick=()=>open.click()}article.append(media,open)}article.append(footer);
+  article.append(header,text);const deviceGrid=window.JNHubPhotos?.render(post);if(deviceGrid){article.append(deviceGrid);}else if(post.memoryId){const media=document.createElement(post.memoryType==="video"?"video":"img");media.style.maxWidth="100%";media.style.maxHeight="420px";if(post.memoryType==="video"){media.controls=true;media.preload="none";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/content"}else{media.loading="lazy";media.alt="";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/thumbnail";media.onerror=()=>{media.remove()}}const open=document.createElement("button");open.type="button";open.className="auth-secondary";open.textContent=homeText("Open memory","အမှတ်တရ ဖွင့်ရန်");open.onclick=async()=>{open.disabled=true;try{await window.JoyfulnestOpenSharedMemory(post.memoryId)}catch(e){open.textContent=e.message}finally{open.disabled=false}};if(post.memoryType!=="video"){media.style.cursor="pointer";media.onclick=()=>open.click()}article.append(media,open)}article.append(footer);
   attachHubInteractions(article,post);
   host.append(article);
  });
@@ -4496,11 +4496,14 @@ document.getElementById("saveFamilySettings").addEventListener("click",async()=>
   }finally{familyNameSaving=false;input.disabled=false;updateFamilySaveState()}
 });
 document.getElementById("openPostComposer").addEventListener("click",()=>{
+  if(hubPostSubmitting)return;
   const editor=document.getElementById("hubComposeEditor");
   editor.hidden=!editor.hidden;
-  if(!editor.hidden)document.getElementById("hubPostDraft").focus();
+  if(!editor.hidden){window.JNHubPhotos?.refresh();document.getElementById("hubPostDraft").focus();}
 });
 document.getElementById("cancelPostComposer").addEventListener("click",()=>{
+  if(hubPostSubmitting)return;
+  window.JNHubPhotos?.reset();
   document.getElementById("hubComposeEditor").hidden=true;
   document.getElementById("hubPostDraft").value="";
   if(typeof updateHubPostButton==="function")updateHubPostButton();
@@ -4511,18 +4514,20 @@ const hubPostButton=document.querySelector(".hub-submit-post");
 const hubPostStatus=document.getElementById("hubPostStatus");
 let hubPostSubmitting=false;
 function updateHubPostButton(){
- if(hubPostButton)hubPostButton.disabled=hubPostSubmitting||!hubPostDraft?.value.trim();
+ if(hubPostButton)hubPostButton.disabled=hubPostSubmitting||(window.JNHubPhotos?.has()?!window.JNHubPhotos.ready():!hubPostDraft?.value.trim());
+ const cancel=document.getElementById("cancelPostComposer");if(cancel)cancel.disabled=hubPostSubmitting;
 }
 hubPostDraft?.addEventListener("input",updateHubPostButton);
 hubPostButton?.addEventListener("click",async()=>{
  const body=hubPostDraft?.value.trim()||"";
- if(!body||hubPostSubmitting)return;
+ const hasPhotos=window.JNHubPhotos?.has();
+ if(hubPostSubmitting||(!body&&!hasPhotos)||(hasPhotos&&!window.JNHubPhotos.ready()))return;
  hubPostSubmitting=true;
  updateHubPostButton();
  if(hubPostStatus)hubPostStatus.textContent=language==="my"?"Post တင်နေပါသည်…":"Publishing your post…";
  try{
   const identity=hubIdentity(),audience=document.getElementById('hubPostAudience')?.value||'family';
-  const result=await window.JoyfulnestAPI.createFamilyHubPost(body,audience);
+  const result=hasPhotos?await window.JNHubPhotos.publish(body,audience):await window.JoyfulnestAPI.createFamilyHubPost(body,audience);
   if(identity!==hubIdentity())return;
   if(document.getElementById('hubPostAudience'))document.getElementById('hubPostAudience').value='family';
   if(hubPostDraft.value.trim()===body){hubPostDraft.value="";document.getElementById("hubComposeEditor").hidden=true;}
@@ -4777,4 +4782,3 @@ if(archiveR2Button){archiveR2Button.onclick=async()=>{if(!confirm("Release dispo
  header.addEventListener("focusin",()=>setAway(false));
  const observer=new MutationObserver(reset);for(const el of [home,content])observer.observe(el,{attributes:true,attributeFilter:["hidden"]});mobile.addEventListener("change",reset);
 })();
-
