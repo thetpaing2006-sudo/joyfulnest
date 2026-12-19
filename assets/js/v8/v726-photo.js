@@ -1,0 +1,101 @@
+/* Local-only photo processing. No original bytes sent or stored. */
+(() => {
+
+function clean(buffer) {
+  const v = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  const tag = i => String.fromCharCode(...bytes.slice(i,i+4));
+
+  if (bytes.length < 12 || tag(0) !== 'RIFF' ||
+      tag(8) !== 'WEBP' ||
+      v.getUint32(4,true)+8 !== bytes.length)
+    throw Error('Invalid WebP');
+
+  const parts = [];
+  let i = 12, total = 12, images = 0;
+
+  while (i < bytes.length) {
+    if (i+8 > bytes.length)
+      throw Error('Invalid chunk');
+
+    const kind = tag(i);
+    const n = v.getUint32(i+4,true);
+    const end = i+8+n+(n%2);
+
+    if (end > bytes.length)
+      throw Error('Invalid chunk length');
+
+    if (['ICCP','EXIF','XMP '].includes(kind)) {
+      i = end;
+      continue;
+    }
+
+    if (!['VP8 ','VP8L','VP8X','ALPH'].includes(kind))
+      throw Error('Unsupported WebP chunk: '+kind);
+
+    const part = bytes.slice(i,end);
+
+    if (kind === 'VP8X') {
+      if (n !== 10 || (part[8] & 0x02))
+        throw Error('Invalid or animated WebP');
+      part[8] &= 0x10;
+    }
+
+    if (kind === 'VP8 ' || kind === 'VP8L')
+      images++;
+
+    parts.push(part);
+    total += part.length;
+    i = end;
+  }
+
+  if (images !== 1)
+    throw Error('Invalid image count');
+
+  const out = new Uint8Array(total);
+  out.set(bytes.slice(0,12));
+  new DataView(out.buffer).setUint32(4,total-8,true);
+
+  let offset = 12;
+  for (const part of parts) {
+    out.set(part,offset);
+    offset += part.length;
+  }
+
+  return new Blob([out],{type:'image/webp'});
+}
+
+const isHeic=file=>!!file&&(/^(image\/(heic|heif)(-sequence)?)$/i.test(file.type)||/\.(heic|heif)$/i.test(file.name||''));
+window.JN726IsHeic=isHeic;
+const decoderURL=new URL('v726-libheif-bundle.js',document.currentScript.src).href;
+let decoderPromise, decodeTail=Promise.resolve();
+function loadDecoder(){
+ if(!decoderPromise)decoderPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src=decoderURL;
+  script.onload=async()=>{try{let lib=window.libheif;if(typeof lib==='function'&&!lib.HeifDecoder)lib=await lib();if(!lib?.HeifDecoder)throw Error('libheif API unavailable');resolve(lib);}catch(e){script.remove();reject(e);}};
+  script.onerror=()=>{script.remove();reject(Error('libheif script blocked or missing'));};document.head.append(script);
+ }).catch(e=>{decoderPromise=null;throw e;});
+ return decoderPromise;
+}
+async function decodeHeic(file){
+ const lib=await loadDecoder();const decoder=new lib.HeifDecoder();let images=[];
+ try{
+  images=decoder.decode(new Uint8Array(await file.arrayBuffer()));
+  if(!images?.length)throw Error('No decodable HEIC image');
+  const image=images[0],w=image.get_width(),h=image.get_height();
+  if(!w||!h||w*h>80000000)throw Error('HEIC dimensions exceed limit');
+  const data=new ImageData(w,h);
+  const decoded=await new Promise((resolve,reject)=>{try{image.display(data,result=>result?resolve(result):reject(Error('HEIC pixel decode failed')));}catch(e){reject(e);}});
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
+  ctx.putImageData(decoded instanceof ImageData?decoded:new ImageData(new Uint8ClampedArray(decoded.data),w,h),0,0);
+  try{return await createImageBitmap(canvas);}finally{canvas.width=canvas.height=1;}
+ }finally{for(const image of images||[])image.free?.();decoder.free?.();}
+}
+async function decodePhoto(file){
+ try{return await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){if(!isHeic(file))throw e;}
+ const job=decodeTail.then(()=>decodeHeic(file));decodeTail=job.catch(()=>{});
+ try{return await job;}catch(e){throw Error('HEIC decode: '+(e?.message||String(e)),{cause:e});}
+}
+window.JN726Compress=async file=>{const bitmap=await decodePhoto(file);try{if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>80000000)throw Error('Image dimensions');const canvas=document.createElement('canvas');let scale=Math.min(1,1280/Math.max(bitmap.width,bitmap.height));for(let step=0;step<8;step++){canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);for(const quality of [.82,.76,.68,.60]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(!blob||blob.type!=='image/webp')throw Error('WebP unavailable');if(blob.size<=200000||(quality===.60&&blob.size<=250000)){return clean(await blob.arrayBuffer());}}scale*=.8;}throw Error('Size limit');}finally{bitmap.close();}};
+})();
