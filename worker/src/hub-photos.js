@@ -30,11 +30,11 @@ export function hubPhotoLinksStatement(db,session,postId,photos,now){
  return db.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,'family',?,?,?)")
  .bind(keyPrefix+postId,JSON.stringify(photos.map(({photoId,memoryId,caption})=>({photoId,memoryId,caption}))),session.family_id,session.user_id,now);
 }
-function parseLinks(raw){
+export function parseLinks(raw){
  try{
-  const arr=JSON.parse(raw);if(!normalizeHubPhotos(arr))return null;
+  const arr=JSON.parse(raw);if(!Array.isArray(arr)||arr.length<1||arr.length>limit)return null;
   const seen=new Set();
-  for(const p of arr){if(!validId(p.photoId)||seen.has(p.photoId))return null;seen.add(p.photoId);}
+  for(const p of arr){if(!p||!validId(p.photoId)||!validId(p.memoryId)||typeof p.caption!=="string"||p.caption.length>captionLimit||seen.has(p.photoId))return null;seen.add(p.photoId);}
   return arr.map(({photoId,memoryId,caption})=>({photoId,memoryId,caption:caption??""}));
  }catch{return null;}
 }
@@ -67,4 +67,43 @@ export async function attachVisibleHubPhotos(db,session,posts){
 export function hubPhotoMediaId(post,photoId){
  if(typeof photoId!=="string"||!validId(photoId))return null;
  return post?.photos?.find(p=>p.photoId===photoId)?.memoryId||null;
+}
+
+// Recovery snapshots must retain ordered attachment IDs, captions and the exact audience.
+// Old post rows without multi-photo links remain byte-compatible with version-1 manifests.
+export async function withRecoveryHubPhotos(db,family,posts){
+ if(!posts.length)return posts;
+ const settings=await db.prepare(`SELECT p.key,p.value_json, l.value_json AS legacy_json,a.value_json AS audience_json
+ FROM app_settings p
+ LEFT JOIN app_settings l ON l.key='hub.memory.'||substr(p.key,12) AND l.family_id=p.family_id AND l.scope='family'
+ LEFT JOIN app_settings a ON a.key='hub.audience.'||substr(p.key,12) AND a.family_id=p.family_id AND a.scope='family'
+ WHERE p.family_id=? AND p.scope='family' AND p.key IN (SELECT value FROM json_each(?))`)
+  .bind(family,JSON.stringify(posts.map(p=>keyPrefix+p.id))).all();
+ const links=new Map();
+ for(const row of settings.results||[]){
+  const photos=parseLinks(row.value_json);
+  if(!photos)throw Error("Invalid multi-photo recovery data");
+  let legacy;try{legacy=JSON.parse(row.legacy_json);}catch{throw Error("Invalid legacy photo recovery data");}
+  if(legacy!==photos[0].memoryId)throw Error("Multi-photo recovery primary mismatch");
+  links.set(row.key.slice(keyPrefix.length),{photos,legacyMemoryId:legacy,audience:row.audience_json==='true'?'guests':'family'});
+ }
+ return posts.map(p=>links.has(p.id)?{...p,hubPhotoLinks:links.get(p.id)}:p);
+}
+// Duplicate-merge is part of the existing atomic memory deletion job. Preserve the
+// identity of both photo slots (and their captions) even when bytes deduplicate.
+export function remapHubPhotoLinksStatement(db,family,drop,keep,job){
+ const safe="CASE WHEN json_valid(value_json) THEN value_json ELSE '[]' END";
+ const ref="CASE WHEN j.type='object' THEN json_extract(j.value,'$.memoryId') END";
+ return db.prepare(`UPDATE app_settings SET value_json=(
+   SELECT json_group_array(json(item)) FROM (
+    SELECT CASE WHEN ${ref}=? THEN json_set(j.value,'$.memoryId',?) ELSE j.value END AS item
+    FROM json_each(${safe}) j ORDER BY CAST(j.key AS INTEGER)
+   )
+  )
+  WHERE family_id=? AND scope='family' AND key LIKE 'hub.photos.%'
+   AND json_type(${safe})='array'
+   AND NOT EXISTS(SELECT 1 FROM json_each(${safe}) j WHERE j.type<>'object')
+   AND EXISTS(SELECT 1 FROM json_each(${safe}) j WHERE ${ref}=?)
+   AND EXISTS(SELECT 1 FROM memory_delete_jobs WHERE id=? AND family_id=?)`)
+  .bind(drop,keep,family,drop,job,family);
 }
