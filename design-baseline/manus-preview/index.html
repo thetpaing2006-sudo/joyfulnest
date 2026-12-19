@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+
+<html data-motion="normal" data-theme="daylight" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="#eee9df" name="theme-color"/>
+<meta content="Joyfulnest — your family, your space, your memories." name="description"/>
+<title>Joyfulnest — Family Home</title>
+<link href="/styles.css" rel="stylesheet"/>
+<link rel="stylesheet" href="/v720-navigation.css">
+<link rel="stylesheet" href="/v719-artwork.css">
+<link rel="stylesheet" href="/v721-living-room.css">
+<link rel="stylesheet" href="/v722-composer.css">
+<link rel="stylesheet" href="/v723-posts.css">
+<link rel="stylesheet" href="/v725-family-feed.css">
+<link rel="stylesheet" href="/v727-responsive.css">
+<link rel="stylesheet" href="/hm02-mobile.css">
+</head>
+<body>
+<div aria-hidden="true" class="ambient-glow ambient-glow-one"></div>
+<div aria-hidden="true" class="ambient-glow ambient-glow-two"></div>
+<div class="app-shell">
+<header class="site-header" id="site-header">
+<a aria-label="Joyfulnest home" class="brand" href="#top">
+<!-- JN-STEP-02-R02-DESKTOP-LOGO -->
+<span aria-hidden="true" class="jn-desktop-lockup">
+<img alt="" class="jn-brand-symbol" src="/assets/images/branding/desktop-symbol.png"/>
+<img alt="" class="jn-brand-wordmark" src="/assets/images/branding/desktop-wordmark.png"/>
+</span>
+<span aria-hidden="true" class="brand-mark"><i></i><b></b><em></em></span>
+<span class="brand-wordmark">joyfulnest<span>.life</span></span>
+</a>
+<nav aria-label="Primary navigation" class="top-nav">
+<button class="nav-link is-active" data-action="scroll-to" data-target="top" type="button">Home</button>
+<button class="nav-link" data-action="scroll-to" data-target="jn-v702-spaces" type="button">Rooms</button>
+<button class="nav-link" data-action="scroll-to" data-target="feed" type="button">Living Room</button>
+</nav>
+<div class="header-actions">
+<!-- JN-STEP-02-R01-GLOBAL-CONTROLS -->
+<!-- JN-STEP-02-R01-SLIDING-SWITCH -->
+<div class="jn-header-controls">
+<button aria-checked="false" aria-label="Myanmar language" class="jn-slide-switch jn-language-toggle" data-current="en" id="jn-language-toggle" role="switch" type="button">
+<span aria-hidden="true" class="jn-switch-track">
+<span class="jn-switch-thumb"></span>
+<span class="jn-switch-option" data-option="en">EN</span>
+<span class="jn-switch-option" data-option="my">MM</span>
+</span>
+</button>
+<button aria-label="Theme: Auto. Switch to Dark" class="jn-slide-switch jn-theme-toggle" data-current="auto" id="jn-theme-toggle" type="button"><span aria-hidden="true" class="jn-switch-track"><span class="jn-switch-thumb"></span><span class="jn-switch-option" data-option="light"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"></path></svg></span><span class="jn-switch-option" data-option="auto"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24"><rect height="13" rx="2" width="18" x="3" y="4"></rect><path d="M8 21h8M12 17v4"></path></svg></span><span class="jn-switch-option" data-option="dark"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z"></path></svg></span></span></button></div>
+<button aria-expanded="false" class="space-selector" data-action="toggle-popover" data-popover="space-popover" type="button">
+<span class="space-dot"></span><span>Our Family</span><span class="chevron">⌄</span>
+</button>
+<button aria-expanded="false" aria-label="Notifications" class="icon-button" data-action="toggle-popover" data-popover="notification-popover" data-tooltip="Notifications" type="button">
+<span class="notification-dot"></span><span data-icon="bell"></span>
+</button>
+<button aria-expanded="false" aria-label="Open profile" class="profile-button" data-action="toggle-popover" data-popover="profile-popover" type="button">
+<span class="avatar avatar-small avatar-aya">A</span><span class="profile-name">Aya</span><span class="chevron">⌄</span>
+</button>
+</div>
+<div class="popover" hidden="" id="space-popover">
+<p class="popover-kicker">Family spaces</p>
+<button class="popover-row is-selected" type="button"><span class="space-dot"></span><span><strong>Our Family</strong><small>7 members · home</small></span><span class="check">✓</span></button>
+<button class="popover-row" type="button"><span class="space-dot space-dot-blue"></span><span><strong>Weekend House</strong><small>4 members · away</small></span></button>
+<button class="popover-link" data-action="toast" data-message="Family Space settings are part of the mock prototype." type="button">+ Create a family space</button>
+</div>
+<div class="popover" hidden="" id="notification-popover">
+<div class="popover-heading"><span><p class="popover-kicker">A little light from home</p><strong>Notifications</strong></span><span class="unread-count">2</span></div>
+<div class="notification-item"><span class="notification-icon">✦</span><p><strong>Lin shared a memory</strong><small>“First rain of June” · 8 min ago</small></p></div>
+<div class="notification-item"><span class="notification-icon">⌁</span><p><strong>Tonight’s dinner is ready</strong><small>Vegetable curry · 6:00 PM</small></p></div>
+<button class="popover-link" data-action="toast" data-message="You’re all caught up." type="button">Mark all as read</button>
+</div>
+<div class="popover profile-popover" hidden="" id="profile-popover">
+<div class="profile-popover-head"><span class="avatar avatar-large avatar-aya">A</span><span><strong>Aya Tan</strong><small>Family keeper</small></span></div>
+<button class="popover-link" data-action="toast" data-message="Profile settings are mocked for this preview." type="button">Profile settings</button>
+<button class="popover-link" data-action="toast" data-message="This is a private family space." type="button">Privacy &amp; care</button>
+<div class="motion-row"><span>Motion experience</span><div aria-label="Motion profile" class="segmented-control small-segment" role="group"><button data-motion="normal" type="button">Normal</button><button data-motion="cinematic" type="button">Cinematic</button></div></div>
+</div>
+</header>
+<main class="home-shell" id="top">
+<aside aria-label="Today and calendar" class="today-column">
+<div class="family-intro reveal-in">
+<div class="eyebrow"><span class="eyebrow-line"></span><span data-copy="welcome-eyebrow">OUR LITTLE HOME</span></div>
+<h1 data-copy="welcome-title">Hello...</h1>
+<p data-copy="welcome-body">Every day holds a memory.</p>
+</div>
+<section aria-labelledby="celestial-title" class="celestial-panel reveal-in reveal-delay-2">
+<div class="celestial-top"><div><p class="eyebrow">LOCAL SKY</p><h2 id="celestial-title">A gentle <em>day</em></h2></div><span class="celestial-label" id="celestial-label">Daylight</span></div>
+<!-- JN-STEP-05-01-CELESTIAL -->
+<div class="jn-celestial-landscape" id="jn-sky">
+<svg aria-hidden="true" viewBox="0 0 320 238" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="jn-sky-gradient" x1="0" x2="0" y1="0" y2="1">
+<stop class="jn-sky-top" offset="0%"></stop>
+<stop class="jn-sky-bottom" offset="100%"></stop>
+</linearGradient>
+<radialGradient id="jn-solar-glow">
+<stop offset="0%" stop-color="#ffd781" stop-opacity=".65"></stop>
+<stop offset="100%" stop-color="#ffd781" stop-opacity="0"></stop>
+</radialGradient>
+<radialGradient id="jn-solar-disc">
+<stop offset="0%" stop-color="#fff0b5"></stop>
+<stop offset="100%" stop-color="#e4a63c"></stop>
+</radialGradient>
+</defs>
+<rect fill="url(#jn-sky-gradient)" height="238" width="320"></rect>
+<g class="jn-stars" fill="#f1ecdf">
+<circle cx="24" cy="30" r="1"></circle>
+<circle cx="63" cy="20" r="1.2"></circle>
+<circle cx="112" cy="16" r=".8"></circle>
+<circle cx="208" cy="23" r="1"></circle>
+<circle cx="285" cy="38" r="1.2"></circle>
+<circle cx="270" cy="81" r=".8"></circle>
+<circle cx="35" cy="95" r="1"></circle>
+</g>
+<path class="jn-celestial-arc" d="M44 151 A116 116 0 0 1 276 151" fill="none" stroke-dasharray="2 4" stroke-width="1"></path>
+<g id="jn-arc-ticks"></g>
+<g id="jn-solar-position">
+<circle fill="url(#jn-solar-glow)" r="35"></circle>
+<g id="jn-solar-rays" stroke="#e6b44f" stroke-linecap="round" stroke-width="1.8"></g>
+<circle fill="url(#jn-solar-disc)" r="12"></circle>
+</g>
+<g id="jn-lunar-position" style="display:none">
+<circle fill="#354453" r="14" stroke="#9aa9ba" stroke-width=".5"></circle>
+<path fill="#eee9d9" id="jn-lunar-phase"></path>
+</g>
+<path class="jn-mountain-far" d="M0 176 L45 142 L67 156 L105 122
+             L153 169 L190 144 L222 164 L271 126
+             L320 159 V238 H0Z"></path>
+<path class="jn-mountain-middle" d="M0 187 L38 168 L78 183 L127 151
+             L176 183 L216 163 L257 185 L292 155
+             L320 177 V238 H0Z"></path>
+<path class="jn-mountain-near" d="M0 209 Q55 175 108 203
+             T213 200 T320 190 V238 H0Z"></path>
+<text id="jn-landscape-clock" text-anchor="middle" x="160" y="99">08:42</text>
+<text id="jn-landscape-period" text-anchor="middle" x="160" y="116">AM</text>
+<text id="jn-landscape-phase" text-anchor="middle" x="160" y="222">
+      FRESH MORNING
+    </text>
+</svg>
+</div>
+<div class="celestial-readout"><strong id="celestial-time">08:42</strong><span id="celestial-location">Yangon · local time</span></div>
+</section>
+<section aria-labelledby="simulator-title" class="simulator-panel reveal-in reveal-delay-3">
+<div class="section-head compact-head"><div><p class="eyebrow">PREVIEW THE DAY</p><h2 id="simulator-title">Time simulator</h2></div><span class="simulator-value" id="simulator-value">08:42</span></div>
+<input aria-label="Simulate local time" class="time-range" id="time-simulator" max="1439" min="0" step="15" type="range" value="522"/>
+<div class="range-labels">
+<span>12 AM</span>
+<span>6 AM</span>
+<span>Noon</span>
+<span>6 PM</span>
+<span>12 AM</span>
+</div>
+</section>
+<!--jn-v702-origin--><section aria-labelledby="agenda-title" class="agenda-panel reveal-in reveal-delay-1" id="agenda">
+<section aria-labelledby="calendar-title" class="date-panel reveal-in reveal-delay-1">
+<div class="section-head compact-head"><div><p class="eyebrow">မိသားစု ပြက္ခဒိန်</p><h2 class="jn-v714-month" id="calendar-title">December 2026</h2></div><div class="month-controls"><button aria-label="Previous week" class="quiet-button" data-action="month-prev" type="button">‹</button><button aria-label="Next week" class="quiet-button" data-action="month-next" type="button">›</button></div></div>
+<div aria-label="Choose a day" class="week-row" id="week-row" role="tablist"></div>
+</section>
+<div class="jn-today-bridge"><button aria-label="Return to today" class="quiet-button" data-action="today" type="button">
+<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24">
+<rect height="16" rx="3" width="18" x="3" y="5"></rect>
+<path d="M7 3v4M17 3v4M3 10h18"></path>
+<circle cx="12" cy="15" r="1.5"></circle>
+</svg>
+Today</button></div>
+<div class="jn-planning-grid">
+<div class="jn-planning-tasks">
+<div class="section-head"><div><p class="eyebrow">မိသားစု အစီအစဉ်များ</p><h2 id="agenda-title">Friday, December 18</h2></div></div>
+<div class="agenda-scroll" id="agenda-list" tabindex="0"></div>
+<div class="add-plan-row" id="add-plan-row"><button class="secondary-button" data-action="toggle-plan" type="button">+ Add a plan</button><span>Shared with the family</span></div>
+</div>
+<section aria-labelledby="upcoming-title" class="upcoming-panel reveal-in reveal-delay-2" lang="my"><div class="section-head compact-head"><div><p class="eyebrow">မကြာမီ</p><h2 id="upcoming-title">ရှေ့လာမယ့် အစီအစဉ်များ</h2></div></div><div class="jn-upcoming-summary">လာမည့် ၇ ရက်</div><div class="upcoming-list jn-scroll-enabled"></div><button class="quiet-button jn-calendar-link" type="button"><span>မိသားစုပြက္ခဒိန်</span><span aria-hidden="true" class="jn-calendar-chevron"></span></button></section>
+</div>
+</section></aside>
+<section aria-label="Family home" class="home-stage">
+<section aria-labelledby="memory-title" class="memory-frame reveal-in" id="memory">
+<div class="memory-image" id="memory-image"></div>
+<div class="memory-wash"></div>
+<div class="memory-content">
+<div class="memory-topline"><span class="memory-reason"><span class="sparkle">✦</span><span id="memory-reason">ON THIS DAY</span></span><button class="glass-button" data-action="toast" data-message="Opening the full Memories room…" type="button">Open album</button></div>
+<div class="memory-copy"><p class="eyebrow eyebrow-light">A MEMORY TO KEEP CLOSE</p><h2 id="memory-title">First light<br/><em>at Inle Lake</em></h2><div class="memory-meta"><span id="memory-date">June 18, 2024</span><span class="meta-divider"></span><span id="memory-location">Nyaungshwe, Myanmar</span></div></div>
+<div class="memory-bottom"><div class="memory-credit"><span class="avatar avatar-small avatar-lin">L</span><span>Shared by Lin</span></div><div class="slideshow-controls"><button aria-label="Previous memory" class="icon-button icon-light" data-action="memory-prev" data-tooltip="Previous memory" type="button"><span data-icon="arrow-left"></span></button><div aria-label="Memory slides" class="memory-indicators" id="memory-indicators"></div><button aria-label="Next memory" class="icon-button icon-light" data-action="memory-next" data-tooltip="Next memory" type="button"><span data-icon="arrow-right"></span></button></div></div>
+</div>
+</section><section id="jn-v702-spaces"><h2>Our family spaces</h2><div class="jn-v702-grid"><div class="jn-v702-tile jn-v702-living"><div class="jn-v719-copy" aria-hidden="true"><strong>Living Room</strong><span>Together, every day</span></div><button class="room-card room-card-large" data-action="scroll-to" data-room="Living Room" data-target="feed" type="button"><span class="room-image" style="--room-image: linear-gradient(145deg,#65796c,#293b3b)"></span><span class="room-overlay"></span><span class="room-label"><small>01 · GATHER</small><strong>Living Room</strong></span><span class="room-arrow">↗</span></button><div class="jn-v702-context">A place to be together</div></div><div class="jn-v702-tile jn-v702-memories"><div class="jn-v719-copy" aria-hidden="true"><strong>Memories</strong><span>Your family archive</span></div><div class="jn-v702-label">Memories</div></div><div class="jn-v702-tile jn-v702-finance"><div class="jn-v719-copy" aria-hidden="true"><strong>Family Finance</strong><span>Shared spending and goals</span></div><div class="jn-v702-label">Family Finance</div></div><div class="jn-v702-tile jn-v702-calendar"><div class="jn-v719-copy" aria-hidden="true"><strong>Family Calendar</strong><span>Plans and occasions</span></div><div class="jn-v702-label">Family Calendar</div></div><div class="jn-v702-tile jn-v702-kitchen"><div class="jn-v719-copy" aria-hidden="true"><strong>Dining &amp; Kitchen</strong><span>Meals and groceries</span></div><button class="room-card" data-action="room-open" data-room="Dining &amp; Kitchen" type="button"><span class="room-image" style="--room-image: linear-gradient(145deg,#65796c,#293b3b)"></span><span class="room-overlay"></span><span class="room-label"><small>04 · NOURISH</small><strong>Dining &amp; Kitchen</strong></span><span class="room-arrow">↗</span></button></div><div class="jn-v702-tile jn-v702-private"><div class="jn-v719-copy" aria-hidden="true"><strong>Private Rooms</strong><span>A room of your own</span></div><div class="jn-v702-label">Private Rooms</div></div><div class="jn-v702-tile jn-v702-family"><div class="jn-v719-copy" aria-hidden="true"><strong>My Family</strong><span>Our stories, together</span></div><div class="jn-v702-label">My Family</div></div><div class="jn-v702-tile jn-v702-goals"><div class="jn-v719-copy" aria-hidden="true"><strong>Growing Together</strong><span>Small steps, shared dreams</span></div><section class="jn-v6-card jn-v6-side-card">
+<p class="eyebrow">FAMILY GOALS</p>
+<h3>Growing <em>together</em></h3>
+<p>Our next family trip</p>
+<div class="jn-v6-progress"><span></span></div>
+<p class="jn-v6-meta">65% of our goal</p>
+<div class="jn-v6-action">
+<span>View family goals</span>
+<span>›</span>
+</div>
+</section></div></div></section><section id="jn-v718-preview">
+<header class="jn-preview-header">
+<div>
+<div class="jn-preview-eyebrow">
+          LITTLE MOMENTS, TOGETHER
+        </div>
+<h2>From the <span>Living Room</span></h2>
+</div>
+</header>
+<div class="jn-preview-grid">
+<article class="jn-preview-post">
+<img alt="" class="jn-preview-photo" decoding="async" loading="lazy" src="assets/images/memories/memory-picnic.jpg"/>
+<div class="jn-preview-author">
+<span class="jn-preview-avatar" style="background:#748b91">
+              J
+            </span>
+<div>
+<strong>Jo Tan</strong>
+<small>Today</small>
+</div>
+</div>
+<p>The jasmine opened overnight.</p>
+<div class="jn-preview-meta">
+<span>♡ 3</span>
+<span>2 comments</span>
+</div>
+</article>
+<article class="jn-preview-post">
+<img alt="" class="jn-preview-photo" decoding="async" loading="lazy" src="assets/images/memories/memory-supper.jpg"/>
+<div class="jn-preview-author">
+<span class="jn-preview-avatar" style="background:#9b8173">
+              M
+            </span>
+<div>
+<strong>Mom</strong>
+<small>Yesterday</small>
+</div>
+</div>
+<p>A lovely evening together.</p>
+<div class="jn-preview-meta">
+<span>♡ 5</span>
+<span>1 comments</span>
+</div>
+</article>
+<article class="jn-preview-post">
+<img alt="" class="jn-preview-photo" decoding="async" loading="lazy" src="assets/images/memories/memory-garden.jpg"/>
+<div class="jn-preview-author">
+<span class="jn-preview-avatar" style="background:#7e9279">
+              L
+            </span>
+<div>
+<strong>Lin</strong>
+<small>Yesterday</small>
+</div>
+</div>
+<p>Something I made today.</p>
+<div class="jn-preview-meta">
+<span>♡ 4</span>
+<span>2 comments</span>
+</div>
+</article>
+</div>
+<footer class="jn-preview-footer">
+<button data-action="scroll-to" data-target="feed" type="button">
+        Visit the Living Room
+        <span>›</span>
+</button>
+</footer>
+</section>
+
+<section aria-labelledby="rooms-title" class="rooms-section reveal-in reveal-delay-2" id="rooms" style="display: none !important;">
+<div class="section-head"><div><p class="eyebrow">SPACES TO RETURN TO</p><h2 id="rooms-title">Our family <em>rooms</em></h2></div><button class="quiet-button" data-action="toast" data-message="Room order and permissions are mocked in this preview." type="button">Arrange rooms <span>↗</span></button></div>
+<div class="rooms-grid">
+<!--jn-v702-origin-->
+<button class="room-card" data-action="room-open" data-room="Parents’ Room" type="button"><span class="room-image" style="--room-image: linear-gradient(145deg,#65796c,#293b3b)"></span><span class="room-overlay"></span><span class="room-label"><small>02 · REST</small><strong>Parents’ Room</strong></span><span class="room-arrow">↗</span></button>
+<button class="room-card" data-action="room-open" data-room="Children’s Rooms" type="button"><span class="room-image" style="--room-image: linear-gradient(145deg,#65796c,#293b3b)"></span><span class="room-overlay"></span><span class="room-label"><small>03 · GROW</small><strong>Children’s Rooms</strong></span><span class="room-arrow">↗</span></button>
+<!--jn-v702-origin-->
+</div>
+</section>
+<section aria-labelledby="feed-title" class="feed-panel reveal-in reveal-delay-3 jn-v716-home-feed" id="feed">
+<div class="section-head"><div><p class="eyebrow">THE LIVING ROOM</p><h2 id="feed-title">A note from <em>home</em></h2></div><span class="privacy-note"><span class="privacy-dot"></span> Family only</span></div>
+<form class="composer" id="composer-form"><span class="avatar avatar-small avatar-aya">A</span><div class="composer-field"><input aria-label="Write a family note" id="composer-input" placeholder="Leave a little note for the family…" type="text"/><div class="composer-tools"><span class="composer-hint">Visible to Our Family</span><button class="quiet-button" data-action="add-photo" type="button">Add photo</button><button class="primary-button" type="submit">Share note <span>↗</span></button></div></div></form>
+<article class="post-card" id="post-card"><div class="post-head"><span class="avatar avatar-small avatar-jo">J</span><div><strong>Jo Tan</strong><small>Today, 7:18 AM · Living Room</small></div><button aria-label="Post options" class="quiet-button post-menu" data-action="toast" data-message="Post options are mocked in this preview." type="button">•••</button></div><p class="post-copy">The jasmine opened overnight. I left a little by the window so the house could wake up with it.</p><div class="post-photo"><span class="photo-sun">☼</span><span>morning in the garden</span></div><div class="post-actions"><button class="reaction-button" data-action="react" type="button"><span>♡</span> <span id="reaction-label">Warm</span> <b id="reaction-count">3</b></button><button class="quiet-button" data-action="comment" type="button">2 comments</button><span class="post-spacer"></span><span class="post-privacy">Family only</span></div><div class="comment-row" hidden="" id="comment-row"><span class="avatar avatar-tiny avatar-mika">M</span><input aria-label="Add a comment" placeholder="Add a kind reply…" type="text"/></div></article>
+</section>
+</section>
+<aside aria-label="Family details and preferences" class="home-rail">
+<section aria-labelledby="family-title" class="family-card reveal-in reveal-delay-1"><div class="section-head compact-head"><div><p class="eyebrow">OUR FAMILY</p><h2 id="family-title">Seven, <em>together</em></h2></div><button aria-label="Manage family" class="icon-button" data-action="toast" data-message="Family member editing is mocked for this preview." data-tooltip="Manage family" type="button"><span data-icon="plus"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg></span></button></div><div class="jn-presence-summary"><span class="jn-presence-dot"></span><span>3 members online</span></div><div class="member-list"><div class="member-row"><span class="avatar avatar-small avatar-aya" data-original-initial="A" style='background-image: url("data:image/svg+xml,%0A%20%20%20%20%20%20%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%0A%20%20%20%20%20%20%20%20%20%20%20viewBox%3D%220%200%20100%20100%22%3E%0A%20%20%20%20%20%20%20%20%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23d8c6a7%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cellipse%20cx%3D%2250%22%20cy%3D%2243%22%20rx%3D%2227%22%0A%20%20%20%20%20%20%20%20%20%20ry%3D%2238%22%20fill%3D%22%2344332c%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M8%20100%20Q12%2072%2050%2072%0A%20%20%20%20%20%20%20%20%20%20Q88%2072%2092%20100Z%22%20fill%3D%22%23718b75%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Crect%20x%3D%2243%22%20y%3D%2259%22%20width%3D%2214%22%20height%3D%2220%22%0A%20%20%20%20%20%20%20%20%20%20rx%3D%226%22%20fill%3D%22%23e6b58f%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cellipse%20cx%3D%2250%22%20cy%3D%2244%22%20rx%3D%2221%22%0A%20%20%20%20%20%20%20%20%20%20ry%3D%2226%22%20fill%3D%22%23e6b58f%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M27%2039%20Q19%209%2049%2010%0A%20%20%20%20%20%20%20%20%20%20Q79%2010%2074%2040%20Q55%2029%2044%2022%0A%20%20%20%20%20%20%20%20%20%20Q38%2034%2027%2039Z%22%20fill%3D%22%2344332c%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2242%22%20cy%3D%2245%22%20r%3D%222%22%20fill%3D%22%2343342c%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2258%22%20cy%3D%2245%22%20r%3D%222%22%20fill%3D%22%2343342c%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M44%2057%20Q50%2062%2056%2057%22%0A%20%20%20%20%20%20%20%20%20%20fill%3D%22none%22%20stroke%3D%22%239b6254%22%0A%20%20%20%20%20%20%20%20%20%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C%2Fsvg%3E"); background-size: cover; background-position: center center;'></span><span><strong>Aya Tan</strong><small>You<i aria-label="Online" class="online"></i></small></span><span aria-hidden="true" class="jn-member-chevron"></span></div><div class="member-row"><span class="avatar avatar-small avatar-lin" data-original-initial="L" style='background-image: url("data:image/svg+xml,%0A%20%20%20%20%20%20%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%0A%20%20%20%20%20%20%20%20%20%20%20viewBox%3D%220%200%20100%20100%22%3E%0A%20%20%20%20%20%20%20%20%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23b5d1c5%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cellipse%20cx%3D%2250%22%20cy%3D%2243%22%20rx%3D%2227%22%0A%20%20%20%20%20%20%20%20%20%20ry%3D%2229%22%20fill%3D%22%23302b28%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M8%20100%20Q12%2072%2050%2072%0A%20%20%20%20%20%20%20%20%20%20Q88%2072%2092%20100Z%22%20fill%3D%22%23527e89%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Crect%20x%3D%2243%22%20y%3D%2259%22%20width%3D%2214%22%20height%3D%2220%22%0A%20%20%20%20%20%20%20%20%20%20rx%3D%226%22%20fill%3D%22%23d9a77f%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cellipse%20cx%3D%2250%22%20cy%3D%2244%22%20rx%3D%2221%22%0A%20%20%20%20%20%20%20%20%20%20ry%3D%2226%22%20fill%3D%22%23d9a77f%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M27%2039%20Q19%209%2049%2010%0A%20%20%20%20%20%20%20%20%20%20Q79%2010%2074%2040%20Q55%2029%2044%2022%0A%20%20%20%20%20%20%20%20%20%20Q38%2034%2027%2039Z%22%20fill%3D%22%23302b28%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2242%22%20cy%3D%2245%22%20r%3D%222%22%20fill%3D%22%2343342c%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2258%22%20cy%3D%2245%22%20r%3D%222%22%20fill%3D%22%2343342c%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M44%2057%20Q50%2062%2056%2057%22%0A%20%20%20%20%20%20%20%20%20%20fill%3D%22none%22%20stroke%3D%22%239b6254%22%0A%20%20%20%20%20%20%20%20%20%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C%2Fsvg%3E"); background-size: cover; background-position: center center;'></span><span><strong>Lin Tan</strong><small>Son<i aria-label="Online" class="online"></i></small></span><span aria-hidden="true" class="jn-member-chevron"></span></div><div class="member-row"><span class="avatar avatar-small avatar-jo" data-original-initial="J" style='background-image: url("data:image/svg+xml,%0A%20%20%20%20%20%20%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%0A%20%20%20%20%20%20%20%20%20%20%20viewBox%3D%220%200%20100%20100%22%3E%0A%20%20%20%20%20%20%20%20%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23b8c7d6%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cellipse%20cx%3D%2250%22%20cy%3D%2243%22%20rx%3D%2227%22%0A%20%20%20%20%20%20%20%20%20%20ry%3D%2229%22%20fill%3D%22%2349433d%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M8%20100%20Q12%2072%2050%2072%0A%20%20%20%20%20%20%20%20%20%20Q88%2072%2092%20100Z%22%20fill%3D%22%2366758b%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Crect%20x%3D%2243%22%20y%3D%2259%22%20width%3D%2214%22%20height%3D%2220%22%0A%20%20%20%20%20%20%20%20%20%20rx%3D%226%22%20fill%3D%22%23c99a76%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cellipse%20cx%3D%2250%22%20cy%3D%2244%22%20rx%3D%2221%22%0A%20%20%20%20%20%20%20%20%20%20ry%3D%2226%22%20fill%3D%22%23c99a76%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M27%2039%20Q19%209%2049%2010%0A%20%20%20%20%20%20%20%20%20%20Q79%2010%2074%2040%20Q55%2029%2044%2022%0A%20%20%20%20%20%20%20%20%20%20Q38%2034%2027%2039Z%22%20fill%3D%22%2349433d%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2242%22%20cy%3D%2245%22%20r%3D%222%22%20fill%3D%22%2343342c%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2258%22%20cy%3D%2245%22%20r%3D%222%22%20fill%3D%22%2343342c%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M44%2057%20Q50%2062%2056%2057%22%0A%20%20%20%20%20%20%20%20%20%20fill%3D%22none%22%20stroke%3D%22%239b6254%22%0A%20%20%20%20%20%20%20%20%20%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C%2Fsvg%3E"); background-size: cover; background-position: center center;'></span><span><strong>Jo Tan</strong><small>Dad<i aria-label="Online" class="online"></i></small></span><span aria-hidden="true" class="jn-member-chevron"></span></div><div class="member-row"><span class="avatar avatar-small avatar-mika" data-original-initial="M" style='background-image: url("data:image/svg+xml,%0A%20%20%20%20%20%20%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%0A%20%20%20%20%20%20%20%20%20%20%20viewBox%3D%220%200%20100%20100%22%3E%0A%20%20%20%20%20%20%20%20%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23e2c2b9%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cellipse%20cx%3D%2250%22%20cy%3D%2243%22%20rx%3D%2227%22%0A%20%20%20%20%20%20%20%20%20%20ry%3D%2238%22%20fill%3D%22%2349352e%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M8%20100%20Q12%2072%2050%2072%0A%20%20%20%20%20%20%20%20%20%20Q88%2072%2092%20100Z%22%20fill%3D%22%23b88079%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Crect%20x%3D%2243%22%20y%3D%2259%22%20width%3D%2214%22%20height%3D%2220%22%0A%20%20%20%20%20%20%20%20%20%20rx%3D%226%22%20fill%3D%22%23eac19f%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cellipse%20cx%3D%2250%22%20cy%3D%2244%22%20rx%3D%2221%22%0A%20%20%20%20%20%20%20%20%20%20ry%3D%2226%22%20fill%3D%22%23eac19f%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M27%2039%20Q19%209%2049%2010%0A%20%20%20%20%20%20%20%20%20%20Q79%2010%2074%2040%20Q55%2029%2044%2022%0A%20%20%20%20%20%20%20%20%20%20Q38%2034%2027%2039Z%22%20fill%3D%22%2349352e%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2242%22%20cy%3D%2245%22%20r%3D%222%22%20fill%3D%22%2343342c%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2258%22%20cy%3D%2245%22%20r%3D%222%22%20fill%3D%22%2343342c%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M44%2057%20Q50%2062%2056%2057%22%0A%20%20%20%20%20%20%20%20%20%20fill%3D%22none%22%20stroke%3D%22%239b6254%22%0A%20%20%20%20%20%20%20%20%20%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3C%2Fsvg%3E"); background-size: cover; background-position: center center;'></span><span><strong>Mika Tan</strong><small>Daughter</small></span><span aria-hidden="true" class="jn-member-chevron"></span></div></div><button class="quiet-button family-link" data-action="toast" data-message="The full family list is mocked for this preview." type="button"><span>View our family</span><span class="jn-family-link-meta">7 members</span><span aria-hidden="true" class="jn-member-chevron"></span></button></section>
+<aside aria-labelledby="meal-title" class="meal-card reveal-in reveal-delay-2">
+<div aria-hidden="true" class="meal-orbit"><span>TONIGHT</span><strong>6:00</strong><small>PM</small></div>
+<div><p class="eyebrow">DINING &amp; KITCHEN</p><h2 id="meal-title">Vegetable curry<br/><em>with warm rice</em></h2><p class="meal-note">A little help from Dad.<br/>Dinner is waiting at six.</p></div>
+<button class="quiet-button" data-action="toast" data-message="Opening the shared meal note…" type="button">View the kitchen note <span>↗</span></button>
+<div class="jn-v6-kitchen-actions">
+<div class="jn-v6-kitchen-action">
+<svg viewBox="0 0 24 24">
+<circle cx="12" cy="12" r="9"></circle>
+<circle cx="12" cy="12" r="2"></circle>
+<path d="M12 3v7M12 14v7
+                 M3 12h7M14 12h7
+                 M5.6 5.6l5 5
+                 M13.4 13.4l5 5"></path>
+</svg>
+<span>Spin</span>
+</div>
+<div class="jn-v6-kitchen-action">
+<svg viewBox="0 0 24 24">
+<rect height="16" rx="4" width="16" x="4" y="4"></rect>
+<path d="m8 12 3 3 5-6"></path>
+</svg>
+<span>Meal vote</span>
+</div>
+<div class="jn-v6-kitchen-action">
+<svg viewBox="0 0 24 24">
+<path d="m8 9 4-6 4 6"></path>
+<path d="M3 9h18l-2 11H5Z"></path>
+<path d="M9 13v3M15 13v3"></path>
+</svg>
+<span>Shopping</span>
+</div>
+</div></aside>
+<section aria-labelledby="preferences-title" class="preferences-panel reveal-in reveal-delay-3"><div class="section-head compact-head"><div><p class="eyebrow">THE FEELING OF HOME</p><h2 id="preferences-title">Living <em>theme</em></h2></div><span class="theme-pip" id="theme-pip"></span></div><div class="theme-description" id="theme-description">Warm daylight, softened by linen and stone.</div></section>
+<div class="jn-v6-feature-stack">
+<section class="jn-v6-card">
+<p class="eyebrow">LITTLE NOTES</p>
+<h3>Family <em>Whiteboard</em></h3>
+<div class="jn-v6-note">
+<p>Don't forget Grandma's visit.</p>
+<p class="jn-v6-meta">Mom · Today</p>
+</div>
+<div class="jn-v6-note">
+<p>Let's have a movie night together.</p>
+<p class="jn-v6-meta">Lin · Yesterday</p>
+</div>
+<div class="jn-v6-action">
+<span>Leave a note</span>
+<span>＋</span>
+</div>
+</section>
+<section class="jn-v6-card jn-v717-tasks">
+<p class="eyebrow">TOGETHER, EVERY DAY</p>
+<h3>Family <em>Tasks</em></h3>
+<div class="jn-v6-task jn-task-row jn-task-done">
+<span class="jn-v6-check jn-task-check"><svg fill="none" viewBox="0 0 16 16"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></span>
+<span class="jn-task-label">Water the plants</span>
+</div>
+<div class="jn-v6-task jn-task-row">
+<span class="jn-v6-check jn-task-check"></span>
+<span class="jn-task-label">Buy groceries</span>
+</div>
+<div class="jn-v6-task jn-task-row">
+<span class="jn-v6-check jn-task-check"></span>
+<span class="jn-task-label">Tidy the room</span>
+</div>
+<div class="jn-v6-action">
+<span>View family tasks</span>
+<span>›</span>
+</div>
+</section>
+</div></aside>
+</main>
+<footer class="site-footer"><span>YOUR FAMILY <i>·</i> YOUR SPACE <i>·</i> YOUR MEMORIES</span><span>Joyfulnest prototype <i>·</i> local mock data only</span></footer>
+</div>
+<div aria-live="polite" class="toast" id="toast" role="status"></div>
+<!-- JN-R04-GREETING -->
+<script src="/greeting-library.js"></script>
+<script src="/greeting-engine.js"></script>
+<script src="/assets/vendor/suncalc.js"></script>
+<script src="/astronomy-engine.js"></script>
+<script defer="" src="/calendar-engine.js"></script>
+<script defer="" src="/assets/vendor/mmcal/ceMmDateTime.core.js"></script>
+<script defer="" src="/myanmar-calendar-engine.js"></script>
+<script defer="" src="/calendar-runtime.js"></script>
+<script defer="" src="/app.js"></script>
+<script defer="" src="/upcoming-engine.js"></script>
+<script defer="" src="/presence-engine.js"></script>
+<script defer="" src="/v7-home.js"></script><script defer src="/v720-navigation.js"></script>
+<script defer src="/v721-living-room.js"></script>
+<script defer src="/v726-photo.js"></script>
+<script defer src="/v722-composer.js"></script>
+<script defer src="/v723-posts.js"></script>
+<script defer src="/v725-family-feed.js"></script>
+<script defer src="/hm02-mobile.js"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+(() => {
+ const form=document.querySelector('#composer-form'), home=document.querySelector('.home-shell'), lang=document.querySelector('#jn-language-toggle');
+ if(!form||!home)return;
+ const original=form.querySelector('.composer-field');
+ const field=document.createElement('div'); field.className='jn722-field'; field.hidden=true;
+ field.innerHTML=`<textarea rows="2" maxlength="5000"></textarea><div class="jn722-extra" hidden><div class="jn722-photo" hidden><div class="jn722-queue"></div></div><div class="jn722-tools"><label class="jn722-privacy"><span></span><select><option value="family"></option><option value="shared"></option></select></label><button type="button" class="quiet-button jn722-pick"></button><input type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden><button type="button" class="quiet-button jn722-close"></button><button type="submit" class="primary-button jn722-submit" disabled></button></div></div><p role="status" class="jn722-status"></p>`;
+ form.append(field); const q=s=>field.querySelector(s), area=q('textarea'), extra=q('.jn722-extra'), file=q('input'), privacy=q('select'), status=q('.jn722-status');
+ let photos=[], expanded=false, running=0; const busy=()=>photos.some(p=>p.state!=="ready"); const key='jn722-local-draft';
+ const dbReady=new Promise((resolve,reject)=>{const r=indexedDB.open('JoyfulnestLocalPreview',1);r.onupgradeneeded=()=>{r.result.createObjectStore('records',{keyPath:'id'});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+ const store=async(mode,fn)=>{const db=await dbReady;return new Promise((resolve,reject)=>{const tx=db.transaction('records',mode);const req=fn(tx.objectStore('records'));tx.oncomplete=()=>resolve(req.result);tx.onabort=tx.onerror=()=>reject(tx.error||req.error);});};
+ const report=e=>{console.error('[JN persistence]',e);status.textContent='Local storage failed — do not refresh.';};
+ const records=new Map();let restoring=true;
+ const persist=record=>store('readwrite',s=>s.put(record));
+ window.JNLocalPosts={get:card=>records.get(card.dataset.localId),update:(card,patch)=>{const r=records.get(card.dataset.localId);if(!r)return;Object.assign(r,patch);persist(r).catch(report);},remove:async card=>{const id=card.dataset.localId;if(!id)return;await store('readwrite',s=>s.delete(id));records.delete(id);}};
+ 
+// JN-EDITORIAL-7446-R1
+function ensurePhotoIds(r){
+    let changed=false;
+    const seen=new Set();
+
+    for(const p of r.photos||[]){
+        if(!p.photoId || seen.has(p.photoId)){
+            p.photoId=crypto.randomUUID();
+            changed=true;
+        }
+        seen.add(p.photoId);
+
+        if(typeof p.liked!=='boolean'){
+            p.liked=false;
+            changed=true;
+        }
+
+        if(!Array.isArray(p.replies)){
+            p.replies=[];
+            changed=true;
+        }
+    }
+
+    return changed;
+}
+
+function renderRecord(r){
+    if(ensurePhotoIds(r))persist(r).catch(report);
+const card=document.createElement('article');card.className='post-card jn722-local-post';card.dataset.localId=r.id;card.dataset.family=r.family;card.dataset.audience=r.audience;card.dataset.mode=r.mode;if(r.postedAt)card.dataset.postedAt=r.postedAt;const head=document.createElement('strong');head.textContent=r.author||t('You · Local preview','သင် · စမ်းသပ်မှု');const p=document.createElement('p');p.className='post-copy';p.textContent=r.text;card.append(head,p);if(r.photos.length){const grid=document.createElement('div');grid.className='jn723-grid';grid.dataset.count=r.photos.length;grid.dataset.seed=r.seed;for(const photo of r.photos){const img=document.createElement('img');img.src=URL.createObjectURL(photo.blob);img.dataset.caption=photo.caption||'';
+img.dataset.photoId=photo.photoId;img.alt=photo.caption||t('Photo','ပုံ');grid.append(img);}card.append(grid);}const audience=document.createElement('small');audience.textContent=r.audience==='shared'?t('Family & guests','မိသားစုနှင့် ဧည့်သည်များ'):t('Family only','မိသားစုသာ');card.append(audience);records.set(r.id,r);form.after(card);}
+ async function recover(){const existing=await store('readonly',s=>s.getAll());if(existing.some(r=>r.id==='recovery-imported'))return existing;const snapshots=await new Promise((resolve,reject)=>{const q=indexedDB.open('JoyfulnestPreviewRecovery');q.onupgradeneeded=()=>{q.transaction.abort();};q.onerror=()=>resolve([]);q.onsuccess=()=>{const db=q.result;if(!db.objectStoreNames.contains('snapshots')){db.close();resolve([]);return;}const tx=db.transaction('snapshots');const r=tx.objectStore('snapshots').getAll();r.onsuccess=()=>{resolve(r.result);db.close();};r.onerror=()=>{db.close();reject(r.error);};};});const latest=snapshots.sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)))[0];const imported=[];for(const p of latest?.posts||[]){let photos=p.photos||[];if(photos.length===11){const eq=async(a,b)=>{if(a.blob.size!==b.blob.size)return false;const x=new Uint8Array(await a.blob.arrayBuffer()),y=new Uint8Array(await b.blob.arrayBuffer());return x.every((v,i)=>v===y[i]);};if(await eq(photos[3],photos[6])&&await eq(photos[4],photos[7]))photos=photos.filter((_,i)=>i!==3&&i!==4);else throw Error('Recovery preview duplicates could not be verified');}const r={id:'recovered-'+p.id,kind:'post',text:p.text||'',author:p.author,family:p.family||'primary',audience:p.audience==='shared'?'shared':'family',mode:p.mode||'member',seed:p.seed||p.id,postedAt:null,photos,liked:false,replies:[]};await persist(r);imported.push(r);}await persist({id:'recovery-imported'});return [...existing.filter(r=>!imported.some(p=>p.id===r.id)),...imported];}
+ async function boot(){try{const all=await recover();for(const r of all.filter(r=>r.kind==='post').sort((a,b)=>String(a.postedAt||'').localeCompare(String(b.postedAt||''))))renderRecord(r);const draft=all.find(r=>r.id==='draft');if(draft){area.value=draft.text||'';privacy.value=draft.privacy;photos=draft.photos.map(p=>({...p,url:URL.createObjectURL(p.blob),state:'ready',bytes:p.blob.size}));}console.info('[JN persistence] restored',records.size,'posts');}catch(e){report(e);return;}restoring=false;sync();}
+ function saveDraft(){if(restoring)return;persist({id:'draft',text:area.value,privacy:privacy.value,photos:photos.filter(p=>p.state==='ready'&&p.blob).map(p=>({blob:p.blob,caption:p.caption||''}))}).catch(report);}
+
+ const my=()=>lang?.dataset.current==='my'; const t=(en,mm)=>my()?mm:en;
+ function save(){saveDraft();try{sessionStorage.setItem(key,JSON.stringify({text:area.value,privacy:privacy.value}));}catch{}}
+ try{const d=JSON.parse(sessionStorage.getItem(key)||'null');if(d){area.value=d.text||'';privacy.value=d.privacy==='shared'?'shared':'family';}}catch{}
+ function sync(){const active=home.classList.contains('jn-v7-feed-view');original.hidden=active;field.hidden=!active;extra.hidden=!expanded;area.placeholder=t('Share a little moment…','အမှတ်တရလေးတစ်ခု မျှဝေပါ…');area.setAttribute('aria-label',area.placeholder);q('.jn722-privacy span').textContent=t('Audience','မြင်နိုင်သူ');privacy.options[0].textContent=t('Family only','မိသားစုသာ');privacy.options[1].textContent=t('Family & guests','မိသားစုနှင့် ဧည့်သည်များ');q('.jn722-pick').textContent=t('Add photo','ပုံထည့်ရန်');q('.jn722-close').textContent='×';q('.jn722-close').setAttribute('aria-label',t('Close','ပိတ်ရန်'));area.style.height='auto';area.style.height=Math.min(180,Math.max(52,area.scrollHeight+2))+'px';q('.jn722-submit').textContent=t('Share','မျှဝေရန်');q('.jn722-submit').disabled=busy()||(!area.value.trim()&&!photos.length);q('.jn722-pick').disabled=photos.length>=9;field.setAttribute('aria-busy',String(running>0));renderPhotos();saveDraft();q('.jn722-submit').disabled ||= restoring;q('.jn722-pick').disabled ||= restoring;}
+ function clearPhoto(){for(const p of photos){if(p.url)URL.revokeObjectURL(p.url);p.file=null;}photos=[];file.value='';sync();}
+ function renderPhotos(){const box=q('.jn722-queue');const focused=document.activeElement;const focusPhoto=focused?.jnCaptionPhoto;const selection=focusPhoto?[focused.selectionStart,focused.selectionEnd]:null;box.replaceChildren();q('.jn722-photo').hidden=!photos.length;photos.forEach((p,i)=>{const row=document.createElement('div');row.className='jn722-item';if(p.url){const img=document.createElement('img');img.src=p.url;img.alt=t('Photo','ပုံ')+' '+(i+1);row.append(img);}const label=document.createElement('span');label.textContent=p.state==='ready'?Math.ceil(p.bytes/1000)+' KB':p.state==='failed'?t('Failed','မအောင်မြင်ပါ'):t('Preparing…','ပြင်ဆင်နေသည်…');row.append(label);const caption=document.createElement('textarea');caption.className='jn722-caption';caption.rows=2;caption.maxLength=300;caption.placeholder=t('Add a caption…','ပုံစာရေးရန်…');caption.setAttribute('aria-label',caption.placeholder+' '+(i+1));caption.value=p.caption||'';caption.jnCaptionPhoto=p;caption.oninput=()=>{p.caption=caption.value;saveDraft();};row.append(caption);const btn=(text,action,disabled=false)=>{const b=document.createElement('button');b.type='button';b.className='quiet-button';b.textContent=text;b.disabled=disabled;b.onclick=action;row.append(b);};btn(t('Earlier','ရှေ့သို့'),()=>{[photos[i-1],photos[i]]=[photos[i],photos[i-1]];sync();},i===0);btn(t('Later','နောက်သို့'),()=>{[photos[i+1],photos[i]]=[photos[i],photos[i+1]];sync();},i===photos.length-1);if(p.state==='failed')btn(t('Retry','ပြန်စမ်းရန်'),()=>{p.state='queued';pump();sync();});btn(t('Remove','ဖယ်ရန်'),()=>{photos.splice(photos.indexOf(p),1);if(p.url)URL.revokeObjectURL(p.url);p.file=null;sync();});box.append(row);if(focusPhoto===p){caption.focus({preventScroll:true});caption.setSelectionRange(...selection);}});}
+ function pump(){while(running<2){const p=photos.find(x=>x.state==='queued');if(!p)break;p.state='working';running++;(async()=>{try{const blob=await window.JN726Compress(p.file);if(!photos.includes(p))return;if(blob.type!=='image/webp'||blob.size>250000||!blob.size)throw Error('Invalid compressed image');p.blob=blob;p.url=URL.createObjectURL(blob);p.bytes=blob.size;p.file=null;p.state='ready';}catch(e){if(photos.includes(p)){p.state='failed';status.textContent=t('Photo preparation failed. Retry or remove the photo.','ပုံပြင်ဆင်၍ မရပါ။ ပြန်စမ်းပါ သို့မဟုတ် ဖယ်ပါ။');console.error('[JN photo]',e);status.textContent+=' ['+String(e?.message||e).slice(0,180)+']';}}finally{running--;pump();sync();}})();}sync();}
+ area.addEventListener('focus',()=>{expanded=true;sync();});area.addEventListener('input',()=>{save();sync();});privacy.addEventListener('change',save);q('.jn722-close').onclick=()=>{expanded=false;sync();};q('.jn722-pick').onclick=()=>file.click();
+ file.onchange=()=>{const selected=[...file.files];file.value='';let rejected=0;for(const f of selected){if(photos.length>=9||!(['image/jpeg','image/png','image/webp'].includes(f.type)||window.JN726IsHeic(f))||f.size>20*1024*1024||!f.size){rejected++;continue;}photos.push({file:f,state:'queued',caption:''});}status.textContent=rejected?t('Some photos were skipped (9 maximum; JPEG, PNG, WebP, HEIC or HEIF up to 20 MB).','ပုံအချို့ မထည့်နိုင်ပါ (အများဆုံး ၉ ပုံ၊ 20 MB အောက်)။'):'';pump();};
+ form.addEventListener('submit',async e=>{if(field.hidden)return;e.preventDefault();e.stopImmediatePropagation();if(restoring||busy()||(!area.value.trim()&&!photos.length)||photos.reduce((a,p)=>a+p.bytes,0)>2250000)return;const route=window.JN725Route?.();if(route===false)return;const r={id:crypto.randomUUID(),kind:'post',family:route?.family||'primary',audience:route?.guest?'shared':privacy.value,mode:route?.guest?'guest':'member',author:t('You · Local preview','သင် · စမ်းသပ်မှု'),text:area.value,postedAt:new Date().toISOString(),seed:crypto.randomUUID(),photos:photos.map(p=>({blob:p.blob,caption:p.caption||''})),liked:false,replies:[]};restoring=true;sync();try{await persist(r);renderRecord(r);area.value='';clearPhoto();privacy.value='family';expanded=false;status.textContent=t('Shared in this local preview only.','စမ်းသပ်နေရာတွင်သာ မျှဝေပြီးပါပြီ။');}catch(e){report(e);}finally{restoring=false;save();sync();}},true);
+ const obs=new MutationObserver(sync);obs.observe(home,{attributes:true,attributeFilter:['class']});if(lang)obs.observe(lang,{attributes:true,attributeFilter:['data-current']});sync();boot();
+})();

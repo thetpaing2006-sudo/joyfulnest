@@ -1,0 +1,115 @@
+
+#jn-v702-spaces .jn-v702-living {
+    --jn-room-artwork: url("/assets/images/rooms/living-room.webp");
+}
+
+
+#jn-v702-spaces .jn-v702-memories {
+    --jn-room-artwork: url("/assets/images/rooms/memories.webp");
+}
+
+
+#jn-v702-spaces .jn-v702-finance {
+    --jn-room-artwork: url("/assets/images/rooms/family-finance.webp");
+}
+
+
+#jn-v702-spaces .jn-v702-calendar {
+    --jn-room-artwork: url("/assets/images/rooms/family-calendar.webp");
+}
+
+
+#jn-v702-spaces .jn-v702-kitchen {
+    --jn-room-artwork: url("/assets/images/rooms/dining-kitchen.webp");
+}
+
+
+#jn-v702-spaces .jn-v702-private {
+    --jn-room-artwork: url("/assets/images/rooms/private-rooms.webp");
+}
+
+
+#jn-v702-spaces .jn-v702-family {
+    --jn-room-artwork: url("/assets/images/rooms/my-family.webp");
+}
+
+
+#jn-v702-spaces .jn-v702-goals {
+    --jn-room-artwork: url("/assets/images/rooms/growing-together.webp");
+}
+
+
+/* Permanent room artwork layer */
+
+#jn-v702-spaces .jn-v702-tile {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+}
+
+#jn-v702-spaces .jn-v702-tile::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+
+    background-image:
+        linear-gradient(
+            0deg,
+            rgba(12, 22, 22, .80) 0%,
+            rgba(12, 22, 22, .25) 42%,
+            rgba(12, 22, 22, .08) 100%
+        ),
+        var(--jn-room-artwork);
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    transform: scale(1.015);
+    filter: brightness(.94) saturate(.96);
+
+    transition:
+        transform 1800ms cubic-bezier(.22, 1, .36, 1),
+        filter 900ms ease;
+}
+
+#jn-v702-spaces .jn-v702-tile > a,
+#jn-v702-spaces .jn-v702-tile > button,
+#jn-v702-spaces .jn-v702-tile > .room-card,
+#jn-v702-spaces .jn-v702-goals > .jn-v6-card {
+    background: transparent !important;
+}
+
+#jn-v702-spaces .room-image {
+    opacity: 0 !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    #jn-v702-spaces .jn-v702-tile:hover::before {
+        transform: scale(1.10);
+        filter: brightness(1.04) saturate(1.02);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #jn-v702-spaces .jn-v702-tile::before {
+        transition: none !important;
+        transform: none !important;
+    }
+
+    #jn-v702-spaces .jn-v702-tile:hover::before {
+        transform: none !important;
+    }
+}
+
+/* V7.20-R02: unified artwork captions, based on saved 13:43:31 screenshot */
+.jn-v719-copy { display:none; }
+@media(min-width:1200px) {
+ #jn-v702-spaces .jn-v719-copy { display:flex; position:absolute; z-index:3; left:16px; right:16px; bottom:18px; flex-direction:column; gap:8px; color:#fffdf7; pointer-events:none; text-shadow:0 1px 5px #0008; }
+ #jn-v702-spaces .jn-v719-copy strong { font-family:var(--serif); font-size:22px; font-weight:400; line-height:1.2; letter-spacing:-.02em; }
+ #jn-v702-spaces .jn-v719-copy span { font-family:var(--sans); font-size:12px; font-weight:400; line-height:1.4; }
+ #jn-v702-spaces .jn-v702-label, #jn-v702-spaces .jn-v702-context, #jn-v702-spaces .room-label, #jn-v702-spaces .room-arrow, #jn-v702-spaces .room-overlay, #jn-v702-spaces .jn-v702-goals > .jn-v6-card { opacity:0 !important; }
+ #jn-v702-spaces .jn-v702-tile::before { background-image:linear-gradient(0deg,rgba(12,22,22,.78),rgba(12,22,22,.18) 48%,rgba(12,22,22,.06)),var(--jn-room-artwork); }
+}
