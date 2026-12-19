@@ -28,6 +28,7 @@ import {storageConsistencyAudit} from "./storage-audit.js";
 import {handlePortalCopy,handleSpaceCustomization,memberProfilePhotos,readProfileAsset,saveUploadedProfile} from "./space-customization.js";
 import { cleanLocation,validTime,readMemoryMetadata,writeMemoryMetadata,readMemoryMetadataMap,importDriveMetadata,memoryIntelligenceEnabled,getAdminMemoryAccess,publicMemoryLocation,setManualPhotoLocation,resolvePhotoPlace } from "./memory-metadata.js";
 import {pickFamilyFeaturedMemory} from "./featured-memory.js";
+import {hubPhotosEnabled,prepareHubPhotoLinks,hubPhotoLinksStatement,attachVisibleHubPhotos,hubPhotoMediaId} from "./hub-photos.js";
 const SESSION_COOKIE = "jn_session";
 const SESSION_DAYS = 7;
 const PBKDF2_ITERATIONS = 100000;
@@ -307,24 +308,34 @@ async function handleListFamilyHubPosts(env, session, postId = null, after = nul
     ORDER BY p.created_at DESC
     LIMIT 100
   `).bind(session.family_id,session.role==='guest'?1:0,postId,postId,...(after?[after,session.family_id,after]:[])).all();
-  return json({ posts: rows.results || [], canPost:await guestAllowed(env,session,"living_room_post") });
+  const posts=hubPhotosEnabled(env)?await attachVisibleHubPhotos(env.DB,session,rows.results||[]):(rows.results||[]);
+  return json({ posts, canPost:await guestAllowed(env,session,"living_room_post") });
 }
 
 async function handleCreateFamilyHubPost(request, env, session, ctx) {
   if(!await guestAllowed(env,session,'living_room_read')||!await guestAllowed(env,session,'living_room_post'))return json({error:'Guest posting is restricted.'},403);
   const body = await readJson(request);
   const text = String(body.body || "").trim();
-  if (!text || text.length > 5000) {
+  const multi=Object.prototype.hasOwnProperty.call(body,'photos');
+  if(multi&&!hubPhotosEnabled(env))return json({error:'Multiple photo posts are not enabled.'},400);
+  if(multi&&body.memoryId)return json({error:'Use photos or memoryId, not both.'},400);
+  if ((!text&&!multi) || text.length > 5000) {
     return json({ error: "A post must contain 1–5000 characters." }, 400);
+  }
+  let photos=null;
+  if(multi){
+    if(!await guestAllowed(env,session,'memories_share')||!await guestAllowed(env,session,'memories_read'))return json({error:'Memory sharing restricted.'},403);
+    photos=await prepareHubPhotoLinks(env.DB,session,body.photos);
+    if(!photos)return json({error:'Invalid or unavailable post photos.'},400);
   }
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   const shared=session.role==='guest'||body.audience==='guests';
-  const memoryId=String(body.memoryId||'');if(memoryId){if(!await guestAllowed(env,session,'memories_share')||!await guestAllowed(env,session,'memories_read'))return json({error:'Memory sharing restricted.'},403);const m=await env.DB.prepare("SELECT m.id FROM family_media m WHERE m.id=? AND m.family_id=? AND m.moderation_status='approved' AND (?=0 OR EXISTS(SELECT 1 FROM app_settings a WHERE a.key='album.audience.'||m.album_id AND a.family_id=m.family_id AND a.scope='family' AND a.value_json='true'))").bind(memoryId,session.family_id,session.role==='guest'?1:0).first();if(!m)return json({error:'Memory unavailable or album audience is private.'},400);}
+  const memoryId=photos?photos[0].memoryId:String(body.memoryId||'');if(memoryId&&!photos){if(!await guestAllowed(env,session,'memories_share')||!await guestAllowed(env,session,'memories_read'))return json({error:'Memory sharing restricted.'},403);const m=await env.DB.prepare("SELECT m.id FROM family_media m WHERE m.id=? AND m.family_id=? AND m.moderation_status='approved' AND (?=0 OR EXISTS(SELECT 1 FROM app_settings a WHERE a.key='album.audience.'||m.album_id AND a.family_id=m.family_id AND a.scope='family' AND a.value_json='true'))").bind(memoryId,session.family_id,session.role==='guest'?1:0).first();if(!m)return json({error:'Memory unavailable or album audience is private.'},400);}
   await env.DB.batch([env.DB.prepare(`
     INSERT INTO family_hub_posts (id, family_id, author_user_id, body, visibility, created_at, updated_at)
     VALUES (?, ?, ?, ?, 'family', ?, ?)
-  `).bind(id, session.family_id, session.user_id, text, now, now),...(shared?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,'true','family',?,?,?)").bind('hub.audience.'+id,session.family_id,session.user_id,now)]:[]),...(memoryId?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,'family',?,?,?)").bind('hub.memory.'+id,JSON.stringify(memoryId),session.family_id,session.user_id,now)]:[]),familyPostEvent(env.DB,{familyId:session.family_id,actorId:session.user_id,resourceId:id,now})]);
+  `).bind(id, session.family_id, session.user_id, text, now, now),...(shared?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,'true','family',?,?,?)").bind('hub.audience.'+id,session.family_id,session.user_id,now)]:[]),...(memoryId?[env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,'family',?,?,?)").bind('hub.memory.'+id,JSON.stringify(memoryId),session.family_id,session.user_id,now)]:[]),...(photos?[hubPhotoLinksStatement(env.DB,session,id,photos,now)]:[]),familyPostEvent(env.DB,{familyId:session.family_id,actorId:session.user_id,resourceId:id,now})]);
   ctx.waitUntil(dispatchEvents(env.DB,20,(ids,signals)=>notifyDeliveredEvents(env,ids,signals)).catch(()=>console.warn('Event dispatch deferred to scheduled retry')));
   return json({
     ok: true,
@@ -334,7 +345,8 @@ async function handleCreateFamilyHubPost(request, env, session, ctx) {
       authorId: session.user_id,
       authorName: session.display_name,
       createdAt: now,
-      updatedAt: now
+      updatedAt: now,
+      ...(photos?{memoryId:photos[0].memoryId,memoryType:'image',photos}: {})
     }
   }, 201);
 }
@@ -1168,10 +1180,10 @@ async function handleGuestMemories(request,env,session,mediaId){
  }
  const rows=await db.prepare("SELECT m.id,m.caption,m.media_type AS mediaType,a.name AS albumName"+base+(albumId?" AND a.id=?":"")+" ORDER BY m.created_at DESC,m.id LIMIT 51 OFFSET ?").bind(f,...(albumId?[albumId]:[]),offset).all();const items=rows.results||[];return json({memories:items.slice(0,50),hasMore:items.length>50});
 }
-async function handleServeApprovedMemory(request, env, session, mediaId) {
+async function handleServeApprovedMemory(request, env, session, mediaId, approvedOnly=false) {
   const media = await env.DB.prepare("SELECT album_id, drive_file_id, mime_type, file_name, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
-  const canPreviewPending = session.role === "owner" && ["pending_review", "manual_review"].includes(media?.moderation_status);
+  const canPreviewPending = !approvedOnly && session.role === "owner" && ["pending_review", "manual_review"].includes(media?.moderation_status);
   if (!media || (media.moderation_status !== "approved" && !canPreviewPending)) {
     return json({ error: "Memory not found or not available." }, 404);
   }
@@ -2514,8 +2526,10 @@ export default {
         if(!id||id.length>128)return json({error:"Invalid post."},400);
         const visible=await (await handleListFamilyHubPosts(env,session,id)).json();
         const post=visible.posts?.find(p=>p.id===id);
-        if(!post?.memoryId)return json({error:"Memory not found."},404);
-        const response=await handleServeApprovedMemory(request,env,session,post.memoryId);
+        const photoId=url.searchParams.get('photoId');
+        const mediaId=photoId===null?post?.memoryId:(hubPhotosEnabled(env)?hubPhotoMediaId(post,photoId):null);
+        if(!mediaId)return json({error:"Memory not found."},404);
+        const response=await handleServeApprovedMemory(request,env,session,mediaId,true);
         const headers=new Headers(response.headers);headers.set("Cache-Control","private, no-store");
         return new Response(response.body,{status:response.status,headers});
       }
@@ -2612,7 +2626,8 @@ export default {
           env.DB.prepare("UPDATE family_hub_posts SET deleted_at=?,updated_at=? WHERE id=? AND family_id=? AND (author_user_id=? OR ?=1) AND deleted_at IS NULL").bind(now,now,id,session.family_id,session.user_id,admin?1:0),
           env.DB.prepare("DELETE FROM hub_post_comments WHERE family_id=? AND post_id=? AND EXISTS (SELECT 1 FROM family_hub_posts WHERE family_id=? AND id=? AND deleted_at=? AND (author_user_id=? OR ?=1))").bind(session.family_id,id,session.family_id,id,now,session.user_id,admin?1:0),
           env.DB.prepare("DELETE FROM hub_post_reactions WHERE family_id=? AND post_id=? AND EXISTS (SELECT 1 FROM family_hub_posts WHERE family_id=? AND id=? AND deleted_at=? AND (author_user_id=? OR ?=1))").bind(session.family_id,id,session.family_id,id,now,session.user_id,admin?1:0),
-          env.DB.prepare("DELETE FROM notifications WHERE family_id=? AND event_type='family_post' AND resource_id=? AND EXISTS (SELECT 1 FROM family_hub_posts WHERE family_id=? AND id=? AND deleted_at=? AND (author_user_id=? OR ?=1))").bind(session.family_id,id,session.family_id,id,now,session.user_id,admin?1:0)
+          env.DB.prepare("DELETE FROM notifications WHERE family_id=? AND event_type='family_post' AND resource_id=? AND EXISTS (SELECT 1 FROM family_hub_posts WHERE family_id=? AND id=? AND deleted_at=? AND (author_user_id=? OR ?=1))").bind(session.family_id,id,session.family_id,id,now,session.user_id,admin?1:0),
+          ...(hubPhotosEnabled(env)?[env.DB.prepare("DELETE FROM app_settings WHERE family_id=? AND scope='family' AND key=? AND EXISTS (SELECT 1 FROM family_hub_posts WHERE family_id=? AND id=? AND deleted_at=? AND (author_user_id=? OR ?=1))").bind(session.family_id,'hub.photos.'+id,session.family_id,id,now,session.user_id,admin?1:0)]:[])
         ]);
         return result[1]?.meta?.changes ? json({ok:true}) : json({error:"Post not found."},404);
       }

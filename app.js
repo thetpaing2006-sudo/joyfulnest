@@ -4126,16 +4126,47 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
   const meter=document.createElement("progress");meter.className="memory-transfer-progress";meter.max=100;meter.value=0;meter.setAttribute("aria-label","Upload transfer progress");status.parentElement.before(meter);Object.assign(meter.style,{display:"block",width:"100%",maxWidth:"100%"});status.classList.add("is-uploading");
   const batchId=crypto.randomUUID();
   let uploaded=0,failed=0,completed=0,driveBlocked=false;
-  const errors=[],progress=files.map(()=>0),totalBytes=files.reduce((sum,file)=>sum+file.size,0);
+  const errors=[],progress=files.map(()=>0);
+  const transferSizes=files.map(file=>file.size);
+  let totalBytes=transferSizes.reduce((sum,size)=>sum+size,0);
   const captions=memoryDrafts.map(d=>d.caption.trim());
   const stories=memoryDrafts.map(d=>d.story.trim());
   const updateProgress=(index,loaded)=>{
-    progress[index]=Math.min(files[index].size,Math.max(progress[index],loaded));
+    progress[index]=Math.min(transferSizes[index],Math.max(progress[index],loaded));
     const sent=progress.reduce((sum,value)=>sum+value,0);if(sent>=totalBytes&&completed<files.length)meter.removeAttribute("value");else meter.value=Math.min(99,Math.round(sent/Math.max(1,totalBytes)*100));
     status.textContent=homeText("Uploading memories…","အမှတ်တရများ တင်နေပါသည်…");
   };
   const uploadOne=async(file,index)=>{
     try{
+      if(memoryFileMime(file).startsWith("image/") &&
+         window.JN_V8_MEMORY_COMPRESSION_READY === true){
+        status.textContent=homeText(
+          "Optimizing photo…",
+          "ဓာတ်ပုံ အရွယ်အစား လျှော့ချနေပါသည်…"
+        );
+
+        if(typeof window.JN726Compress!=="function")
+          throw new Error("Photo optimization unavailable.");
+
+        const original=file;
+        const optimized=await window.JN726Compress(original,"memory");
+
+        if(optimized.type!=="image/webp"||
+           optimized.size<=0||optimized.size>800000)
+          throw new Error("Photo optimization validation failed.");
+
+        file=new File(
+          [optimized],
+          original.name.replace(/\.[^.]+$/,"")+".webp",
+          {
+            type:"image/webp",
+            lastModified:original.lastModified
+          }
+        );
+        transferSizes[index]=file.size;
+        totalBytes=transferSizes.reduce((sum,size)=>sum+size,0);
+      }
+
       // Generate a lightweight poster for large videos too; the original video remains unchanged.
       const thumbnailPromise=createMemoryThumbnail(file).catch(()=>null);
       const viewerPromise=createMemoryViewerImage(file).catch(()=>null);
@@ -4168,6 +4199,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       const thumbnail=await thumbnailPromise;
       const viewerImage=await viewerPromise;
       await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail,viewerImage,stories[index],batchId);
+      progress[index]=file.size;
       uploaded++;
     }catch(error){
       failed++;
@@ -4203,9 +4235,9 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
     }
 
     // Continue with bounded parallel uploads only after a successful save.
-    for(;start<files.length&&!driveBlocked;start+=3){
+    for(;start<files.length&&!driveBlocked;start+=2){
       await Promise.all(
-        files.slice(start,start+3)
+        files.slice(start,start+2)
           .map((file,offset)=>uploadOne(file,start+offset))
       );
     }
