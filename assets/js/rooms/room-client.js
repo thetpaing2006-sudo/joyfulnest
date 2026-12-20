@@ -29,7 +29,7 @@ function open(room,opts={}){
  active=room;page().hidden=false;setURL(room);page().scrollTop=0;window.scrollTo({top:0});
  document.getElementById("familyRoomTitle").textContent=T(...routeLabels[room]);document.getElementById("portalCurrentRoom").textContent=T(...routeLabels[room]);
  document.getElementById("familyRoomIdentity").textContent=user().familyName||"";
- if(room==="calendar"){calendarView=opts.expand?"month":matchMedia("(max-width:650px)").matches?"agenda":"month";calendarDate=typeof opts.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(opts.date)&&dateKey(dateAt(opts.date))===opts.date?dateAt(opts.date):new Date();selectedDay=dateKey(calendarDate);filter="all";}
+ if(room==="calendar"){calendarView=opts.expand?"month":matchMedia("(max-width:650px)").matches?"agenda":"month";calendarDate=typeof opts.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(opts.date)&&dateKey(dateAt(opts.date))===opts.date?dateAt(opts.date):new Date();selectedDay=dateKey(calendarDate);filter=Object.hasOwn(typeLabels,opts.filter)?opts.filter:"all";}
  load(room,opts)
 }
 async function load(room,opts={}){
@@ -39,6 +39,7 @@ async function load(room,opts={}){
   const data=await request(room,range?"?from="+range[0]+"&to="+range[1]:"");
   if(seq!==token||active!==room||!user())return;roomData=data;
   room==="calendar"?renderCalendar():renderItems(room);
+  if(room==="kitchen"&&opts.section==="grocery")host().querySelector('[data-room-section="grocery"]')?.scrollIntoView({block:"start",behavior:"instant"});
   if(opts.create)room==="calendar"?editEvent(opts.kind||"family",selectedDay):editItem(room,opts.kind);
  }catch(err){if(seq!==token||active!==room||opts.silent)return;roomData=null;room==="calendar"?renderCalendar(err):renderItems(room,err)}
 }
@@ -98,7 +99,7 @@ function renderItems(room,err){host().replaceChildren();const personal=room==="p
  const layout=el("div","room-layout"),main=el("div","room-main"),side=el("aside","room-side");
  if(!personal){const p=panel("TONIGHT'S TABLE",T("Tonight’s meal","ယနေ့ညစာ"));const tonight=items.filter(x=>x.kind==="meal"&&x.dueDate===dateKey(new Date()));tonight.length?tonight.forEach(x=>p.append(itemRow(room,x,items))):p.append(status(err?"Not connected":"No dinner planned yet."));main.append(p)}
  const sections=personal?[["task","Private tasks"],["note","Private notes"],["goal","Personal goals"],["reminder","Private reminders"]]:[["meal","Weekly meal plan"],["recipe","Recipe collection"],["grocery","Grocery checklist"]];
- for(const [kind,label] of sections){const p=panel(personal?"PRIVATE":"FAMILY TABLE",label);let group=items.filter(x=>x.kind===kind);if(kind==="meal")group=group.filter(x=>x.dueDate>=dateKey(new Date())&&x.dueDate<=dateKey(addDays(new Date(),6))).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));if(group.length)group.forEach(x=>p.append(itemRow(room,x,items)));else p.append(status(err?"Not connected":"Nothing here yet. Add your first "+itemLabels[kind].toLowerCase()+"."));const b=button("+ "+itemLabels[kind],()=>editItem(room,kind));b.disabled=!!err;p.append(b);main.append(p)}
+ for(const [kind,label] of sections){const p=panel(personal?"PRIVATE":"FAMILY TABLE",label);p.dataset.roomSection=kind;let group=items.filter(x=>x.kind===kind);if(kind==="meal")group=group.filter(x=>x.dueDate>=dateKey(new Date())&&x.dueDate<=dateKey(addDays(new Date(),6))).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));if(group.length)group.forEach(x=>p.append(itemRow(room,x,items)));else p.append(status(err?"Not connected":"Nothing here yet. Add your first "+itemLabels[kind].toLowerCase()+"."));const b=button("+ "+itemLabels[kind],()=>editItem(room,kind));b.disabled=!!err;p.append(b);main.append(p)}
  const p=panel(personal?"JUST FOR YOU":"TOGETHER",personal?user()?.displayName||"Your profile":T("From recipe to table","ချက်ပြုတ်ခြင်းမှ စားပွဲသို့"));p.append(status(personal?"Your tasks and notes never appear in family activity. Share a note only when you choose.":"Link a meal plan or grocery item to a recipe. Each shared item shows who added it."));side.append(p);layout.append(main,side);host().append(layout)
 }
 function editItem(room,kind){if(!roomData)return;const personal=room==="personal",options=personal?["task","note","goal","reminder"]:["meal","recipe","grocery"];const d=dialog(personal?"Add private item":"Add to kitchen"),f=el("form","room-form");field(f,"Type","kind","",kind||options[0],options.map(k=>[k,itemLabels[k]]));field(f,"Title","title").required=true;field(f,"Notes / ingredients / steps / quantity","detail","textarea");field(f,"Date (for plans, tasks, reminders)","dueDate","date",(kind||options[0])==="meal"?dateKey(new Date()):"");if(!personal)field(f,"Related recipe","relatedId","","",[["","No recipe"],...(roomData.items||[]).filter(i=>i.kind==="recipe").map(i=>[i.id,i.title])]);submitForm(d,f,data=>request(room,"",{method:"POST",body:Object.fromEntries(data)}))}

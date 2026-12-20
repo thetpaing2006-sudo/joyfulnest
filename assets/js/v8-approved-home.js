@@ -11,7 +11,7 @@ const identity=(u=user())=>u?.id&&u?.familyId&&u.role!=="guest"?JSON.stringify([
 const eligible=()=>mq.matches&&!!identity()&&!dashboard.hidden&&!home.hidden&&!$("familyHomePrivate").hidden&&$("familySettingsPage").hidden&&$("loginPage").hidden&&$("publicContent").hidden;
 let frame=null,frameIdentity="",knownIdentity="",data={},scheduled=false,weekRequest=0,postRequest=0,postSignature="",pendingWeek="";
 const oldBodyOverflow={};
-function resetData(){knownIdentity=identity();data={validated:false,featured:null,activity:[],posts:[],events:[],mealNames:[],calendarLoaded:false,calendarRanges:[],failedCalendarRanges:[],calendarStatus:'loading',personalTasks:[],personalLoaded:false,calendarMembers:[]};weekRequest++;postRequest++;postSignature="";pendingWeek=""}
+function resetData(){knownIdentity=identity();data={validated:false,featured:null,activity:[],posts:[],notes:[],notesStatus:"loading",events:[],mealNames:[],mealStatus:"loading",calendarLoaded:false,calendarRanges:[],failedCalendarRanges:[],calendarStatus:'loading',personalTasks:[],personalLoaded:false,calendarMembers:[]};weekRequest++;postRequest++;postSignature="";pendingWeek=""}
 function checkIdentity(){if(knownIdentity!==identity())resetData()}
 function dispose(){if(frame){frame.remove();frame=null;document.body.style.overflow=oldBodyOverflow.value||"";}frameIdentity=""}
 function safeURL(raw){try{const u=new URL(raw,location.origin);return u.origin===location.origin&&(u.pathname.startsWith("/api/")||u.pathname.startsWith("/media/family/"+encodeURIComponent(user()?.familyId)+"/"))?u.pathname+u.search:null}catch{return null}}
@@ -22,7 +22,7 @@ function capture(){
  const u=user(),members=[...home.querySelectorAll("#familyHomeMembers .family-home-member")].map(row=>({name:text(row.querySelector(":scope>span:not(.family-home-avatar)"))||row.querySelector(".jn-member-avatar-trigger")?.getAttribute("aria-label")||text(row.querySelector("strong")),relationship:text(row.querySelector(":scope>small")),photo:photo(row.querySelector("img")),online:row.dataset.active==="true"}));
  const activePosts=data.posts?.length?data.posts:(data.activity||[]).filter(e=>e.kind==="post").slice(0,3).map(e=>({id:e.id,name:e.contributorName||"",text:e.text||"",time:e.createdAt?new Date(e.createdAt).toLocaleDateString():""}));
  const finance=$("familyHomeFinance");
- return {identity:identity(),role:u?.role,familyId:u?.familyId,name:text($("dashboardMemberName"))||u?.displayName||"",familyName:text($("familyName"))||u?.familyName||"",avatar:photo($("dashboardMemberAvatar")?.querySelector("img")),language:document.documentElement.lang,theme:localStorage.getItem("joyfulnest-theme")||"system",unread:!!q(".jn-notification-launch")?.dataset.unread,finance:!!finance&&!finance.hidden,members,featured:data.featured,coverURL:safeURL($("familyHomeFeatureArt")?.querySelector("img:not(.jn-cover-slide)")?.src),roomPhotos:[...home.querySelectorAll("#familyHomeRooms .family-space-room-art")].map(e=>photo(e.querySelector("img"))),events:data.events||[],calendarLoaded:!!data.calendarLoaded,calendarRanges:data.calendarRanges||[],failedCalendarRanges:data.failedCalendarRanges||[],calendarStatus:data.calendarStatus||'loading',personalTasks:data.personalTasks||[],personalLoaded:!!data.personalLoaded,calendarMembers:data.calendarMembers||[],mealNames:data.mealNames||[],posts:activePosts};
+ return {identity:identity(),role:u?.role,familyId:u?.familyId,name:text($("dashboardMemberName"))||u?.displayName||"",familyName:text($("familyName"))||u?.familyName||"",avatar:photo($("dashboardMemberAvatar")?.querySelector("img")),language:document.documentElement.lang,theme:localStorage.getItem("joyfulnest-theme")||"system",unread:!!q(".jn-notification-launch")?.dataset.unread,finance:!!finance&&!finance.hidden,members,featured:data.featured,memoryActivity:(data.activity||[]).filter(e=>e.kind==="memory"&&data.featured?.id&&e.albumId===data.featured.id&&[data.featured.coverId,...(data.featured.coverPhotoIds||[])].includes(e.id)).map(e=>({id:e.id,albumId:e.albumId,contributorName:e.contributorName,createdAt:e.createdAt})),coverURL:safeURL($("familyHomeFeatureArt")?.querySelector("img:not(.jn-cover-slide)")?.src),roomPhotos:[...home.querySelectorAll("#familyHomeRooms .family-space-room-art")].map(e=>photo(e.querySelector("img"))),events:data.events||[],calendarLoaded:!!data.calendarLoaded,calendarRanges:data.calendarRanges||[],failedCalendarRanges:data.failedCalendarRanges||[],calendarStatus:data.calendarStatus||'loading',personalTasks:data.personalTasks||[],personalLoaded:!!data.personalLoaded,calendarMembers:data.calendarMembers||[],mealNames:data.mealNames||[],mealStatus:data.mealStatus||"loading",posts:activePosts,notes:data.notes||[],notesStatus:data.notesStatus||"loading"};
 }
 function sync(){
  scheduled=false;checkIdentity();
@@ -31,7 +31,7 @@ function sync(){
  if(!frame){
   frameIdentity=identity();oldBodyOverflow.value=document.body.style.overflow;
   frame=document.createElement("iframe");frame.id="jn-approved-home";frame.title="Joyfulnest approved Family Home";
-  frame.src="./assets/v8/approved/home.html?v=jn-v8-006-5";
+  frame.src="./assets/v8/approved/home.html?v=jn-v8-006-7";
   frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:40;background:transparent;visibility:hidden";
   // Same-origin owned UI; all authenticated data/actions come from this parent.
   document.body.append(frame);
@@ -45,14 +45,16 @@ function requestPosts(){
  if(!eligible()||!window.JoyfulnestAPI?.listFamilyHubPosts)return;
  const ids="posts:"+(data.activity||[]).filter(e=>e.kind==="post").map(e=>e.id+"@"+e.createdAt+"@"+(e.text||"")).join(",");
  if(ids===postSignature)return;
- postSignature=ids;data.posts=[];const seq=++postRequest,key=identity();
+ postSignature=ids;data.posts=[];data.notes=[];data.notesStatus="loading";const seq=++postRequest,key=identity();
  window.JoyfulnestAPI.listFamilyHubPosts(undefined,AbortSignal.timeout(15000)).then(posts=>{
   if(seq!==postRequest||key!==identity()||!eligible())return;
+  // Native Write a note creates a text-only Living Room post.
+  data.notes=posts.filter(p=>!p.memoryId&&!p.memoryType&&!(p.photos||[]).length&&String(p.body||"").trim()).slice(0,2).map(p=>({id:p.id,name:p.authorName,text:p.body,time:p.createdAt?new Date(p.createdAt).toLocaleDateString():""}));data.notesStatus="ready";
   data.posts=posts.slice(0,3).map(p=>{
    const photo=p.photos?.[0],photoId=photo?.id||photo?.photoId,base="/api/family/hub/post-media?postId="+encodeURIComponent(p.id);
    return {id:p.id,name:p.authorName,text:p.body,time:p.createdAt?new Date(p.createdAt).toLocaleDateString():"",photo:p.memoryType==="image"||photoId?base+(photoId?"&photoId="+encodeURIComponent(photoId):""):null};
   });enqueue();
- }).catch(()=>{});
+ }).catch(()=>{if(seq===postRequest&&key===identity()){data.notesStatus="unavailable";enqueue()}});
 }
 const calendarDay=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 function validDay(date){if(typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;const d=new Date(date+"T12:00:00");return Number.isFinite(d.getTime())&&calendarDay(d)===date}
@@ -94,7 +96,7 @@ window.JoyfulnestApprovedHome={
   data.calendarMembers=Array.isArray(members)?members:[];
   data.personalLoaded=Array.isArray(personal);
   data.personalTasks=(personal||[]).filter(e=>e.room==="personal"&&e.createdBy===u.id&&e.kind==="task"&&!e.completed&&validDay(e.dueDate)).map(({id,title,dueDate})=>({id,title,dueDate}));
-  const today=calendarDay(new Date());data.mealNames=(kitchen||[]).filter(e=>e.kind==="meal"&&e.dueDate===today).map(e=>e.title);enqueue();
+  const today=calendarDay(new Date());data.mealStatus=Array.isArray(kitchen)?"ready":"unavailable";data.mealNames=(kitchen||[]).filter(e=>e.kind==="meal"&&e.dueDate===today).map(e=>e.title);enqueue();
  },
  action(win,name,arg){
   if(!allowed(win))return false;
@@ -110,7 +112,10 @@ window.JoyfulnestApprovedHome={
    case "feature":return click("#familyHomeFeatureOpen");
    case "memories":return click("#familyHomeRooms [data-open-memories]");
    case "hub":return click("#familyHomeRooms [data-open-family-hub]");
-   case "hub-post":if(data.posts?.some(p=>p.id===arg)||data.activity?.some(p=>p.kind==="post"&&p.id===arg)){if(typeof window.showFamilyHub==="function"){window.showFamilyHub(arg);return true}return click("#familyHomeRooms [data-open-family-hub]")}return false;
+   case "note-create":return click("#homeAddNote");
+   case "shopping":if(!window.JoyfulnestRooms?.open)return false;window.JoyfulnestRooms.open("kitchen",{section:"grocery"});return true;
+   case "family-tasks":if(!window.JoyfulnestRooms?.open)return false;window.JoyfulnestRooms.open("calendar",{filter:"task"});return true;
+   case "hub-post":if(data.posts?.some(p=>p.id===arg)||data.notes?.some(p=>p.id===arg)||data.activity?.some(p=>p.kind==="post"&&p.id===arg)){if(typeof window.showFamilyHub==="function"){window.showFamilyHub(arg);return true}return click("#familyHomeRooms [data-open-family-hub]")}return false;
    case "finance":return !$("familyHomeFinance").hidden&&click("#familyHomeFinance");
    case "family":return click("#familyHomeRooms [data-my-family]");
    case "calendar":case "personal":case "kitchen":return click('#familyHomeRooms [data-room-open="'+name+'"]');

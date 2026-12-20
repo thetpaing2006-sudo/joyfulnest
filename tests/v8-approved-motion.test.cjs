@@ -69,7 +69,7 @@ test("cinematic title animations pause offscreen and cancel on Normal/reduced-mo
 });
 test("decoded layers crossfade, stale requests and failed slides cannot replace current photo",async()=>{
  const f=fixture();
- f.run('model={identity:"x",featured:{id:"album"}};renderMemoryTitle=()=>{};renderMemoryIndicators=()=>{};for(let i=0;i<2;i++)layers.push({style:{removeProperty(){}},clientWidth:100,clientHeight:100,getBoundingClientRect(){}})');
+ f.run('model={identity:"x",featured:{id:"album"}};renderMemoryTitle=()=>{};renderMemoryDetails=()=>{};renderMemoryIndicators=()=>{};for(let i=0;i<2;i++)layers.push({style:{removeProperty(){}},clientWidth:100,clientHeight:100,getBoundingClientRect(){}})');
  let a=f.run('showMemoryPhoto("/a",null,0)');f.loads.get("/a").resolve();await a;
  assert.equal(f.run("displayedURL"),"/a");
  const b=f.run('showMemoryPhoto("/b",null,1)');await f.run('showMemoryPhoto("/a",null,0)');f.loads.get("/b").resolve();await b;
@@ -78,4 +78,59 @@ test("decoded layers crossfade, stale requests and failed slides cannot replace 
  assert.equal(f.run("displayedURL"),"/c");assert.equal(f.run("layers[activeLayer].style.opacity"),"1");assert.deepEqual(f.delay(),[1250]);
  const d=f.run('memoryIndex=2;showMemoryPhoto("/d",null,2)');f.loads.get("/d").reject(new Error("unavailable"));await d;
  assert.equal(f.run("memoryIndex"),1);assert.equal(f.run("displayedURL"),"/c");
+});
+
+test("approved memory title preserves real English/Myanmar words and restores two lines",()=>{
+ const f=fixture();
+ assert.deepEqual(JSON.parse(f.run('JSON.stringify(memoryTitleLines("Everyday moments"))')),["Everyday ","moments"]);
+ assert.deepEqual(JSON.parse(f.run('JSON.stringify(memoryTitleLines("The moments we remember"))')),["The moments ","we remember"]);
+ assert.deepEqual(JSON.parse(f.run('JSON.stringify(memoryTitleLines("Inle"))')),["Inle ","Family album"]);
+ assert.equal(f.run('memoryTitleLines("မိသားစု အမှတ်တရများ").join("")'),"မိသားစု အမှတ်တရများ");
+ assert.equal(f.run('memoryTitleLines("မိသားစုအမှတ်တရများ").join("")'),"မိသားစုအမှတ်တရများ");
+ assert.match(source,/lens\.append\(document\.createTextNode\(lines\[0\]\),document\.createElement\("br"\),emphasis\)/);
+});
+test("credit follows the decoded authorized photo, never other albums or fallback art",()=>{
+ const f=fixture();f.run(`model={featured:{id:"a",coverId:"p",coverPhotoIds:["p","q"],count:2,momentDate:"2020-12-20",aboutNotes:"Family visit"},memoryActivity:[
+ {id:"p",albumId:"other",contributorName:"Other family"},
+ {id:"p",albumId:"a",contributorName:"Alex"},
+ {id:"q",albumId:"other",contributorName:"Not this album"}
+ ]};displayedIndex=0;displayedURL="/api/memories/p/thumbnail"`);
+ const details=()=>JSON.parse(f.run("JSON.stringify(memoryDetails())"));
+ assert.deepEqual(details(),{metadata:["2020-12-20","Family visit"],name:"Alex",count:"2 memories"});
+ f.run("memoryIndex=1");assert.equal(details().name,"Alex","pending slide must not change credit");
+ f.run('displayedIndex=1;displayedURL="/api/memories/q/thumbnail"');assert.equal(details().name,"");
+ f.run('displayedIndex=0;displayedURL="../rooms/memories.webp"');assert.equal(details().name,"");
+ f.run('model.featured={id:"b",coverId:"p",count:1}');assert.deepEqual(details().metadata,["Family album"]);assert.equal(details().name,"");
+});
+
+test("right rail cannot substitute unrelated calendar events or private tasks",()=>{
+ const f=fixture();
+ f.run(`const eventsFixture=[
+ {id:"private",title:"Family dinner",type:"meal",visibility:"private",date:"2026-12-20",time:"19:00"},
+ {id:"meal",title:"Family dinner",type:"meal",visibility:"family",date:"2026-12-20",time:"18:30"},
+ {id:"appointment",title:"School",type:"school",visibility:"family",date:"2026-12-20"},
+ {id:"family-task",title:"Water plants",type:"task",visibility:"family",date:"2026-12-21"},
+ {id:"private-task",title:"Private task",type:"task",visibility:"private",date:"2026-12-20"},
+ {id:"past-task",title:"Past task",type:"task",visibility:"family",date:"2026-12-19"}
+ ]`);
+ assert.deepEqual(JSON.parse(f.run('JSON.stringify(scheduledMealTime(["Family dinner"],eventsFixture,"2026-12-20"))')),{time:"6:30",period:"PM"});
+ assert.equal(f.run('scheduledMealTime(["Different meal"],eventsFixture,"2026-12-20")'),null);
+ f.run('eventsFixture.push({id:"conflict",title:"Family dinner",type:"meal",visibility:"family",date:"2026-12-20",time:"17:30"})');
+ assert.equal(f.run('scheduledMealTime(["Family dinner"],eventsFixture,"2026-12-20")'),null);
+ assert.deepEqual(JSON.parse(f.run('JSON.stringify(familyTaskEvents(eventsFixture,"2026-12-20").map(e=>e.id))')),["family-task"]);
+});
+test("archived presence lifecycle pauses hidden, offscreen, suspended and reduced-motion aura",()=>{
+ const panel={dataset:{},querySelector:()=>({})},doc=listeners({readyState:"complete",hidden:false,querySelector:()=>panel}),win=listeners(),pref=listeners({matches:false});let observer;
+ const source=fs.readFileSync(path.join(__dirname,"../assets/v8/approved/presence-engine.js"),"utf8");
+ vm.runInNewContext(source,{document:doc,window:win,matchMedia:()=>pref,getComputedStyle:()=>({animationPlayState:panel.dataset.auraPaused==="true"?"paused":"running"}),IntersectionObserver:class{constructor(fn,opts){observer=fn;assert.ok(opts.threshold.includes(.25))}observe(node){assert.equal(node,panel)}}});
+ const paused=()=>win.jnPresenceLifecycle.status().paused;
+ assert.equal(paused(),"true");
+ observer([{isIntersecting:true,intersectionRatio:.24}]);assert.equal(paused(),"true");
+ observer([{isIntersecting:true,intersectionRatio:.25}]);assert.equal(paused(),"false");
+ doc.hidden=true;doc.fire("visibilitychange");assert.equal(paused(),"true");
+ doc.hidden=false;doc.fire("visibilitychange");assert.equal(paused(),"false");
+ pref.matches=true;pref.fire("change");assert.equal(paused(),"true");
+ pref.matches=false;pref.fire("change");assert.equal(paused(),"false");
+ win.fire("pagehide");assert.equal(paused(),"true");
+ win.fire("pageshow");assert.equal(paused(),"false");
 });

@@ -80,13 +80,30 @@ function renderMemoryIndicators(){
  }
  [...dots.children].forEach((b,i)=>{b.classList.toggle("is-active",i===memoryIndex);b.setAttribute("aria-current",String(i===memoryIndex))});
 }
+// Restore the archive's two title lines and gold emphasis without inventing
+// a photo caption or replacing the real album name. Split only at word boundaries.
+function memoryTitleLines(name){
+ const value=String(name||"").trim();
+ if(!value)return [text("Our family ","မိသားစု "),text("memories","အမှတ်တရများ")];
+ const boundaries=[...value.matchAll(/\s+/gu)].map(m=>m.index+m[0].length).filter(i=>i>0&&i<value.length);
+ if(!boundaries.length&&contentLang(value)==="my"&&typeof Intl.Segmenter==="function"){
+  for(const item of new Intl.Segmenter("my",{granularity:"word"}).segment(value)){
+   if(item.isWordLike&&item.index>0)boundaries.push(item.index);
+  }
+ }
+ if(!boundaries.length)return [value+" ",text("Family album","မိသားစုအယ်လ်ဘမ်")];
+ const split=boundaries.reduce((best,i)=>Math.abs(i-value.length/2)<Math.abs(best-value.length/2)?i:best);
+ return [value.slice(0,split),value.slice(split)];
+}
 function renderMemoryTitle(animate=false){
- const title=$("#memory-title"),value=model.featured?.name||text("Our family memories","မိသားစုအမှတ်တရများ");
- if(!animate&&title.textContent===value&&title.querySelector(".jn-memory-lens"))return;
+ const title=$("#memory-title"),lines=memoryTitleLines(model.featured?.name),signature=JSON.stringify(lines);
+ if(!animate&&title.dataset.memoryTitle===signature&&title.querySelector(".jn-memory-lens"))return;
  title.getAnimations({subtree:true}).forEach(a=>a.cancel());
- const lens=n("span","jn-memory-lens",value),drift=n("span","jn-memory-drift");
+ const lens=n("span","jn-memory-lens"),drift=n("span","jn-memory-drift"),emphasis=n("em",null,lines[1]);
+ lens.append(document.createTextNode(lines[0]),document.createElement("br"),emphasis);
+ title.dataset.memoryTitle=signature;
  drift.style.display="inline-block";drift.style.transformOrigin="left center";drift.append(lens);
- title.lang=contentLang(value);title.replaceChildren(drift);
+ title.lang=contentLang(lines[0]);title.replaceChildren(drift);
  if(animate&&state.motion==="cinematic"&&!document.hidden&&!jnMotionPreference.matches){
   lens.style.transformOrigin="left center";
     // Fast cinematic lens focus
@@ -123,6 +140,27 @@ function resetMemoryLayers(){
  ++photoRequest;clearTimeout(fadeTimer);activeLayer=-1;displayedIndex=-1;displayedURL="";pendingURL="";
  for(const layer of layers){layer.style.transition="none";layer.style.opacity="0";layer.style.removeProperty("background-image");layer.style.removeProperty("z-index")}
 }
+function memoryDetails(){
+ const f=model.featured;
+ // Home already supplies the recent activity from the authenticated family.
+ // Never attach another album's or another slide's uploader to the shown image.
+ const photoId=displayedIndex>=0&&displayedURL!=="../rooms/memories.webp"?memoryIds()[displayedIndex]:null;
+ const record=photoId&&f&&(model.memoryActivity||[]).find(e=>e.id===photoId&&e.albumId===f.id);
+ const date=f?.momentDate||"",detail=f?.aboutNotes||text("Family album","မိသားစုအယ်လ်ဘမ်");
+ const metadata=f?[date,detail].filter(Boolean):[text("Your family archive","မိသားစု အမှတ်တရများ")];
+ const name=typeof record?.contributorName==="string"?record.contributorName.trim():"";
+ const count=f?.count?text(f.count+" memories",f.count+" အမှတ်တရများ"):"";
+ return {metadata,name,count};
+}
+function renderMemoryDetails(){
+ const meta=$(".memory-meta"),credit=$(".memory-credit"),{metadata,name,count}=memoryDetails();
+ const signature=JSON.stringify([metadata,name,count,state.language]);
+ if(meta.dataset.memoryDetails===signature)return;
+ meta.dataset.memoryDetails=signature;
+ meta.replaceChildren(...metadata.flatMap((value,i)=>i?[n("span","meta-divider"),n("span",null,value)]:[n("span",null,value)]));
+ if(name)credit.replaceChildren(avatar(name,null,"avatar avatar-small"),n("span",null,text("Shared by ","မျှဝေသူ ")+name));
+ else credit.replaceChildren(n("span",null,count));
+}
 function renderMemory(){
  const f=model.featured,ids=memoryIds();
  const key=JSON.stringify([model.identity,f?.id,ids,f?.coverCrop]);
@@ -130,13 +168,12 @@ function renderMemory(){
  const reason={on_this_day:"ON THIS DAY",birthday:"HAPPY BIRTHDAY",anniversary:"HAPPY ANNIVERSARY",new_album:"NEW ALBUM",new_photos:"NEW MEMORIES",rediscover:"FROM OUR MEMORIES"};
  put($("#memory-reason"),f?(reason[f.featuredLabel]||"FAMILY MEMORY"):"FAMILY MEMORY");
  renderMemoryTitle();
- put($(".memory-meta"),f?[f.momentDate,f.aboutNotes].filter(Boolean).join(" · "):text("Your family archive","မိသားစု အမှတ်တရများ"));
+ renderMemoryDetails();
  const photo=ids[memoryIndex];
  const url=photo?(memoryIndex===0&&model.coverURL?safeURL(model.coverURL):"/api/memories/"+encodeURIComponent(photo)+"/thumbnail"):null;
  showMemoryPhoto(url||"../rooms/memories.webp",memoryIndex===0?f?.coverCrop:null,memoryIndex);
  $(".slideshow-controls").hidden=ids.length<2;
  renderMemoryIndicators();
- put($(".memory-credit"),f?.count?text(f.count+" memories",f.count+" အမှတ်တရများ"):"");
  $(".memory-topline button").dataset.approvedAction="feature";
  for(const b of $$('[data-action="memory-prev"],[data-action="memory-next"]'))b.disabled=ids.length<2;
 }
@@ -146,7 +183,7 @@ async function showMemoryPhoto(url,crop,index){
  if(url===displayedURL){
   // Returning to the current photo must also invalidate an outstanding decode.
   if(pendingURL){photoRequest++;pendingURL=""}
-  displayedIndex=index;return;
+  displayedIndex=index;renderMemoryDetails();return;
  }
  const version=++photoRequest;pendingURL=url;
  const image=new Image();image.src=url;
@@ -164,7 +201,7 @@ async function showMemoryPhoto(url,crop,index){
  incoming.getBoundingClientRect();incoming.style.transition="";incoming.style.opacity="1";
  if(outgoing)fadeTimer=setTimeout(()=>{outgoing.style.transition="none";outgoing.style.opacity="0"},1250);
  activeLayer=next;displayedURL=url;displayedIndex=index;pendingURL="";
- renderMemoryTitle(true);
+ renderMemoryTitle(true);renderMemoryDetails();
 }
 function nextSlide(dir){const ids=memoryIds();if(ids.length>1){memoryIndex=(memoryIndex+dir+ids.length)%ids.length;renderMemory()}}
 function jnRestoreMemoryChevrons() {
@@ -391,20 +428,38 @@ function renderMembers(){
  const list=$(".member-list"),members=model.members||[],online=members.filter(m=>m.online).length;
  const title=$("#family-title");title.replaceChildren(n("span","",String(members.length)+", "),n("em","",text("together","အတူတကွ")));put($(".jn-family-link-meta"),text(members.length+" members",members.length+" ဦး"));
  const presence=$(".jn-presence-summary");presence.replaceChildren(n("span","jn-presence-dot"),n("span","",text(online+" members online",online+" ဦး အသုံးပြုနေသည်")));
- list.replaceChildren(...members.map(m=>{const row=n("button","member-row");row.type="button";row.dataset.approvedAction="family";row.append(avatar(m.name,m.photo),n("span",""));row.lastChild.append(n("strong","",m.name),n("small","",m.relationship));if(m.online)row.lastChild.lastChild.append(n("i","online"));row.append(n("span","jn-member-chevron"));return row}));
+ list.replaceChildren(...members.slice(0,4).map(m=>{const row=n("button","member-row");row.type="button";row.dataset.approvedAction="family";row.append(avatar(m.name,m.photo),n("span",""));row.lastChild.append(n("strong","",m.name),n("small","",m.relationship));if(m.online)row.lastChild.lastChild.append(n("i","online"));row.append(n("span","jn-member-chevron"));return row}));
  if(!members.length)list.append(n("p","jn-preview-empty",text("Loading family…","မိသားစုဝင်များ ဖတ်နေသည်…")));
 }
+function scheduledMealTime(mealNames,events,today){
+ // Kitchen records have no time field. Only a matching shared calendar meal can
+ // supply it; an unknown or ambiguous time must not be invented.
+ const times=new Set((events||[]).filter(e=>e.visibility==="family"&&e.type==="meal"&&e.date===today&&mealNames.includes(e.title)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time||"")).map(e=>e.time));
+ if(times.size!==1)return null;
+ const [hours,minutes]=[...times][0].split(":").map(Number);
+ return {time:(hours%12||12)+":"+String(minutes).padStart(2,"0"),period:hours<12?"AM":"PM"};
+}
+function familyTaskEvents(events,today){
+ return (events||[]).filter(e=>e.visibility==="family"&&e.type==="task"&&e.date>=today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+}
 function renderRail(){
- const meal=$("#meal-title");put(meal,model.mealNames?.join(" · ")||text("No meal planned","ညစာအစီအစဉ် မရှိသေးပါ"));
- const orbit=$(".meal-orbit");orbit.replaceChildren(n("span","",text("TONIGHT","ယနေ့ည")));
+ const meal=$("#meal-title"),mealNames=model.mealNames||[];
+ meal.replaceChildren();
+ if(mealNames.length>1)meal.append(n("span",null,mealNames[0]),document.createElement("br"),n("em",null,mealNames.slice(1).join(" · ")));
+ else put(meal,mealNames[0]||(model.mealStatus==="loading"?text("Loading meal plan…","ညစာအစီအစဉ် ဖတ်နေသည်…"):model.mealStatus==="unavailable"?text("Meal plan unavailable","ညစာအစီအစဉ် ဖတ်၍မရပါ။"):text("No meal planned","ညစာအစီအစဉ် မရှိသေးပါ")));
+ const orbit=$(".meal-orbit"),scheduled=scheduledMealTime(mealNames,model.events,dateKey());orbit.replaceChildren(n("span","",text("TONIGHT","ယနေ့ည")));
+ orbit.setAttribute("aria-hidden",String(!scheduled));if(scheduled)orbit.append(n("strong",null,scheduled.time),n("small",null,scheduled.period));
+ const shortcuts=$$(".jn-v6-kitchen-action");
+ [text("Spin","လှည့်ရွေး"),text("Meal vote","မဲပေး"),text("Shopping","ဈေးဝယ်")].forEach((label,i)=>{put(shortcuts[i]?.querySelector("span"),label);if(shortcuts[i]?.getAttribute("aria-disabled")==="true")shortcuts[i].title=text("Not available yet","မရနိုင်သေးပါ")});
  const noteCard=$(".jn-v6-feature-stack .jn-v6-card:not(.jn-v717-tasks)");noteCard.querySelector("h3").replaceChildren(n("span","",text("Family ","မိသားစု ")),n("em","",text("Notes","မှတ်စုများ")));noteCard.querySelectorAll(".jn-v6-note,.jn-bound-empty").forEach(e=>e.remove());
- for(const p of (model.posts||[]).slice(0,2)){const v=n("div","jn-v6-note");v.append(n("p","jn-bound-note",p.text),n("p","jn-v6-meta",p.name));noteCard.querySelector(".jn-v6-action").before(v)}
- if(!(model.posts||[]).length)noteCard.querySelector(".jn-v6-action").before(n("p","jn-bound-empty",text("No shared notes yet.","မှတ်စု မရှိသေးပါ။")));
- const tasks=$(".jn-v717-tasks");tasks.querySelector("h3").replaceChildren(n("span","",text("Family ","မိသားစု ")),n("em","",text("Plans","အစီအစဉ်များ")));tasks.querySelectorAll(".jn-task-row,.jn-bound-empty").forEach(e=>e.remove());
- const plans=(model.events||[]).filter(e=>e.visibility==="family"&&e.date>=dateKey()).slice(0,3);
+ for(const p of (model.notes||[]).slice(0,2)){const v=n("div","jn-v6-note");v.dataset.post=p.id;v.setAttribute("role","button");v.tabIndex=0;v.append(n("p","jn-bound-note",p.text),n("p","jn-v6-meta",[p.name,p.time].filter(Boolean).join(" · ")));noteCard.querySelector(".jn-v6-action").before(v)}
+ if(!(model.notes||[]).length)noteCard.querySelector(".jn-v6-action").before(n("p","jn-bound-empty",model.notesStatus==="loading"?text("Loading notes…","မှတ်စုများ ဖတ်နေသည်…"):model.notesStatus==="unavailable"?text("Notes unavailable.","မှတ်စုများ ဖတ်၍မရပါ။"):text("No shared notes yet.","မှတ်စု မရှိသေးပါ။")));
+ put(noteCard.querySelector(".jn-v6-action span"),text("Leave a note","မှတ်စုရေးရန်"));
+ const tasks=$(".jn-v717-tasks");tasks.querySelector("h3").replaceChildren(n("span","",text("Family ","မိသားစု ")),n("em","",text("Tasks","လုပ်စရာများ")));tasks.querySelectorAll(".jn-task-row,.jn-bound-empty").forEach(e=>e.remove());
+ const plans=familyTaskEvents(model.events,dateKey());
  for(const e of plans){const row=n("div","jn-task-row");row.append(n("span","jn-task-label",e.title));tasks.querySelector(".jn-v6-action").before(row)}
- if(!plans.length)tasks.querySelector(".jn-v6-action").before(n("p","jn-bound-empty",text("No shared plans yet.","အစီအစဉ် မရှိသေးပါ။")));
- put(tasks.querySelector(".jn-v6-action span"),text("View family calendar","ပြက္ခဒိန်ကြည့်ရန်"));
+ if(!plans.length)tasks.querySelector(".jn-v6-action").before(n("p","jn-bound-empty",model.calendarLoaded?text("No scheduled family tasks.","မိသားစုလုပ်စရာ မရှိသေးပါ။"):text("Tasks unavailable.","လုပ်စရာများ ဖတ်၍မရပါ။")));
+ put(tasks.querySelector(".jn-v6-action span"),text("View family tasks","မိသားစုလုပ်စရာများ"));
 }
 function renderFeed(){
  const grid=$(".jn-preview-grid"),posts=(model.posts||[]).slice(0,3);grid.style.setProperty("--jn-post-count",posts.length||1);
@@ -417,7 +472,7 @@ function render(snapshot){if(!snapshot||!snapshot.identity)return;const same=mod
  document.documentElement.lang=state.language;document.body.lang="en";renderHeader();renderLivingGreeting();renderRooms();renderMemory();renderCalendar();renderMembers();renderRail();renderFeed();applyTheme();
  if(!ready){ready=true;tick();document.body.removeAttribute("data-awaiting-session");jnStartApprovedClock();jnInitMemoryMotion();startMemoryRotation()}
 }
-function route(e){const el=e.target.closest("button,[data-route],.jn-v6-action,[data-post],.brand");if(!el)return;
+function route(e){const el=e.target.closest("button,[data-route],[data-approved-action],.jn-v6-action,[data-post],.brand");if(!el)return;
  const tile=el.closest("[data-route]");if(tile){e.preventDefault();action(tile.dataset.route);return}
  if(el.closest(".brand")){e.preventDefault();scrollTo({top:0,behavior:"smooth"});return}
  if(el.dataset.post){action("hub-post",el.dataset.post);return}
@@ -450,7 +505,7 @@ function init(){
  document.addEventListener("jn-approved-visible-week",()=>requestVisibleWeek(true));
  document.addEventListener("pointerdown",e=>{if(!e.target.closest('[data-popover="notification-popover"]'))action("dismiss-notifications")});
  document.addEventListener("click",e=>{if(!e.target.closest(".profile-button,#profile-popover"))setProfileOpen(false)});
- document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!menu.hidden){setProfileOpen(false);$(".profile-button").focus()}action("dismiss-notifications")}if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-route],[data-post]")){e.preventDefault();e.target.click()}});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!menu.hidden){setProfileOpen(false);$(".profile-button").focus()}action("dismiss-notifications")}if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-route],[data-post],[data-approved-action][role=button]:not([aria-disabled=true])")){e.preventDefault();e.target.click()}});
  window.addEventListener("pagehide",()=>{jnStopClock();stopRotation();clearTimeout(fadeTimer);photoRequest++});
  window.JoyfulnestApprovedRender=render;bridge()?.ready(window);
 }
