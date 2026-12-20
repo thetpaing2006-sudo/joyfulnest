@@ -16,7 +16,7 @@ function fixture(){
  $("familyHomeFeatureArt").innerHTML='<img alt="" src="/api/memories/photo-fixture/thumbnail">';
  $("familyHomeFinance").hidden=false;
  window.actions=[];
- for(const b of document.querySelectorAll("#familyHomeRooms button,#familyHomeFeatureOpen,#openMyProfile,#openFamilySettings,#logoutButton"))b.onclick=()=>actions.push(b.id||b.dataset.roomOpen||b.className);
+ for(const b of document.querySelectorAll("#familyHomeRooms button,#familyHomeFeatureOpen,#openMyProfile,#openFamilySettings,#logoutButton,#homeAddNote"))b.onclick=()=>actions.push(b.id||b.dataset.roomOpen||b.className);
  for(const b of document.querySelectorAll("#jnHomeHeaderGroup [data-language]"))b.onclick=()=>{document.documentElement.lang=b.dataset.language};
  window.JoyfulnestGuestTheme=mode=>{localStorage.setItem("joyfulnest-theme",mode);document.documentElement.dataset.theme=mode==="dark"?"dark":"light"};
  const today=new Date(),key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"),add=n=>{const d=new Date(today);d.setDate(d.getDate()+n);return key(d)},date=key(today);
@@ -26,11 +26,11 @@ function fixture(){
  window.fixtureTasks=[{id:"private-task",room:"personal",kind:"task",createdBy:"fixture-user",dueDate:date,title:"My private task",completed:0},{id:"future-task",room:"personal",kind:"task",createdBy:"fixture-user",dueDate:add(1),title:"My task tomorrow",completed:0},{id:"other-task",room:"personal",kind:"task",createdBy:"another-user",dueDate:date,title:"Foreign task",completed:0},{id:"finished-task",room:"personal",kind:"task",createdBy:"fixture-user",dueDate:date,title:"Finished task",completed:1}];
  window.weekRequests=[];window.roomActions=[];
  window.JoyfulnestRooms={open:(room,opts)=>roomActions.push({room,opts}),loadHub:()=>{}};
- window.JoyfulnestAPI={listFamilyHubPosts:async()=>[{id:"fixture-post",authorName:"Morgan",body:"A family moment",createdAt:date,memoryType:"image",memoryId:"fixture-photo"}],request:async url=>{weekRequests.push(url);const params=new URL(url,location.origin).searchParams;return {events:fixtureEvents.filter(e=>e.date>=params.get("from")&&e.date<=params.get("to")),members:fixtureMembers}}};
+ window.JoyfulnestAPI={listFamilyHubPosts:async()=>[{id:"fixture-post",authorName:"Morgan",body:"A family moment",createdAt:date,memoryType:"image",memoryId:"fixture-photo"},{id:"fixture-note",authorName:"Alex",body:"A genuine family note",createdAt:date},{id:"fixture-video",authorName:"Morgan",body:"Video is not a note",createdAt:date,memoryType:"video",memoryId:"video-fixture"}],request:async url=>{weekRequests.push(url);const params=new URL(url,location.origin).searchParams;return {events:fixtureEvents.filter(e=>e.date>=params.get("from")&&e.date<=params.get("to")),members:fixtureMembers}}};
  `;
  const payload=`
  window.JoyfulnestApprovedHome.receiveHome(window.currentJoyfulnestUser,{featured:{id:"fixture-album",name:"Together again",coverId:"photo-fixture",coverPhotoIds:["photo-fixture","fixture-second"],count:2,momentDate:"2020-12-20",aboutNotes:"Family visit"},activity:[{id:"photo-fixture",albumId:"fixture-album",kind:"memory",contributorName:"Morgan"},{id:"fixture-second",albumId:"foreign-album",kind:"memory",contributorName:"Foreign author"},{id:"fixture-post",kind:"post",contributorName:"Morgan",text:"A family moment",createdAt:window.fixtureDate}]});
- window.JoyfulnestApprovedHome.receiveRooms(window.currentJoyfulnestUser,window.fixtureEvents,[{kind:"meal",dueDate:window.fixtureDate,title:"Family meal"}],window.fixtureTasks,window.fixtureRange,window.fixtureMembers);
+ window.JoyfulnestApprovedHome.receiveRooms(window.currentJoyfulnestUser,window.fixtureEvents,[{kind:"meal",dueDate:window.fixtureDate,title:"Family dinner"}],window.fixtureTasks,window.fixtureRange,window.fixtureMembers);
  `;
  return html.replace("</body>","<script>"+script+"</script><script>"+read("assets/js/v8-approved-home.js")+"</script><script>"+payload+"</script></body>");
 }
@@ -115,6 +115,27 @@ if(process.argv[2]==="--serve"){
  assert.equal(await frame.locator("#week-row .is-selected").getAttribute("data-date"),"2026-12-20");
  assert.ok((await page.evaluate(()=>weekRequests.length))<=1,"covered Today must not duplicate calendar reads");
 
+ // Archived presence lifecycle, real notes, kitchen shortcuts and family tasks.
+ await frame.locator(".family-card[data-aura-paused]").waitFor({state:"attached"});
+ assert.equal(await frame.locator("html").evaluate(e=>typeof e.ownerDocument.defaultView.jnPresenceLifecycle?.status),"function");
+ assert.equal(await frame.locator(".meal-orbit strong").textContent(),"6:30");
+ assert.equal(await frame.locator(".meal-orbit small").textContent(),"PM");
+ assert.equal(await frame.locator(".jn-v6-kitchen-actions .jn-v6-kitchen-action").count(),3);
+ assert.equal(await frame.locator(".jn-v6-kitchen-actions [aria-disabled=true]").count(),2);
+ await frame.locator(".jn-v6-note").getByText("A genuine family note").waitFor({state:"visible"});
+ assert.equal(await frame.locator(".jn-v6-note").count(),1);
+ assert.equal(await frame.locator(".jn-v717-tasks .jn-task-row").count(),0);
+ await page.evaluate(()=>window.JoyfulnestApprovedHome.receiveRooms(window.currentJoyfulnestUser,[...window.fixtureEvents,{id:"family-task-event",date:window.fixtureTomorrow,title:"Water plants",type:"task",visibility:"family"},{id:"private-task-event",date:window.fixtureTomorrow,title:"Hidden private task",type:"task",visibility:"private",createdBy:"fixture-user"}],[{kind:"meal",dueDate:window.fixtureDate,title:"Family dinner"}],window.fixtureTasks,window.fixtureRange,window.fixtureMembers));
+ await frame.locator(".jn-v717-tasks .jn-task-row").getByText("Water plants").waitFor({state:"visible"});
+ assert.equal(await frame.locator(".jn-v717-tasks .jn-task-row").count(),1);
+ await frame.locator('[data-approved-action="shopping"]').click();
+ assert.deepEqual(await page.evaluate(()=>roomActions.at(-1)),{room:"kitchen",opts:{section:"grocery"}});
+ await frame.locator('[data-approved-action="family-tasks"]').click();
+ assert.deepEqual(await page.evaluate(()=>roomActions.at(-1)),{room:"calendar",opts:{filter:"task"}});
+ await frame.locator('[data-approved-action="note-create"]').press("Enter");
+ assert.equal(await page.evaluate(()=>actions.at(-1)),"homeAddNote");
+ await page.evaluate(()=>actions.length=0);
+
  // Restore the original motion row, chevrons, indicators and real layer effects.
  assert.equal(await frame.locator("html").getAttribute("data-motion"),"normal");
  assert.equal(await frame.locator("#memory-indicators .memory-indicator").count(),2);
@@ -137,6 +158,7 @@ if(process.argv[2]==="--serve"){
  await page.emulateMedia({reducedMotion:"reduce"});
  assert.equal(await animated.evaluate(e=>getComputedStyle(e).animationName),"none");
  assert.equal(await frame.locator("#week-row .jn-today").evaluate(e=>getComputedStyle(e,"::before").animationName),"none");
+ assert.equal(await frame.locator(".family-card").getAttribute("data-aura-paused"),"true");
  await frame.locator('[data-action="memory-prev"]').click();
  await frame.locator('.memory-indicator.is-active[data-memory-index="0"]').waitFor({state:"attached"});
  await frame.locator(".memory-credit").getByText("Shared by Morgan").waitFor({state:"visible"});
@@ -168,6 +190,6 @@ if(process.argv[2]==="--serve"){
  await page.setViewportSize({width:1440,height:1000});await host.waitFor({state:"visible"});
  await frame.locator("html[data-motion=cinematic]").waitFor({state:"attached"});
  await page.evaluate(()=>{window.currentJoyfulnestUser.role="guest";window.dispatchEvent(new Event("jn-session-change"))});await host.waitFor({state:"detached"});
- assert.deepEqual(errors,[]);console.log("PASS approved source, two-line gold memory title, real metadata and slide credit, 360 greetings, celestial labels, Today aura/lunar calendar, real agenda/tasks, upcoming calendar, motion modes, saved preference, chevrons, indicators, reduced motion, real control bridge, theme/language, responsive restoration, private event filtering, guest isolation (offline fixture)");
+ assert.deepEqual(errors,[]);console.log("PASS approved source, right rail/presence lifecycle, real meal time/notes/calendar tasks, grocery and note actions, two-line gold memory title, real metadata and slide credit, 360 greetings, celestial labels, Today aura/lunar calendar, real agenda/tasks, upcoming calendar, motion modes, saved preference, chevrons, indicators, reduced motion, real control bridge, theme/language, responsive restoration, private event filtering, guest isolation (offline fixture)");
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

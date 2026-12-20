@@ -102,3 +102,35 @@ test("credit follows the decoded authorized photo, never other albums or fallbac
  f.run('displayedIndex=0;displayedURL="../rooms/memories.webp"');assert.equal(details().name,"");
  f.run('model.featured={id:"b",coverId:"p",count:1}');assert.deepEqual(details().metadata,["Family album"]);assert.equal(details().name,"");
 });
+
+test("right rail cannot substitute unrelated calendar events or private tasks",()=>{
+ const f=fixture();
+ f.run(`const eventsFixture=[
+ {id:"private",title:"Family dinner",type:"meal",visibility:"private",date:"2026-12-20",time:"19:00"},
+ {id:"meal",title:"Family dinner",type:"meal",visibility:"family",date:"2026-12-20",time:"18:30"},
+ {id:"appointment",title:"School",type:"school",visibility:"family",date:"2026-12-20"},
+ {id:"family-task",title:"Water plants",type:"task",visibility:"family",date:"2026-12-21"},
+ {id:"private-task",title:"Private task",type:"task",visibility:"private",date:"2026-12-20"},
+ {id:"past-task",title:"Past task",type:"task",visibility:"family",date:"2026-12-19"}
+ ]`);
+ assert.deepEqual(JSON.parse(f.run('JSON.stringify(scheduledMealTime(["Family dinner"],eventsFixture,"2026-12-20"))')),{time:"6:30",period:"PM"});
+ assert.equal(f.run('scheduledMealTime(["Different meal"],eventsFixture,"2026-12-20")'),null);
+ f.run('eventsFixture.push({id:"conflict",title:"Family dinner",type:"meal",visibility:"family",date:"2026-12-20",time:"17:30"})');
+ assert.equal(f.run('scheduledMealTime(["Family dinner"],eventsFixture,"2026-12-20")'),null);
+ assert.deepEqual(JSON.parse(f.run('JSON.stringify(familyTaskEvents(eventsFixture,"2026-12-20").map(e=>e.id))')),["family-task"]);
+});
+test("archived presence lifecycle pauses hidden, offscreen, suspended and reduced-motion aura",()=>{
+ const panel={dataset:{},querySelector:()=>({})},doc=listeners({readyState:"complete",hidden:false,querySelector:()=>panel}),win=listeners(),pref=listeners({matches:false});let observer;
+ const source=fs.readFileSync(path.join(__dirname,"../assets/v8/approved/presence-engine.js"),"utf8");
+ vm.runInNewContext(source,{document:doc,window:win,matchMedia:()=>pref,getComputedStyle:()=>({animationPlayState:panel.dataset.auraPaused==="true"?"paused":"running"}),IntersectionObserver:class{constructor(fn,opts){observer=fn;assert.ok(opts.threshold.includes(.25))}observe(node){assert.equal(node,panel)}}});
+ const paused=()=>win.jnPresenceLifecycle.status().paused;
+ assert.equal(paused(),"true");
+ observer([{isIntersecting:true,intersectionRatio:.24}]);assert.equal(paused(),"true");
+ observer([{isIntersecting:true,intersectionRatio:.25}]);assert.equal(paused(),"false");
+ doc.hidden=true;doc.fire("visibilitychange");assert.equal(paused(),"true");
+ doc.hidden=false;doc.fire("visibilitychange");assert.equal(paused(),"false");
+ pref.matches=true;pref.fire("change");assert.equal(paused(),"true");
+ pref.matches=false;pref.fire("change");assert.equal(paused(),"false");
+ win.fire("pagehide");assert.equal(paused(),"true");
+ win.fire("pageshow");assert.equal(paused(),"false");
+});

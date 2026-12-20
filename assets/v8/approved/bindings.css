@@ -21,3 +21,10 @@ body[data-awaiting-session]{visibility:hidden}
 
 /* Keep the family-configured crop, only when an actual custom room image exists. */
 #jn-v702-spaces .jn-v702-tile::before{background-size:cover,var(--jn-bound-art-size,cover);background-position:center,var(--jn-bound-art-position,center)}
+
+/* Unfinished prototype shortcuts are visible but never simulate a write. */
+.jn-v6-kitchen-action[aria-disabled="true"]{opacity:.55;cursor:default}
+[data-approved-action][role="button"]:not([aria-disabled="true"]){cursor:pointer}
+[data-approved-action][role="button"]:focus-visible{outline:2px solid var(--champagne);outline-offset:3px}
+.jn-v6-note[data-post]{cursor:pointer}
+.jn-v6-note[data-post]:focus-visible{outline:2px solid var(--champagne);outline-offset:3px}
