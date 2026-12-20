@@ -28,6 +28,7 @@ import {storageConsistencyAudit} from "./storage-audit.js";
 import {handlePortalCopy,handleSpaceCustomization,memberProfilePhotos,readProfileAsset,saveUploadedProfile} from "./space-customization.js";
 import { cleanLocation,validTime,readMemoryMetadata,writeMemoryMetadata,readMemoryMetadataMap,importDriveMetadata,memoryIntelligenceEnabled,getAdminMemoryAccess,publicMemoryLocation,setManualPhotoLocation,resolvePhotoPlace } from "./memory-metadata.js";
 import {pickFamilyFeaturedMemory} from "./featured-memory.js";
+import {pickMemoryFrameV2} from "./memory-election-v2.js";
 import {hubPhotosEnabled,prepareHubPhotoLinks,hubPhotoLinksStatement,attachVisibleHubPhotos,hubPhotoMediaId,remapHubPhotoLinksStatement} from "./hub-photos.js";
 import {deviceStageConfigured,deviceFamilyAllowed,handleDeviceStage} from "./hub-device-runtime.mjs";
 import {attachDevicePosts} from "../pilots/hub-device-photos/hub-device-posts.mjs";
@@ -265,15 +266,18 @@ async function handleListFamilyMembers(env, session) {
 // Read-only daily overview; all values are drawn from the authenticated family.
 async function handleFamilyHome(request, env, session) {
   if (session.role === "guest") return json({ error: "Family directory access only." }, 403);
-  const requested = new URL(request.url).searchParams.get("date") || "";
+  const params = new URL(request.url).searchParams;
+  const requested = params.get("date") || "";
   const utcToday=new Date().toISOString().slice(0,10);
   const requestedTime=Date.parse(requested+"T00:00:00Z");
   const today=/^\d{4}-\d{2}-\d{2}$/.test(requested)&&Number.isFinite(requestedTime)&&Math.abs(requestedTime-Date.parse(utcToday+"T00:00:00Z"))<=86400000?requested:utcToday;
-  const [album, media, posts] = await Promise.all([
+  const frameEnabled=params.get("frame")==="2";
+  if(frameEnabled&&params.get("frameOnly")==="1")return json({memoryFrame:await pickMemoryFrameV2(env.DB,session.family_id,today)});
+  const [album, media, posts, memoryFrame] = await Promise.all([
     pickFamilyFeaturedMemory(env.DB,session.family_id,today),
     env.DB.prepare(`
       SELECT m.id, m.album_id AS albumId, m.caption AS text, m.created_at AS createdAt,
-        u.display_name AS contributorName, 'memory' AS kind
+        u.id AS contributorId, u.display_name AS contributorName, 'memory' AS kind
       FROM family_media m LEFT JOIN users u ON u.id=m.uploaded_by
       WHERE m.family_id=? AND m.moderation_status='approved'
       ORDER BY m.created_at DESC LIMIT 6
@@ -284,12 +288,13 @@ async function handleFamilyHome(request, env, session) {
       JOIN family_members fm ON fm.user_id=u.id AND fm.family_id=p.family_id AND fm.status='active'
       WHERE p.family_id=? AND p.deleted_at IS NULL AND p.visibility='family' AND u.status='active'
       ORDER BY p.created_at DESC LIMIT 6
-    `).bind(session.family_id).all()
+    `).bind(session.family_id).all(),
+    frameEnabled?pickMemoryFrameV2(env.DB,session.family_id,today):Promise.resolve(null)
   ]);
   const activity = [...(media.results||[]), ...(posts.results||[])].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,6);
   if(album){const raw=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND family_id=? AND scope='family'").bind("album_cover:"+session.family_id+":"+album.id,session.family_id).first();try{const chosen=JSON.parse(raw?.value_json||"null"),id=chosen?.id||chosen;if(id){const photo=await env.DB.prepare("SELECT id FROM family_media WHERE id=? AND family_id=? AND album_id=? AND moderation_status='approved' AND media_type='image'").bind(id,session.family_id,album.id).first();if(photo){album.coverId=id;album.coverCrop=validCrop(chosen?.crop)?chosen.crop:null}}}catch{}}
   if(album?.coverId){const samples=await env.DB.prepare("SELECT id FROM family_media WHERE family_id=? AND album_id=? AND moderation_status='approved' AND media_type='image' AND id<>? ORDER BY RANDOM() LIMIT 4").bind(session.family_id,album.id,album.coverId).all();album.coverPhotoIds=[album.coverId,...(samples.results||[]).map(row=>row.id)];}
-  return json({ featured:album||null, activity });
+  return json({ featured:album||null, activity, ...(frameEnabled?{memoryFrame}:{}) });
 }
 
 async function guestAllowed(env,session,permission){if(session.role!=="guest"||["living_room_read","living_room_post","memories_read","memories_comment","memories_react"].includes(permission))return true;const row=await env.DB.prepare("SELECT enabled FROM family_guest_permissions WHERE family_id=? AND user_id=? AND permission=?").bind(session.family_id,session.user_id,permission).first();return row?.enabled===1;}

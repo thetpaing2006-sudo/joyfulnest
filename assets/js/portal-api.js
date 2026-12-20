@@ -282,7 +282,8 @@
     normalizeFamilyHubPost,
     normalizeAlbum,
     getCurrentUser: options => request("/auth/me", options),
-    getFamilyHome: date => request("/family/home?date="+encodeURIComponent(date)),
+    getFamilyHome: (date,{memoryFrame=false}={}) => request("/family/home?date="+encodeURIComponent(date)+(memoryFrame?"&frame=2":"")),
+    getMemoryFrame: date => request("/family/home?date="+encodeURIComponent(date)+"&frame=2&frameOnly=1"),
     listFamilyMembers: async () => {
       const result = await request("/family/members");
       return (result.members || []).map(normalizeFamilyMember);

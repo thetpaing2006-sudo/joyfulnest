@@ -22,12 +22,16 @@ INSERT INTO family_hub_posts(id,family_id,author_user_id,body,created_at,visibil
 db.exec(readFileSync(new URL('../migrations/0012_family_rooms.sql', import.meta.url), 'utf8'));
 // Match the current archive listing's nullable story column.
 db.exec('ALTER TABLE family_media ADD COLUMN story TEXT');
+db.exec("ALTER TABLE family_memory_albums ADD COLUMN deletion_state TEXT NOT NULL DEFAULT 'active'");
+db.exec(readFileSync(new URL('../migrations/0019_family_media_summary_index.sql', import.meta.url), 'utf8'));
+db.exec(readFileSync(new URL('../migrations/0021_memory_frame_anniversary_index.sql', import.meta.url), 'utf8'));
+
 const owner='a'.repeat(64), guest='b'.repeat(64),other='c'.repeat(64);
 for(const [token,uid] of [[owner,'owner'],[guest,'guest'],[other,'other']]){
  const hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('hex');
  db.prepare('INSERT INTO sessions VALUES (?,?,?,?,?)').run(uid,uid,uid==='other'?'f2':'f1',hash,'2099-01-01');
 }
-const env={DB:{prepare(sql){const make=(args)=>{const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args),all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:stmt.run(...args).changes}})}};return {...make([]),bind(...args){return make(args)}}}},TOKEN_ENCRYPTION_KEY:'a'.repeat(64)};
+const env={DB:{batch:async statements=>Promise.all(statements.map(s=>s.all())),prepare(sql){const make=(args)=>{const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args),all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:stmt.run(...args).changes}})}};return {...make([]),bind(...args){return make(args)}}}},TOKEN_ENCRYPTION_KEY:'a'.repeat(64)};
 const req=async(path,token)=>worker.fetch(new Request('https://fixture.test'+path,{headers:token?{cookie:'jn_session='+token}:{}}),env,{});
 // Use today's UTC date so the API's permitted date window remains enforced.
 const today=new Date().toISOString().slice(0,10);
@@ -36,6 +40,21 @@ db.prepare('UPDATE family_memory_albums SET moment_date=? WHERE id=?').run(anniv
 let res=await req('/api/family/home?date='+today,owner);
 assert.equal(res.status,200);const data=await res.json();assert.equal(data.featured.id,'a1');assert.equal(data.featured.count,1);assert.equal(data.featured.onThisDay,1);assert.equal(data.activity.length,2);assert.ok(!JSON.stringify(data).includes('Other family'));
 assert.equal((await req('/api/family/home',guest)).status,403);
+assert.equal(Object.hasOwn(data,"memoryFrame"),false);
+const smart=await req('/api/family/home?date='+today+'&frame=2',owner);
+assert.equal(smart.status,200);
+const smartData=await smart.json();
+assert.equal(smartData.memoryFrame.version,2);
+assert.deepEqual(smartData.memoryFrame.slides.map(p=>p.id),['m1']);
+assert.equal(smartData.memoryFrame.slides[0].contributorName,'Test owner');
+const frameOnly=await req('/api/family/home?date='+today+'&frame=2&frameOnly=1',owner);
+assert.equal(frameOnly.status,200);assert.deepEqual(Object.keys(await frameOnly.json()),['memoryFrame']);
+assert.equal((await req('/api/family/home?date='+today+'&frame=2&frameOnly=1',guest)).status,403);
+assert.equal((await req('/api/family/home?date='+today+'&frame=2&frameOnly=1')).status,401);
+const otherFrame=await req('/api/family/home?date='+today+'&frame=2&frameOnly=1',other);
+assert.deepEqual((await otherFrame.json()).memoryFrame.slides.map(p=>p.id),['other1']);
+console.log('PASS: V2 authorized Home, legacy shape, guest and foreign family isolation');
+
 assert.equal((await req('/api/memories',guest)).status,403);
 res=await req('/api/family/hub/posts',guest);assert.equal(res.status,200);assert.deepEqual((await res.json()).posts,[]);
 db.prepare('INSERT INTO app_settings VALUES(?,?,?,?,?)').run('hub.audience.post1','true','family','f1',today);

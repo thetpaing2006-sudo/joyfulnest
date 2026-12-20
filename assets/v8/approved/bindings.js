@@ -48,13 +48,13 @@ function tick(){
  try{
   const today=dateKey(),previous=clockDay;clockDay=today;
   updateCelestial();applyTheme();
-  if(previous&&today!==previous){JNCalendarRuntime.dayChanged(previous);JNUpcomingEngine.render();action("calendar-refresh")}
+  if(previous&&today!==previous){JNCalendarRuntime.dayChanged(previous);JNUpcomingEngine.render();action("calendar-refresh");action("memory-refresh")}
  }catch(e){console.error("Approved clock",e)}
 }
 function dateKey(){return JNCalendarEngine.today()}
 const safeURL=value=>{try{const u=new URL(typeof value==="object"?value?.url:value,location.origin);return u.origin===location.origin&&(u.pathname.startsWith("/api/")||u.pathname.startsWith("/media/family/"+encodeURIComponent(model?.familyId)+"/"))?u.href:null}catch{return null}};
 function cropSettings(crop,ratio){if(!crop||!Number.isFinite(crop.zoom)||!Number.isFinite(crop.x)||!Number.isFinite(crop.y)||!Number.isFinite(crop.ratio))return {position:"center",size:"cover"};const zoom=Math.max(1,Math.min(8,crop.zoom))*100,clamp=v=>Math.max(0,Math.min(100,v));return {position:clamp(crop.x)+"% "+clamp(crop.y)+"%",size:ratio<crop.ratio?"auto "+zoom+"%":zoom+"% auto"}}
-function avatar(value,photo,cls="avatar avatar-small jn-bound-avatar"){const el=n("span",cls,String(value||"?").trim().charAt(0));const url=safeURL(photo);if(url){const img=n("img");img.alt="";img.src=url;const crop=photo?.crop;if(crop){const {position}=cropSettings(crop,1);img.style.objectPosition=position;img.style.transformOrigin=position;img.style.transform="scale("+Math.max(1,Math.min(8,Number(crop.zoom)||1))+")"}img.onerror=()=>{img.remove();el.textContent=String(value||"?").trim().charAt(0)};el.replaceChildren(img)}return el}
+function avatar(value,photo,cls="avatar avatar-small jn-bound-avatar"){const el=n("span",cls,String(value||"?").trim().charAt(0));const url=safeURL(photo);if(url){const img=n("img");img.alt="";img.src=url;const crop=photo?.crop;if(crop){const {position}=cropSettings(crop,1);img.style.objectPosition=position;img.style.transformOrigin=position;img.style.transform="scale("+Math.max(1,Math.min(8,Number(crop.zoom)||1))+")"}img.onerror=()=>{img.remove();el.textContent=String(value||"?").trim().charAt(0)};const mask=n("span","jn-avatar-crop");mask.append(img);el.replaceChildren(mask)}return el}
 function renderHeader(){
  const name=$(".profile-name");put(name,model.name);
  const profile=$(".profile-button .avatar");if(profile){profile.replaceWith(avatar(model.name,model.avatar))}
@@ -71,14 +71,22 @@ function renderRooms(){for(const [i,[key,route]] of tiles.entries()){
  }}
 // V8-006.4: recover approved Step-04 motion and rotation from archive
 // c26de51f2621e8a0d619315367a4f6059e10bc96; sources are still real authorized album photos.
-function memoryIds(){const f=model?.featured;return f?[...new Set([f.coverId,...(f.coverPhotoIds||[])].filter(Boolean))]:[]}
+const fallbackMemoryArt="../rooms/memories.webp";
+function memorySlides(){
+ if(model?.memoryFrame?.version===2)return model.memoryFrame.slides||[];
+ const f=model?.featured;return f?[...new Set([f.coverId,...(f.coverPhotoIds||[])].filter(Boolean))].map(id=>({id,albumId:f.id,albumName:f.name,momentDate:f.momentDate,aboutNotes:f.aboutNotes,reason:f.featuredLabel})):[]};
+function memoryIds(){return memorySlides().map(p=>p.id)}
+function displayedMemory(){return displayedIndex>=0&&displayedURL!==fallbackMemoryArt?memorySlides()[displayedIndex]||null:null}
+function openingMemoryIndex(slides,now=Date.now()){return slides.length?Math.floor(now/3600000)%slides.length:0}
+function presentedMemory(){return model?.memoryFrame?.version===2?displayedMemory():model?.featured||null}
+
 function renderMemoryIndicators(){
  const dots=$("#memory-indicators"),ids=memoryIds();
  // Keep focused indicator nodes stable on unrelated host updates.
  if(dots.children.length!==ids.length){
   dots.replaceChildren(...ids.map((_,i)=>{const b=n("button","memory-indicator");b.type="button";b.setAttribute("aria-label","Show memory "+(i+1));b.dataset.memoryIndex=String(i);return b}));
  }
- [...dots.children].forEach((b,i)=>{b.classList.toggle("is-active",i===memoryIndex);b.setAttribute("aria-current",String(i===memoryIndex))});
+ [...dots.children].forEach((b,i)=>{const selected=displayedIndex>=0?displayedIndex:memoryIndex;b.classList.toggle("is-active",i===selected);b.setAttribute("aria-current",String(i===selected))});
 }
 // Restore the archive's two title lines and gold emphasis without inventing
 // a photo caption or replacing the real album name. Split only at word boundaries.
@@ -96,7 +104,7 @@ function memoryTitleLines(name){
  return [value.slice(0,split),value.slice(split)];
 }
 function renderMemoryTitle(animate=false){
- const title=$("#memory-title"),lines=memoryTitleLines(model.featured?.name),signature=JSON.stringify(lines);
+ const title=$("#memory-title"),value=presentedMemory(),lines=memoryTitleLines(value?.albumName||value?.name),signature=JSON.stringify(lines);
  if(!animate&&title.dataset.memoryTitle===signature&&title.querySelector(".jn-memory-lens"))return;
  title.getAnimations({subtree:true}).forEach(a=>a.cancel());
  const lens=n("span","jn-memory-lens"),drift=n("span","jn-memory-drift"),emphasis=n("em",null,lines[1]);
@@ -141,37 +149,36 @@ function resetMemoryLayers(){
  for(const layer of layers){layer.style.transition="none";layer.style.opacity="0";layer.style.removeProperty("background-image");layer.style.removeProperty("z-index")}
 }
 function memoryDetails(){
- const f=model.featured;
- // Home already supplies the recent activity from the authenticated family.
- // Never attach another album's or another slide's uploader to the shown image.
- const photoId=displayedIndex>=0&&displayedURL!=="../rooms/memories.webp"?memoryIds()[displayedIndex]:null;
- const record=photoId&&f&&(model.memoryActivity||[]).find(e=>e.id===photoId&&e.albumId===f.id);
- const date=f?.momentDate||"",detail=f?.aboutNotes||text("Family album","မိသားစုအယ်လ်ဘမ်");
+ const f=presentedMemory(),photo=displayedMemory(),isV2=model?.memoryFrame?.version===2;
+ const record=isV2?photo:(photo&&(model.memoryActivity||[]).find(e=>e.id===photo.id&&e.albumId===photo.albumId));
+ const date=f?.photoDate||f?.momentDate||"",detail=f?.caption||f?.aboutNotes||text("Family album","မိသားစုအယ်လ်ဘမ်");
  const metadata=f?[date,detail].filter(Boolean):[text("Your family archive","မိသားစု အမှတ်တရများ")];
  const name=typeof record?.contributorName==="string"?record.contributorName.trim():"";
- const count=f?.count?text(f.count+" memories",f.count+" အမှတ်တရများ"):"";
- return {metadata,name,count};
+ return {metadata,name,contributorId:name&&record?.contributorId||null};
 }
 function renderMemoryDetails(){
- const meta=$(".memory-meta"),credit=$(".memory-credit"),{metadata,name,count}=memoryDetails();
- const signature=JSON.stringify([metadata,name,count,state.language]);
+ const meta=$(".memory-meta"),credit=$(".memory-credit"),{metadata,name,contributorId}=memoryDetails();
+ const profile=contributorId?(model.members||[]).find(m=>m.id===contributorId)?.photo:null;
+ const signature=JSON.stringify([metadata,name,contributorId,profile,state.language]);
  if(meta.dataset.memoryDetails===signature)return;
  meta.dataset.memoryDetails=signature;
  meta.replaceChildren(...metadata.flatMap((value,i)=>i?[n("span","meta-divider"),n("span",null,value)]:[n("span",null,value)]));
- if(name)credit.replaceChildren(avatar(name,null,"avatar avatar-small"),n("span",null,text("Shared by ","မျှဝေသူ ")+name));
- else credit.replaceChildren(n("span",null,count));
+ if(name)credit.replaceChildren(avatar(name,profile),n("span",null,text("Shared by ","မျှဝေသူ ")+name));
+ else credit.replaceChildren(); // no album count, invented author or fake photo
+}
+function renderMemoryPresentation(animate=false){
+ const f=presentedMemory(),reason={on_this_day:"ON THIS DAY",birthday:"HAPPY BIRTHDAY",anniversary:"HAPPY ANNIVERSARY",milestone:"FAMILY MILESTONE",new_album:"NEW ALBUM",new_photos:"NEW MEMORIES",meaningful:"FAMILY MEMORY",rediscover:"FROM OUR MEMORIES"};
+ put($("#memory-reason"),reason[f?.reason||f?.featuredLabel]||"FAMILY MEMORY");
+ renderMemoryTitle(animate);renderMemoryDetails();
 }
 function renderMemory(){
- const f=model.featured,ids=memoryIds();
- const key=JSON.stringify([model.identity,f?.id,ids,f?.coverCrop]);
- if(key!==memoryKey){memoryKey=key;memoryIndex=0;resetMemoryLayers();scheduleRotation()}
- const reason={on_this_day:"ON THIS DAY",birthday:"HAPPY BIRTHDAY",anniversary:"HAPPY ANNIVERSARY",new_album:"NEW ALBUM",new_photos:"NEW MEMORIES",rediscover:"FROM OUR MEMORIES"};
- put($("#memory-reason"),f?(reason[f.featuredLabel]||"FAMILY MEMORY"):"FAMILY MEMORY");
- renderMemoryTitle();
- renderMemoryDetails();
+ const f=model.featured,slides=memorySlides(),ids=memoryIds(),v2=model.memoryFrame?.version===2;
+ const key=JSON.stringify([model.identity,v2?model.memoryFrame.day:f?.id,slides.map(p=>[p.id,p.albumId]),v2?null:f?.coverCrop]);
+ if(key!==memoryKey){memoryKey=key;memoryIndex=v2?openingMemoryIndex(slides):0;resetMemoryLayers();scheduleRotation()}
+ renderMemoryPresentation();
  const photo=ids[memoryIndex];
- const url=photo?(memoryIndex===0&&model.coverURL?safeURL(model.coverURL):"/api/memories/"+encodeURIComponent(photo)+"/thumbnail"):null;
- showMemoryPhoto(url||"../rooms/memories.webp",memoryIndex===0?f?.coverCrop:null,memoryIndex);
+ const url=photo?(!v2&&memoryIndex===0&&model.coverURL?safeURL(model.coverURL):"/api/memories/"+encodeURIComponent(photo)+"/thumbnail"):null;
+ showMemoryPhoto(url||fallbackMemoryArt,!v2&&memoryIndex===0?f?.coverCrop:null,memoryIndex);
  $(".slideshow-controls").hidden=ids.length<2;
  renderMemoryIndicators();
  $(".memory-topline button").dataset.approvedAction="feature";
@@ -183,14 +190,14 @@ async function showMemoryPhoto(url,crop,index){
  if(url===displayedURL){
   // Returning to the current photo must also invalidate an outstanding decode.
   if(pendingURL){photoRequest++;pendingURL=""}
-  displayedIndex=index;renderMemoryDetails();return;
+  displayedIndex=index;renderMemoryPresentation();renderMemoryIndicators();return;
  }
  const version=++photoRequest;pendingURL=url;
  const image=new Image();image.src=url;
  try{await image.decode()}catch{
   if(version===photoRequest){pendingURL="";
    if(displayedIndex>=0){memoryIndex=displayedIndex;renderMemoryIndicators()}
-   else if(url!=="../rooms/memories.webp")showMemoryPhoto("../rooms/memories.webp",null,index);
+   else if(url!==fallbackMemoryArt)showMemoryPhoto(fallbackMemoryArt,null,index);
   }return;
  }
  if(version!==photoRequest||!model)return;
@@ -201,7 +208,7 @@ async function showMemoryPhoto(url,crop,index){
  incoming.getBoundingClientRect();incoming.style.transition="";incoming.style.opacity="1";
  if(outgoing)fadeTimer=setTimeout(()=>{outgoing.style.transition="none";outgoing.style.opacity="0"},1250);
  activeLayer=next;displayedURL=url;displayedIndex=index;pendingURL="";
- renderMemoryTitle(true);renderMemoryDetails();
+ renderMemoryPresentation(true);renderMemoryIndicators();
 }
 function nextSlide(dir){const ids=memoryIds();if(ids.length>1){memoryIndex=(memoryIndex+dir+ids.length)%ids.length;renderMemory()}}
 function jnRestoreMemoryChevrons() {
@@ -483,6 +490,7 @@ function route(e){const el=e.target.closest("button,[data-route],[data-approved-
  if(el.id==="jn-theme-toggle"){action("theme",state.themeMode==="light"?"system":state.themeMode==="auto"?"dark":"light");return}
  if(el.matches(".space-selector")){action("family-selector");return}
  if(el.matches(".profile-button")){setProfileOpen($("#profile-popover").hidden);return}
+ if(el.dataset.approvedAction==="feature"&&model.memoryFrame?.version===2){const photo=displayedMemory();action(photo?"frame-album":"memories",photo?.id);return}
  if(el.dataset.approvedAction){if(el.closest("#profile-popover"))setProfileOpen(false);action(el.dataset.approvedAction,el.dataset.approvedArg);return}
  const what=el.dataset.action;if(what==="memory-prev"||what==="memory-next"){nextSlide(what==="memory-prev"?-1:1);return}
  if(what==="month-prev"||what==="month-next"){JNCalendarRuntime.moveWeek(what==="month-prev"?-1:1);requestVisibleWeek(true);return}

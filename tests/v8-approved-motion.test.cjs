@@ -69,7 +69,7 @@ test("cinematic title animations pause offscreen and cancel on Normal/reduced-mo
 });
 test("decoded layers crossfade, stale requests and failed slides cannot replace current photo",async()=>{
  const f=fixture();
- f.run('model={identity:"x",featured:{id:"album"}};renderMemoryTitle=()=>{};renderMemoryDetails=()=>{};renderMemoryIndicators=()=>{};for(let i=0;i<2;i++)layers.push({style:{removeProperty(){}},clientWidth:100,clientHeight:100,getBoundingClientRect(){}})');
+ f.run('model={identity:"x",featured:{id:"album"}};renderMemoryPresentation=()=>{};renderMemoryIndicators=()=>{};for(let i=0;i<2;i++)layers.push({style:{removeProperty(){}},clientWidth:100,clientHeight:100,getBoundingClientRect(){}})');
  let a=f.run('showMemoryPhoto("/a",null,0)');f.loads.get("/a").resolve();await a;
  assert.equal(f.run("displayedURL"),"/a");
  const b=f.run('showMemoryPhoto("/b",null,1)');await f.run('showMemoryPhoto("/a",null,0)');f.loads.get("/b").resolve();await b;
@@ -96,7 +96,7 @@ test("credit follows the decoded authorized photo, never other albums or fallbac
  {id:"q",albumId:"other",contributorName:"Not this album"}
  ]};displayedIndex=0;displayedURL="/api/memories/p/thumbnail"`);
  const details=()=>JSON.parse(f.run("JSON.stringify(memoryDetails())"));
- assert.deepEqual(details(),{metadata:["2020-12-20","Family visit"],name:"Alex",count:"2 memories"});
+ assert.deepEqual(details(),{metadata:["2020-12-20","Family visit"],name:"Alex",contributorId:null});
  f.run("memoryIndex=1");assert.equal(details().name,"Alex","pending slide must not change credit");
  f.run('displayedIndex=1;displayedURL="/api/memories/q/thumbnail"');assert.equal(details().name,"");
  f.run('displayedIndex=0;displayedURL="../rooms/memories.webp"');assert.equal(details().name,"");
@@ -133,4 +133,22 @@ test("archived presence lifecycle pauses hidden, offscreen, suspended and reduce
  pref.matches=false;pref.fire("change");assert.equal(paused(),"false");
  win.fire("pagehide");assert.equal(paused(),"true");
  win.fire("pageshow");assert.equal(paused(),"false");
+});
+
+test("V2 title, date, contributor and album identity follow decoded slide, not pending selection",()=>{
+ const f=fixture();
+ f.run(`model={identity:"fixture",memoryFrame:{version:2,day:"2026-12-20",slides:[
+ {id:"one",albumId:"album-a",albumName:"First trip",photoDate:"2021-12-20",caption:"A real caption",contributorId:"u",contributorName:"Alex",reason:"on_this_day"},
+ {id:"two",albumId:"album-b",albumName:"Another trip",momentDate:"2022-12-20",contributorId:"v",contributorName:"Morgan",reason:"rediscover"}
+ ]}};displayedIndex=0;displayedURL="/api/memories/one/thumbnail";memoryIndex=1`);
+ assert.deepEqual(JSON.parse(f.run("JSON.stringify(memoryDetails())")),{metadata:["2021-12-20","A real caption"],name:"Alex",contributorId:"u"});
+ assert.equal(f.run("presentedMemory().albumId"),"album-a");
+ f.run('displayedIndex=1;displayedURL="/api/memories/two/thumbnail"');
+ assert.equal(f.run("memoryDetails().name"),"Morgan");assert.equal(f.run("presentedMemory().albumId"),"album-b");
+ f.run('displayedURL="../rooms/memories.webp"');assert.equal(f.run("memoryDetails().name"),"");assert.equal(f.run("presentedMemory()"),null);
+ assert.equal(f.run("openingMemoryIndex(memorySlides(),0)"),0);
+ assert.equal(f.run("openingMemoryIndex(memorySlides(),3600000)"),1);
+ assert.equal(f.run("openingMemoryIndex(memorySlides(),7200000)"),0);
+ assert.match(source,/credit\.replaceChildren\(\); \/\/ no album count/);
+ assert.match(source,/mask=n\("span","jn-avatar-crop"\);mask\.append\(img\)/);
 });
