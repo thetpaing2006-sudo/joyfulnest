@@ -29,7 +29,7 @@ function open(room,opts={}){
  active=room;page().hidden=false;setURL(room);page().scrollTop=0;window.scrollTo({top:0});
  document.getElementById("familyRoomTitle").textContent=T(...routeLabels[room]);document.getElementById("portalCurrentRoom").textContent=T(...routeLabels[room]);
  document.getElementById("familyRoomIdentity").textContent=user().familyName||"";
- if(room==="calendar"){calendarView=opts.expand?"month":matchMedia("(max-width:650px)").matches?"agenda":"month";calendarDate=new Date();selectedDay=dateKey(calendarDate);filter="all";}
+ if(room==="calendar"){calendarView=opts.expand?"month":matchMedia("(max-width:650px)").matches?"agenda":"month";calendarDate=typeof opts.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(opts.date)&&dateKey(dateAt(opts.date))===opts.date?dateAt(opts.date):new Date();selectedDay=dateKey(calendarDate);filter="all";}
  load(room,opts)
 }
 async function load(room,opts={}){
@@ -39,7 +39,7 @@ async function load(room,opts={}){
   const data=await request(room,range?"?from="+range[0]+"&to="+range[1]:"");
   if(seq!==token||active!==room||!user())return;roomData=data;
   room==="calendar"?renderCalendar():renderItems(room);
-  if(opts.create)room==="calendar"?editEvent(opts.kind||"family"):editItem(room,opts.kind);
+  if(opts.create)room==="calendar"?editEvent(opts.kind||"family",selectedDay):editItem(room,opts.kind);
  }catch(err){if(seq!==token||active!==room||opts.silent)return;roomData=null;room==="calendar"?renderCalendar(err):renderItems(room,err)}
 }
 function calendarEventRow(event){const b=button("",()=>showEvent(event),"room-event");const icon=el("span","room-event-icon",event.type==="meal"?"♧":event.type==="bill"?"◈":"◷");const body=el("span","room-event-copy");body.append(el("strong","",event.title),el("small","",[event.time||T("All day","တစ်နေ့လုံး"),event.location,event.visibility==="private"?T("Private","ကိုယ်ပိုင်"):T("Family","မိသားစု")].filter(Boolean).join(" · ")));b.append(icon,body);return b}
@@ -124,10 +124,10 @@ homeDesktop.addEventListener("change",layoutHomeColumns);
 const homePrivate=document.getElementById("familyHomePrivate");if(homePrivate)new MutationObserver(layoutHomeColumns).observe(homePrivate,{attributes:true,attributeFilter:["hidden"]});
 function updateAgendaFade(host){const overflow=host.scrollHeight>host.clientHeight+2;host.classList.toggle("home-agenda-fade-top",overflow&&host.scrollTop>2);host.classList.toggle("home-agenda-fade-bottom",overflow&&host.scrollTop+host.clientHeight<host.scrollHeight-2)}
 const agendaHost=document.getElementById("homeTodayEvents");if(agendaHost){agendaHost.addEventListener("scroll",()=>updateAgendaFade(agendaHost),{passive:true});new ResizeObserver(()=>updateAgendaFade(agendaHost)).observe(agendaHost)}
-async function loadHub(){const u=user(),seq=++hubToken;if(!u||u.role==="guest")return;layoutHomeColumns();const today=dateKey(new Date()),end=dateKey(addDays(new Date(),6));const todayHost=document.getElementById("homeTodayEvents"),upcoming=document.getElementById("homeUpcomingEvents"),meal=document.getElementById("homeTonightMeal");
+async function loadHub(){const u=user(),seq=++hubToken;if(!u||u.role==="guest")return;layoutHomeColumns();const now=new Date(),today=dateKey(now),end=dateKey(addDays(now,6)),from=window.JoyfulnestApprovedHome&&matchMedia("(min-width:1200px)").matches?dateKey(addDays(now,-(now.getDay()+6)%7)):today;const todayHost=document.getElementById("homeTodayEvents"),upcoming=document.getElementById("homeUpcomingEvents"),meal=document.getElementById("homeTonightMeal");
  for(const h of [todayHost,upcoming,meal])h.replaceChildren(status(T("Loading…","ဖတ်နေသည်…")));
- const [cal,kitchen,personal]=await Promise.allSettled([request("calendar","?from="+today+"&to="+end),request("kitchen"),request("personal")]);if(seq!==hubToken||user()?.id!==u.id||user()?.familyId!==u.familyId)return;
- window.JoyfulnestApprovedHome?.receiveRooms(u,cal.status==="fulfilled"?cal.value.events:null,kitchen.status==="fulfilled"?kitchen.value.items:null);
+ const [cal,kitchen,personal]=await Promise.allSettled([request("calendar","?from="+from+"&to="+end),request("kitchen"),request("personal")]);if(seq!==hubToken||user()?.id!==u.id||user()?.familyId!==u.familyId)return;
+ window.JoyfulnestApprovedHome?.receiveRooms(u,cal.status==="fulfilled"?cal.value.events:null,kitchen.status==="fulfilled"?kitchen.value.items:null,personal.status==="fulfilled"?personal.value.items:null,[from,end],cal.status==="fulfilled"?cal.value.members:null);
  if(cal.status==="fulfilled"){
   const visible=cal.value.events||[],shared=visible.filter(e=>e.visibility==="family"),members=new Map((cal.value.members||[]).map(m=>[m.id,m.displayName]));
   window.JoyfulnestEditorial?.agenda(shared);

@@ -4,9 +4,9 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 // Approved device-local preference; never save it as a family setting.
 function readMotion(){try{return localStorage.getItem("joyfulnest-motion")==="cinematic"?"cinematic":"normal"}catch{return "normal"}}
-const state={themeMode:"auto",simulatedMinutes:0,language:"en",motion:readMotion()};
+const state={themeMode:"auto",simulatedMinutes:new Date().getHours()*60+new Date().getMinutes(),language:"en",motion:readMotion()};
 let jnAstronomicalTheme=null;
-let model=null,selected=null,memoryIndex=0,memoryKey="",clockTimer,ready=false;
+let model=null,memoryIndex=0,memoryKey="",ready=false,greetingSignature="",clockDay="";
 let photoRequest=0,activeLayer=-1,displayedURL="",pendingURL="",fadeTimer,displayedIndex=-1;
 let scheduleRotation=()=>{},stopRotation=()=>{};
 const layers=[];
@@ -37,9 +37,20 @@ function setMotion(mode){
  try{localStorage.setItem("joyfulnest-motion",mode)}catch{/* Preference is usable for the current view. */}
  applyTheme();jnSyncMemoryMotion();
 }
-function renderLivingGreeting(){if(model)JNGreetingEngine.render({role:["family_admin","parent"].includes(model.role)?"adult":model.role,language:state.language,name:model.name,minutes:state.simulatedMinutes})}
-function tick(){if(!model||document.hidden)return;try{updateCelestial();applyTheme()}catch(e){console.error("Approved clock",e)}}
-function localDate(key,opts){return new Intl.DateTimeFormat(state.language==="my"?"my-MM":"en-US",opts).format(JNCalendarEngine.civilDate(key))}
+function renderLivingGreeting(){
+ if(!model)return;
+ const options={role:["family_admin","parent"].includes(model.role)?"adult":model.role,language:state.language,name:model.name,minutes:state.simulatedMinutes};
+ const choice=JNGreetingEngine.select(options),signature=JSON.stringify([options.role,options.language,options.name,choice.period,choice.index]);
+ if(signature!==greetingSignature){greetingSignature=signature;JNGreetingEngine.render(options)}
+}
+function tick(){
+ if(!model||document.hidden)return;
+ try{
+  const today=dateKey(),previous=clockDay;clockDay=today;
+  updateCelestial();applyTheme();
+  if(previous&&today!==previous){JNCalendarRuntime.dayChanged(previous);JNUpcomingEngine.render();action("calendar-refresh")}
+ }catch(e){console.error("Approved clock",e)}
+}
 function dateKey(){return JNCalendarEngine.today()}
 const safeURL=value=>{try{const u=new URL(typeof value==="object"?value?.url:value,location.origin);return u.origin===location.origin&&(u.pathname.startsWith("/api/")||u.pathname.startsWith("/media/family/"+encodeURIComponent(model?.familyId)+"/"))?u.href:null}catch{return null}};
 function cropSettings(crop,ratio){if(!crop||!Number.isFinite(crop.zoom)||!Number.isFinite(crop.x)||!Number.isFinite(crop.y)||!Number.isFinite(crop.ratio))return {position:"center",size:"cover"};const zoom=Math.max(1,Math.min(8,crop.zoom))*100,clamp=v=>Math.max(0,Math.min(100,v));return {position:clamp(crop.x)+"% "+clamp(crop.y)+"%",size:ratio<crop.ratio?"auto "+zoom+"%":zoom+"% auto"}}
@@ -365,16 +376,16 @@ function startMemoryRotation() {
 }
 
 function renderCalendar(){
- const engine=JNCalendarEngine,today=dateKey();selected=selected||today;
- const week=engine.weekFor(selected);put($("#calendar-title"),localDate(selected,{month:"long",year:"numeric"}));
- const strip=$("#week-row");strip.replaceChildren(...week.map(key=>{const b=n("button","week-day"+(key===selected?" is-selected":""));b.type="button";b.dataset.day=key;b.setAttribute("aria-selected",String(key===selected));b.append(n("span","jn-v714-weekday",localDate(key,{weekday:"short"})),n("strong","jn-v714-number",localDate(key,{day:"numeric"})));try{const lunar=JNMyanmarCalendar.convert(key);b.append(n("span","jn-v714-lunar",lunar.phaseText+" "+(lunar.numberMM||"")))}catch{}const dots=n("span","jn-v714-dots");if((model.events||[]).some(e=>e.date===key))dots.append(n("i",""));b.append(dots);return b}));
- put($("#agenda-title"),localDate(selected,{weekday:"long",month:"long",day:"numeric"}));
- let lunar=$("#jn-bound-lunar");if(!lunar){lunar=n("p","jn-v6-meta");lunar.id="jn-bound-lunar";$("#agenda-title").after(lunar)}try{put(lunar,JNMyanmarCalendar.convert(selected).fullDate)}catch{}
- const list=$("#agenda-list");const dayEvents=(model.events||[]).filter(e=>e.date===selected);list.replaceChildren(...dayEvents.map(e=>{const b=n("button","agenda-row");b.type="button";b.dataset.approvedAction="calendar";b.append(n("span","agenda-time",e.time||text("All day","တစ်နေ့လုံး")),n("span","agenda-title",e.title));return b}));
- if(!dayEvents.length)list.append(n("p","jn-preview-empty",model.calendarLoaded?text("No plans for this day.","အစီအစဉ်မရှိပါ။"):text("Loading calendar…","ပြက္ခဒိန် ဖတ်နေသည်…")));
- put($("#upcoming-title"),text("Upcoming plans","ရှေ့လာမည့် အစီအစဉ်များ"));put($(".jn-upcoming-summary"),text("Next seven days","လာမည့် ၇ ရက်"));
- const upcoming=$(".upcoming-list");upcoming.replaceChildren(...(model.events||[]).filter(e=>e.visibility!=="private"&&e.date>today&&e.date<=engine.addDays(today,6)).slice(0,6).map(e=>{const b=n("button","upcoming-row");b.type="button";b.dataset.approvedAction="calendar";b.append(n("span","upcoming-date",localDate(e.date,{day:"numeric",month:"short"})),n("span","",e.title));return b}));if(!upcoming.children.length)upcoming.append(n("p","jn-preview-empty",text("No upcoming shared plans.","အစီအစဉ် မရှိသေးပါ။")));
- // Browsing a different week uses the existing authorized calendar endpoint.
+ // Exact archived calendar/upcoming renderers consume only the parent snapshot.
+ JNCalendarRuntime.setLanguage(state.language);
+ JNCalendarRuntime.setData(model);
+ JNUpcomingEngine.render();
+ const week=JNCalendarRuntime.visibleWeek();
+ if(model.calendarLoaded&&week.some(day=>!JNCalendarRuntime.covered(day)&&!JNCalendarRuntime.failed(day)))action("calendar-week",week[0]);
+}
+function requestVisibleWeek(retry=false){
+ const week=JNCalendarRuntime.visibleWeek();
+ action(retry?"calendar-week-retry":"calendar-week",week[0]);
 }
 function renderMembers(){
  const list=$(".member-list"),members=model.members||[],online=members.filter(m=>m.online).length;
@@ -401,27 +412,27 @@ function renderFeed(){
  const meta=n("div","jn-preview-author");meta.append(avatar(p.name,p.avatar,"jn-preview-avatar"),n("span",""));meta.lastChild.append(n("strong","",p.name),n("small","",p.time));card.append(meta);if(p.photo)card.append(n("p","",p.text));return card}));
  if(!posts.length)grid.append(n("p","jn-preview-empty",text("No family posts yet.","မျှဝေမှု မရှိသေးပါ။")));
 }
-function render(snapshot){if(!snapshot||!snapshot.identity)return;const same=model?.identity===snapshot.identity;model=snapshot;if(!same){selected=dateKey();memoryKey=""}
+function render(snapshot){if(!snapshot||!snapshot.identity)return;const same=model?.identity===snapshot.identity;model=snapshot;if(!same){JNCalendarRuntime.goToday();memoryKey="";greetingSignature=""}
  state.language=snapshot.language==="my"?"my":"en";state.themeMode=snapshot.theme==="dark"?"dark":snapshot.theme==="light"?"light":"auto";
  document.documentElement.lang=state.language;document.body.lang="en";renderHeader();renderLivingGreeting();renderRooms();renderMemory();renderCalendar();renderMembers();renderRail();renderFeed();applyTheme();
- if(!ready){ready=true;tick();document.body.removeAttribute("data-awaiting-session");clockTimer=setInterval(tick,30000);jnInitMemoryMotion();startMemoryRotation()}
+ if(!ready){ready=true;tick();document.body.removeAttribute("data-awaiting-session");jnStartApprovedClock();jnInitMemoryMotion();startMemoryRotation()}
 }
 function route(e){const el=e.target.closest("button,[data-route],.jn-v6-action,[data-post],.brand");if(!el)return;
  const tile=el.closest("[data-route]");if(tile){e.preventDefault();action(tile.dataset.route);return}
  if(el.closest(".brand")){e.preventDefault();scrollTo({top:0,behavior:"smooth"});return}
  if(el.dataset.post){action("hub-post",el.dataset.post);return}
- if(el.dataset.day){selected=el.dataset.day;renderCalendar();return}
+ if(el.dataset.dateIndex!==undefined){JNCalendarRuntime.selectIndex(Number(el.dataset.dateIndex));requestVisibleWeek(true);return}
  if(el.dataset.memoryIndex!==undefined){const index=Number(el.dataset.memoryIndex);if(Number.isInteger(index)&&index>=0&&index<memoryIds().length){memoryIndex=index;renderMemory()}return}
  if(el.dataset.motion){setMotion(el.dataset.motion);return}
  if(el.id==="jn-language-toggle"){action("language",state.language==="en"?"my":"en");return}
  if(el.id==="jn-theme-toggle"){action("theme",state.themeMode==="light"?"system":state.themeMode==="auto"?"dark":"light");return}
  if(el.matches(".space-selector")){action("family-selector");return}
  if(el.matches(".profile-button")){setProfileOpen($("#profile-popover").hidden);return}
- if(el.dataset.approvedAction){if(el.closest("#profile-popover"))setProfileOpen(false);action(el.dataset.approvedAction);return}
+ if(el.dataset.approvedAction){if(el.closest("#profile-popover"))setProfileOpen(false);action(el.dataset.approvedAction,el.dataset.approvedArg);return}
  const what=el.dataset.action;if(what==="memory-prev"||what==="memory-next"){nextSlide(what==="memory-prev"?-1:1);return}
- if(what==="month-prev"||what==="month-next"){selected=JNCalendarEngine.addDays(selected,what==="month-prev"?-7:7);renderCalendar();action("calendar-week",selected);return}
- if(what==="today"){selected=dateKey();renderCalendar();action("calendar-week",selected);return}
- if(what==="toggle-plan"){action("add-plan");return}
+ if(what==="month-prev"||what==="month-next"){JNCalendarRuntime.moveWeek(what==="month-prev"?-1:1);requestVisibleWeek(true);return}
+ if(what==="today"){JNCalendarRuntime.goToday();requestVisibleWeek(true);return}
+ if(what==="toggle-plan"){action("add-plan",JNCalendarRuntime.selected());return}
  if(el.dataset.popover==="notification-popover"){action("notifications");return}
  if(el.closest(".family-card")){action("family");return}
  if(el.closest(".meal-card")){action("kitchen");return}
@@ -436,10 +447,11 @@ function init(){
  jnRestoreMemoryChevrons();applyTheme();
  const menu=$("#profile-popover");menu.classList.add("jn-bound-profile-menu");for(const [a,label] of [["profile","My profile"],["settings","Family settings"],["logout","Sign out"]]){const b=n("button","popover-link",label);b.type="button";b.dataset.approvedAction=a;menu.insertBefore(b,menu.querySelector(".motion-row"))}
  document.addEventListener("click",route);
+ document.addEventListener("jn-approved-visible-week",()=>requestVisibleWeek(true));
  document.addEventListener("pointerdown",e=>{if(!e.target.closest('[data-popover="notification-popover"]'))action("dismiss-notifications")});
  document.addEventListener("click",e=>{if(!e.target.closest(".profile-button,#profile-popover"))setProfileOpen(false)});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!menu.hidden){setProfileOpen(false);$(".profile-button").focus()}action("dismiss-notifications")}if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-route],[data-post]")){e.preventDefault();e.target.click()}});
- window.addEventListener("pagehide",()=>{clearInterval(clockTimer);stopRotation();clearTimeout(fadeTimer);photoRequest++});
+ window.addEventListener("pagehide",()=>{jnStopClock();stopRotation();clearTimeout(fadeTimer);photoRequest++});
  window.JoyfulnestApprovedRender=render;bridge()?.ready(window);
 }
 init();
