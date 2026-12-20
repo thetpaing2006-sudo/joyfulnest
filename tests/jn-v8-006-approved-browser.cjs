@@ -29,7 +29,7 @@ function fixture(){
  window.JoyfulnestAPI={listFamilyHubPosts:async()=>[{id:"fixture-post",authorName:"Morgan",body:"A family moment",createdAt:date,memoryType:"image",memoryId:"fixture-photo"}],request:async url=>{weekRequests.push(url);const params=new URL(url,location.origin).searchParams;return {events:fixtureEvents.filter(e=>e.date>=params.get("from")&&e.date<=params.get("to")),members:fixtureMembers}}};
  `;
  const payload=`
- window.JoyfulnestApprovedHome.receiveHome(window.currentJoyfulnestUser,{featured:{id:"fixture-album",name:"Together again",coverId:"photo-fixture",coverPhotoIds:["photo-fixture","fixture-second"],count:2,aboutNotes:"Family album"},activity:[{id:"fixture-post",kind:"post",contributorName:"Morgan",text:"A family moment",createdAt:window.fixtureDate}]});
+ window.JoyfulnestApprovedHome.receiveHome(window.currentJoyfulnestUser,{featured:{id:"fixture-album",name:"Together again",coverId:"photo-fixture",coverPhotoIds:["photo-fixture","fixture-second"],count:2,momentDate:"2020-12-20",aboutNotes:"Family visit"},activity:[{id:"photo-fixture",albumId:"fixture-album",kind:"memory",contributorName:"Morgan"},{id:"fixture-second",albumId:"foreign-album",kind:"memory",contributorName:"Foreign author"},{id:"fixture-post",kind:"post",contributorName:"Morgan",text:"A family moment",createdAt:window.fixtureDate}]});
  window.JoyfulnestApprovedHome.receiveRooms(window.currentJoyfulnestUser,window.fixtureEvents,[{kind:"meal",dueDate:window.fixtureDate,title:"Family meal"}],window.fixtureTasks,window.fixtureRange,window.fixtureMembers);
  `;
  return html.replace("</body>","<script>"+script+"</script><script>"+read("assets/js/v8-approved-home.js")+"</script><script>"+payload+"</script></body>");
@@ -64,6 +64,13 @@ if(process.argv[2]==="--serve"){
  await frame.locator("body:not([data-awaiting-session])").waitFor();
  assert.equal(await frame.locator(".jn-v702-tile:visible").count(),8);
  assert.equal(await frame.locator("#memory-title").textContent(),"Together again");
+ assert.equal(await frame.locator("#memory-title .jn-memory-lens br").count(),1);
+ assert.equal(await frame.locator("#memory-title em").textContent(),"again");
+ assert.equal(await frame.locator("#memory-title em").evaluate(e=>getComputedStyle(e).color),"rgb(230, 196, 129)");
+ assert.equal(await frame.locator(".memory-meta").textContent(),"2020-12-20Family visit");
+ assert.equal(await frame.locator(".memory-meta .meta-divider").count(),1);
+ await frame.locator(".memory-credit").getByText("Shared by Morgan").waitFor({state:"visible"});
+ assert.equal(await frame.locator(".memory-credit .avatar").textContent(),"M");
  assert.equal(await frame.locator(".member-list .member-row").count(),2);
  assert.equal(await frame.locator("#agenda-list").textContent().then(t=>t.includes("Own task")),false,"Other-member private event must not leak");
  assert.equal(await frame.locator("html").getAttribute("data-theme"),"night");
@@ -126,11 +133,13 @@ if(process.argv[2]==="--serve"){
  const animated=frame.locator('.jn-memory-layer[style*="fixture-second"][style*="opacity: 1"]');
  assert.equal(await animated.evaluate(e=>getComputedStyle(e).animationName),"jnSlowMemoryZoom");
  assert.equal(await frame.locator("#memory-title .jn-memory-lens").textContent(),"Together again");
+ assert.equal(await frame.locator(".memory-credit").textContent(),"2 memories");
  await page.emulateMedia({reducedMotion:"reduce"});
  assert.equal(await animated.evaluate(e=>getComputedStyle(e).animationName),"none");
  assert.equal(await frame.locator("#week-row .jn-today").evaluate(e=>getComputedStyle(e,"::before").animationName),"none");
  await frame.locator('[data-action="memory-prev"]').click();
  await frame.locator('.memory-indicator.is-active[data-memory-index="0"]').waitFor({state:"attached"});
+ await frame.locator(".memory-credit").getByText("Shared by Morgan").waitFor({state:"visible"});
  await page.emulateMedia({reducedMotion:"no-preference"});
  await frame.locator(".profile-button").click();
  await frame.locator('#profile-popover button[data-motion="normal"]').click();
@@ -159,6 +168,6 @@ if(process.argv[2]==="--serve"){
  await page.setViewportSize({width:1440,height:1000});await host.waitFor({state:"visible"});
  await frame.locator("html[data-motion=cinematic]").waitFor({state:"attached"});
  await page.evaluate(()=>{window.currentJoyfulnestUser.role="guest";window.dispatchEvent(new Event("jn-session-change"))});await host.waitFor({state:"detached"});
- assert.deepEqual(errors,[]);console.log("PASS approved source, 360 greetings, celestial labels, Today aura/lunar calendar, real agenda/tasks, upcoming calendar, motion modes, saved preference, chevrons, indicators, reduced motion, real control bridge, theme/language, responsive restoration, private event filtering, guest isolation (offline fixture)");
+ assert.deepEqual(errors,[]);console.log("PASS approved source, two-line gold memory title, real metadata and slide credit, 360 greetings, celestial labels, Today aura/lunar calendar, real agenda/tasks, upcoming calendar, motion modes, saved preference, chevrons, indicators, reduced motion, real control bridge, theme/language, responsive restoration, private event filtering, guest isolation (offline fixture)");
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -80,13 +80,30 @@ function renderMemoryIndicators(){
  }
  [...dots.children].forEach((b,i)=>{b.classList.toggle("is-active",i===memoryIndex);b.setAttribute("aria-current",String(i===memoryIndex))});
 }
+// Restore the archive's two title lines and gold emphasis without inventing
+// a photo caption or replacing the real album name. Split only at word boundaries.
+function memoryTitleLines(name){
+ const value=String(name||"").trim();
+ if(!value)return [text("Our family ","မိသားစု "),text("memories","အမှတ်တရများ")];
+ const boundaries=[...value.matchAll(/\s+/gu)].map(m=>m.index+m[0].length).filter(i=>i>0&&i<value.length);
+ if(!boundaries.length&&contentLang(value)==="my"&&typeof Intl.Segmenter==="function"){
+  for(const item of new Intl.Segmenter("my",{granularity:"word"}).segment(value)){
+   if(item.isWordLike&&item.index>0)boundaries.push(item.index);
+  }
+ }
+ if(!boundaries.length)return [value+" ",text("Family album","မိသားစုအယ်လ်ဘမ်")];
+ const split=boundaries.reduce((best,i)=>Math.abs(i-value.length/2)<Math.abs(best-value.length/2)?i:best);
+ return [value.slice(0,split),value.slice(split)];
+}
 function renderMemoryTitle(animate=false){
- const title=$("#memory-title"),value=model.featured?.name||text("Our family memories","မိသားစုအမှတ်တရများ");
- if(!animate&&title.textContent===value&&title.querySelector(".jn-memory-lens"))return;
+ const title=$("#memory-title"),lines=memoryTitleLines(model.featured?.name),signature=JSON.stringify(lines);
+ if(!animate&&title.dataset.memoryTitle===signature&&title.querySelector(".jn-memory-lens"))return;
  title.getAnimations({subtree:true}).forEach(a=>a.cancel());
- const lens=n("span","jn-memory-lens",value),drift=n("span","jn-memory-drift");
+ const lens=n("span","jn-memory-lens"),drift=n("span","jn-memory-drift"),emphasis=n("em",null,lines[1]);
+ lens.append(document.createTextNode(lines[0]),document.createElement("br"),emphasis);
+ title.dataset.memoryTitle=signature;
  drift.style.display="inline-block";drift.style.transformOrigin="left center";drift.append(lens);
- title.lang=contentLang(value);title.replaceChildren(drift);
+ title.lang=contentLang(lines[0]);title.replaceChildren(drift);
  if(animate&&state.motion==="cinematic"&&!document.hidden&&!jnMotionPreference.matches){
   lens.style.transformOrigin="left center";
     // Fast cinematic lens focus
@@ -123,6 +140,27 @@ function resetMemoryLayers(){
  ++photoRequest;clearTimeout(fadeTimer);activeLayer=-1;displayedIndex=-1;displayedURL="";pendingURL="";
  for(const layer of layers){layer.style.transition="none";layer.style.opacity="0";layer.style.removeProperty("background-image");layer.style.removeProperty("z-index")}
 }
+function memoryDetails(){
+ const f=model.featured;
+ // Home already supplies the recent activity from the authenticated family.
+ // Never attach another album's or another slide's uploader to the shown image.
+ const photoId=displayedIndex>=0&&displayedURL!=="../rooms/memories.webp"?memoryIds()[displayedIndex]:null;
+ const record=photoId&&f&&(model.memoryActivity||[]).find(e=>e.id===photoId&&e.albumId===f.id);
+ const date=f?.momentDate||"",detail=f?.aboutNotes||text("Family album","မိသားစုအယ်လ်ဘမ်");
+ const metadata=f?[date,detail].filter(Boolean):[text("Your family archive","မိသားစု အမှတ်တရများ")];
+ const name=typeof record?.contributorName==="string"?record.contributorName.trim():"";
+ const count=f?.count?text(f.count+" memories",f.count+" အမှတ်တရများ"):"";
+ return {metadata,name,count};
+}
+function renderMemoryDetails(){
+ const meta=$(".memory-meta"),credit=$(".memory-credit"),{metadata,name,count}=memoryDetails();
+ const signature=JSON.stringify([metadata,name,count,state.language]);
+ if(meta.dataset.memoryDetails===signature)return;
+ meta.dataset.memoryDetails=signature;
+ meta.replaceChildren(...metadata.flatMap((value,i)=>i?[n("span","meta-divider"),n("span",null,value)]:[n("span",null,value)]));
+ if(name)credit.replaceChildren(avatar(name,null,"avatar avatar-small"),n("span",null,text("Shared by ","မျှဝေသူ ")+name));
+ else credit.replaceChildren(n("span",null,count));
+}
 function renderMemory(){
  const f=model.featured,ids=memoryIds();
  const key=JSON.stringify([model.identity,f?.id,ids,f?.coverCrop]);
@@ -130,13 +168,12 @@ function renderMemory(){
  const reason={on_this_day:"ON THIS DAY",birthday:"HAPPY BIRTHDAY",anniversary:"HAPPY ANNIVERSARY",new_album:"NEW ALBUM",new_photos:"NEW MEMORIES",rediscover:"FROM OUR MEMORIES"};
  put($("#memory-reason"),f?(reason[f.featuredLabel]||"FAMILY MEMORY"):"FAMILY MEMORY");
  renderMemoryTitle();
- put($(".memory-meta"),f?[f.momentDate,f.aboutNotes].filter(Boolean).join(" · "):text("Your family archive","မိသားစု အမှတ်တရများ"));
+ renderMemoryDetails();
  const photo=ids[memoryIndex];
  const url=photo?(memoryIndex===0&&model.coverURL?safeURL(model.coverURL):"/api/memories/"+encodeURIComponent(photo)+"/thumbnail"):null;
  showMemoryPhoto(url||"../rooms/memories.webp",memoryIndex===0?f?.coverCrop:null,memoryIndex);
  $(".slideshow-controls").hidden=ids.length<2;
  renderMemoryIndicators();
- put($(".memory-credit"),f?.count?text(f.count+" memories",f.count+" အမှတ်တရများ"):"");
  $(".memory-topline button").dataset.approvedAction="feature";
  for(const b of $$('[data-action="memory-prev"],[data-action="memory-next"]'))b.disabled=ids.length<2;
 }
@@ -146,7 +183,7 @@ async function showMemoryPhoto(url,crop,index){
  if(url===displayedURL){
   // Returning to the current photo must also invalidate an outstanding decode.
   if(pendingURL){photoRequest++;pendingURL=""}
-  displayedIndex=index;return;
+  displayedIndex=index;renderMemoryDetails();return;
  }
  const version=++photoRequest;pendingURL=url;
  const image=new Image();image.src=url;
@@ -164,7 +201,7 @@ async function showMemoryPhoto(url,crop,index){
  incoming.getBoundingClientRect();incoming.style.transition="";incoming.style.opacity="1";
  if(outgoing)fadeTimer=setTimeout(()=>{outgoing.style.transition="none";outgoing.style.opacity="0"},1250);
  activeLayer=next;displayedURL=url;displayedIndex=index;pendingURL="";
- renderMemoryTitle(true);
+ renderMemoryTitle(true);renderMemoryDetails();
 }
 function nextSlide(dir){const ids=memoryIds();if(ids.length>1){memoryIndex=(memoryIndex+dir+ids.length)%ids.length;renderMemory()}}
 function jnRestoreMemoryChevrons() {

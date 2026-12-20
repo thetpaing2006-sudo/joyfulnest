@@ -69,7 +69,7 @@ test("cinematic title animations pause offscreen and cancel on Normal/reduced-mo
 });
 test("decoded layers crossfade, stale requests and failed slides cannot replace current photo",async()=>{
  const f=fixture();
- f.run('model={identity:"x",featured:{id:"album"}};renderMemoryTitle=()=>{};renderMemoryIndicators=()=>{};for(let i=0;i<2;i++)layers.push({style:{removeProperty(){}},clientWidth:100,clientHeight:100,getBoundingClientRect(){}})');
+ f.run('model={identity:"x",featured:{id:"album"}};renderMemoryTitle=()=>{};renderMemoryDetails=()=>{};renderMemoryIndicators=()=>{};for(let i=0;i<2;i++)layers.push({style:{removeProperty(){}},clientWidth:100,clientHeight:100,getBoundingClientRect(){}})');
  let a=f.run('showMemoryPhoto("/a",null,0)');f.loads.get("/a").resolve();await a;
  assert.equal(f.run("displayedURL"),"/a");
  const b=f.run('showMemoryPhoto("/b",null,1)');await f.run('showMemoryPhoto("/a",null,0)');f.loads.get("/b").resolve();await b;
@@ -78,4 +78,27 @@ test("decoded layers crossfade, stale requests and failed slides cannot replace 
  assert.equal(f.run("displayedURL"),"/c");assert.equal(f.run("layers[activeLayer].style.opacity"),"1");assert.deepEqual(f.delay(),[1250]);
  const d=f.run('memoryIndex=2;showMemoryPhoto("/d",null,2)');f.loads.get("/d").reject(new Error("unavailable"));await d;
  assert.equal(f.run("memoryIndex"),1);assert.equal(f.run("displayedURL"),"/c");
+});
+
+test("approved memory title preserves real English/Myanmar words and restores two lines",()=>{
+ const f=fixture();
+ assert.deepEqual(JSON.parse(f.run('JSON.stringify(memoryTitleLines("Everyday moments"))')),["Everyday ","moments"]);
+ assert.deepEqual(JSON.parse(f.run('JSON.stringify(memoryTitleLines("The moments we remember"))')),["The moments ","we remember"]);
+ assert.deepEqual(JSON.parse(f.run('JSON.stringify(memoryTitleLines("Inle"))')),["Inle ","Family album"]);
+ assert.equal(f.run('memoryTitleLines("မိသားစု အမှတ်တရများ").join("")'),"မိသားစု အမှတ်တရများ");
+ assert.equal(f.run('memoryTitleLines("မိသားစုအမှတ်တရများ").join("")'),"မိသားစုအမှတ်တရများ");
+ assert.match(source,/lens\.append\(document\.createTextNode\(lines\[0\]\),document\.createElement\("br"\),emphasis\)/);
+});
+test("credit follows the decoded authorized photo, never other albums or fallback art",()=>{
+ const f=fixture();f.run(`model={featured:{id:"a",coverId:"p",coverPhotoIds:["p","q"],count:2,momentDate:"2020-12-20",aboutNotes:"Family visit"},memoryActivity:[
+ {id:"p",albumId:"other",contributorName:"Other family"},
+ {id:"p",albumId:"a",contributorName:"Alex"},
+ {id:"q",albumId:"other",contributorName:"Not this album"}
+ ]};displayedIndex=0;displayedURL="/api/memories/p/thumbnail"`);
+ const details=()=>JSON.parse(f.run("JSON.stringify(memoryDetails())"));
+ assert.deepEqual(details(),{metadata:["2020-12-20","Family visit"],name:"Alex",count:"2 memories"});
+ f.run("memoryIndex=1");assert.equal(details().name,"Alex","pending slide must not change credit");
+ f.run('displayedIndex=1;displayedURL="/api/memories/q/thumbnail"');assert.equal(details().name,"");
+ f.run('displayedIndex=0;displayedURL="../rooms/memories.webp"');assert.equal(details().name,"");
+ f.run('model.featured={id:"b",coverId:"p",count:1}');assert.deepEqual(details().metadata,["Family album"]);assert.equal(details().name,"");
 });
