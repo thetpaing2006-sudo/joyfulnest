@@ -6,6 +6,9 @@ body[data-awaiting-session]{visibility:hidden}
 .jn-native-action{cursor:pointer}
 .jn-preview-empty{grid-column:1/-1;color:var(--muted);font-size:13px;line-height:1.7}
 .jn-bound-avatar{background:var(--sage-deep);overflow:hidden}
+/* Inner circular crop contains zoom while the outer presence aura remains visible. */
+.jn-avatar-crop{display:block;width:100%;height:100%;overflow:hidden;border-radius:50%;flex-shrink:0}
+.jn-avatar-crop img{display:block}
 .jn-bound-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .jn-bound-note{white-space:pre-wrap;overflow-wrap:anywhere}
 .jn-v6-action button{background:transparent;border:0;color:inherit;width:100%;min-height:44px;text-align:start}

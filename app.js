@@ -254,7 +254,7 @@ async function loadFamilyHome(user,{preservePhoto=false}={}){
  homeMessage(memberHost,homeText("Loading family…","မိသားစုဝင်များ ဖတ်နေသည်…"));
  homeMessage(activity,homeText("Loading moments…","အမှတ်တရများ ဖတ်နေသည်…"));
  const today=new Date();const date=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
- const [members,data]=await Promise.allSettled([window.JoyfulnestAPI.listFamilyMembers(),privateAccess?window.JoyfulnestAPI.getFamilyHome(date):Promise.resolve(null)]);
+ const [members,data]=await Promise.allSettled([window.JoyfulnestAPI.listFamilyMembers(),privateAccess?window.JoyfulnestAPI.getFamilyHome(date,{memoryFrame:new URLSearchParams(location.search).get("jnv8")==="2"&&matchMedia("(min-width:1200px)").matches}):Promise.resolve(null)]);
  if(seq!==familyHomeLoad||window.currentJoyfulnestUser?.id!==user.id)return;
  if(members.status==="fulfilled"){
   window.JoyfulnestEditorial.members(members.value);

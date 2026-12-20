@@ -12,12 +12,13 @@ function fixture(){
  for(const id of ["dashboard","familyHomeContent","familyHomePrivate","familyHomeRooms"])$(id).hidden=false;
  window.currentJoyfulnestUser={id:"fixture-user",familyId:"fixture-family",role:"owner",displayName:"Alex",familyName:"Our Family"};
  $("dashboardMemberName").textContent="Alex";$("familyName").textContent="Our Family";$("dashboardMemberAvatar").textContent="A";
- $("familyHomeMembers").innerHTML='<div class="family-home-member" data-active="true"><button class="jn-member-avatar-trigger" aria-label="Alex">A</button><span>Alex</span><small>Me</small></div><div class="family-home-member"><button class="jn-member-avatar-trigger" aria-label="Morgan">M</button><span>Morgan</span><small>Adult</small></div>';
+ $("familyHomeMembers").innerHTML='<div class="family-home-member" data-member-id="fixture-user" data-active="true"><button class="jn-member-avatar-trigger" aria-label="Alex"><img src="/api/profile-fixture" alt=""></button><span>Alex</span><small>Me</small></div><div class="family-home-member" data-member-id="morgan"><button class="jn-member-avatar-trigger" aria-label="Morgan">M</button><span>Morgan</span><small>Adult</small></div>';
  $("familyHomeFeatureArt").innerHTML='<img alt="" src="/api/memories/photo-fixture/thumbnail">';
  $("familyHomeFinance").hidden=false;
  window.actions=[];
  for(const b of document.querySelectorAll("#familyHomeRooms button,#familyHomeFeatureOpen,#openMyProfile,#openFamilySettings,#logoutButton,#homeAddNote"))b.onclick=()=>actions.push(b.id||b.dataset.roomOpen||b.className);
  for(const b of document.querySelectorAll("#jnHomeHeaderGroup [data-language]"))b.onclick=()=>{document.documentElement.lang=b.dataset.language};
+ window.JoyfulnestCrop={fromUrl:()=>({zoom:2,x:50,y:50,ratio:1.5})};
  window.JoyfulnestGuestTheme=mode=>{localStorage.setItem("joyfulnest-theme",mode);document.documentElement.dataset.theme=mode==="dark"?"dark":"light"};
  const today=new Date(),key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"),add=n=>{const d=new Date(today);d.setDate(d.getDate()+n);return key(d)},date=key(today);
  window.fixtureDate=date;window.fixtureTomorrow=add(1);window.fixtureRange=[add(-(today.getDay()+6)%7),add(6)];
@@ -72,6 +73,11 @@ if(process.argv[2]==="--serve"){
  await frame.locator(".memory-credit").getByText("Shared by Morgan").waitFor({state:"visible"});
  assert.equal(await frame.locator(".memory-credit .avatar").textContent(),"M");
  assert.equal(await frame.locator(".member-list .member-row").count(),2);
+ const mask=frame.locator(".member-list .member-row:has(.online) .jn-avatar-crop");
+ await mask.waitFor({state:"visible"});
+ assert.equal(await mask.evaluate(e=>getComputedStyle(e).overflow),"hidden");
+ assert.equal(await mask.evaluate(e=>getComputedStyle(e.parentElement).overflow),"visible");
+ assert.equal(await mask.evaluate(e=>Math.abs(e.clientWidth-e.clientHeight)<=1),true);
  assert.equal(await frame.locator("#agenda-list").textContent().then(t=>t.includes("Own task")),false,"Other-member private event must not leak");
  assert.equal(await frame.locator("html").getAttribute("data-theme"),"night");
  // Approved Left Column: exact bilingual greeting library, live celestial labels,
@@ -154,7 +160,7 @@ if(process.argv[2]==="--serve"){
  const animated=frame.locator('.jn-memory-layer[style*="fixture-second"][style*="opacity: 1"]');
  assert.equal(await animated.evaluate(e=>getComputedStyle(e).animationName),"jnSlowMemoryZoom");
  assert.equal(await frame.locator("#memory-title .jn-memory-lens").textContent(),"Together again");
- assert.equal(await frame.locator(".memory-credit").textContent(),"2 memories");
+ assert.equal(await frame.locator(".memory-credit").textContent(),"");
  await page.emulateMedia({reducedMotion:"reduce"});
  assert.equal(await animated.evaluate(e=>getComputedStyle(e).animationName),"none");
  assert.equal(await frame.locator("#week-row .jn-today").evaluate(e=>getComputedStyle(e,"::before").animationName),"none");
@@ -170,6 +176,36 @@ if(process.argv[2]==="--serve"){
  await frame.locator('#profile-popover button[data-motion="cinematic"]').click();
  await frame.locator(".profile-button").click();
 
+ // Smart Memory Frame V2: distinct albums, accurate uploader, no fallback count.
+ await page.evaluate(()=>{
+  window.frameAlbumActions=[];window.showMemories=opts=>frameAlbumActions.push(opts);
+  window.JoyfulnestApprovedHome.receiveHome(window.currentJoyfulnestUser,{
+   featured:{id:"fixture-album",name:"Together again",coverId:"photo-fixture",count:8},
+   activity:[],
+   memoryFrame:{version:2,day:window.fixtureDate,slides:[
+    {id:"v2-a",albumId:"a",albumName:"First trip",photoDate:"2020-12-20",caption:"Real family trip",contributorId:"fixture-user",contributorName:"Alex",reason:"on_this_day"},
+    {id:"v2-b",albumId:"b",albumName:"Another trip",photoDate:"2021-12-20",contributorId:"morgan",contributorName:"Morgan",reason:"rediscover"},
+    {id:"v2-c",albumId:"c",albumName:"Quiet afternoon",reason:"rediscover"}
+   ]}
+  });
+ });
+ await frame.locator("#memory-indicators .memory-indicator").nth(2).waitFor({state:"attached"});
+ await frame.locator("#memory-indicators .memory-indicator").nth(0).click();
+ await frame.locator(".jn-memory-layer[style*='v2-a'][style*='opacity: 1']").waitFor({state:"attached"});
+ assert.equal(await frame.locator("#memory-title").textContent(),"First trip");
+ assert.equal(await frame.locator(".memory-credit").getByText("Shared by Alex").textContent(),"Shared by Alex");
+ assert.equal(await frame.locator(".memory-credit .jn-avatar-crop img").count(),1);
+ await frame.locator(".memory-topline button").click();
+ assert.deepEqual(await page.evaluate(()=>frameAlbumActions.at(-1)),{albumId:"a"});
+ await frame.locator("#memory-indicators .memory-indicator").nth(1).click();
+ await frame.locator(".jn-memory-layer[style*='v2-b'][style*='opacity: 1']").waitFor({state:"attached"});
+ assert.equal(await frame.locator("#memory-title").textContent(),"Another trip");
+ assert.equal(await frame.locator(".memory-credit").textContent(),"MShared by Morgan");
+ await frame.locator(".memory-topline button").click();
+ assert.deepEqual(await page.evaluate(()=>frameAlbumActions.at(-1)),{albumId:"b"});
+ await frame.locator("#memory-indicators .memory-indicator").nth(2).click();
+ await frame.locator(".jn-memory-layer[style*='v2-c'][style*='opacity: 1']").waitFor({state:"attached"});
+ assert.equal(await frame.locator(".memory-credit").textContent(),"");
  await frame.locator(".jn-v702-memories").click();assert.equal(await page.evaluate(()=>actions.length),1);
  await frame.locator("#jn-language-toggle").click();await frame.locator("html[lang=my]").waitFor({state:"attached"});
  // The archived mixed-language view retains Marcellus on English room titles.
@@ -190,6 +226,6 @@ if(process.argv[2]==="--serve"){
  await page.setViewportSize({width:1440,height:1000});await host.waitFor({state:"visible"});
  await frame.locator("html[data-motion=cinematic]").waitFor({state:"attached"});
  await page.evaluate(()=>{window.currentJoyfulnestUser.role="guest";window.dispatchEvent(new Event("jn-session-change"))});await host.waitFor({state:"detached"});
- assert.deepEqual(errors,[]);console.log("PASS approved source, right rail/presence lifecycle, real meal time/notes/calendar tasks, grocery and note actions, two-line gold memory title, real metadata and slide credit, 360 greetings, celestial labels, Today aura/lunar calendar, real agenda/tasks, upcoming calendar, motion modes, saved preference, chevrons, indicators, reduced motion, real control bridge, theme/language, responsive restoration, private event filtering, guest isolation (offline fixture)");
+ assert.deepEqual(errors,[]);console.log("PASS approved source, smart frame V2 per-photo title, credit and album routing, right rail/presence lifecycle, real meal time/notes/calendar tasks, grocery and note actions, two-line gold memory title, real metadata and slide credit, 360 greetings, celestial labels, Today aura/lunar calendar, real agenda/tasks, upcoming calendar, motion modes, saved preference, chevrons, indicators, reduced motion, real control bridge, theme/language, responsive restoration, private event filtering, guest isolation (offline fixture)");
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
