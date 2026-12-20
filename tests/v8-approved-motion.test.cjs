@@ -1,0 +1,81 @@
+/* Regression tests execute the production binding functions in an isolated VM.
+ * The browser fixture separately verifies real DOM/CSS and bridge behavior. */
+const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const source=fs.readFileSync(path.join(__dirname,"../assets/v8/approved/bindings.js"),"utf8");
+const html=fs.readFileSync(path.join(__dirname,"../assets/v8/approved/home.html"),"utf8");
+function listeners(obj={}){
+ const handlers=new Map();
+ obj.addEventListener=(event,fn)=>{const list=handlers.get(event)||[];list.push(fn);handlers.set(event,list)};
+ obj.fire=(event,value)=>{for(const f of handlers.get(event)||[])f(value)};
+ return obj;
+}
+function fixture(saved){
+ const store=new Map(saved?[["joyfulnest-motion",saved]]:[]),timers=new Map(),observers=[],mutations=[],loads=new Map(),anim=[];
+ let id=0;
+ const media=listeners({matches:false}),connection=listeners({saveData:false}),buttons=["normal","cinematic"].map(m=>({dataset:{motion:m},classList:{toggle(k,v){this[k]=v}},setAttribute(k,v){this[k]=v}}));
+ const memory=listeners({dataset:{},querySelectorAll:()=>anim});
+ const doc=listeners({hidden:false,documentElement:{dataset:{}},querySelectorAll:q=>q==="button[data-motion]"?buttons:[],getElementById:key=>key==="memory"?memory:null});
+ const win=listeners({matchMedia:()=>media});
+ const ctxt=vm.createContext({document:doc,window:win,matchMedia:()=>media,navigator:{connection},console,queueMicrotask,
+  localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},
+  setTimeout:(fn,delay)=>{const i=++id;timers.set(i,{fn,delay});return i},clearTimeout:i=>timers.delete(i),
+  IntersectionObserver:class{constructor(fn,options){this.fn=fn;this.options=options;observers.push(this)}observe(el){this.el=el}},
+  MutationObserver:class{constructor(fn){this.fn=fn;mutations.push(this)}observe(){}},
+  Image:class{decode(){return new Promise((resolve,reject)=>loads.set(this.src,{resolve,reject}))}}});
+ const run=code=>vm.runInContext(code,ctxt);
+ run(source.replace(/\binit\(\);\s*$/,""));
+ const setup=()=>run('model={identity:"member-family-owner",featured:{id:"album",coverId:"a",coverPhotoIds:["a","b"]}};nextSlide=()=>{memoryIndex++};applyTheme();jnInitMemoryMotion();startMemoryRotation()');
+ const visibility=(ratio)=>observers.forEach(o=>o.fn([{isIntersecting:ratio>0,intersectionRatio:ratio}]));
+ const changes=()=>mutations.forEach(o=>o.fn());
+ const delay=()=>[...timers.values()].map(t=>t.delay);
+ const fireTimer=()=>{const [key,t]=[...timers][0];timers.delete(key);t.fn()};
+ return {run,setup,visibility,changes,delay,fireTimer,store,timers,observers,media,connection,buttons,memory,doc,win,loads,anim};
+}
+test("archived motion control exists with original options and device preference",()=>{
+ assert.match(html,/<div class="motion-row"><span>Motion experience<\/span><div aria-label="Motion profile" class="segmented-control small-segment" role="group"><button data-motion="normal" type="button">Normal<\/button><button data-motion="cinematic" type="button">Cinematic<\/button>/);
+ const f=fixture("invalid");f.setup();
+ assert.equal(f.doc.documentElement.dataset.motion,"normal");assert.equal(f.buttons[0]["aria-pressed"],"true");
+ f.run('setMotion("cinematic")');
+ assert.equal(f.store.get("joyfulnest-motion"),"cinematic");assert.equal(f.buttons[1]["aria-pressed"],"true");assert.equal(f.buttons[0]["aria-pressed"],"false");
+ assert.equal(fixture("cinematic").run("state.motion"),"cinematic");
+ f.run('setMotion("bogus")');assert.equal(f.doc.documentElement.dataset.motion,"cinematic");
+});
+test("approved 8s/10s rotation, manual reset and visibility/reduced-motion/data-saver gates",()=>{
+ const f=fixture();f.setup();
+ assert.deepEqual(f.delay(),[]);assert.ok(f.observers.every(o=>o.options.threshold.includes(.25)));
+ f.visibility(.24);assert.deepEqual(f.delay(),[]);
+ f.visibility(.25);assert.deepEqual(f.delay(),[8000]);
+ f.fireTimer();assert.equal(f.run("memoryIndex"),1);assert.deepEqual(f.delay(),[8000]);
+ f.run('setMotion("cinematic")');f.changes();assert.deepEqual(f.delay(),[10000]);
+ f.memory.fire("click",{target:{closest:()=>true}});assert.deepEqual(f.delay(),[10000]);
+ f.doc.hidden=true;f.doc.fire("visibilitychange");assert.deepEqual(f.delay(),[]);
+ f.doc.hidden=false;f.doc.fire("visibilitychange");assert.deepEqual(f.delay(),[10000]);
+ f.media.matches=true;f.media.fire("change");assert.deepEqual(f.delay(),[]);
+ f.media.matches=false;f.media.fire("change");assert.deepEqual(f.delay(),[10000]);
+ f.connection.saveData=true;f.connection.fire("change");assert.deepEqual(f.delay(),[]);
+ f.connection.saveData=false;f.connection.fire("change");assert.deepEqual(f.delay(),[10000]);
+ f.visibility(0);assert.deepEqual(f.delay(),[]);
+ f.visibility(1);f.win.fire("pagehide");assert.deepEqual(f.delay(),[]);
+ f.win.fire("pageshow");assert.deepEqual(f.delay(),[10000]);
+ f.run('model.featured.coverPhotoIds=["a"];scheduleRotation()');assert.deepEqual(f.delay(),[]);
+});
+test("cinematic title animations pause offscreen and cancel on Normal/reduced-motion",()=>{
+ const f=fixture("cinematic"),animation={playState:"running",pause(){this.playState="paused"},play(){this.playState="running"},cancel(){this.playState="idle"}};
+ f.anim.push({getAnimations:()=>[animation]});f.setup();
+ assert.equal(animation.playState,"paused");f.visibility(1);assert.equal(animation.playState,"running");assert.equal(f.memory.dataset.motionPaused,"false");
+ f.visibility(.1);assert.equal(animation.playState,"paused");assert.equal(f.memory.dataset.motionPaused,"true");
+ f.visibility(1);f.run('setMotion("normal")');assert.equal(animation.playState,"idle");
+ f.run('setMotion("cinematic")');animation.playState="running";f.media.matches=true;f.media.fire("change");assert.equal(animation.playState,"idle");
+});
+test("decoded layers crossfade, stale requests and failed slides cannot replace current photo",async()=>{
+ const f=fixture();
+ f.run('model={identity:"x",featured:{id:"album"}};renderMemoryTitle=()=>{};renderMemoryIndicators=()=>{};for(let i=0;i<2;i++)layers.push({style:{removeProperty(){}},clientWidth:100,clientHeight:100,getBoundingClientRect(){}})');
+ let a=f.run('showMemoryPhoto("/a",null,0)');f.loads.get("/a").resolve();await a;
+ assert.equal(f.run("displayedURL"),"/a");
+ const b=f.run('showMemoryPhoto("/b",null,1)');await f.run('showMemoryPhoto("/a",null,0)');f.loads.get("/b").resolve();await b;
+ assert.equal(f.run("displayedURL"),"/a","stale decode must not overwrite a returned slide");
+ const c=f.run('showMemoryPhoto("/c",null,1)');f.loads.get("/c").resolve();await c;
+ assert.equal(f.run("displayedURL"),"/c");assert.equal(f.run("layers[activeLayer].style.opacity"),"1");assert.deepEqual(f.delay(),[1250]);
+ const d=f.run('memoryIndex=2;showMemoryPhoto("/d",null,2)');f.loads.get("/d").reject(new Error("unavailable"));await d;
+ assert.equal(f.run("memoryIndex"),1);assert.equal(f.run("displayedURL"),"/c");
+});

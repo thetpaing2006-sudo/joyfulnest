@@ -31,7 +31,7 @@ function sync(){
  if(!frame){
   frameIdentity=identity();oldBodyOverflow.value=document.body.style.overflow;
   frame=document.createElement("iframe");frame.id="jn-approved-home";frame.title="Joyfulnest approved Family Home";
-  frame.src="./assets/v8/approved/home.html?v=jn-v8-006-direct1";
+  frame.src="./assets/v8/approved/home.html?v=jn-v8-006-4";
   frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:40;background:transparent;visibility:hidden";
   // Same-origin owned UI; all authenticated data/actions come from this parent.
   document.body.append(frame);

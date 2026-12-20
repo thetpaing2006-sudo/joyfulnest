@@ -9,7 +9,7 @@ body[data-awaiting-session]{visibility:hidden}
 .jn-bound-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .jn-bound-note{white-space:pre-wrap;overflow-wrap:anywhere}
 .jn-v6-action button{background:transparent;border:0;color:inherit;width:100%;min-height:44px;text-align:start}
-.jn-bound-profile-menu button{display:block;width:100%;text-align:start;min-height:44px}
+.jn-bound-profile-menu>.popover-link{display:block;width:100%;text-align:start;min-height:44px}
 .memory-copy h2{overflow-wrap:anywhere}
 .jn-preview-post[data-post]{cursor:pointer}
 .jn-v6-card .jn-bound-empty{font-size:12px;color:var(--muted)}
