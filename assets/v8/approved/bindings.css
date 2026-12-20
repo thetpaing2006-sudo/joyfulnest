@@ -16,7 +16,7 @@ body[data-awaiting-session]{visibility:hidden}
 
 #jn-v702-spaces .jn-v702-tile[hidden]{display:none!important}
 .family-card button.member-row{width:100%;border:0;background:transparent;text-align:start;color:inherit;font:inherit}
-#agenda-list button.agenda-row,.upcoming-list button.upcoming-row{width:100%;border:0;background:transparent;text-align:start;color:inherit;font:inherit;cursor:pointer}
+#agenda-list button.agenda-item{width:100%;border:0;background:transparent;text-align:start;color:inherit;font:inherit;cursor:pointer}
 .simulator-panel{display:none!important}
 
 /* Keep the family-configured crop, only when an actual custom room image exists. */

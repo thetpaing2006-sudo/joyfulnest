@@ -523,3 +523,38 @@ function jnRenderCelestialBase() {
 
 // END JN-STEP-05-01-CELESTIAL
 
+
+// Restored archived Step-05 minute-aligned live clock lifecycle.
+function jnStopClock() {
+  if (jnClockTimer !== null) {
+    clearTimeout(jnClockTimer);
+    jnClockTimer = null;
+  }
+}
+
+function jnScheduleClock() {
+  jnStopClock();
+
+  if (document.hidden || !jnLiveTime) return;
+
+  jnClockTimer = setTimeout(() => {
+    jnClockTimer = null;
+
+    if (document.hidden || !jnLiveTime) return;
+
+    tick();
+    jnScheduleClock();
+  }, 60000 - Date.now() % 60000 + 50);
+}
+
+// The prototype simulator remains hidden in production. Bind live time only.
+function jnStartApprovedClock(){
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)tick();
+    jnScheduleClock();
+  });
+  window.addEventListener('pagehide',jnStopClock);
+  window.addEventListener('pageshow',()=>{tick();jnScheduleClock()});
+  window.addEventListener('jn-location-updated',()=>{tick();jnScheduleClock()});
+  jnScheduleClock();
+}

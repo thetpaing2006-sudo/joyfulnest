@@ -9,9 +9,9 @@ if(!dashboard||!home)return;
 const mq=matchMedia("(min-width:1200px)"),user=()=>window.currentJoyfulnestUser;
 const identity=(u=user())=>u?.id&&u?.familyId&&u.role!=="guest"?JSON.stringify([u.id,u.familyId,u.role]):"";
 const eligible=()=>mq.matches&&!!identity()&&!dashboard.hidden&&!home.hidden&&!$("familyHomePrivate").hidden&&$("familySettingsPage").hidden&&$("loginPage").hidden&&$("publicContent").hidden;
-let frame=null,frameIdentity="",knownIdentity="",data={},scheduled=false,weekRequest=0,postRequest=0,postSignature="";
+let frame=null,frameIdentity="",knownIdentity="",data={},scheduled=false,weekRequest=0,postRequest=0,postSignature="",pendingWeek="";
 const oldBodyOverflow={};
-function resetData(){knownIdentity=identity();data={validated:false,featured:null,activity:[],posts:[],events:[],mealNames:[],calendarLoaded:false};weekRequest++;postRequest++;postSignature=""}
+function resetData(){knownIdentity=identity();data={validated:false,featured:null,activity:[],posts:[],events:[],mealNames:[],calendarLoaded:false,calendarRanges:[],failedCalendarRanges:[],calendarStatus:'loading',personalTasks:[],personalLoaded:false,calendarMembers:[]};weekRequest++;postRequest++;postSignature="";pendingWeek=""}
 function checkIdentity(){if(knownIdentity!==identity())resetData()}
 function dispose(){if(frame){frame.remove();frame=null;document.body.style.overflow=oldBodyOverflow.value||"";}frameIdentity=""}
 function safeURL(raw){try{const u=new URL(raw,location.origin);return u.origin===location.origin&&(u.pathname.startsWith("/api/")||u.pathname.startsWith("/media/family/"+encodeURIComponent(user()?.familyId)+"/"))?u.pathname+u.search:null}catch{return null}}
@@ -22,7 +22,7 @@ function capture(){
  const u=user(),members=[...home.querySelectorAll("#familyHomeMembers .family-home-member")].map(row=>({name:text(row.querySelector(":scope>span:not(.family-home-avatar)"))||row.querySelector(".jn-member-avatar-trigger")?.getAttribute("aria-label")||text(row.querySelector("strong")),relationship:text(row.querySelector(":scope>small")),photo:photo(row.querySelector("img")),online:row.dataset.active==="true"}));
  const activePosts=data.posts?.length?data.posts:(data.activity||[]).filter(e=>e.kind==="post").slice(0,3).map(e=>({id:e.id,name:e.contributorName||"",text:e.text||"",time:e.createdAt?new Date(e.createdAt).toLocaleDateString():""}));
  const finance=$("familyHomeFinance");
- return {identity:identity(),role:u?.role,familyId:u?.familyId,name:text($("dashboardMemberName"))||u?.displayName||"",familyName:text($("familyName"))||u?.familyName||"",avatar:photo($("dashboardMemberAvatar")?.querySelector("img")),language:document.documentElement.lang,theme:localStorage.getItem("joyfulnest-theme")||"system",unread:!!q(".jn-notification-launch")?.dataset.unread,finance:!!finance&&!finance.hidden,members,featured:data.featured,coverURL:safeURL($("familyHomeFeatureArt")?.querySelector("img:not(.jn-cover-slide)")?.src),roomPhotos:[...home.querySelectorAll("#familyHomeRooms .family-space-room-art")].map(e=>photo(e.querySelector("img"))),events:data.events||[],calendarLoaded:!!data.calendarLoaded,mealNames:data.mealNames||[],posts:activePosts};
+ return {identity:identity(),role:u?.role,familyId:u?.familyId,name:text($("dashboardMemberName"))||u?.displayName||"",familyName:text($("familyName"))||u?.familyName||"",avatar:photo($("dashboardMemberAvatar")?.querySelector("img")),language:document.documentElement.lang,theme:localStorage.getItem("joyfulnest-theme")||"system",unread:!!q(".jn-notification-launch")?.dataset.unread,finance:!!finance&&!finance.hidden,members,featured:data.featured,coverURL:safeURL($("familyHomeFeatureArt")?.querySelector("img:not(.jn-cover-slide)")?.src),roomPhotos:[...home.querySelectorAll("#familyHomeRooms .family-space-room-art")].map(e=>photo(e.querySelector("img"))),events:data.events||[],calendarLoaded:!!data.calendarLoaded,calendarRanges:data.calendarRanges||[],failedCalendarRanges:data.failedCalendarRanges||[],calendarStatus:data.calendarStatus||'loading',personalTasks:data.personalTasks||[],personalLoaded:!!data.personalLoaded,calendarMembers:data.calendarMembers||[],mealNames:data.mealNames||[],posts:activePosts};
 }
 function sync(){
  scheduled=false;checkIdentity();
@@ -31,7 +31,7 @@ function sync(){
  if(!frame){
   frameIdentity=identity();oldBodyOverflow.value=document.body.style.overflow;
   frame=document.createElement("iframe");frame.id="jn-approved-home";frame.title="Joyfulnest approved Family Home";
-  frame.src="./assets/v8/approved/home.html?v=jn-v8-006-4";
+  frame.src="./assets/v8/approved/home.html?v=jn-v8-006-5";
   frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:40;background:transparent;visibility:hidden";
   // Same-origin owned UI; all authenticated data/actions come from this parent.
   document.body.append(frame);
@@ -54,19 +54,48 @@ function requestPosts(){
   });enqueue();
  }).catch(()=>{});
 }
-async function week(date){
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!eligible())return;
- const d=new Date(date+"T12:00:00");if(!Number.isFinite(d.getTime()))return;
- const day=()=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
- d.setDate(d.getDate()-(d.getDay()+6)%7);const from=day();d.setDate(d.getDate()+6);const to=day();
- const seq=++weekRequest,key=identity();
- try{const result=await window.JoyfulnestAPI.request("/family/rooms/calendar?from="+from+"&to="+to);if(seq!==weekRequest||key!==identity()||!eligible())return;const map=new Map((data.events||[]).filter(e=>e.date<from||e.date>to).map(e=>[e.id,e]));for(const e of result.events||[])if(e.visibility==="family"||e.visibility==="private"&&e.createdBy===user()?.id)map.set(e.id,e);data.events=[...map.values()];data.calendarLoaded=true;enqueue()}catch{}
+const calendarDay=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+function validDay(date){if(typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;const d=new Date(date+"T12:00:00");return Number.isFinite(d.getTime())&&calendarDay(d)===date}
+const visibleEvent=(e,u=user())=>e?.visibility==="family"||e?.visibility==="private"&&e.createdBy===u?.id;
+function weekBounds(date){const d=new Date(date+"T12:00:00");d.setDate(d.getDate()-(d.getDay()+6)%7);const from=calendarDay(d);d.setDate(d.getDate()+6);return [from,calendarDay(d)]}
+function coveredWeek([from,to]){const d=new Date(from+"T12:00:00");for(let i=0;i<7;i++){const day=calendarDay(d);if(!(data.calendarRanges||[]).some(([a,b])=>day>=a&&day<=b))return false;d.setDate(d.getDate()+1)}return true}
+async function week(date,retry=false){
+ if(!validDay(date)||!eligible())return;
+ const bounds=weekBounds(date),[from,to]=bounds,keyRange=from+":"+to;
+ if(coveredWeek(bounds)||pendingWeek===keyRange||(!retry&&(data.failedCalendarRanges||[]).some(([a,b])=>a===from&&b===to)))return;
+ pendingWeek=keyRange;const seq=++weekRequest,key=identity();
+ try{
+  const result=await window.JoyfulnestAPI.request("/family/rooms/calendar?from="+from+"&to="+to);
+  if(seq!==weekRequest||key!==identity()||!eligible())return;
+  if(!Array.isArray(result?.events))throw new Error("Calendar response unavailable");
+  const map=new Map((data.events||[]).filter(e=>e.date<from||e.date>to).map(e=>[e.id,e]));
+  for(const e of result.events)if(visibleEvent(e)&&validDay(e.date)&&e.date>=from&&e.date<=to)map.set(e.id,e);
+  data.events=[...map.values()];data.calendarRanges=[...(data.calendarRanges||[]),bounds];
+  data.failedCalendarRanges=(data.failedCalendarRanges||[]).filter(([a,b])=>a!==from||b!==to);
+  if(Array.isArray(result.members))data.calendarMembers=result.members;
+  enqueue();
+ }catch{
+  if(seq!==weekRequest||key!==identity()||!eligible())return;
+  data.failedCalendarRanges=[...(data.failedCalendarRanges||[]).filter(([a,b])=>a!==from||b!==to),bounds];enqueue();
+ }finally{if(seq===weekRequest)pendingWeek=""}
 }
 window.JoyfulnestApprovedHome={
  ready(win){if(allowed(win)){enqueue();requestPosts()}},
  receiveHome(u,value){if(identity(u)!==identity()||!identity())return;checkIdentity();data.validated=true;data.featured=value?.featured||null;data.activity=value?.activity||[];enqueue();requestPosts()},
  receiveActivity(u,activity){if(identity(u)!==identity()||!identity())return;checkIdentity();data.activity=activity||[];enqueue();requestPosts()},
- receiveRooms(u,events,kitchen){if(identity(u)!==identity()||!identity())return;checkIdentity();data.events=(events||[]).filter(e=>e.visibility==="family"||e.visibility==="private"&&e.createdBy===u.id);data.calendarLoaded=!!events;const today=new Date(),date=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");data.mealNames=(kitchen||[]).filter(e=>e.kind==="meal"&&e.dueDate===date).map(e=>e.title);enqueue()},
+ receiveRooms(u,events,kitchen,personal,calendarRange,members){
+  if(identity(u)!==identity()||!identity())return;checkIdentity();
+  // A fresh native snapshot invalidates any earlier async week request or cache.
+  ++weekRequest;pendingWeek="";
+  data.events=(events||[]).filter(e=>visibleEvent(e,u));data.calendarLoaded=Array.isArray(events);
+  data.calendarStatus=data.calendarLoaded?"ready":"unavailable";
+  data.calendarRanges=data.calendarLoaded&&Array.isArray(calendarRange)&&calendarRange.length===2&&calendarRange.every(validDay)?[calendarRange]:[];
+  data.failedCalendarRanges=[];
+  data.calendarMembers=Array.isArray(members)?members:[];
+  data.personalLoaded=Array.isArray(personal);
+  data.personalTasks=(personal||[]).filter(e=>e.room==="personal"&&e.createdBy===u.id&&e.kind==="task"&&!e.completed&&validDay(e.dueDate)).map(({id,title,dueDate})=>({id,title,dueDate}));
+  const today=calendarDay(new Date());data.mealNames=(kitchen||[]).filter(e=>e.kind==="meal"&&e.dueDate===today).map(e=>e.title);enqueue();
+ },
  action(win,name,arg){
   if(!allowed(win))return false;
   switch(name){
@@ -85,8 +114,12 @@ window.JoyfulnestApprovedHome={
    case "finance":return !$("familyHomeFinance").hidden&&click("#familyHomeFinance");
    case "family":return click("#familyHomeRooms [data-my-family]");
    case "calendar":case "personal":case "kitchen":return click('#familyHomeRooms [data-room-open="'+name+'"]');
-   case "add-plan":return click('#homeTodayCard [data-room-create="true"]');
-   case "calendar-week":week(arg);return true;
+   case "calendar-date":case "add-plan":
+    if(!validDay(arg)||!window.JoyfulnestRooms?.open)return false;
+    window.JoyfulnestRooms.open("calendar",{date:arg,expand:true,create:name==="add-plan"});return true;
+   case "calendar-week":if(!validDay(arg))return false;week(arg);return true;
+   case "calendar-week-retry":if(!validDay(arg))return false;week(arg,true);return true;
+   case "calendar-refresh":window.JoyfulnestRooms?.loadHub();return true;
    default:return false;
   }
  }

@@ -19,13 +19,18 @@ function fixture(){
  for(const b of document.querySelectorAll("#familyHomeRooms button,#familyHomeFeatureOpen,#openMyProfile,#openFamilySettings,#logoutButton"))b.onclick=()=>actions.push(b.id||b.dataset.roomOpen||b.className);
  for(const b of document.querySelectorAll("#jnHomeHeaderGroup [data-language]"))b.onclick=()=>{document.documentElement.lang=b.dataset.language};
  window.JoyfulnestGuestTheme=mode=>{localStorage.setItem("joyfulnest-theme",mode);document.documentElement.dataset.theme=mode==="dark"?"dark":"light"};
- const today=new Date(),date=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
- window.fixtureDate=date;
- window.JoyfulnestAPI={listFamilyHubPosts:async()=>[{id:"fixture-post",authorName:"Morgan",body:"A family moment",createdAt:date,memoryType:"image",memoryId:"fixture-photo"}],request:async()=>({events:[]})};
+ const today=new Date(),key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"),add=n=>{const d=new Date(today);d.setDate(d.getDate()+n);return key(d)},date=key(today);
+ window.fixtureDate=date;window.fixtureTomorrow=add(1);window.fixtureRange=[add(-(today.getDay()+6)%7),add(6)];
+ window.fixtureMembers=[{id:"fixture-user",displayName:"Alex"},{id:"morgan",displayName:"Morgan"}];
+ window.fixtureEvents=[{id:"fixture-event",date,title:"Family dinner",visibility:"family",time:"18:30",type:"meal",location:"Home",participantIds:["morgan"]},{id:"private-event",date,title:"Own task",visibility:"private",createdBy:"another-user"},{id:"own-private-event",date,title:"My appointment",visibility:"private",createdBy:"fixture-user",time:"09:00",type:"appointment"},{id:"future-event",date:add(1),title:"School activity",visibility:"family",type:"school",participantIds:["morgan"]},{id:"future-private-event",date:add(1),title:"Private tomorrow",visibility:"private",createdBy:"fixture-user"}];
+ window.fixtureTasks=[{id:"private-task",room:"personal",kind:"task",createdBy:"fixture-user",dueDate:date,title:"My private task",completed:0},{id:"future-task",room:"personal",kind:"task",createdBy:"fixture-user",dueDate:add(1),title:"My task tomorrow",completed:0},{id:"other-task",room:"personal",kind:"task",createdBy:"another-user",dueDate:date,title:"Foreign task",completed:0},{id:"finished-task",room:"personal",kind:"task",createdBy:"fixture-user",dueDate:date,title:"Finished task",completed:1}];
+ window.weekRequests=[];window.roomActions=[];
+ window.JoyfulnestRooms={open:(room,opts)=>roomActions.push({room,opts}),loadHub:()=>{}};
+ window.JoyfulnestAPI={listFamilyHubPosts:async()=>[{id:"fixture-post",authorName:"Morgan",body:"A family moment",createdAt:date,memoryType:"image",memoryId:"fixture-photo"}],request:async url=>{weekRequests.push(url);const params=new URL(url,location.origin).searchParams;return {events:fixtureEvents.filter(e=>e.date>=params.get("from")&&e.date<=params.get("to")),members:fixtureMembers}}};
  `;
  const payload=`
  window.JoyfulnestApprovedHome.receiveHome(window.currentJoyfulnestUser,{featured:{id:"fixture-album",name:"Together again",coverId:"photo-fixture",coverPhotoIds:["photo-fixture","fixture-second"],count:2,aboutNotes:"Family album"},activity:[{id:"fixture-post",kind:"post",contributorName:"Morgan",text:"A family moment",createdAt:window.fixtureDate}]});
- window.JoyfulnestApprovedHome.receiveRooms(window.currentJoyfulnestUser,[{id:"fixture-event",date:window.fixtureDate,title:"Family dinner",visibility:"family",time:"18:30"},{id:"private-event",date:window.fixtureDate,title:"Own task",visibility:"private",createdBy:"another-user"}],[{kind:"meal",dueDate:window.fixtureDate,title:"Family meal"}]);
+ window.JoyfulnestApprovedHome.receiveRooms(window.currentJoyfulnestUser,window.fixtureEvents,[{kind:"meal",dueDate:window.fixtureDate,title:"Family meal"}],window.fixtureTasks,window.fixtureRange,window.fixtureMembers);
  `;
  return html.replace("</body>","<script>"+script+"</script><script>"+read("assets/js/v8-approved-home.js")+"</script><script>"+payload+"</script></body>");
 }
@@ -43,7 +48,7 @@ if(process.argv[2]==="--serve"){
 (async()=>{
  const {chromium}=require("playwright");const browser=await chromium.launch({channel:"chrome",headless:true,args:["--no-sandbox"]});
  try{
- const context=await browser.newContext({viewport:{width:1440,height:1000},serviceWorkers:"block"});
+ const context=await browser.newContext({viewport:{width:1440,height:1000},serviceWorkers:"block",timezoneId:"Asia/Yangon"});
  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
  await context.route("**/*",r=>{
   const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();
@@ -52,6 +57,7 @@ if(process.argv[2]==="--serve"){
   if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile())return r.abort();
   return r.fulfill({contentType:({".css":"text/css",".html":"text/html",".js":"application/javascript",".png":"image/png",".webp":"image/webp",".ttf":"font/ttf",".svg":"image/svg+xml"})[path.extname(p)]||"application/octet-stream",body:fs.readFileSync(p)});
  });
+ await page.clock.setFixedTime(new Date("2026-12-20T08:00:00+06:30"));
  await page.goto(origin+"/?jnv8=2");
  const host=page.locator("#jn-approved-home");await host.waitFor({state:"visible"});
  const frame=page.frameLocator("#jn-approved-home");
@@ -61,6 +67,47 @@ if(process.argv[2]==="--serve"){
  assert.equal(await frame.locator(".member-list .member-row").count(),2);
  assert.equal(await frame.locator("#agenda-list").textContent().then(t=>t.includes("Own task")),false,"Other-member private event must not leak");
  assert.equal(await frame.locator("html").getAttribute("data-theme"),"night");
+ // Approved Left Column: exact bilingual greeting library, live celestial labels,
+ // Today aura/lunar marker, real calendar rows, private tasks and shared upcoming.
+ const left=await frame.locator("html").evaluate(e=>{
+  const w=e.ownerDocument.defaultView,lib=w.JNGreetingLibrary,roles=["adult","child","guest"],periods=["morning","daylight","twilight","night"];
+  return {count:roles.reduce((sum,r)=>sum+periods.reduce((n,p)=>n+lib[r][p].length,0),0),
+   greeting:w.JNGreetingEngine.select({role:"owner",language:"en",minutes:480}).text};
+ });
+ assert.equal(left.count,360);assert.equal(await frame.locator('[data-copy="welcome-body"]').textContent(),left.greeting);
+ assert.equal(await frame.locator("#celestial-label").textContent(),"Fresh Morning");
+ await page.clock.setFixedTime(new Date("2026-12-20T15:00:00+06:30"));
+ await frame.locator("html").evaluate(e=>e.ownerDocument.defaultView.dispatchEvent(new Event("jn-location-updated")));
+ assert.equal(await frame.locator("#celestial-label").textContent(),"Warm Daylight");
+ await page.clock.setFixedTime(new Date("2026-12-20T23:00:00+06:30"));
+ await frame.locator("html").evaluate(e=>e.ownerDocument.defaultView.dispatchEvent(new Event("jn-location-updated")));
+ assert.equal(await frame.locator("#celestial-label").textContent(),"Slate Night");
+ await page.clock.setFixedTime(new Date("2026-12-20T08:00:00+06:30"));
+ await frame.locator("html").evaluate(e=>e.ownerDocument.defaultView.dispatchEvent(new Event("jn-location-updated")));
+ assert.equal(await frame.locator("#celestial-label").textContent(),"Fresh Morning");
+ assert.equal(await frame.locator("#week-row .jn-today").count(),1);
+ assert.equal(await frame.locator("#week-row .jn-today").evaluate(e=>getComputedStyle(e,"::before").animationName),"jnSilkRotation");
+ assert.equal(await frame.locator("#week-row .jn-lunar-preview").count(),7);
+ assert.equal(await frame.locator("#jn-myanmar-month").count(),1);
+ assert.equal(await frame.locator("#jn-myanmar-agenda-date").count(),1);
+ const agendaText=await frame.locator("#agenda-list").textContent();
+ for(const title of ["Family dinner","My appointment","My private task","Morgan"])assert.ok(agendaText.includes(title),title);
+ for(const title of ["Own task","Foreign task","Finished task"])assert.ok(!agendaText.includes(title),title);
+ assert.equal(await frame.locator("#agenda-list .agenda-item").count(),3);
+ assert.equal(await frame.locator(".upcoming-row").count(),1);
+ assert.equal(await frame.locator(".upcoming-row time").count(),1);
+ assert.equal(await frame.locator(".upcoming-row .upcoming-line").count(),1);
+ assert.equal(await frame.locator(".upcoming-row strong").textContent(),"School activity");
+ await frame.locator(".upcoming-row").click();
+ assert.equal(await frame.locator("#week-row .is-selected").getAttribute("data-date"),"2026-12-21");
+ const tomorrowText=await frame.locator("#agenda-list").textContent();
+ assert.ok(tomorrowText.includes("School activity")&&tomorrowText.includes("My task tomorrow"));
+ await frame.locator('[data-action="toggle-plan"]').click();
+ assert.deepEqual(await page.evaluate(()=>roomActions.at(-1)),{room:"calendar",opts:{date:"2026-12-21",expand:true,create:true}});
+ await frame.locator('[data-action="today"]').click();
+ assert.equal(await frame.locator("#week-row .is-selected").getAttribute("data-date"),"2026-12-20");
+ assert.ok((await page.evaluate(()=>weekRequests.length))<=1,"covered Today must not duplicate calendar reads");
+
  // Restore the original motion row, chevrons, indicators and real layer effects.
  assert.equal(await frame.locator("html").getAttribute("data-motion"),"normal");
  assert.equal(await frame.locator("#memory-indicators .memory-indicator").count(),2);
@@ -81,6 +128,7 @@ if(process.argv[2]==="--serve"){
  assert.equal(await frame.locator("#memory-title .jn-memory-lens").textContent(),"Together again");
  await page.emulateMedia({reducedMotion:"reduce"});
  assert.equal(await animated.evaluate(e=>getComputedStyle(e).animationName),"none");
+ assert.equal(await frame.locator("#week-row .jn-today").evaluate(e=>getComputedStyle(e,"::before").animationName),"none");
  await frame.locator('[data-action="memory-prev"]').click();
  await frame.locator('.memory-indicator.is-active[data-memory-index="0"]').waitFor({state:"attached"});
  await page.emulateMedia({reducedMotion:"no-preference"});
@@ -111,6 +159,6 @@ if(process.argv[2]==="--serve"){
  await page.setViewportSize({width:1440,height:1000});await host.waitFor({state:"visible"});
  await frame.locator("html[data-motion=cinematic]").waitFor({state:"attached"});
  await page.evaluate(()=>{window.currentJoyfulnestUser.role="guest";window.dispatchEvent(new Event("jn-session-change"))});await host.waitFor({state:"detached"});
- assert.deepEqual(errors,[]);console.log("PASS approved source, motion modes, saved preference, chevrons, indicators, reduced motion, real control bridge, theme/language, responsive restoration, private event filtering, guest isolation (offline fixture)");
+ assert.deepEqual(errors,[]);console.log("PASS approved source, 360 greetings, celestial labels, Today aura/lunar calendar, real agenda/tasks, upcoming calendar, motion modes, saved preference, chevrons, indicators, reduced motion, real control bridge, theme/language, responsive restoration, private event filtering, guest isolation (offline fixture)");
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
