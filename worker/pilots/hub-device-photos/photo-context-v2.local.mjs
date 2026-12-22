@@ -10,7 +10,7 @@ function permitted(role,raw,destination){
 // resolveFolders is server-owned: must verify actual Drive folder ancestry,
 // account connection and private ACL externally before returning proof. This
 // local adapter validates the proof against authoritative SQL metadata only.
-export function createLocalPhotoContextV2({enabled=false,db,resolveFolders,authorizeGuestAudience=async()=>false,requireSession=false}={}){
+export function createLocalPhotoContextV2({enabled=false,db,resolveFolders,authorizeGuestAudience=async()=>false,requireSession=false,recoveryHistory=false}={}){
  return async(s,q)=>{
   if(enabled!==true||!db||typeof resolveFolders!=='function'||!s||!id(s.family_id)||!id(s.user_id)||!validRole(s.role)||!q||!['memory','living'].includes(q.destination)||(q.destination==='memory'?!id(q.albumId):q.albumId!==null))return null;
   if(requireSession===true&&!id(s.session_id))return null;
@@ -18,7 +18,7 @@ export function createLocalPhotoContextV2({enabled=false,db,resolveFolders,autho
   const member=await db.prepare(`SELECT m.family_id,m.role,m.status,u.status AS user_status,
    (SELECT COUNT(*) FROM family_members p WHERE p.user_id=m.user_id AND p.role<>'guest' AND p.status IN ('active','suspended')) AS primaries,
    (SELECT value_json FROM app_settings WHERE key=? AND scope='platform') AS permissions,
-   EXISTS(SELECT 1 FROM family_recovery_jobs WHERE source_family_id=m.family_id OR target_family_id=m.family_id) AS locked,
+   EXISTS(SELECT 1 FROM ${recoveryHistory===true?'photo_v2_recovery_locks WHERE family_id=m.family_id':'family_recovery_jobs WHERE source_family_id=m.family_id OR target_family_id=m.family_id'}) AS locked,
    a.id AS album_id,a.family_id AS album_family_id,a.drive_folder_id,a.drive_account_id,a.deletion_state
    FROM family_members m JOIN users u ON u.id=m.user_id
    LEFT JOIN family_memory_albums a ON a.id=? AND a.family_id=m.family_id

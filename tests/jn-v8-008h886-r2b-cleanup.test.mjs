@@ -6,7 +6,7 @@ import {photoKey} from '../worker/src/photo-r2-pilot.js';
 const now='2026-12-21T00:00:00.000Z';
 const origin='https://joyfulnest.life', base=origin+'/api/family/recovery-reconciliation/';
 function setup(t){
- const {db,wrap}=migratedFixture(t);
+ const {db,wrap}=migratedFixture(t,{history:false});
  const run=(sql,...params)=>db.prepare(sql).run(...params);
  for(const f of ['target','source','cancel_source','other_target','other_source'])run('INSERT INTO families(id,name,created_at) VALUES(?,?,?)',f,f,now);
  for(const u of ['owner','member','canceluser','otherowner','othermember'])run('INSERT INTO users(id,email,display_name,password_hash,password_salt,created_at) VALUES(?,?,?,?,?,?)',u,u+'@example.test',u,'synthetic','synthetic',now);
@@ -290,4 +290,39 @@ test('R1C source access changes before registry removal preserve the claimed row
  assert.equal(db.prepare("SELECT count(*) n FROM photo_r2_pilot_objects WHERE family_id='source' AND state='deleting'").get().n,1);
  assert.equal(db.prepare("SELECT count(*) n FROM photo_r2_pilot_objects WHERE family_id='source'").get().n,2);
  assert.equal(job().r2_cleaned_at,null);
+});
+
+test('7C sealed verified job is excluded from optional metadata purge',async t=>{
+ const {db,wrap,planAndExecute,job}=setup(t);
+ assert.equal((await planAndExecute()).completed,true);
+ assert.equal((await planAndExecute()).completed,true);
+ const {readFileSync}=await import('node:fs');
+ db.exec(readFileSync(new URL('../worker/reviews/08h887-r2a-0023.review.sql',import.meta.url),'utf8'));
+ db.prepare("INSERT INTO photo_v2_recovery_history_receipts VALUES('job','target','switched-access-closed',?,'owner')").run(now);
+ const {processRecoveryMetadataPurge}=await import('../worker/src/recovery-metadata-purge.js');
+ assert.equal(await processRecoveryMetadataPurge({DB:wrap,FAMILY_RECOVERY_CLEANUP_ENABLED:'true',FAMILY_RECOVERY_PURGE_ENABLED:'true'}),false);
+ assert.equal(job().metadata_purged_at,null);
+ assert.equal(db.prepare("SELECT count(*) n FROM family_media WHERE family_id='source'").get().n,1);
+});
+
+test('7D exact successor sealed first; predecessor next; target unlocks only after both; other family unchanged',async t=>{
+ const {db,env,session,planAndExecute}=setup(t);
+ archivePredecessor(db);
+ await planAndExecute();await planAndExecute();
+ const {readFileSync}=await import('node:fs');
+ db.exec(readFileSync(new URL('../worker/reviews/08h887-r2a-0023.review.sql',import.meta.url),'utf8'));
+ const {createRecoveryHistoryReview}=await import('../worker/src/photo-v2-history-review.mjs');
+ const reviewEnv={...env,PHOTO_V2_HISTORY_REVIEW_ENABLED:'true',PHOTO_V2_RECONCILIATION_ENABLED:'false',FAMILY_RECOVERY_CLEANUP_ENABLED:'false',FAMILY_RECOVERY_PURGE_ENABLED:'false',FAMILY_RECOVERY_SWITCH_ENABLED:'false'};
+ const service=createRecoveryHistoryReview({env:reviewEnv,session});
+ const locks=()=>db.prepare('SELECT family_id FROM photo_v2_recovery_locks').all().map(r=>r.family_id);
+ let p=await service.plan();assert.equal(p.disposition,'switched-access-closed');assert.equal(p.remaining,2);
+ await service.seal({token:p.token,acknowledgement:p.acknowledgement});
+ assert.ok(locks().includes('target'));
+ p=await service.plan();assert.equal(p.disposition,'cancelled-before-switch');assert.equal(p.remaining,1);
+ await service.seal({token:p.token,acknowledgement:p.acknowledgement});
+ assert.ok(!locks().includes('target'));assert.ok(locks().includes('source'));assert.ok(locks().includes('other_target'));
+ assert.equal((await service.plan()).reason,'no-pending-history-review');
+ assert.equal(db.prepare('SELECT count(*) n FROM family_recovery_jobs').get().n,3);
+ assert.equal(db.prepare("SELECT count(*) n FROM family_media WHERE family_id='source'").get().n,1);
+ assert.equal(db.prepare("SELECT count(*) n FROM photo_v2_recovery_history_receipts WHERE target_family_id='other_target'").get().n,0);
 });

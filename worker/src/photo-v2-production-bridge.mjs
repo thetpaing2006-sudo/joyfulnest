@@ -46,7 +46,7 @@ async function authorized(db,s){
  WHERE m.family_id=? AND m.user_id=? AND m.role=? AND m.status='active'
  AND x.id=? AND x.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
  AND (SELECT count(*) FROM family_members z WHERE z.user_id=m.user_id AND z.role<>'guest' AND z.status IN ('active','suspended'))=1
- AND NOT EXISTS(SELECT 1 FROM family_recovery_jobs j WHERE j.source_family_id=m.family_id OR j.target_family_id=m.family_id)
+ AND NOT EXISTS(SELECT 1 FROM photo_v2_recovery_locks j WHERE j.family_id=m.family_id)
  AND NOT EXISTS(SELECT 1 FROM photo_r2_pilot_archives a WHERE a.family_id=m.family_id)`).bind(s.family_id,s.user_id,s.role,s.session_id).first();
  return row?.ok===1;
 }
@@ -65,7 +65,7 @@ export async function handleProductionPhotoV2(request,env,{getSession,decrypt,ap
  // Explicit string flags only. Missing or malformed configuration cannot
  // authenticate, parse a request body, read D1 or reach any provider.
  if(url.origin!==PHOTO_V2_PRODUCTION_ORIGIN||env?.APP_ORIGIN!==PHOTO_V2_PRODUCTION_ORIGIN||
-    env.PHOTO_V2_EARLY_ACCESS!=='true'||!id(familyId)||!url.pathname.startsWith(BASE))return unavailable();
+    env.PHOTO_V2_HISTORY_REVIEW_ENABLED==='true'||env.PHOTO_V2_EARLY_ACCESS!=='true'||!id(familyId)||!url.pathname.startsWith(BASE))return unavailable();
  const action=url.pathname.slice(BASE.length);
  const uiCapability=action==='ui-capability';
  const provisioning=['provision-plan','provision'].includes(action);

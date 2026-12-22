@@ -52,7 +52,7 @@ const PROOF=`SELECT p.id,p.position,p.archive_sha256,p.archive_bytes
  AND m.role IN ('owner','family_admin','parent','child')
  AND (SELECT count(*) FROM family_members x WHERE x.user_id=m.user_id AND x.role<>'guest' AND x.status IN ('active','suspended'))=1
  AND b.id=? AND b.request_id=? AND b.destination=? AND b.album_id IS ? AND b.post_id IS ? AND b.audience='family' AND b.photo_count=?
- AND NOT EXISTS(SELECT 1 FROM family_recovery_jobs j WHERE j.source_family_id=b.family_id OR j.target_family_id=b.family_id)
+ AND NOT EXISTS(SELECT 1 FROM photo_v2_recovery_locks j WHERE j.family_id=b.family_id)
  AND NOT EXISTS(SELECT 1 FROM photo_r2_pilot_archives a WHERE a.family_id=b.family_id)
  AND (m.role NOT IN ('parent','child') OR NOT EXISTS(SELECT 1 FROM app_settings z WHERE z.key='auth.permissions.'||b.family_id||'.'||b.user_id AND z.scope='platform'
   AND CASE WHEN json_valid(z.value_json) THEN COALESCE(json_type(z.value_json,'$.denied'),'null') NOT IN ('array','null')

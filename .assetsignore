@@ -32,3 +32,12 @@ node_modules/
 *.zip
 *.tar
 package-lock.json
+
+# 7F release asset protection
+/joyfulnest-family-portal-handoff/
+*.sqlite*
+*.db-*
+*.tar.gz
+*.bak
+
+/.git

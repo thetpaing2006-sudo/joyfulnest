@@ -51,7 +51,7 @@ export function createPhotoV2RegistrySelector({enabled=false,db,familyId,request
  };
 }
 
-export function createScopedPhotoV2StorageRuntime({enabled=false,env,familyId,journalNamespace,decrypt,authorizeGuestAudience=async()=>false,approveArchive,publishVerified,publicationBody=null,oauthFetcher,driveRuntime,checkCapacity}={}){
+export function createScopedPhotoV2StorageRuntime({enabled=false,env,familyId,journalNamespace,decrypt,authorizeGuestAudience=async()=>false,approveArchive,publishVerified,publicationBody=null,oauthFetcher,driveRuntime,checkCapacity,recoveryHistory=false}={}){
  check(enabled===true&&id(familyId)&&env?.DB&&journalNamespace&&typeof decrypt==='function'&&typeof approveArchive==='function'&&typeof publishVerified==='function','provider-runtime-disabled');
  return {
   async execute(session,input){
@@ -62,7 +62,7 @@ export function createScopedPhotoV2StorageRuntime({enabled=false,env,familyId,jo
    const selectFolders=createPhotoV2RegistrySelector({enabled:true,db:env.DB,familyId,requestId:input.requestId,journal});
    const resolveTarget=createPhotoV2TargetResolver({enabled:true,env,familyId,selectFolders,decrypt,...(oauthFetcher?{oauthFetcher}: {})});
    const providers=createPhotoV2ProviderSession({enabled:true,env,familyId,journal,resolveTarget,driveRuntime,checkCapacity});
-   const resolveContext=createLocalPhotoContextV2({enabled:true,db:env.DB,resolveFolders:providers.resolveFolders,requireSession:true,authorizeGuestAudience});
+   const resolveContext=createLocalPhotoContextV2({enabled:true,db:env.DB,resolveFolders:providers.resolveFolders,requireSession:true,authorizeGuestAudience,recoveryHistory});
    const executor=createLocalPhotoStorageExecutor({enabled:true,resolveContext,drive:providers.drive,cache:providers.cache,journal,approveArchive,publishVerified,publicationIntentHash,allowJpegFallback:true});
    return executor.execute(session,input);
   }

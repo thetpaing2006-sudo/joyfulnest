@@ -39,7 +39,7 @@ export function createGuardedPhotoV2StorageRuntime(
   }
 
   const runtime =
-    createScopedPhotoV2StorageRuntime(options);
+    createScopedPhotoV2StorageRuntime({...options,recoveryHistory:true});
 
   return Object.freeze({
     async execute(session, input) {

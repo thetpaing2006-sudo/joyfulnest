@@ -1,6 +1,6 @@
 // 08H886-R2B: owner-controlled, source-only legacy access/cache closure.
 // No Drive or metadata purge. No schema changes. Strictly default-off.
-import {verifyPhotoV2Schema} from './photo-v2-schema-readiness.mjs';
+import {verifyPhotoV2CleanupBaseline} from './photo-v2-schema-readiness.mjs';
 import {photoKey} from './photo-r2-pilot.js';
 const ORIGIN='https://joyfulnest.life';
 const BASE='/api/family/recovery-reconciliation/';
@@ -73,7 +73,7 @@ const storageClass=e=>{
 const phaseError=(e,stage)=>Object.assign(Error(e?.code&&publicCodes.has(e.code)?e.code:'cleanup-storage-error'),{code:publicCodes.has(e?.code)?e.code:'cleanup-storage-error',stage,...(publicCodes.has(e?.code)?{}:{storageClass:storageClass(e)})});
 const fingerprint=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(canonical(value))))),x=>x.toString(16).padStart(2,'0')).join('');
 function mode(env){
- return env?.PHOTO_V2_RECONCILIATION_ENABLED==='true'&&id(env.PHOTO_V2_RECONCILIATION_FAMILY_ID)&&
+ return env?.PHOTO_V2_HISTORY_REVIEW_ENABLED!=='true'&&env?.PHOTO_V2_RECONCILIATION_ENABLED==='true'&&id(env.PHOTO_V2_RECONCILIATION_FAMILY_ID)&&
  env.APP_ORIGIN===ORIGIN&&['EARLY_ACCESS','WRITES_ENABLED','PROVISIONING_ENABLED','UI_ENABLED'].every(k=>env['PHOTO_V2_'+k]==='false')&&
  env.PHOTO_V2_FAMILY_ID===''&&env.FAMILY_RECOVERY_CLEANUP_ENABLED!=='true'&&env.FAMILY_RECOVERY_PURGE_ENABLED!=='true';
 }
@@ -221,7 +221,7 @@ export async function handleRecoveryReconciliation(request,env,getSession){
  try{
   const session=await getSession(request,env);
   if(!session)return reply({error:'Unauthorized.'},401);
-  if(!await verifyPhotoV2Schema(env.DB))return reply({error:'Schema not ready.'},503);
+  if(!await verifyPhotoV2CleanupBaseline(env.DB))return reply({error:'Schema not ready.'},503);
   const service=createRecoveryReconciliationCleanup({env,session});
   const input=await body(request);
   if(url.pathname===BASE+'plan'){ok(input&&typeof input==='object'&&Object.keys(input).length===0&&!Array.isArray(input),'cleanup-request-invalid');return reply(await service.plan());}

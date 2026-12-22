@@ -22,7 +22,7 @@ JOIN photo_v2_private_folders r ON r.family_id=q.f AND r.drive_account_id IS q.a
 WHERE s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND m.status='active'
 AND m.role IN ('owner','family_admin','parent','child')
 AND (SELECT count(*) FROM family_members x WHERE x.user_id=q.u AND x.role<>'guest' AND x.status IN ('active','suspended'))=1
-AND NOT EXISTS(SELECT 1 FROM family_recovery_jobs j WHERE j.source_family_id=q.f OR j.target_family_id=q.f)
+AND NOT EXISTS(SELECT 1 FROM photo_v2_recovery_locks j WHERE j.family_id=q.f)
 AND (m.role NOT IN ('parent','child') OR p.value_json IS NULL OR
   (json_valid(p.value_json) AND COALESCE(json_type(p.value_json,'$.denied'),'null') IN ('array','null')
    AND NOT EXISTS(SELECT 1 FROM json_each(p.value_json,'$.denied') d WHERE d.value='memoryUpload' OR (q.dest='living' AND d.value='hubPost'))))

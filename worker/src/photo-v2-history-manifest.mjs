@@ -1,0 +1,25 @@
+// 08H887.7C: exact reviewed forward schema delta; not release approval.
+export const photoV2HistoryManifest = Object.freeze({
+  "hub_device_folders_insert_guard": "a5183500c65981f0f6db0237ab80fa562bc95bbf026e73e3ac082cb6c2b4ba58",
+  "hub_device_folders_transition": "a0150e01e72334d7d02bf0da73a95d0561e5f226eb11c3582126f8dbe46eafcb",
+  "photo_v2_batch_insert_guard": "bedb8b2a2e20556170de6ef8e215ab4280c5f369c6b5002867da4ba748121ed8",
+  "photo_v2_photo_insert_guard": "1d943aa06c73a623685295d835ef6b0df88a244224d70325c5007fdc5149b22b",
+  "photo_v2_post_recovery": "fd5c8cdfd7f98dda7f945d92e43ebf5347dc04441c4b6ff010bc204cc2bdbe39",
+  "photo_v2_private_insert": "f82bef20e14bdc99ed861d35b45f65c95c5c45650f5b1d55a1170068cfd7c61e",
+  "photo_v2_private_ready": "174c5fa3fa4b220377994473560f09a1a0cb57df43c24eaff3f7fc74467ddf3d",
+  "photo_v2_recovery_history_job_no_delete": "bd48e1a697a32f9f883cccadbe795b95f69b15b4263df1623bd5537bef9b35d8",
+  "photo_v2_recovery_history_job_no_replace": "1a6473e3a8f8f284b71a33c5dda5c96eabed85313c8f8e67109253e2a7894dd8",
+  "photo_v2_recovery_history_job_no_update": "17090a2d804d459c40dc68dd1c39d42180a15da7cfce8d2436b775c54d1f2771",
+  "photo_v2_recovery_history_manifest_delete": "05d3e9431d80edacdcbe8e8f071860176df825c8c33e631b68b9ca7467a39cd5",
+  "photo_v2_recovery_history_manifest_insert": "a2e5d0bb91f1c36110f2f1c9b250c949a294e536b2a98e72b597453d014cfbdb",
+  "photo_v2_recovery_history_manifest_update": "7af591000223e494c7b12a9161a3a4924c9e9b9e3a0155f0554482da1d787d54",
+  "photo_v2_recovery_history_receipt_insert": "7eaaf19a4586adeba9ab79c4f34b887afb34a1d997ba4d36b577c760b10dffd6",
+  "photo_v2_recovery_history_receipt_no_delete": "f774b5192c09dc5bf26a66d9af3c8c1603e837ff326ebd482052ac448053aae6",
+  "photo_v2_recovery_history_receipt_no_update": "e1a414711c1264174912ede2b1d848ee4d8267b1927b5eb9096cb28635279e7a",
+  "photo_v2_recovery_history_receipts": "fb30bc3693f82279152cda41a047cb987b0cd7c70891f2d683ce89eba4375631",
+  "photo_v2_recovery_history_reservation_delete": "ab2b6d8eb42a9035b5da12f017f35c1da32c4619c4b85fe3955c6d43828763fd",
+  "photo_v2_recovery_history_reservation_insert": "3c8b7a6bd63b835d2931fa1e914aaa9c8b8efbf258c12e36ce582f2912239a8d",
+  "photo_v2_recovery_history_reservation_update": "51665b285e393094b0435d40f9f6e8296bca293ca388fb40fcc9afeae80ca647",
+  "photo_v2_recovery_locks": "8efde1f8f322d67cc151462362b2165ad1b62992b9d7f031d877a267d77804e3",
+  "photo_v2_ref_recovery_guard": "75aaeeb0ce94a821a4c08ba195221e909ae3ff86cbe1f6d6f5aee47889b9b3a4"
+});

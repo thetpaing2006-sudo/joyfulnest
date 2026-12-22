@@ -15,7 +15,7 @@ const identity=`WITH q(f,u,sid,role) AS (VALUES (?,?,?,?)), actor AS (
  WHERE m.status='active' AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
  AND (m.role='guest' OR (m.role IN ${roleSQL} AND
  (SELECT count(*) FROM family_members x WHERE x.user_id=q.u AND x.role<>'guest' AND x.status IN ('active','suspended'))=1))
- AND NOT EXISTS(SELECT 1 FROM family_recovery_jobs j WHERE j.source_family_id=q.f OR j.target_family_id=q.f)
+ AND NOT EXISTS(SELECT 1 FROM photo_v2_recovery_locks j WHERE j.family_id=q.f)
  AND NOT EXISTS(SELECT 1 FROM photo_r2_pilot_archives x WHERE x.family_id=q.f)
 )`;
 const connection=(f,a)=>`((${a} IS NULL AND EXISTS(SELECT 1 FROM family_drive_connections c WHERE c.family_id=${f} AND c.refresh_token_encrypted<>'')) OR

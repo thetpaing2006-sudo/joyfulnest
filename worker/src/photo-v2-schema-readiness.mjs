@@ -6,12 +6,14 @@ import {
   photoV2DependencyManifest
 } from './photo-v2-dependency-manifest.mjs';
 
-const manifest = Object.freeze({
+import {photoV2HistoryManifest} from "./photo-v2-history-manifest.mjs";
+
+const baselineManifest = Object.freeze({
   ...photoV2DependencyManifest,
   ...photoV2SchemaManifest
 });
 
-const names = Object.freeze(Object.keys(manifest).sort());
+const historyManifest = Object.freeze({...baselineManifest,...photoV2HistoryManifest});
 const encode = new TextEncoder();
 
 const hex = bytes =>
@@ -20,7 +22,9 @@ const hex = bytes =>
     n => n.toString(16).padStart(2, '0')
   ).join('');
 
-export async function verifyPhotoV2Schema(db) {
+async function verify(db, manifest) {
+  const names = Object.keys(manifest).sort();
+  const queryNames = Object.keys(historyManifest).sort();
   try {
     if (!db || typeof db.prepare !== 'function') {
       return false;
@@ -33,7 +37,7 @@ export async function verifyPhotoV2Schema(db) {
         SELECT value FROM json_each(?)
       )
       ORDER BY name
-    `).bind(JSON.stringify(names)).all();
+    `).bind(JSON.stringify(queryNames)).all();
 
     if (response?.success === false) return false;
 
@@ -68,3 +72,6 @@ export async function verifyPhotoV2Schema(db) {
     return false;
   }
 }
+
+export const verifyPhotoV2Schema = db => verify(db, historyManifest);
+export const verifyPhotoV2CleanupBaseline = db => verify(db, baselineManifest);

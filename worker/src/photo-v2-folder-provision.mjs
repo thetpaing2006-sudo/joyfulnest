@@ -21,7 +21,7 @@ const OWNER=`EXISTS(
  WHERE m.family_id=? AND m.user_id=? AND m.role='owner' AND m.status='active'
  AND s.id=? AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
  AND (SELECT count(*) FROM family_members p WHERE p.user_id=m.user_id AND p.role<>'guest' AND p.status IN ('active','suspended'))=1
- AND NOT EXISTS(SELECT 1 FROM family_recovery_jobs j WHERE j.source_family_id=m.family_id OR j.target_family_id=m.family_id)
+ AND NOT EXISTS(SELECT 1 FROM photo_v2_recovery_locks j WHERE j.family_id=m.family_id)
  AND NOT EXISTS(SELECT 1 FROM photo_r2_pilot_archives a WHERE a.family_id=m.family_id))`;
 const sameRoute=(a,b)=>a.destination===b.destination&&a.albumId===b.albumId&&a.driveAccountId===b.driveAccountId&&a.root===b.root&&a.albumFolder===b.albumFolder;
 const sameConnection=(a,b)=>a.refresh_token_encrypted===b.refresh_token_encrypted&&a.updated_at===b.updated_at;
