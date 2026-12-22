@@ -556,6 +556,49 @@ window.addEventListener("jn-session-change",()=>{
 });
 window.addEventListener("jn-session-expired",()=>clearInterval(hubInteractionTimer));
 window.addEventListener("focus",()=>{if(!document.hidden)document.querySelectorAll(".jn-hub-interactions").forEach(el=>{const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)el.dispatchEvent(new Event("jn-refresh-interactions"))})});
+// Existing Living Room video card, now post-scoped and Drive-streamed.
+const hubVideos=new Set();
+let hubVideoObserver=null;
+function releaseHubVideo(entry){
+ if(!hubVideos.delete(entry))return;
+ entry.video.pause();entry.video.removeAttribute("src");entry.video.load();
+}
+function createHubPostVideo(post,article){
+ const video=document.createElement("video");video.controls=true;video.preload="none";video.playsInline=true;
+ video.style.maxWidth="100%";video.style.maxHeight="420px";
+ video.src="/api/family/hub/post-media?postId="+encodeURIComponent(post.id);
+ const entry={video,who:hubIdentity(),attached:false};hubVideos.add(entry);
+ video.addEventListener("error",()=>{
+  if(!hubVideos.has(entry)||entry.who!==hubIdentity())return;
+  let status=article.querySelector(".jn-hub-video-status");
+  if(!status){status=document.createElement("small");status.className="jn-hub-video-status";status.setAttribute("role","status");video.after(status);}
+  status.textContent=homeText("Video unavailable or unsupported on this device.","ဤစက်တွင် ဗီဒီယိုဖွင့်၍ မရပါ။");
+ });
+ if(!hubVideoObserver){
+  hubVideoObserver=new MutationObserver(()=>{
+   for(const item of hubVideos){
+    if(item.who!==hubIdentity()||item.attached&&!item.video.isConnected){releaseHubVideo(item);continue;}
+    if(item.video.isConnected)item.attached=true;
+    if(document.getElementById("familyHubPage")?.hidden)item.video.pause();
+   }
+  });
+  const feed=document.getElementById("hubFeed"),room=document.getElementById("familyHubPage");
+  if(feed)hubVideoObserver.observe(feed,{childList:true,subtree:true});
+  if(room)hubVideoObserver.observe(room,{attributes:true,attributeFilter:["hidden"]});
+ }
+ return video;
+}
+for(const name of ["jn-session-change","jn-session-expired","pagehide"])window.addEventListener(name,()=>{
+ for(const entry of [...hubVideos])if(name!=="jn-session-change"||entry.who!==hubIdentity())releaseHubVideo(entry);
+});
+let productionPhotoUILoad=null;
+async function ensureProductionPhotoUI(){
+ if(location.origin!=="https://joyfulnest.life"||!["owner","family_admin","parent","child"].includes(window.currentJoyfulnestUser?.role))return null;
+ if(window.JNPhotoV2UI?.mode==="production")return window.JNPhotoV2UI;
+ productionPhotoUILoad||=import("/assets/js/v8/hub-device-ui.mjs?v=08h885").catch(()=>{productionPhotoUILoad=null;});
+ await productionPhotoUILoad;
+ return window.JNPhotoV2UI?.mode==="production"?window.JNPhotoV2UI:null;
+}
 function renderFamilyHubPosts(posts,host=document.getElementById("hubFeed")){
  if(!host)return;
  host.replaceChildren();
@@ -589,7 +632,7 @@ function renderFamilyHubPosts(posts,host=document.getElementById("hubFeed")){
   privacy.className="hub-post-privacy";
   privacy.textContent=post.audience==="guests"?(language==="my"?"မိသားစုနှင့် Guest များ":"Family & guests"):(language==="my"?"မိသားစုဝင်များသာ":"Family only");
   header.append(avatar,author,privacy);
-  if(canDeleteHubContent(post.authorId)){
+  if(post.photoVersion!==2&&!post.photos?.some(p=>p.version===2)&&canDeleteHubContent(post.authorId)){
    const identity=hubIdentity();
    header.append(contentTrashButton(homeText("Delete post","ပို့စ်ဖျက်ရန်"),async()=>{
     if(!await confirmContentDeletion(homeText("Delete this post and its comments?","ဤပို့စ်နှင့် မှတ်ချက်များကို ဖျက်မည်လား။"))||identity!==hubIdentity())return;
@@ -604,8 +647,8 @@ function renderFamilyHubPosts(posts,host=document.getElementById("hubFeed")){
   const privateLabel=document.createElement("small");
   privateLabel.textContent=language==="my"?"သီးသန့် မိသားစု Feed":"Private family feed";
   footer.append(privateLabel);
-  article.append(header,text);const deviceGrid=window.JNHubPhotos?.render(post);if(deviceGrid){article.append(deviceGrid);}else if(post.memoryId){const media=document.createElement(post.memoryType==="video"?"video":"img");media.style.maxWidth="100%";media.style.maxHeight="420px";if(post.memoryType==="video"){media.controls=true;media.preload="none";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/content"}else{media.loading="lazy";media.alt="";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/thumbnail";media.onerror=()=>{media.remove()}}const open=document.createElement("button");open.type="button";open.className="auth-secondary";open.textContent=homeText("Open memory","အမှတ်တရ ဖွင့်ရန်");open.onclick=async()=>{open.disabled=true;try{await window.JoyfulnestOpenSharedMemory(post.memoryId)}catch(e){open.textContent=e.message}finally{open.disabled=false}};if(post.memoryType!=="video"){media.style.cursor="pointer";media.onclick=()=>open.click()}article.append(media,open)}article.append(footer);
-  attachHubInteractions(article,post);
+  article.append(header,text);const deviceGrid=window.JNHubPhotos?.render(post);if(deviceGrid){article.append(deviceGrid);}else if(post.memoryId){const media=post.memoryType==="video"?createHubPostVideo(post,article):document.createElement("img");media.style.maxWidth="100%";media.style.maxHeight="420px";if(post.memoryType!=="video"){media.loading="lazy";media.alt="";media.src="/api/memories/"+encodeURIComponent(post.memoryId)+"/thumbnail";media.onerror=()=>{media.remove()}}const open=document.createElement("button");open.type="button";open.className="auth-secondary";open.textContent=homeText("Open memory","အမှတ်တရ ဖွင့်ရန်");open.onclick=async()=>{open.disabled=true;try{await window.JoyfulnestOpenSharedMemory(post.memoryId)}catch(e){open.textContent=e.message}finally{open.disabled=false}};if(post.memoryType!=="video"){media.style.cursor="pointer";media.onclick=()=>open.click()}article.append(media,open)}article.append(footer);
+  if(post.photoVersion!==2&&!post.photos?.some(p=>p.version===2))attachHubInteractions(article,post);
   host.append(article);
  });
 }
@@ -737,6 +780,7 @@ installHubRefresh();
 window.addEventListener("jn-hub-inbox",e=>syncVisibleHub(e.detail));
 
 async function loadFamilyHubPosts(postId=null){
+ const startingIdentity=hubIdentity();await ensureProductionPhotoUI();if(startingIdentity!==hubIdentity())return false;
  const version=++hubVersion,identity=hubIdentity();
  hubTarget=postId;hubSignal="";
  const host=document.getElementById("hubFeed");
@@ -928,7 +972,7 @@ async function loadMemoryAlbums(){
     createOption.value="__new__";createOption.textContent=homeText("+ Create a new album","+ အယ်လ်ဘမ်အသစ် ဖန်တီးရန်");
     select.append(createOption);
     (result.albums||[]).forEach(album=>{
-      const option=document.createElement("option");option.value=album.name;option.textContent=album.name;select.append(option);
+      const option=document.createElement("option");option.value=album.name;option.dataset.albumId=album.id;option.textContent=album.name;select.append(option);
     });
     if(current&&[...select.options].some(option=>option.value===current))select.value=current;
     else if((result.albums||[]).length)select.value=result.albums[0].name;
@@ -973,7 +1017,7 @@ function setMemoryComposerContext(album){
  memoryComposer.classList.toggle("is-album-context",Boolean(album));
 }
 async function openAlbumMemoryComposer(album){
- if(!album?.id||document.getElementById("uploadMemoryNow").disabled)return;
+ if(!album?.id||document.getElementById("uploadMemoryNow").disabled||window.JNPhotoV2UI?.memory.locked)return;
  memoryComposerAlbum=album;setMemoryComposerContext(album);
  memoryComposerReturnFocus=document.activeElement;
  memoryComposer.hidden=false;document.body.classList.add("memory-composer-open");
@@ -989,12 +1033,14 @@ async function openAlbumMemoryComposer(album){
 }
 function closeMemoryComposer(){
   if(document.getElementById("uploadMemoryNow").disabled)return;
+  if(window.JNPhotoV2UI?.memory.locked){document.getElementById("memoryUploadStatus").textContent=homeText("Retry the original upload before closing. It may already be saved.","သိမ်းပြီး ဖြစ်နိုင်ပါသည်။ မပိတ်မီ မူလအတိုင်း ပြန်တင်ပါ။");return;}
   memoryComposerAlbum=null;setMemoryComposerContext(null);document.getElementById("memoryAlbumSelect").disabled=false;
   memoryComposer.hidden=true;
   document.body.classList.remove("memory-composer-open");
   if(memoryComposerReturnFocus?.isConnected)memoryComposerReturnFocus.focus();
 }
 document.getElementById("openMemoryUpload").addEventListener("click",()=>{
+  if(window.JNPhotoV2UI?.memory.locked)return;
   memoryComposerAlbum=null;setMemoryComposerContext(null);document.getElementById("memoryAlbumSelect").disabled=false;
   memoryComposerReturnFocus=document.activeElement;
   memoryComposer.hidden=false;
@@ -1954,7 +2000,7 @@ async function loadApprovedMemories({fresh=false,silent=false}={}){
   let albums=[];
   let albumsError="";
   if(ar.status==="fulfilled"){
-   try{albums=(ar.value.albums||[]).map(album=>window.JoyfulnestAPI.normalizeAlbum(album,memories));}
+   try{albums=(ar.value.albums||[]).map(album=>({...window.JoyfulnestAPI.normalizeAlbum(album,memories),...(Number.isSafeInteger(album.photoV2Count)&&album.photoV2Count>=0?{photoV2Count:album.photoV2Count}:{})}));}
    catch(error){albumsError="Albums API: invalid response";}
   }else{
    const status=ar.reason?.status||"network error";
@@ -1987,6 +2033,7 @@ async function loadApprovedMemories({fresh=false,silent=false}={}){
    albums.sort((x,y)=>String(y.momentDate||y.createdAt||"").localeCompare(String(x.momentDate||x.createdAt||""))).forEach(album=>{
     const currentItems=grouped.get(album.id)||[];
     const items=currentItems;
+    const totalItems=items.length+(album.photoV2Count||0);
     const boundStyle=album.preparation?.activeManifest?.style||album.bookStyle;
     const existing=reuseAlbumCards?oldAlbums.get(album.id):null;
     const card=existing||document.createElement("article");
@@ -2022,7 +2069,7 @@ async function loadApprovedMemories({fresh=false,silent=false}={}){
    }
    const coverCount=cover.querySelector(".manus-album-cover-count")||document.createElement("span");
    coverCount.className="manus-album-cover-count";
-   albumLocalized(coverCount,items.length+" "+(items.length===1?"memory":"memories"),"အမှတ်တရ "+items.length+" ခု");
+   albumLocalized(coverCount,totalItems+" "+(totalItems===1?"memory":"memories"),"အမှတ်တရ "+totalItems+" ခု");
    cover.append(coverCount);
    const info=document.createElement("div");
    info.className="manus-album-info";
@@ -2033,7 +2080,7 @@ async function loadApprovedMemories({fresh=false,silent=false}={}){
    const dot=document.createElement("span");
    dot.className="manus-album-dot";
    const count=document.createElement("span");
-   albumLocalized(count,items.length+" "+(items.length===1?"photograph":"photographs"),"ဓာတ်ပုံ "+items.length+" ပုံ");
+   albumLocalized(count,totalItems+" "+(totalItems===1?"photograph":"photographs"),"ဓာတ်ပုံ "+totalItems+" ပုံ");
    meta.append(date,dot,count);
    const title=document.createElement("h3");
    fitMemoryTitle(title,album.name,18,25);
@@ -3348,7 +3395,7 @@ function openUploadedMemoryAlbum(albumId){
  document.getElementById("archiveYear").textContent = album.momentDate?.slice(0,4) || "—";
  document.getElementById("archiveYear").parentElement.hidden=!album.momentDate;
  const actionMenu=document.getElementById("albumDetailActions");if(actionMenu){actionMenu.open=false;actionMenu.onclick=e=>{if(e.target.closest("button"))actionMenu.open=false;};}
- document.getElementById("archivePhotos").textContent = liveItems.length - videos;
+ document.getElementById("archivePhotos").textContent = liveItems.length - videos+(album.photoV2Count||0);
  document.getElementById("archiveVideos").textContent = videos;
  document.getElementById("memoryAlbumStoryTitle").textContent = album.name;
  document.getElementById("memoryAlbumStoryNotes").textContent = album.aboutNotes || album.story || album.description || "";
@@ -3365,6 +3412,21 @@ function openUploadedMemoryAlbum(albumId){
  const back=document.getElementById("memoryAlbumDetailInlineBack");back.setAttribute("aria-label",homeText("All albums","အယ်လ်ဘမ်များသို့ ပြန်ရန်"));back.title=back.getAttribute("aria-label");
  detail.scrollIntoView({block:"start"});
  document.getElementById("memoryAlbumDetailGallery").dataset.albumId=album.id;
+ // 07B: pilot-only, read-only gallery; do not route ledger photos through legacy actions.
+ if(location.origin==="https://joyfulnest.life"||window.JNPhotoV2UI?.enabled||new URLSearchParams(location.search).get("jngallery")==="1"){
+  const who=hubIdentity(),anchor=document.getElementById("memoryAlbumPhotoGrid");
+  const isActive=()=>who===hubIdentity()&&activeMemoryAlbumId===albumId&&!detail.hidden&&!document.getElementById("memoriesPage").hidden;
+  void (async()=>{
+   let runtime=window.JNPhotoV2UI;
+   if(location.origin==="https://joyfulnest.life"){
+    runtime=await ensureProductionPhotoUI();
+    if(runtime&&!(await runtime.capability(albumId)).reads)runtime=null;
+   }
+   if(!isActive()||!runtime&&new URLSearchParams(location.search).get("jngallery")!=="1")return;
+   const m=await import("/assets/js/v8/hub-shared-gallery.mjs?v=08h885");
+   if(isActive())m.mountSharedAlbumGallery({anchor,albumId,isActive,v2Client:runtime?.client()});
+  })().catch(()=>{});
+ }
 }
 document.getElementById("memoryAlbumDetailInlineBack").addEventListener("click",()=>{
  window.JoyfulnestRooms.setURL("memories");
@@ -4062,6 +4124,11 @@ async function uploadMemoryViaWorker(file,albumName,caption,thumbnail,viewerImag
 
 const memoryFileInput=document.getElementById("memoryFileInput");
 let memoryDrafts=[];
+let memoryPhotoSession=null;
+for(const event of ["jn-session-change","jn-session-expired"])window.addEventListener(event,()=>{
+ if(!(location.origin==="https://photo-v2.fixture.test"&&window.JN_PHOTO_V2_UI_FIXTURE===true)&&window.JNPhotoV2UI?.mode!=="production")return;
+ const who=hubIdentity();if(event==="jn-session-expired"||memoryPhotoSession!==who){memoryPhotoSession=who;resetMemoryDrafts();}
+});
 function resetMemoryDrafts(){
  memoryDrafts=[];memoryFileInput.value="";renderMemoryDrafts();
 }
@@ -4072,7 +4139,7 @@ function renderMemoryDrafts(){
  preview.classList.toggle("is-empty",memoryDrafts.length===0);
  const drop=memoryFileInput.closest(".memory-dropzone");drop.style.display="none";
  count.textContent=memoryDrafts.length+" "+homeText("selected","ရွေးထားသည်");
- const busy=()=>document.getElementById("uploadMemoryNow").disabled;
+ const busy=()=>document.getElementById("uploadMemoryNow").disabled||window.JNPhotoV2UI?.memory.locked;
  memoryDrafts.forEach((draft,index)=>{
   const item=document.createElement("div");item.className="memory-selected-item";
   Object.assign(item.style,{minWidth:"0",padding:"8px",display:"grid",gap:"6px"});
@@ -4092,7 +4159,7 @@ function renderMemoryDrafts(){
    const caption=document.createElement("textarea");caption.value=draft.caption;caption.maxLength=500;caption.rows=2;caption.placeholder=homeText("Caption / Title (optional)","ခေါင်းစဉ် (မထည့်လည်းရသည်)");
    const story=document.createElement("textarea");story.value=draft.story;story.maxLength=5000;story.rows=4;story.placeholder=homeText("Story (optional)","အမှတ်တရစာ (မထည့်လည်းရသည်)");
    for(const field of [caption,story]){field.setAttribute("aria-label",field.placeholder);Object.assign(field.style,{width:"100%",boxSizing:"border-box",marginBottom:"10px",font:"inherit"});}
-   const save=document.createElement("button");save.className="memory-info-save";save.type="button";save.textContent=homeText("Save info","သိမ်းမည်");save.onclick=()=>{draft.caption=caption.value;draft.story=story.value;dialog.close();renderMemoryDrafts();};
+   const save=document.createElement("button");save.className="memory-info-save";save.type="button";save.textContent=homeText("Save info","သိမ်းမည်");save.onclick=()=>{if(busy())return;draft.caption=caption.value;draft.story=story.value;dialog.close();renderMemoryDrafts();};
    const cancel=document.createElement("button");cancel.type="button";cancel.textContent=homeText("Cancel","ပယ်ဖျက်မည်");cancel.onclick=()=>dialog.close();
    dialog.addEventListener("keydown",e=>{if(e.key==="Escape")e.stopPropagation();});dialog.addEventListener("close",()=>dialog.remove());const actions=document.createElement("div");actions.className="memory-info-actions";actions.append(cancel,save);dialog.append(title,caption,story,actions);document.body.append(dialog);dialog.showModal();
   };
@@ -4103,7 +4170,7 @@ function renderMemoryDrafts(){
  add.onclick=()=>{if(!busy())memoryFileInput.click();};preview.append(add);
 }
 memoryFileInput.addEventListener("change",()=>{
- if(document.getElementById("uploadMemoryNow").disabled)return;
+ if(document.getElementById("uploadMemoryNow").disabled||window.JNPhotoV2UI?.memory.locked){memoryFileInput.value="";return;}
  const files=[...(memoryFileInput.files||[])];
  const room=Math.max(0,100-memoryDrafts.length);
  memoryDrafts.push(...files.slice(0,room).map(file=>({file,caption:"",story:""})));
@@ -4118,6 +4185,47 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
   const albumName=memoryComposerAlbum?.name||lockedAlbumName||(albumSelect.value==="__new__"?document.getElementById("newMemoryAlbumName").value.trim():albumSelect.value);
   if(!files.length){status.textContent=homeText("Please choose one or more photos or videos first.","ဓာတ်ပုံ သို့မဟုတ် ဗီဒီယို အရင်ရွေးပါ။");if(editorStatus)throw new Error(status.textContent);return;}
   if(!albumName){status.textContent=homeText("Please enter a name for your new album.","အယ်လ်ဘမ်အသစ် အမည်ထည့်ပါ။");if(editorStatus)throw new Error(status.textContent);return;}
+  // Choose the transport before any V2 preparation/publication. Preserve
+  // existing legacy video, HEIC, mixed batches, stories and new albums.
+  // Once a V2 request is pinned, never fall back even if capability changes.
+  const fixturePhoto=location.origin==="https://photo-v2.fixture.test"&&window.JN_PHOTO_V2_UI_FIXTURE===true;
+  let runtime=window.JNPhotoV2UI,useV2=fixturePhoto;
+  const matches=[...albumSelect.options].filter(o=>o.value===albumName&&o.value!=="__new__"&&o.dataset.albumId);
+  const albumId=memoryComposerAlbum?.id||(matches.length===1?matches[0].dataset.albumId:null);
+  if(location.origin==="https://joyfulnest.life"&&["owner","family_admin","parent","child"].includes(window.currentJoyfulnestUser?.role)){
+    if(button.disabled)return;
+    const selected=JSON.stringify(memoryDrafts.map(d=>[d.caption,d.story])),snapshot=[...files],selectedAlbum=albumSelect.value,selectedComposerId=memoryComposerAlbum?.id;
+    const u=window.currentJoyfulnestUser,who=JSON.stringify([u.id,u.familyId||u.family_id,u.role]),priorDisabled=albumSelect.disabled;
+    button.disabled=true;albumSelect.disabled=true;
+    try{
+      runtime=runtime?.mode==="production"?runtime:await ensureProductionPhotoUI();
+      const cap=runtime&&!runtime.memory.locked?await runtime.capability(albumId,{refresh:true}):null;
+      const next=window.currentJoyfulnestUser,now=next?JSON.stringify([next.id,next.familyId||next.family_id,next.role]):null;
+      if(now!==who||selectedAlbum!==albumSelect.value||selectedComposerId!==memoryComposerAlbum?.id||snapshot.length!==memoryDrafts.length||snapshot.some((f,i)=>f!==memoryDrafts[i].file)||selected!==JSON.stringify(memoryDrafts.map(d=>[d.caption,d.story])))return;
+      if(runtime)useV2=runtime.shouldUseMemory({locked:runtime.memory.locked,capability:cap,albumId,drafts:memoryDrafts});
+    }finally{button.disabled=false;albumSelect.disabled=!!runtime?.memory?.locked||priorDisabled;}
+  }
+  if(useV2){
+    if(!runtime?.enabled||!["owner","family_admin","parent","child"].includes(window.currentJoyfulnestUser?.role)){status.textContent=homeText("Photo upload is not ready.","ဓာတ်ပုံတင်ခြင်း အဆင်သင့် မဖြစ်သေးပါ။");if(editorStatus)throw Error(status.textContent);return;}
+    if(button.disabled)return;
+    const who=runtime.identity();memoryPhotoSession=who;
+    const wasDisabled=albumSelect.disabled;
+    button.disabled=true;albumSelect.disabled=true;status.classList.add("is-uploading");
+    const meter=document.createElement("progress");meter.className="memory-transfer-progress";meter.max=files.length;meter.value=0;meter.setAttribute("aria-label",homeText("Photo preparation progress","ပုံပြင်ဆင်မှု တိုးတက်မှု"));status.parentElement.before(meter);
+    const cancel=document.createElement("button");cancel.type="button";cancel.className="auth-secondary";cancel.textContent=homeText("Cancel preparation","ပြင်ဆင်မှု ပယ်ဖျက်ရန်");meter.after(cancel);cancel.onclick=()=>runtime.memory.cancel();
+    try{
+      await runtime.memory.upload({albumId,drafts:memoryDrafts,onProgress:p=>{if(who!==runtime.identity())return;cancel.disabled=p.phase!=="preparing";if(p.phase==="preparing"){meter.value=p.completed;status.textContent=homeText("Preparing photos…","ဓာတ်ပုံများ ပြင်ဆင်နေပါသည်…");}else{meter.removeAttribute("value");status.textContent=homeText("Saving memories…","အမှတ်တရများ သိမ်းနေပါသည်…");}}});
+      if(who!==runtime.identity())return;
+      status.textContent=homeText("Memories saved successfully.","အမှတ်တရများ သိမ်းပြီးပါပြီ။");
+      resetMemoryDrafts();settingsNotice(status.textContent);
+      if(runtime.mode==="production"){try{await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);}catch{}if(who!==runtime.identity())return;}
+      if(!editorStatus){button.disabled=false;closeMemoryComposer();}
+      if(activeMemoryAlbumId===albumId){try{const gallery=await import("/assets/js/v8/hub-shared-gallery.mjs?v=08h885");if(who===runtime.identity()&&activeMemoryAlbumId===albumId){gallery.unmountSharedAlbumGallery();openUploadedMemoryAlbum(albumId);}}catch{}}
+    }catch(error){
+      if(who===runtime.identity()){status.textContent=runtime.error(error.code,homeText);if(editorStatus)throw Error(status.textContent);}
+    }finally{button.disabled=false;albumSelect.disabled=!!runtime.memory.locked||(memoryComposerAlbum?wasDisabled:false);meter.remove();cancel.remove();status.classList.remove("is-uploading");}
+    return;
+  }
   if(files.length>100){status.textContent=homeText("Please upload up to 100 files at a time.","တစ်ကြိမ်လျှင် ဖိုင် ၁၀၀ အထိသာ တင်ပါ။");if(editorStatus)throw new Error(status.textContent);return;}
   const invalid=files.find(file=>{
     const mime=memoryFileMime(file),video=mime.startsWith("video/"),image=mime.startsWith("image/");
@@ -4501,11 +4609,11 @@ document.getElementById("openPostComposer").addEventListener("click",()=>{
   if(hubPostSubmitting)return;
   const editor=document.getElementById("hubComposeEditor");
   editor.hidden=!editor.hidden;
-  if(!editor.hidden){window.JNHubPhotos?.refresh();document.getElementById("hubPostDraft").focus();}
+  if(!editor.hidden){void ensureProductionPhotoUI().then(()=>{if(!editor.hidden)window.JNHubPhotos?.refresh();});document.getElementById("hubPostDraft").focus();}
 });
 document.getElementById("cancelPostComposer").addEventListener("click",()=>{
   if(hubPostSubmitting)return;
-  window.JNHubPhotos?.reset();
+  if(window.JNHubPhotos?.reset()===false)return;
   document.getElementById("hubComposeEditor").hidden=true;
   document.getElementById("hubPostDraft").value="";
   if(typeof updateHubPostButton==="function")updateHubPostButton();

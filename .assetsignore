@@ -6,3 +6,29 @@ node_modules/
 .dev.vars*
 .assetsignore
 android-uat/
+
+# Private development files
+/tests/
+/docs/
+
+# Private development and deployment files
+.wrangler/
+node_modules/
+.github/
+.codex/
+.env*
+.dev.vars*
+.geo-service-token
+.DS_Store
+*.sql
+*.sqlite
+*.db
+*.pem
+*.key
+*.p12
+*.log
+*.patch
+*.toml
+*.zip
+*.tar
+package-lock.json

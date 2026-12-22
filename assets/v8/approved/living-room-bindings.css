@@ -1,0 +1,48 @@
+/* Exact archived theme and type tokens rebased from :root/html to the approved shadow host. */
+:host {
+  --bg: #eee9df;
+  --bg-deep: #e4ded2;
+  --surface: rgba(249, 246, 239, .74);
+  --surface-solid: #f7f3eb;
+  --surface-soft: rgba(255, 252, 246, .48);
+  --text: #253130;
+  --muted: #78807a;
+  --muted-dark: #5c6862;
+  --line: rgba(52, 62, 56, .13);
+  --line-strong: rgba(52, 62, 56, .24);
+  --champagne: #b69557;
+  --champagne-soft: #d6bd89;
+  --sage: #a9b6a2;
+  --sage-deep: #71847a;
+  --blue: #9baebb;
+  --night: #202a2d;
+  --night-soft: #2f3a3d;
+  --shadow: 0 22px 60px rgba(61, 54, 41, .09);
+  --shadow-small: 0 9px 24px rgba(61, 54, 41, .07);
+  --serif: 'Bodoni Moda', 'Playfair Display', 'Marcellus', Georgia, serif;
+  --sans: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --myanmar: 'MyanmarPauklay', 'Noto Serif Myanmar', serif;
+  --motion-fast: 180ms;
+  --motion-normal: 360ms;
+  --motion-slow: 900ms;
+  color-scheme: light;
+--serif: "JN Marcellus", "JN Pauklay", Georgia, serif;
+    --sans: "JN Manrope", "JN Pauklay", sans-serif;
+    --myanmar: "JN Pauklay";
+  display:block;color:var(--text);font-family:var(--sans);font-size:13px;line-height:1.6;}
+:host([data-theme="dark"]) { --bg: #202a2d; --bg-deep: #182124; --surface: rgba(45, 57, 59, .74); --surface-solid: #2b3739; --surface-soft: rgba(56, 69, 70, .55); --text: #e8e3d7; --muted: #acb3ab; --muted-dark: #c3c8bf; --line: rgba(230, 224, 210, .13); --line-strong: rgba(230, 224, 210, .25); --champagne: #d0ae69; --champagne-soft: #d9c08b; --sage: #95a69b; --blue: #94a8b4; --shadow: 0 24px 70px rgba(0, 0, 0, .22); --shadow-small: 0 10px 30px rgba(0, 0, 0, .16); color-scheme: dark;
+  --bg: #171C24 !important;
+  --bg-deep: #11151C !important;
+  --surface: rgba(37,45,56,.85) !important;
+  --surface-solid: #252D38 !important;
+  --surface-soft: rgba(48,58,72,.65) !important;
+  --text: #E8E3D7 !important;
+  --muted: #A5AFBE !important;
+  --muted-dark: #C3CBD5 !important;
+  --night: #171C24 !important;
+  --night-soft: #303A48 !important;
+}
+:host .home-shell{min-width:0;}
+:host #feed{width:100%;margin:0 auto!important;}
+:host .jn721-stream{min-width:0;}
+:host #jn-context-back{color:inherit;}

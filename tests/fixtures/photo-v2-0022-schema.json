@@ -1,0 +1,1010 @@
+[
+  {
+    "type": "table",
+    "name": "_cf_KV",
+    "tbl_name": "_cf_KV",
+    "sql": "CREATE TABLE _cf_KV (\n        key TEXT PRIMARY KEY,\n        value BLOB\n      ) WITHOUT ROWID"
+  },
+  {
+    "type": "table",
+    "name": "account_profiles",
+    "tbl_name": "account_profiles",
+    "sql": "CREATE TABLE account_profiles (  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,  full_name TEXT NOT NULL,  birth_date TEXT NOT NULL,  gender TEXT NOT NULL,  preferred_language TEXT NOT NULL  CHECK(preferred_language IN ('my','en')),  updated_at TEXT NOT NULL )"
+  },
+  {
+    "type": "table",
+    "name": "album_upload_hashes",
+    "tbl_name": "album_upload_hashes",
+    "sql": "CREATE TABLE album_upload_hashes (family_id TEXT NOT NULL, album_id TEXT NOT NULL, sha256 TEXT NOT NULL, media_id TEXT NOT NULL, PRIMARY KEY(family_id, album_id, sha256))"
+  },
+  {
+    "type": "table",
+    "name": "app_settings",
+    "tbl_name": "app_settings",
+    "sql": "CREATE TABLE app_settings (   key TEXT PRIMARY KEY,   value_json TEXT NOT NULL,   scope TEXT NOT NULL DEFAULT 'platform' CHECK (scope IN ('platform', 'family')),   family_id TEXT REFERENCES families(id) ON DELETE CASCADE,   updated_by TEXT REFERENCES users(id),   updated_at TEXT NOT NULL )"
+  },
+  {
+    "type": "table",
+    "name": "audit_logs",
+    "tbl_name": "audit_logs",
+    "sql": "CREATE TABLE audit_logs (   id TEXT PRIMARY KEY,   family_id TEXT REFERENCES families(id) ON DELETE SET NULL,   actor_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,   action TEXT NOT NULL,   target_type TEXT,   target_id TEXT,   metadata_json TEXT,   created_at TEXT NOT NULL )"
+  },
+  {
+    "type": "table",
+    "name": "drive_request_budget",
+    "tbl_name": "drive_request_budget",
+    "sql": "CREATE TABLE drive_request_budget(scope TEXT NOT NULL,bucket INTEGER NOT NULL,period INTEGER NOT NULL,requests INTEGER NOT NULL CHECK(requests>=0),PRIMARY KEY(scope,bucket,period))"
+  },
+  {
+    "type": "table",
+    "name": "email_acceptance_ledger",
+    "tbl_name": "email_acceptance_ledger",
+    "sql": "CREATE TABLE email_acceptance_ledger (  email_id TEXT PRIMARY KEY,  email_type TEXT NOT NULL CHECK(email_type IN ('invitation','security','notification')),  provider TEXT NOT NULL CHECK(provider IN ('brevo','mailjet','resend')),  primary_provider TEXT NOT NULL CHECK(primary_provider IN ('brevo','mailjet','resend')),  provider_message_id TEXT NOT NULL,  accepted_at TEXT NOT NULL,  delivered_at TEXT,  UNIQUE(provider,provider_message_id) )"
+  },
+  {
+    "type": "table",
+    "name": "email_queue",
+    "tbl_name": "email_queue",
+    "sql": "CREATE TABLE email_queue (  id TEXT PRIMARY KEY,  email_type TEXT NOT NULL CHECK(email_type IN ('invitation','security','notification')),  payload_encrypted TEXT NOT NULL,  state TEXT NOT NULL DEFAULT 'pending'  CHECK(state IN ('pending','sending','accepted','unknown','failed')),  available_at TEXT NOT NULL,  lease_token TEXT,  lease_until TEXT,  attempts INTEGER NOT NULL DEFAULT 0,  provider TEXT,  provider_message_id TEXT,  created_at TEXT NOT NULL )"
+  },
+  {
+    "type": "table",
+    "name": "email_quota_attempts",
+    "tbl_name": "email_quota_attempts",
+    "sql": "CREATE TABLE email_quota_attempts (  id TEXT PRIMARY KEY,  provider TEXT NOT NULL CHECK(provider IN ('brevo','mailjet','resend')),  email_type TEXT NOT NULL CHECK(email_type IN ('invitation','security','notification')),  reserved_at TEXT NOT NULL , outcome TEXT CHECK(outcome IN ('accepted','unavailable','unknown','rejected')), http_status INTEGER CHECK(http_status BETWEEN 100 AND 599))"
+  },
+  {
+    "type": "table",
+    "name": "email_settings",
+    "tbl_name": "email_settings",
+    "sql": "CREATE TABLE email_settings (  id INTEGER PRIMARY KEY CHECK(id=1),  config_json TEXT NOT NULL,  updated_by TEXT NOT NULL,  updated_at TEXT NOT NULL )"
+  },
+  {
+    "type": "table",
+    "name": "event_outbox",
+    "tbl_name": "event_outbox",
+    "sql": "CREATE TABLE event_outbox (     id TEXT PRIMARY KEY,     family_id TEXT NOT NULL,     actor_user_id TEXT NOT NULL,     event_type TEXT NOT NULL,     resource_id TEXT NOT NULL,     created_at TEXT NOT NULL,     status TEXT NOT NULL DEFAULT 'pending'         CHECK(status IN (             'pending',             'processing',             'delivered',             'failed'         )),     attempts INTEGER NOT NULL DEFAULT 0,     available_at TEXT NOT NULL,     lease_until TEXT,     lease_token TEXT,     last_error TEXT,     UNIQUE(family_id,event_type,resource_id) )"
+  },
+  {
+    "type": "table",
+    "name": "families",
+    "tbl_name": "families",
+    "sql": "CREATE TABLE families (   id TEXT PRIMARY KEY,   name TEXT NOT NULL,   created_at TEXT NOT NULL , shard_id TEXT NOT NULL DEFAULT 'shard_001')"
+  },
+  {
+    "type": "table",
+    "name": "family_calendar_events",
+    "tbl_name": "family_calendar_events",
+    "sql": "CREATE TABLE family_calendar_events (  id TEXT PRIMARY KEY,  family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,  created_by TEXT NOT NULL REFERENCES users(id),  title TEXT NOT NULL,  type TEXT NOT NULL CHECK(type IN ('family','birthday','appointment','school','work','travel','meal','bill','task','milestone','anniversary')),  event_date TEXT NOT NULL,  time TEXT,  end_time TEXT,  timezone TEXT NOT NULL,  visibility TEXT NOT NULL DEFAULT 'family' CHECK(visibility IN ('family','private')),  location TEXT NOT NULL DEFAULT '',  notes TEXT NOT NULL DEFAULT '',  participant_ids TEXT NOT NULL DEFAULT '[]',  linked_album_id TEXT,  linked_room TEXT,  recurrence_rule TEXT,  reminder_at TEXT,  created_at TEXT NOT NULL,  updated_at TEXT NOT NULL,  deleted_at TEXT )"
+  },
+  {
+    "type": "table",
+    "name": "family_drive_accounts",
+    "tbl_name": "family_drive_accounts",
+    "sql": "CREATE TABLE family_drive_accounts (id TEXT PRIMARY KEY, family_id TEXT NOT NULL REFERENCES families(id), google_account_email TEXT NOT NULL COLLATE NOCASE, refresh_token_encrypted TEXT NOT NULL, root_folder_id TEXT NOT NULL, connected_at TEXT NOT NULL, updated_at TEXT NOT NULL, is_active INTEGER NOT NULL DEFAULT 0 CHECK (is_active IN (0,1)), UNIQUE(family_id,google_account_email))"
+  },
+  {
+    "type": "table",
+    "name": "family_drive_connections",
+    "tbl_name": "family_drive_connections",
+    "sql": "CREATE TABLE family_drive_connections (   family_id TEXT PRIMARY KEY,   google_account_email TEXT,   refresh_token_encrypted TEXT NOT NULL,   root_folder_id TEXT NOT NULL,   connected_at TEXT NOT NULL,   updated_at TEXT NOT NULL,   FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE )"
+  },
+  {
+    "type": "table",
+    "name": "family_guest_permissions",
+    "tbl_name": "family_guest_permissions",
+    "sql": "CREATE TABLE family_guest_permissions (  family_id TEXT NOT NULL,  user_id TEXT NOT NULL,  permission TEXT NOT NULL CHECK(permission IN (  'living_room_read','living_room_comment','living_room_post',  'memories_read','memories_react','memories_comment',  'memories_upload','memories_share',  'calendar_read','calendar_participate',  'tasks_assigned','kitchen_read','kitchen_request',  'notifications'  )),  enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)),  PRIMARY KEY(family_id,user_id,permission),  FOREIGN KEY(family_id,user_id)  REFERENCES family_members(family_id,user_id) ON DELETE CASCADE )"
+  },
+  {
+    "type": "table",
+    "name": "family_hub_posts",
+    "tbl_name": "family_hub_posts",
+    "sql": "CREATE TABLE family_hub_posts (     id TEXT PRIMARY KEY,     family_id TEXT NOT NULL         REFERENCES families(id) ON DELETE CASCADE,     author_user_id TEXT NOT NULL         REFERENCES users(id) ON DELETE CASCADE,     body TEXT NOT NULL         CHECK (length(body) BETWEEN 0 AND 5000),     visibility TEXT NOT NULL DEFAULT 'family'         CHECK (visibility = 'family'),     created_at TEXT NOT NULL,     updated_at TEXT,     deleted_at TEXT, photo_batch_id TEXT UNIQUE, CHECK(length(body)>=1 OR photo_batch_id IS NOT NULL) )"
+  },
+  {
+    "type": "table",
+    "name": "family_media",
+    "tbl_name": "family_media",
+    "sql": "CREATE TABLE \"family_media\" (   id TEXT PRIMARY KEY,   family_id TEXT NOT NULL,   uploaded_by TEXT NOT NULL,   drive_file_id TEXT NOT NULL,   album_id TEXT,   file_name TEXT NOT NULL,   mime_type TEXT NOT NULL,   media_type TEXT NOT NULL CHECK (media_type IN ('image', 'video')),   moderation_status TEXT NOT NULL DEFAULT 'pending_review'     CHECK (moderation_status IN ('pending_review', 'manual_review', 'approved', 'rejected', 'blocked', 'deleting')),   moderation_reason TEXT,   reviewed_by TEXT,   reviewed_at TEXT,   created_at TEXT NOT NULL,   updated_at TEXT NOT NULL,   caption TEXT,   thumbnail_drive_file_id TEXT, viewer_drive_file_id TEXT, photo_date TEXT, story TEXT,   UNIQUE (family_id, drive_file_id),   FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE,   FOREIGN KEY (uploaded_by) REFERENCES users(id),   FOREIGN KEY (reviewed_by) REFERENCES users(id) )"
+  },
+  {
+    "type": "table",
+    "name": "family_media_references",
+    "tbl_name": "family_media_references",
+    "sql": "CREATE TABLE family_media_references (   id TEXT PRIMARY KEY,   family_id TEXT NOT NULL,   drive_file_id TEXT NOT NULL,   album_id TEXT,   reference_type TEXT NOT NULL,   reference_id TEXT NOT NULL,   created_at TEXT NOT NULL,   UNIQUE(family_id, reference_type, reference_id) )"
+  },
+  {
+    "type": "table",
+    "name": "family_members",
+    "tbl_name": "family_members",
+    "sql": "CREATE TABLE family_members (   id TEXT PRIMARY KEY,   family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,   role TEXT NOT NULL CHECK (role IN ('owner', 'family_admin', 'parent', 'child', 'guest')),   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'invited', 'suspended', 'removed')),   created_at TEXT NOT NULL,   UNIQUE (family_id, user_id) )"
+  },
+  {
+    "type": "table",
+    "name": "family_memory_albums",
+    "tbl_name": "family_memory_albums",
+    "sql": "CREATE TABLE family_memory_albums (   id TEXT PRIMARY KEY,   family_id TEXT NOT NULL,   name TEXT NOT NULL,   drive_folder_id TEXT NOT NULL,   created_at TEXT NOT NULL,   updated_at TEXT NOT NULL, about_notes TEXT, moment_date TEXT, book_style TEXT NOT NULL DEFAULT 'classic', drive_account_id TEXT REFERENCES family_drive_accounts(id), created_by TEXT DEFAULT NULL, deletion_state TEXT NOT NULL DEFAULT 'active' CHECK (deletion_state IN ('active', 'deleting')),   UNIQUE (family_id, name),   UNIQUE (family_id, drive_folder_id),   FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE )"
+  },
+  {
+    "type": "table",
+    "name": "family_persons",
+    "tbl_name": "family_persons",
+    "sql": "CREATE TABLE family_persons (  id TEXT PRIMARY KEY,  family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,  user_id TEXT REFERENCES users(id) ON DELETE SET NULL,  display_name TEXT NOT NULL CHECK(length(trim(display_name)) BETWEEN 1 AND 120),  birth_date TEXT,  gender TEXT,  biography TEXT,  photo_ref TEXT,  created_at TEXT NOT NULL,  updated_at TEXT NOT NULL,  UNIQUE(family_id,id),  UNIQUE(family_id,user_id) )"
+  },
+  {
+    "type": "table",
+    "name": "family_profile_claims",
+    "tbl_name": "family_profile_claims",
+    "sql": "CREATE TABLE family_profile_claims (  invitation_id TEXT PRIMARY KEY  REFERENCES invitations(id) ON DELETE CASCADE,  family_id TEXT NOT NULL,  person_id TEXT NOT NULL,  FOREIGN KEY(family_id,person_id)  REFERENCES family_persons(family_id,id) ON DELETE CASCADE )"
+  },
+  {
+    "type": "table",
+    "name": "family_recovery_drive_reservations",
+    "tbl_name": "family_recovery_drive_reservations",
+    "sql": "CREATE TABLE family_recovery_drive_reservations (     job_id TEXT NOT NULL         REFERENCES family_recovery_jobs(id),     kind TEXT NOT NULL CHECK (         kind IN (             'albums',             'media',             'posts',             'comments',             'reactions'         )     ),     cursor TEXT NOT NULL,     drive_file_id TEXT NOT NULL UNIQUE,     drive_folder_id TEXT NOT NULL,     PRIMARY KEY (job_id, kind, cursor) )"
+  },
+  {
+    "type": "table",
+    "name": "family_recovery_jobs",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE TABLE family_recovery_jobs (  id TEXT PRIMARY KEY,  invitation_id TEXT NOT NULL UNIQUE,  user_id TEXT NOT NULL,  source_family_id TEXT NOT NULL,  target_family_id TEXT NOT NULL,  state TEXT NOT NULL DEFAULT 'pending'  CHECK(state IN ('pending','verifying','blocked','verified','cancelled')),  cursor TEXT NOT NULL DEFAULT '',  verified_count INTEGER NOT NULL DEFAULT 0 CHECK(verified_count>=0),  failed_count INTEGER NOT NULL DEFAULT 0 CHECK(failed_count>=0),  expected_count INTEGER NOT NULL CHECK(expected_count>=0),  lease_token TEXT,  lease_until TEXT,  available_at TEXT NOT NULL,  created_at TEXT NOT NULL,  updated_at TEXT NOT NULL , backup_kind TEXT NOT NULL DEFAULT 'albums' CHECK(backup_kind IN ('albums','media')), backup_cursor TEXT NOT NULL DEFAULT '', backup_completed_at TEXT, switched_at TEXT, d1_access_cleaned_at TEXT, readback_completed_at TEXT, r2_cleaned_at TEXT, live_cleaned_at TEXT, metadata_purged_at TEXT, backup_stage TEXT CHECK (     backup_stage IN (         'albums',         'media',         'posts',         'comments',         'reactions'     ) ), drive_isolated_at TEXT, live_retry_at TEXT, drive_retry_at TEXT, session_cleanup_required INTEGER NOT NULL DEFAULT 0 CHECK(session_cleanup_required IN (0,1)), session_cleaned_at TEXT, session_retry_at TEXT)"
+  },
+  {
+    "type": "table",
+    "name": "family_recovery_manifest_pages",
+    "tbl_name": "family_recovery_manifest_pages",
+    "sql": "CREATE TABLE \"family_recovery_manifest_pages\" (     job_id TEXT NOT NULL         REFERENCES family_recovery_jobs(id),     kind TEXT NOT NULL CHECK (         kind IN (             'albums',             'media',             'posts',             'comments',             'reactions'         )     ),     cursor TEXT NOT NULL,     next_cursor TEXT,     drive_file_id TEXT NOT NULL,     drive_folder_id TEXT NOT NULL,     item_count INTEGER NOT NULL         CHECK (item_count >= 0),     created_at TEXT NOT NULL,     readback_at TEXT,     PRIMARY KEY (job_id, kind, cursor) )"
+  },
+  {
+    "type": "table",
+    "name": "family_relationship_labels",
+    "tbl_name": "family_relationship_labels",
+    "sql": "CREATE TABLE family_relationship_labels (  family_id TEXT NOT NULL,  viewer_person_id TEXT NOT NULL,  target_person_id TEXT NOT NULL,  label TEXT NOT NULL CHECK(length(trim(label)) BETWEEN 1 AND 80),  PRIMARY KEY(family_id,viewer_person_id,target_person_id),  FOREIGN KEY(family_id,viewer_person_id)  REFERENCES family_persons(family_id,id) ON DELETE CASCADE,  FOREIGN KEY(family_id,target_person_id)  REFERENCES family_persons(family_id,id) ON DELETE CASCADE )"
+  },
+  {
+    "type": "table",
+    "name": "family_relationships",
+    "tbl_name": "family_relationships",
+    "sql": "CREATE TABLE family_relationships (  family_id TEXT NOT NULL,  person_id TEXT NOT NULL,  related_person_id TEXT NOT NULL,  relation TEXT NOT NULL CHECK(relation IN (  'parent','child','spouse','sibling',  'grandparent','grandchild','aunt_uncle',  'niece_nephew','cousin','in_law','other'  )),  CHECK(person_id<>related_person_id),  PRIMARY KEY(family_id,person_id,related_person_id),  FOREIGN KEY(family_id,person_id)  REFERENCES family_persons(family_id,id) ON DELETE CASCADE,  FOREIGN KEY(family_id,related_person_id)  REFERENCES family_persons(family_id,id) ON DELETE CASCADE )"
+  },
+  {
+    "type": "table",
+    "name": "family_room_items",
+    "tbl_name": "family_room_items",
+    "sql": "CREATE TABLE family_room_items (  id TEXT PRIMARY KEY,  family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,  created_by TEXT NOT NULL REFERENCES users(id),  room TEXT NOT NULL CHECK(room IN ('kitchen','personal')),  kind TEXT NOT NULL,  title TEXT NOT NULL,  detail TEXT NOT NULL DEFAULT '',  due_date TEXT,  completed INTEGER NOT NULL DEFAULT 0 CHECK(completed IN (0,1)),  related_id TEXT,  created_at TEXT NOT NULL,  updated_at TEXT NOT NULL,  deleted_at TEXT,  CHECK(   (room='kitchen' AND kind IN ('meal','recipe','grocery'))   OR   (room='personal' AND kind IN ('task','note','goal','reminder'))  ) )"
+  },
+  {
+    "type": "table",
+    "name": "google_oauth_states",
+    "tbl_name": "google_oauth_states",
+    "sql": "CREATE TABLE google_oauth_states (   state_hash TEXT PRIMARY KEY,   family_id TEXT NOT NULL,   user_id TEXT NOT NULL,   expires_at TEXT NOT NULL,   created_at TEXT NOT NULL, drive_mode TEXT NOT NULL DEFAULT 'reconnect', drive_account_id TEXT,   FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE,   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE )"
+  },
+  {
+    "type": "table",
+    "name": "hub_device_folders",
+    "tbl_name": "hub_device_folders",
+    "sql": "CREATE TABLE hub_device_folders (\n family_id TEXT NOT NULL,\n drive_account_id TEXT,\n root_folder_id TEXT NOT NULL,\n folder_id TEXT NOT NULL UNIQUE CHECK(folder_id<>root_folder_id),\n state TEXT NOT NULL CHECK(state IN ('allocated','ready'))\n)"
+  },
+  {
+    "type": "table",
+    "name": "hub_post_comments",
+    "tbl_name": "hub_post_comments",
+    "sql": "CREATE TABLE hub_post_comments (  id TEXT PRIMARY KEY,  family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,  post_id TEXT NOT NULL REFERENCES family_hub_posts(id) ON DELETE CASCADE,  author_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,  body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 2000),  created_at TEXT NOT NULL )"
+  },
+  {
+    "type": "table",
+    "name": "hub_post_reactions",
+    "tbl_name": "hub_post_reactions",
+    "sql": "CREATE TABLE hub_post_reactions (  family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,  post_id TEXT NOT NULL REFERENCES family_hub_posts(id) ON DELETE CASCADE,  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,  created_at TEXT NOT NULL,  PRIMARY KEY(family_id,post_id,user_id) )"
+  },
+  {
+    "type": "table",
+    "name": "invitations",
+    "tbl_name": "invitations",
+    "sql": "CREATE TABLE invitations (   id TEXT PRIMARY KEY,   family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,   email TEXT NOT NULL COLLATE NOCASE,   role TEXT NOT NULL CHECK (role IN ('family_admin', 'parent', 'child', 'guest')),   token_hash TEXT NOT NULL UNIQUE,   invited_by TEXT NOT NULL REFERENCES users(id),   expires_at TEXT NOT NULL,   accepted_at TEXT,   revoked_at TEXT,   created_at TEXT NOT NULL )"
+  },
+  {
+    "type": "table",
+    "name": "memory_comments",
+    "tbl_name": "memory_comments",
+    "sql": "CREATE TABLE memory_comments (  id TEXT PRIMARY KEY,  family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,  media_id TEXT NOT NULL,  author_user_id TEXT NOT NULL REFERENCES users(id),  parent_id TEXT REFERENCES memory_comments(id) ON DELETE CASCADE,  body TEXT NOT NULL CHECK(length(trim(body)) BETWEEN 1 AND 2000),  created_at TEXT NOT NULL )"
+  },
+  {
+    "type": "table",
+    "name": "memory_delete_jobs",
+    "tbl_name": "memory_delete_jobs",
+    "sql": "CREATE TABLE memory_delete_jobs (   id TEXT PRIMARY KEY,   family_id TEXT NOT NULL,   job_type TEXT NOT NULL CHECK (job_type IN ('media','album')),   media_id TEXT,   album_id TEXT,   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','retry')),   attempts INTEGER NOT NULL DEFAULT 0,   last_error TEXT,   next_attempt_at TEXT NOT NULL,   created_at TEXT NOT NULL,   updated_at TEXT NOT NULL )"
+  },
+  {
+    "type": "table",
+    "name": "memory_reactions",
+    "tbl_name": "memory_reactions",
+    "sql": "CREATE TABLE memory_reactions (  family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,  media_id TEXT NOT NULL,  user_id TEXT NOT NULL REFERENCES users(id),  reaction TEXT NOT NULL CHECK(reaction IN ('heart')),  created_at TEXT NOT NULL,  PRIMARY KEY(family_id,media_id,user_id) )"
+  },
+  {
+    "type": "table",
+    "name": "memory_upload_finalization_locks",
+    "tbl_name": "memory_upload_finalization_locks",
+    "sql": "CREATE TABLE memory_upload_finalization_locks (session_id TEXT PRIMARY KEY, claimed_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "memory_upload_sessions",
+    "tbl_name": "memory_upload_sessions",
+    "sql": "CREATE TABLE memory_upload_sessions (   id TEXT PRIMARY KEY,   family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,   album_id TEXT NOT NULL REFERENCES family_memory_albums(id) ON DELETE CASCADE,   drive_folder_id TEXT NOT NULL,   upload_url_encrypted TEXT NOT NULL,   file_name TEXT NOT NULL,   mime_type TEXT NOT NULL,   file_size INTEGER NOT NULL CHECK (file_size > 0),   caption TEXT,   status TEXT NOT NULL DEFAULT 'pending'     CHECK (status IN ('pending', 'complete', 'failed')),   media_id TEXT,   expires_at TEXT NOT NULL,   created_at TEXT NOT NULL,   updated_at TEXT NOT NULL )"
+  },
+  {
+    "type": "table",
+    "name": "notifications",
+    "tbl_name": "notifications",
+    "sql": "CREATE TABLE \"notifications\" (  id TEXT PRIMARY KEY,  recipient_user_id TEXT NOT NULL,  family_id TEXT NOT NULL,  actor_user_id TEXT NOT NULL,  event_type TEXT NOT NULL  CHECK(event_type IN ('family_post','memory_upload')),  resource_id TEXT NOT NULL,  created_at TEXT NOT NULL,  read_at TEXT,  UNIQUE(recipient_user_id,event_type,resource_id) )"
+  },
+  {
+    "type": "table",
+    "name": "notifications_backup",
+    "tbl_name": "notifications_backup",
+    "sql": "CREATE TABLE \"notifications_backup\" (     id TEXT PRIMARY KEY,     recipient_user_id TEXT NOT NULL,     family_id TEXT NOT NULL,     actor_user_id TEXT NOT NULL,     event_type TEXT NOT NULL         CHECK(event_type IN ('family_post')),     resource_id TEXT NOT NULL,     created_at TEXT NOT NULL,     read_at TEXT,     UNIQUE(recipient_user_id,event_type,resource_id) )"
+  },
+  {
+    "type": "table",
+    "name": "photo_r2_pilot_archives",
+    "tbl_name": "photo_r2_pilot_archives",
+    "sql": "CREATE TABLE photo_r2_pilot_archives (family_id TEXT PRIMARY KEY,created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "photo_r2_pilot_objects",
+    "tbl_name": "photo_r2_pilot_objects",
+    "sql": "CREATE TABLE photo_r2_pilot_objects (object_key TEXT PRIMARY KEY,family_id TEXT NOT NULL,media_id TEXT NOT NULL,kind TEXT NOT NULL,bytes INTEGER NOT NULL CHECK(bytes>0),drive_file_id TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'pending',expires_at INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+    "type": "table",
+    "name": "photo_v2_album_refs",
+    "tbl_name": "photo_v2_album_refs",
+    "sql": "CREATE TABLE photo_v2_album_refs (\n   family_id TEXT NOT NULL REFERENCES families(id),album_id TEXT NOT NULL REFERENCES family_memory_albums(id),\n   photo_id TEXT NOT NULL REFERENCES photo_v2_photos(id),added_by TEXT NOT NULL REFERENCES users(id),\n   album_folder_id TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(family_id,album_id,photo_id)\n  )"
+  },
+  {
+    "type": "table",
+    "name": "photo_v2_batches",
+    "tbl_name": "photo_v2_batches",
+    "sql": "CREATE TABLE photo_v2_batches (\n   id TEXT PRIMARY KEY, family_id TEXT NOT NULL REFERENCES families(id),\n   user_id TEXT NOT NULL REFERENCES users(id),request_id TEXT NOT NULL,\n   manifest_hash TEXT NOT NULL, destination TEXT NOT NULL CHECK(destination IN ('memory','living')),\n   album_id TEXT REFERENCES family_memory_albums(id), post_id TEXT UNIQUE REFERENCES family_hub_posts(id) DEFERRABLE INITIALLY DEFERRED,\n   audience TEXT NOT NULL CHECK(audience IN ('family','guests')),\n   drive_account_id TEXT REFERENCES family_drive_accounts(id), archive_folder_id TEXT NOT NULL,\n   private_folder_id TEXT NOT NULL, photo_count INTEGER NOT NULL CHECK(photo_count BETWEEN 1 AND 9),\n   created_at TEXT NOT NULL,\n   UNIQUE(family_id,user_id,request_id), UNIQUE(id,family_id),\n   CHECK(archive_folder_id<>private_folder_id),\n   CHECK((destination='memory' AND album_id IS NOT NULL AND post_id IS NULL AND audience='family')\n     OR (destination='living' AND album_id IS NULL AND post_id IS NOT NULL))\n  )"
+  },
+  {
+    "type": "table",
+    "name": "photo_v2_photos",
+    "tbl_name": "photo_v2_photos",
+    "sql": "CREATE TABLE photo_v2_photos (\n   id TEXT PRIMARY KEY,batch_id TEXT NOT NULL,family_id TEXT NOT NULL,\n   position INTEGER NOT NULL CHECK(position BETWEEN 0 AND 8),caption TEXT NOT NULL CHECK(length(caption)<=300),\n   archive_ref TEXT NOT NULL UNIQUE,archive_sha256 TEXT NOT NULL,archive_bytes INTEGER NOT NULL CHECK(archive_bytes BETWEEN 1 AND 2000000),\n   private_ref TEXT UNIQUE,private_sha256 TEXT,\n   viewer_ref TEXT NOT NULL UNIQUE,viewer_sha256 TEXT NOT NULL,viewer_mime TEXT NOT NULL,\n   thumbnail_ref TEXT NOT NULL UNIQUE,thumbnail_sha256 TEXT NOT NULL,thumbnail_mime TEXT NOT NULL,\n   FOREIGN KEY(batch_id,family_id) REFERENCES photo_v2_batches(id,family_id),\n   UNIQUE(batch_id,position),UNIQUE(family_id,archive_sha256),\n   CHECK((private_ref IS NULL)=(private_sha256 IS NULL))\n  )"
+  },
+  {
+    "type": "table",
+    "name": "photo_v2_private_folders",
+    "tbl_name": "photo_v2_private_folders",
+    "sql": "CREATE TABLE photo_v2_private_folders (\n family_id TEXT NOT NULL REFERENCES families(id),\n drive_account_id TEXT,\n root_folder_id TEXT NOT NULL,\n folder_id TEXT NOT NULL UNIQUE CHECK(folder_id<>root_folder_id),\n state TEXT NOT NULL CHECK(state IN ('allocated','ready'))\n)"
+  },
+  {
+    "type": "table",
+    "name": "sessions",
+    "tbl_name": "sessions",
+    "sql": "CREATE TABLE sessions (   id TEXT PRIMARY KEY,   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,   family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,   token_hash TEXT NOT NULL UNIQUE,   expires_at TEXT NOT NULL,   created_at TEXT NOT NULL,   last_seen_at TEXT )"
+  },
+  {
+    "type": "table",
+    "name": "shard_registry",
+    "tbl_name": "shard_registry",
+    "sql": "CREATE TABLE shard_registry (     id TEXT PRIMARY KEY,     binding_name TEXT NOT NULL UNIQUE,     status TEXT NOT NULL         CHECK(status IN ('active','draining','offline')),     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP )"
+  },
+  {
+    "type": "table",
+    "name": "users",
+    "tbl_name": "users",
+    "sql": "CREATE TABLE users (   id TEXT PRIMARY KEY,   email TEXT NOT NULL COLLATE NOCASE UNIQUE,   display_name TEXT NOT NULL,   password_hash TEXT NOT NULL,   password_salt TEXT NOT NULL,   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended', 'disabled')),   created_at TEXT NOT NULL,   updated_at TEXT )"
+  },
+  {
+    "type": "index",
+    "name": "drive_budget_bucket_idx",
+    "tbl_name": "drive_request_budget",
+    "sql": "CREATE INDEX drive_budget_bucket_idx ON drive_request_budget(bucket)"
+  },
+  {
+    "type": "index",
+    "name": "family_drive_accounts_one_active",
+    "tbl_name": "family_drive_accounts",
+    "sql": "CREATE UNIQUE INDEX family_drive_accounts_one_active ON family_drive_accounts(family_id) WHERE is_active=1"
+  },
+  {
+    "type": "index",
+    "name": "family_memory_albums_drive_account",
+    "tbl_name": "family_memory_albums",
+    "sql": "CREATE INDEX family_memory_albums_drive_account ON family_memory_albums(family_id,drive_account_id)"
+  },
+  {
+    "type": "index",
+    "name": "hub_device_folders_primary",
+    "tbl_name": "hub_device_folders",
+    "sql": "CREATE UNIQUE INDEX hub_device_folders_primary ON hub_device_folders(family_id)\n WHERE drive_account_id IS NULL"
+  },
+  {
+    "type": "index",
+    "name": "hub_device_folders_secondary",
+    "tbl_name": "hub_device_folders",
+    "sql": "CREATE UNIQUE INDEX hub_device_folders_secondary ON hub_device_folders(family_id,drive_account_id)\n WHERE drive_account_id IS NOT NULL"
+  },
+  {
+    "type": "index",
+    "name": "idx_app_settings_family",
+    "tbl_name": "app_settings",
+    "sql": "CREATE INDEX idx_app_settings_family ON app_settings(family_id, key)"
+  },
+  {
+    "type": "index",
+    "name": "idx_audit_actor_created",
+    "tbl_name": "audit_logs",
+    "sql": "CREATE INDEX idx_audit_actor_created ON audit_logs(actor_user_id, created_at DESC)"
+  },
+  {
+    "type": "index",
+    "name": "idx_audit_family_created",
+    "tbl_name": "audit_logs",
+    "sql": "CREATE INDEX idx_audit_family_created ON audit_logs(family_id, created_at DESC)"
+  },
+  {
+    "type": "index",
+    "name": "idx_calendar_family_date",
+    "tbl_name": "family_calendar_events",
+    "sql": "CREATE INDEX idx_calendar_family_date ON family_calendar_events(family_id,deleted_at,event_date,time)"
+  },
+  {
+    "type": "index",
+    "name": "idx_email_acceptance_period",
+    "tbl_name": "email_acceptance_ledger",
+    "sql": "CREATE INDEX idx_email_acceptance_period ON email_acceptance_ledger(accepted_at,provider,email_type)"
+  },
+  {
+    "type": "index",
+    "name": "idx_email_queue_pending",
+    "tbl_name": "email_queue",
+    "sql": "CREATE INDEX idx_email_queue_pending ON email_queue(state,available_at)"
+  },
+  {
+    "type": "index",
+    "name": "idx_email_quota_period",
+    "tbl_name": "email_quota_attempts",
+    "sql": "CREATE INDEX idx_email_quota_period ON email_quota_attempts(provider,reserved_at)"
+  },
+  {
+    "type": "index",
+    "name": "idx_event_outbox_lease",
+    "tbl_name": "event_outbox",
+    "sql": "CREATE INDEX idx_event_outbox_lease ON event_outbox(status,lease_until)"
+  },
+  {
+    "type": "index",
+    "name": "idx_event_outbox_pending",
+    "tbl_name": "event_outbox",
+    "sql": "CREATE INDEX idx_event_outbox_pending ON event_outbox(status,available_at,id)"
+  },
+  {
+    "type": "index",
+    "name": "idx_families_shard",
+    "tbl_name": "families",
+    "sql": "CREATE INDEX idx_families_shard ON families(shard_id)"
+  },
+  {
+    "type": "index",
+    "name": "idx_family_hub_posts_author",
+    "tbl_name": "family_hub_posts",
+    "sql": "CREATE INDEX idx_family_hub_posts_author ON family_hub_posts(     family_id, author_user_id, created_at DESC )"
+  },
+  {
+    "type": "index",
+    "name": "idx_family_hub_posts_feed",
+    "tbl_name": "family_hub_posts",
+    "sql": "CREATE INDEX idx_family_hub_posts_feed ON family_hub_posts(     family_id, deleted_at, created_at DESC )"
+  },
+  {
+    "type": "index",
+    "name": "idx_family_media_album_gallery",
+    "tbl_name": "family_media",
+    "sql": "CREATE INDEX idx_family_media_album_gallery\n  ON family_media(family_id, album_id, moderation_status, created_at DESC, id DESC)"
+  },
+  {
+    "type": "index",
+    "name": "idx_family_media_gallery",
+    "tbl_name": "family_media",
+    "sql": "CREATE INDEX idx_family_media_gallery ON family_media (family_id, moderation_status, created_at DESC)"
+  },
+  {
+    "type": "index",
+    "name": "idx_family_media_references_album",
+    "tbl_name": "family_media_references",
+    "sql": "CREATE INDEX idx_family_media_references_album   ON family_media_references(family_id, album_id)"
+  },
+  {
+    "type": "index",
+    "name": "idx_family_media_references_file",
+    "tbl_name": "family_media_references",
+    "sql": "CREATE INDEX idx_family_media_references_file   ON family_media_references(family_id, drive_file_id)"
+  },
+  {
+    "type": "index",
+    "name": "idx_family_media_review_queue",
+    "tbl_name": "family_media",
+    "sql": "CREATE INDEX idx_family_media_review_queue ON family_media (family_id, moderation_status, created_at ASC)"
+  },
+  {
+    "type": "index",
+    "name": "idx_family_members_family",
+    "tbl_name": "family_members",
+    "sql": "CREATE INDEX idx_family_members_family ON family_members(family_id, status)"
+  },
+  {
+    "type": "index",
+    "name": "idx_family_members_one_primary",
+    "tbl_name": "family_members",
+    "sql": "CREATE UNIQUE INDEX idx_family_members_one_primary ON family_members(user_id) WHERE role <> 'guest' AND status IN ('active', 'suspended')"
+  },
+  {
+    "type": "index",
+    "name": "idx_family_members_user",
+    "tbl_name": "family_members",
+    "sql": "CREATE INDEX idx_family_members_user ON family_members(user_id, status)"
+  },
+  {
+    "type": "index",
+    "name": "idx_family_recovery_active",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE UNIQUE INDEX idx_family_recovery_active ON family_recovery_jobs(source_family_id) WHERE state IN ('pending','verifying','verified')"
+  },
+  {
+    "type": "index",
+    "name": "idx_family_recovery_jobs_pending",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE INDEX idx_family_recovery_jobs_pending ON family_recovery_jobs(state,available_at)"
+  },
+  {
+    "type": "index",
+    "name": "idx_hub_post_comments",
+    "tbl_name": "hub_post_comments",
+    "sql": "CREATE INDEX idx_hub_post_comments ON hub_post_comments(family_id,post_id,created_at,id)"
+  },
+  {
+    "type": "index",
+    "name": "idx_invitations_family",
+    "tbl_name": "invitations",
+    "sql": "CREATE INDEX idx_invitations_family ON invitations(family_id, created_at)"
+  },
+  {
+    "type": "index",
+    "name": "idx_media_album_ownership",
+    "tbl_name": "family_media",
+    "sql": "CREATE INDEX idx_media_album_ownership ON family_media (family_id, album_id, uploaded_by)"
+  },
+  {
+    "type": "index",
+    "name": "idx_media_album_summary",
+    "tbl_name": "family_media",
+    "sql": "CREATE INDEX idx_media_album_summary\nON family_media (\n    family_id,\n    album_id,\n    moderation_status,\n    media_type,\n    created_at DESC,\n    id DESC\n)"
+  },
+  {
+    "type": "index",
+    "name": "idx_memory_comments_media",
+    "tbl_name": "memory_comments",
+    "sql": "CREATE INDEX idx_memory_comments_media ON memory_comments(family_id,media_id,created_at,id)"
+  },
+  {
+    "type": "index",
+    "name": "idx_memory_delete_jobs_due",
+    "tbl_name": "memory_delete_jobs",
+    "sql": "CREATE INDEX idx_memory_delete_jobs_due   ON memory_delete_jobs(status, next_attempt_at, created_at)"
+  },
+  {
+    "type": "index",
+    "name": "idx_memory_frame_anniversary",
+    "tbl_name": "family_media",
+    "sql": "CREATE INDEX idx_memory_frame_anniversary ON family_media (     family_id,     substr(photo_date,6,5),     photo_date DESC,     id DESC ) WHERE moderation_status = 'approved' AND media_type = 'image' AND album_id IS NOT NULL AND photo_date IS NOT NULL"
+  },
+  {
+    "type": "index",
+    "name": "idx_memory_upload_sessions_owner_expiry",
+    "tbl_name": "memory_upload_sessions",
+    "sql": "CREATE INDEX idx_memory_upload_sessions_owner_expiry   ON memory_upload_sessions(family_id, user_id, expires_at)"
+  },
+  {
+    "type": "index",
+    "name": "idx_memory_upload_sessions_status_expiry",
+    "tbl_name": "memory_upload_sessions",
+    "sql": "CREATE INDEX idx_memory_upload_sessions_status_expiry   ON memory_upload_sessions(status, expires_at)"
+  },
+  {
+    "type": "index",
+    "name": "idx_notifications_inbox",
+    "tbl_name": "notifications_backup",
+    "sql": "CREATE INDEX idx_notifications_inbox ON \"notifications_backup\"(recipient_user_id,created_at DESC,id DESC)"
+  },
+  {
+    "type": "index",
+    "name": "idx_notifications_unread",
+    "tbl_name": "notifications_backup",
+    "sql": "CREATE INDEX idx_notifications_unread ON \"notifications_backup\"(recipient_user_id,read_at,created_at DESC)"
+  },
+  {
+    "type": "index",
+    "name": "idx_recovery_manifest_job",
+    "tbl_name": "family_recovery_manifest_pages",
+    "sql": "CREATE INDEX idx_recovery_manifest_job ON family_recovery_manifest_pages(job_id, kind)"
+  },
+  {
+    "type": "index",
+    "name": "idx_room_items_family",
+    "tbl_name": "family_room_items",
+    "sql": "CREATE INDEX idx_room_items_family ON family_room_items(family_id,room,deleted_at,created_at DESC)"
+  },
+  {
+    "type": "index",
+    "name": "idx_room_items_personal",
+    "tbl_name": "family_room_items",
+    "sql": "CREATE INDEX idx_room_items_personal ON family_room_items(family_id,room,created_by,deleted_at,created_at DESC)"
+  },
+  {
+    "type": "index",
+    "name": "idx_sessions_expiry",
+    "tbl_name": "sessions",
+    "sql": "CREATE INDEX idx_sessions_expiry ON sessions(expires_at)"
+  },
+  {
+    "type": "index",
+    "name": "idx_sessions_presence",
+    "tbl_name": "sessions",
+    "sql": "CREATE INDEX idx_sessions_presence\nON sessions(family_id,last_seen_at,expires_at,user_id)"
+  },
+  {
+    "type": "index",
+    "name": "idx_sessions_user",
+    "tbl_name": "sessions",
+    "sql": "CREATE INDEX idx_sessions_user ON sessions(user_id)"
+  },
+  {
+    "type": "index",
+    "name": "photo_r2_expiry_idx",
+    "tbl_name": "photo_r2_pilot_objects",
+    "sql": "CREATE INDEX photo_r2_expiry_idx ON photo_r2_pilot_objects(state,expires_at)"
+  },
+  {
+    "type": "index",
+    "name": "photo_r2_pilot_family_idx",
+    "tbl_name": "photo_r2_pilot_objects",
+    "sql": "CREATE INDEX photo_r2_pilot_family_idx ON photo_r2_pilot_objects(family_id)"
+  },
+  {
+    "type": "index",
+    "name": "photo_v2_album",
+    "tbl_name": "photo_v2_batches",
+    "sql": "CREATE INDEX photo_v2_album ON photo_v2_batches(family_id,album_id,created_at)"
+  },
+  {
+    "type": "index",
+    "name": "photo_v2_album_refs_photo",
+    "tbl_name": "photo_v2_album_refs",
+    "sql": "CREATE INDEX photo_v2_album_refs_photo ON photo_v2_album_refs(photo_id)"
+  },
+  {
+    "type": "index",
+    "name": "photo_v2_private_primary",
+    "tbl_name": "photo_v2_private_folders",
+    "sql": "CREATE UNIQUE INDEX photo_v2_private_primary ON photo_v2_private_folders(family_id) WHERE drive_account_id IS NULL"
+  },
+  {
+    "type": "index",
+    "name": "photo_v2_private_secondary",
+    "tbl_name": "photo_v2_private_folders",
+    "sql": "CREATE UNIQUE INDEX photo_v2_private_secondary ON photo_v2_private_folders(family_id,drive_account_id) WHERE drive_account_id IS NOT NULL"
+  },
+  {
+    "type": "trigger",
+    "name": "family_shard_insert",
+    "tbl_name": "families",
+    "sql": "CREATE TRIGGER family_shard_insert BEFORE INSERT ON families WHEN NOT EXISTS (     SELECT 1 FROM shard_registry     WHERE id = NEW.shard_id ) BEGIN     SELECT RAISE(ABORT, 'Unknown shard'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "family_shard_update",
+    "tbl_name": "families",
+    "sql": "CREATE TRIGGER family_shard_update BEFORE UPDATE OF shard_id ON families WHEN NOT EXISTS (     SELECT 1 FROM shard_registry     WHERE id = NEW.shard_id ) BEGIN     SELECT RAISE(ABORT, 'Unknown shard'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "hub_device_folders_insert_guard",
+    "tbl_name": "hub_device_folders",
+    "sql": "CREATE TRIGGER hub_device_folders_insert_guard BEFORE INSERT ON hub_device_folders\nWHEN NEW.state<>'allocated'\n OR EXISTS(SELECT 1 FROM family_recovery_jobs WHERE source_family_id=NEW.family_id OR target_family_id=NEW.family_id)\n OR NOT (\n  (NEW.drive_account_id IS NULL AND EXISTS(SELECT 1 FROM family_drive_connections d\n   WHERE d.family_id=NEW.family_id AND d.root_folder_id=NEW.root_folder_id AND d.refresh_token_encrypted<>''))\n  OR (NEW.drive_account_id IS NOT NULL AND EXISTS(SELECT 1 FROM family_drive_accounts d\n   WHERE d.family_id=NEW.family_id AND d.id=NEW.drive_account_id AND d.root_folder_id=NEW.root_folder_id AND d.refresh_token_encrypted<>''))\n )\nBEGIN SELECT RAISE(ABORT,'Invalid folder reservation'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "hub_device_folders_no_delete",
+    "tbl_name": "hub_device_folders",
+    "sql": "CREATE TRIGGER hub_device_folders_no_delete BEFORE DELETE ON hub_device_folders\nBEGIN SELECT RAISE(ABORT,'Folder registry requires lifecycle reconciliation'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "hub_device_folders_transition",
+    "tbl_name": "hub_device_folders",
+    "sql": "CREATE TRIGGER hub_device_folders_transition BEFORE UPDATE ON hub_device_folders\nWHEN NEW.family_id IS NOT OLD.family_id OR NEW.drive_account_id IS NOT OLD.drive_account_id\n OR NEW.root_folder_id IS NOT OLD.root_folder_id OR NEW.folder_id IS NOT OLD.folder_id\n OR OLD.state<>'allocated' OR NEW.state<>'ready'\n OR EXISTS(SELECT 1 FROM family_recovery_jobs WHERE source_family_id=OLD.family_id OR target_family_id=OLD.family_id)\n OR NOT (\n  (OLD.drive_account_id IS NULL AND EXISTS(SELECT 1 FROM family_drive_connections d\n   WHERE d.family_id=OLD.family_id AND d.root_folder_id=OLD.root_folder_id AND d.refresh_token_encrypted<>''))\n  OR (OLD.drive_account_id IS NOT NULL AND EXISTS(SELECT 1 FROM family_drive_accounts d\n   WHERE d.family_id=OLD.family_id AND d.id=OLD.drive_account_id AND d.root_folder_id=OLD.root_folder_id AND d.refresh_token_encrypted<>''))\n )\nBEGIN SELECT RAISE(ABORT,'Invalid folder transition'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "jn_album_media_insert_guard",
+    "tbl_name": "family_media",
+    "sql": "CREATE TRIGGER jn_album_media_insert_guard BEFORE INSERT ON family_media WHEN NEW.album_id IS NOT NULL AND NOT EXISTS (     SELECT 1 FROM family_memory_albums a     WHERE a.id = NEW.album_id     AND a.family_id = NEW.family_id     AND a.deletion_state = 'active' ) BEGIN     SELECT RAISE(ABORT, 'Album unavailable'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "jn_album_media_move_guard",
+    "tbl_name": "family_media",
+    "sql": "CREATE TRIGGER jn_album_media_move_guard BEFORE UPDATE OF album_id, family_id ON family_media WHEN NEW.album_id IS NOT NULL AND NOT EXISTS (     SELECT 1 FROM family_memory_albums a     WHERE a.id = NEW.album_id     AND a.family_id = NEW.family_id     AND a.deletion_state = 'active' ) BEGIN     SELECT RAISE(ABORT, 'Album unavailable'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "jn_album_upload_insert_guard",
+    "tbl_name": "memory_upload_sessions",
+    "sql": "CREATE TRIGGER jn_album_upload_insert_guard BEFORE INSERT ON memory_upload_sessions WHEN NEW.status = 'pending' AND NOT EXISTS (     SELECT 1 FROM family_memory_albums a     WHERE a.id = NEW.album_id     AND a.family_id = NEW.family_id     AND a.deletion_state = 'active' ) BEGIN     SELECT RAISE(ABORT, 'Album unavailable'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "jn_album_upload_update_guard",
+    "tbl_name": "memory_upload_sessions",
+    "sql": "CREATE TRIGGER jn_album_upload_update_guard BEFORE UPDATE OF album_id, family_id, status ON memory_upload_sessions WHEN NEW.status = 'pending' AND NOT EXISTS (     SELECT 1 FROM family_memory_albums a     WHERE a.id = NEW.album_id     AND a.family_id = NEW.family_id     AND a.deletion_state = 'active' ) BEGIN     SELECT RAISE(ABORT, 'Album unavailable'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_album_no_remap",
+    "tbl_name": "family_memory_albums",
+    "sql": "CREATE TRIGGER photo_v2_album_no_remap BEFORE UPDATE ON family_memory_albums\n  WHEN (NEW.drive_folder_id IS NOT OLD.drive_folder_id OR NEW.drive_account_id IS NOT OLD.drive_account_id OR NEW.family_id IS NOT OLD.family_id OR NEW.id IS NOT OLD.id OR NEW.deletion_state IS NOT OLD.deletion_state)\n   AND (EXISTS(SELECT 1 FROM photo_v2_album_refs r WHERE r.album_id=OLD.id AND r.family_id=OLD.family_id)\n    OR EXISTS(SELECT 1 FROM photo_v2_batches b WHERE b.album_id=OLD.id AND b.family_id=OLD.family_id))\n  BEGIN SELECT RAISE(ABORT,'v2 album lifecycle reconciliation required'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_batch_insert_guard",
+    "tbl_name": "photo_v2_batches",
+    "sql": "CREATE TRIGGER photo_v2_batch_insert_guard BEFORE INSERT ON photo_v2_batches\nWHEN EXISTS(SELECT 1 FROM family_recovery_jobs WHERE source_family_id=NEW.family_id OR target_family_id=NEW.family_id)\n OR NOT EXISTS(SELECT 1 FROM family_members m JOIN users u ON u.id=m.user_id\n WHERE m.family_id=NEW.family_id AND m.user_id=NEW.user_id AND m.status='active'\n AND m.role IN ('owner','family_admin','parent','child') AND u.status='active'\n AND (SELECT count(*) FROM family_members p WHERE p.user_id=m.user_id AND p.role<>'guest' AND p.status IN ('active','suspended'))=1)\n OR NOT EXISTS(SELECT 1 FROM photo_v2_private_folders p WHERE p.family_id=NEW.family_id AND p.drive_account_id IS NEW.drive_account_id AND p.folder_id=NEW.private_folder_id AND p.state='ready'\n AND ((p.drive_account_id IS NULL AND EXISTS(SELECT 1 FROM family_drive_connections c WHERE c.family_id=p.family_id AND c.root_folder_id=p.root_folder_id AND c.refresh_token_encrypted<>'')) OR (p.drive_account_id IS NOT NULL AND EXISTS(SELECT 1 FROM family_drive_accounts c WHERE c.family_id=p.family_id AND c.id=p.drive_account_id AND c.root_folder_id=p.root_folder_id AND c.refresh_token_encrypted<>''))))\n OR NOT (\n (NEW.drive_account_id IS NULL AND EXISTS(SELECT 1 FROM family_drive_connections d WHERE d.family_id=NEW.family_id AND d.refresh_token_encrypted<>''))\n OR (NEW.drive_account_id IS NOT NULL AND EXISTS(SELECT 1 FROM family_drive_accounts d WHERE d.id=NEW.drive_account_id AND d.family_id=NEW.family_id AND d.refresh_token_encrypted<>''))\n )\n OR (NEW.destination='memory' AND NOT EXISTS(SELECT 1 FROM family_memory_albums a WHERE a.id=NEW.album_id AND a.family_id=NEW.family_id AND a.drive_account_id IS NEW.drive_account_id AND a.drive_folder_id=NEW.archive_folder_id AND a.deletion_state='active'))\n OR (NEW.destination='living' AND NOT EXISTS(SELECT 1 FROM hub_device_folders f WHERE f.family_id=NEW.family_id AND f.drive_account_id IS NEW.drive_account_id AND f.folder_id=NEW.archive_folder_id AND f.state='ready'\n AND ((f.drive_account_id IS NULL AND EXISTS(SELECT 1 FROM family_drive_connections c WHERE c.family_id=f.family_id AND c.root_folder_id=f.root_folder_id AND c.refresh_token_encrypted<>'')) OR (f.drive_account_id IS NOT NULL AND EXISTS(SELECT 1 FROM family_drive_accounts c WHERE c.family_id=f.family_id AND c.id=f.drive_account_id AND c.root_folder_id=f.root_folder_id AND c.refresh_token_encrypted<>'')))))\nBEGIN SELECT RAISE(ABORT,'v2 invalid batch scope or recovery'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_batch_no_delete",
+    "tbl_name": "photo_v2_batches",
+    "sql": "CREATE TRIGGER photo_v2_batch_no_delete BEFORE DELETE ON photo_v2_batches\nBEGIN SELECT RAISE(ABORT,'v2 lifecycle reconciliation required'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_batch_no_update",
+    "tbl_name": "photo_v2_batches",
+    "sql": "CREATE TRIGGER photo_v2_batch_no_update BEFORE UPDATE ON photo_v2_batches BEGIN SELECT RAISE(ABORT,'v2 canonical batch immutable'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_legacy_alias_insert",
+    "tbl_name": "family_media",
+    "sql": "CREATE TRIGGER photo_v2_legacy_alias_insert BEFORE INSERT ON family_media\nWHEN EXISTS(SELECT 1 FROM photo_v2_photos p WHERE p.family_id=NEW.family_id AND (p.archive_ref IN (NEW.drive_file_id,NEW.thumbnail_drive_file_id,NEW.viewer_drive_file_id) OR p.private_ref IN (NEW.drive_file_id,NEW.thumbnail_drive_file_id,NEW.viewer_drive_file_id)))\nBEGIN SELECT RAISE(ABORT,'v2 canonical object already owned'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_legacy_alias_update",
+    "tbl_name": "family_media",
+    "sql": "CREATE TRIGGER photo_v2_legacy_alias_update BEFORE UPDATE OF family_id,drive_file_id,thumbnail_drive_file_id,viewer_drive_file_id ON family_media\nWHEN EXISTS(SELECT 1 FROM photo_v2_photos p WHERE p.family_id=NEW.family_id AND (p.archive_ref IN (NEW.drive_file_id,NEW.thumbnail_drive_file_id,NEW.viewer_drive_file_id) OR p.private_ref IN (NEW.drive_file_id,NEW.thumbnail_drive_file_id,NEW.viewer_drive_file_id)))\nBEGIN SELECT RAISE(ABORT,'v2 canonical object already owned'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_photo_insert_guard",
+    "tbl_name": "photo_v2_photos",
+    "sql": "CREATE TRIGGER photo_v2_photo_insert_guard BEFORE INSERT ON photo_v2_photos\nWHEN NOT EXISTS(SELECT 1 FROM photo_v2_batches b WHERE b.id=NEW.batch_id AND b.family_id=NEW.family_id AND NEW.position<b.photo_count\n AND NOT EXISTS(SELECT 1 FROM family_recovery_jobs j WHERE j.source_family_id=b.family_id OR j.target_family_id=b.family_id))\n OR EXISTS(SELECT 1 FROM family_hub_posts h WHERE h.photo_batch_id=NEW.batch_id)\n OR NEW.archive_ref IS NEW.private_ref\n OR EXISTS(SELECT 1 FROM photo_v2_photos p WHERE p.archive_ref=NEW.private_ref OR p.private_ref=NEW.archive_ref)\n OR EXISTS(SELECT 1 FROM family_media m WHERE m.family_id=NEW.family_id AND (m.drive_file_id IN (NEW.archive_ref,NEW.private_ref) OR m.thumbnail_drive_file_id IN (NEW.archive_ref,NEW.private_ref) OR m.viewer_drive_file_id IN (NEW.archive_ref,NEW.private_ref)))\n OR length(NEW.archive_sha256)<>64 OR NEW.archive_sha256 GLOB '*[^0-9a-f]*'\n OR (NEW.private_sha256 IS NOT NULL AND (length(NEW.private_sha256)<>64 OR NEW.private_sha256 GLOB '*[^0-9a-f]*'))\n OR length(NEW.viewer_sha256)<>64 OR NEW.viewer_sha256 GLOB '*[^0-9a-f]*'\n OR length(NEW.thumbnail_sha256)<>64 OR NEW.thumbnail_sha256 GLOB '*[^0-9a-f]*'\n OR NEW.viewer_mime NOT IN ('image/webp','image/jpeg') OR NEW.thumbnail_mime NOT IN ('image/webp','image/jpeg')\nBEGIN SELECT RAISE(ABORT,'v2 invalid canonical photo'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_photo_post_guard",
+    "tbl_name": "family_hub_posts",
+    "sql": "CREATE TRIGGER photo_v2_photo_post_guard BEFORE INSERT ON family_hub_posts\n  WHEN NEW.photo_batch_id IS NOT NULL AND NOT EXISTS(\n   SELECT 1 FROM photo_v2_batches b WHERE b.id=NEW.photo_batch_id AND b.post_id=NEW.id\n    AND b.family_id=NEW.family_id AND b.user_id=NEW.author_user_id AND b.destination='living'\n    AND b.photo_count=(SELECT count(*) FROM photo_v2_photos p WHERE p.batch_id=b.id AND p.family_id=b.family_id))\n  BEGIN SELECT RAISE(ABORT,'v2 post requires complete canonical photo batch'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_physical_no_delete",
+    "tbl_name": "photo_v2_photos",
+    "sql": "CREATE TRIGGER photo_v2_physical_no_delete BEFORE DELETE ON photo_v2_photos BEGIN SELECT RAISE(ABORT,'v2 lifecycle reconciliation required'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_physical_no_update",
+    "tbl_name": "photo_v2_photos",
+    "sql": "CREATE TRIGGER photo_v2_physical_no_update BEFORE UPDATE ON photo_v2_photos BEGIN SELECT RAISE(ABORT,'v2 canonical photo immutable'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_post_binding_guard",
+    "tbl_name": "family_hub_posts",
+    "sql": "CREATE TRIGGER photo_v2_post_binding_guard BEFORE UPDATE OF photo_batch_id,id,family_id,author_user_id ON family_hub_posts\n  WHEN NEW.photo_batch_id IS NOT OLD.photo_batch_id OR (OLD.photo_batch_id IS NOT NULL AND\n    (NEW.id IS NOT OLD.id OR NEW.family_id IS NOT OLD.family_id OR NEW.author_user_id IS NOT OLD.author_user_id))\n  BEGIN SELECT RAISE(ABORT,'v2 post binding immutable'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_post_no_delete",
+    "tbl_name": "family_hub_posts",
+    "sql": "CREATE TRIGGER photo_v2_post_no_delete BEFORE DELETE ON family_hub_posts WHEN OLD.photo_batch_id IS NOT NULL\nBEGIN SELECT RAISE(ABORT,'v2 lifecycle reconciliation required'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_post_recovery",
+    "tbl_name": "family_hub_posts",
+    "sql": "CREATE TRIGGER photo_v2_post_recovery BEFORE UPDATE ON family_hub_posts WHEN OLD.photo_batch_id IS NOT NULL AND EXISTS(SELECT 1 FROM family_recovery_jobs WHERE source_family_id=OLD.family_id OR target_family_id=OLD.family_id)\nBEGIN SELECT RAISE(ABORT,'v2 recovery locked'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_private_insert",
+    "tbl_name": "photo_v2_private_folders",
+    "sql": "CREATE TRIGGER photo_v2_private_insert BEFORE INSERT ON photo_v2_private_folders\nWHEN NEW.state<>'allocated'\n OR EXISTS(SELECT 1 FROM family_recovery_jobs WHERE source_family_id=NEW.family_id OR target_family_id=NEW.family_id)\n OR NOT (\n  (NEW.drive_account_id IS NULL AND EXISTS(SELECT 1 FROM family_drive_connections c WHERE c.family_id=NEW.family_id AND c.root_folder_id=NEW.root_folder_id AND c.refresh_token_encrypted<>''))\n  OR (NEW.drive_account_id IS NOT NULL AND EXISTS(SELECT 1 FROM family_drive_accounts c WHERE c.family_id=NEW.family_id AND c.id=NEW.drive_account_id AND c.root_folder_id=NEW.root_folder_id AND c.refresh_token_encrypted<>''))\n )\nBEGIN SELECT RAISE(ABORT,'Invalid private folder reservation'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_private_no_delete",
+    "tbl_name": "photo_v2_private_folders",
+    "sql": "CREATE TRIGGER photo_v2_private_no_delete BEFORE DELETE ON photo_v2_private_folders\nBEGIN SELECT RAISE(ABORT,'Private folder lifecycle reconciliation required'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_private_ready",
+    "tbl_name": "photo_v2_private_folders",
+    "sql": "CREATE TRIGGER photo_v2_private_ready BEFORE UPDATE ON photo_v2_private_folders\nWHEN NEW.family_id IS NOT OLD.family_id OR NEW.drive_account_id IS NOT OLD.drive_account_id OR NEW.root_folder_id IS NOT OLD.root_folder_id OR NEW.folder_id IS NOT OLD.folder_id OR OLD.state<>'allocated' OR NEW.state<>'ready'\n OR EXISTS(SELECT 1 FROM family_recovery_jobs WHERE source_family_id=OLD.family_id OR target_family_id=OLD.family_id)\n OR NOT (\n  (OLD.drive_account_id IS NULL AND EXISTS(SELECT 1 FROM family_drive_connections c WHERE c.family_id=OLD.family_id AND c.root_folder_id=OLD.root_folder_id AND c.refresh_token_encrypted<>''))\n  OR (OLD.drive_account_id IS NOT NULL AND EXISTS(SELECT 1 FROM family_drive_accounts c WHERE c.family_id=OLD.family_id AND c.id=OLD.drive_account_id AND c.root_folder_id=OLD.root_folder_id AND c.refresh_token_encrypted<>''))\n )\nBEGIN SELECT RAISE(ABORT,'Invalid private folder transition'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_recovery_insert_guard",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE TRIGGER photo_v2_recovery_insert_guard BEFORE INSERT ON family_recovery_jobs\nWHEN EXISTS(SELECT 1 FROM photo_v2_batches b WHERE b.family_id IN (NEW.source_family_id,NEW.target_family_id))\n OR EXISTS(SELECT 1 FROM photo_v2_private_folders p WHERE p.family_id IN (NEW.source_family_id,NEW.target_family_id))\n OR EXISTS(SELECT 1 FROM hub_device_folders p WHERE p.family_id IN (NEW.source_family_id,NEW.target_family_id))\nBEGIN SELECT RAISE(ABORT,'v2 recovery reconciliation required'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_recovery_update_guard",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE TRIGGER photo_v2_recovery_update_guard BEFORE UPDATE ON family_recovery_jobs\nWHEN EXISTS(SELECT 1 FROM photo_v2_batches b WHERE b.family_id IN (OLD.source_family_id,OLD.target_family_id,NEW.source_family_id,NEW.target_family_id))\n OR EXISTS(SELECT 1 FROM photo_v2_private_folders p WHERE p.family_id IN (OLD.source_family_id,OLD.target_family_id,NEW.source_family_id,NEW.target_family_id))\n OR EXISTS(SELECT 1 FROM hub_device_folders p WHERE p.family_id IN (OLD.source_family_id,OLD.target_family_id,NEW.source_family_id,NEW.target_family_id))\nBEGIN SELECT RAISE(ABORT,'v2 recovery reconciliation required'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_ref_insert_guard",
+    "tbl_name": "photo_v2_album_refs",
+    "sql": "CREATE TRIGGER photo_v2_ref_insert_guard BEFORE INSERT ON photo_v2_album_refs\n  WHEN NOT EXISTS(SELECT 1 FROM photo_v2_photos p JOIN photo_v2_batches b ON b.id=p.batch_id AND b.family_id=p.family_id\n   JOIN family_hub_posts h ON h.id=b.post_id AND h.family_id=b.family_id AND h.deleted_at IS NULL\n   JOIN family_memory_albums a ON a.id=NEW.album_id AND a.family_id=NEW.family_id\n   WHERE p.id=NEW.photo_id AND p.family_id=NEW.family_id AND b.destination='living' AND a.deletion_state='active'\n    AND a.drive_account_id IS b.drive_account_id AND a.drive_folder_id=NEW.album_folder_id)\n  BEGIN SELECT RAISE(ABORT,'v2 album reference scope mismatch'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_ref_no_delete",
+    "tbl_name": "photo_v2_album_refs",
+    "sql": "CREATE TRIGGER photo_v2_ref_no_delete BEFORE DELETE ON photo_v2_album_refs BEGIN SELECT RAISE(ABORT,'v2 lifecycle reconciliation required'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_ref_no_update",
+    "tbl_name": "photo_v2_album_refs",
+    "sql": "CREATE TRIGGER photo_v2_ref_no_update BEFORE UPDATE ON photo_v2_album_refs BEGIN SELECT RAISE(ABORT,'v2 album reference immutable'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "photo_v2_ref_recovery_guard",
+    "tbl_name": "photo_v2_album_refs",
+    "sql": "CREATE TRIGGER photo_v2_ref_recovery_guard BEFORE INSERT ON photo_v2_album_refs\nWHEN EXISTS(SELECT 1 FROM family_recovery_jobs WHERE source_family_id=NEW.family_id OR target_family_id=NEW.family_id)\n OR NOT EXISTS(SELECT 1 FROM family_members m JOIN users u ON u.id=m.user_id WHERE m.family_id=NEW.family_id AND m.user_id=NEW.added_by AND m.status='active' AND m.role<>'guest' AND u.status='active')\nBEGIN SELECT RAISE(ABORT,'v2 reference scope or recovery'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_cache_archive",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE TRIGGER recovery_cache_archive AFTER UPDATE OF d1_access_cleaned_at ON family_recovery_jobs WHEN NEW.d1_access_cleaned_at IS NOT NULL BEGIN INSERT INTO photo_r2_pilot_archives(family_id,created_at) VALUES(NEW.source_family_id,NEW.d1_access_cleaned_at) ON CONFLICT DO NOTHING; END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_d1_access_cleanup",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE TRIGGER recovery_d1_access_cleanup BEFORE UPDATE OF d1_access_cleaned_at ON family_recovery_jobs WHEN NEW.d1_access_cleaned_at IS NOT NULL BEGIN  SELECT CASE WHEN OLD.d1_access_cleaned_at IS NOT NULL OR OLD.switched_at IS NULL OR OLD.backup_completed_at IS NULL OR OLD.state<>'verified' OR OLD.source_family_id=OLD.target_family_id  OR EXISTS(SELECT 1 FROM family_members WHERE family_id=OLD.source_family_id AND status<>'removed')  OR NOT EXISTS(SELECT 1 FROM family_members WHERE family_id=OLD.target_family_id AND user_id=OLD.user_id AND status='active' AND role<>'guest')  OR EXISTS(SELECT 1 FROM memory_upload_sessions WHERE family_id=OLD.source_family_id AND status='pending')  OR EXISTS(SELECT 1 FROM memory_delete_jobs WHERE family_id=OLD.source_family_id)  THEN RAISE(ABORT,'Recovery cleanup not ready') END;  DELETE FROM sessions WHERE family_id=OLD.source_family_id;  UPDATE invitations SET revoked_at=NEW.d1_access_cleaned_at WHERE family_id=OLD.source_family_id AND accepted_at IS NULL AND revoked_at IS NULL;  INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at)  VALUES('auth.family.hidden.'||OLD.source_family_id,'true','platform',NULL,OLD.user_id,NEW.d1_access_cleaned_at)  ON CONFLICT(key) DO UPDATE SET value_json='true',updated_at=excluded.updated_at;  INSERT INTO audit_logs(id,family_id,actor_user_id,action,target_type,target_id,created_at)  VALUES(lower(hex(randomblob(16))),OLD.source_family_id,OLD.user_id,'recovery_access_cleanup','recovery',OLD.id,NEW.d1_access_cleaned_at); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_guard_family_drive_accounts_insert",
+    "tbl_name": "family_drive_accounts",
+    "sql": "CREATE TRIGGER recovery_guard_family_drive_accounts_insert\nBEFORE INSERT ON family_drive_accounts\nWHEN (NEW.refresh_token_encrypted<>'' OR NEW.is_active<>0)\nAND EXISTS(\n SELECT 1 FROM family_recovery_jobs\n WHERE source_family_id=NEW.family_id\n AND switched_at IS NOT NULL\n)\nBEGIN\n SELECT RAISE(ABORT,'Recovered family Drive access closed');\nEND"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_guard_family_drive_accounts_update",
+    "tbl_name": "family_drive_accounts",
+    "sql": "CREATE TRIGGER recovery_guard_family_drive_accounts_update\nBEFORE UPDATE ON family_drive_accounts\nWHEN (NEW.refresh_token_encrypted<>'' OR NEW.is_active<>0)\nAND EXISTS(\n SELECT 1 FROM family_recovery_jobs\n WHERE source_family_id=NEW.family_id\n AND switched_at IS NOT NULL\n)\nBEGIN\n SELECT RAISE(ABORT,'Recovered family Drive access closed');\nEND"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_guard_family_drive_connections_insert",
+    "tbl_name": "family_drive_connections",
+    "sql": "CREATE TRIGGER recovery_guard_family_drive_connections_insert\nBEFORE INSERT ON family_drive_connections\nWHEN NEW.refresh_token_encrypted<>''\nAND EXISTS(\n SELECT 1 FROM family_recovery_jobs\n WHERE source_family_id=NEW.family_id\n AND switched_at IS NOT NULL\n)\nBEGIN\n SELECT RAISE(ABORT,'Recovered family Drive access closed');\nEND"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_guard_family_drive_connections_update",
+    "tbl_name": "family_drive_connections",
+    "sql": "CREATE TRIGGER recovery_guard_family_drive_connections_update\nBEFORE UPDATE ON family_drive_connections\nWHEN NEW.refresh_token_encrypted<>''\nAND EXISTS(\n SELECT 1 FROM family_recovery_jobs\n WHERE source_family_id=NEW.family_id\n AND switched_at IS NOT NULL\n)\nBEGIN\n SELECT RAISE(ABORT,'Recovered family Drive access closed');\nEND"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_guard_membership_insert",
+    "tbl_name": "family_members",
+    "sql": "CREATE TRIGGER recovery_guard_membership_insert\nBEFORE INSERT ON family_members\nWHEN NEW.status<>'removed'\nAND EXISTS(\n SELECT 1 FROM family_recovery_jobs\n WHERE source_family_id=NEW.family_id\n AND switched_at IS NOT NULL\n)\nBEGIN\n SELECT RAISE(ABORT,'Recovered family membership closed');\nEND"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_guard_membership_update",
+    "tbl_name": "family_members",
+    "sql": "CREATE TRIGGER recovery_guard_membership_update\nBEFORE UPDATE ON family_members\nWHEN NEW.status<>'removed'\nAND EXISTS(\n SELECT 1 FROM family_recovery_jobs\n WHERE source_family_id=NEW.family_id\n AND switched_at IS NOT NULL\n)\nBEGIN\n SELECT RAISE(ABORT,'Recovered family membership closed');\nEND"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_guard_oauth_state",
+    "tbl_name": "google_oauth_states",
+    "sql": "CREATE TRIGGER recovery_guard_oauth_state\nBEFORE INSERT ON google_oauth_states\nWHEN EXISTS(\n SELECT 1 FROM family_recovery_jobs\n WHERE source_family_id=NEW.family_id\n AND switched_at IS NOT NULL\n)\nBEGIN\n SELECT RAISE(ABORT,'Recovered family OAuth access closed');\nEND"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_family_hub_posts_delete",
+    "tbl_name": "family_hub_posts",
+    "sql": "CREATE TRIGGER recovery_lock_family_hub_posts_delete BEFORE DELETE ON family_hub_posts WHEN EXISTS (     SELECT 1 FROM family_recovery_jobs     WHERE state IN ('pending','verifying','verified')     AND source_family_id = OLD.family_id ) BEGIN     SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_family_hub_posts_insert",
+    "tbl_name": "family_hub_posts",
+    "sql": "CREATE TRIGGER recovery_lock_family_hub_posts_insert BEFORE INSERT ON family_hub_posts WHEN EXISTS (     SELECT 1 FROM family_recovery_jobs     WHERE state IN ('pending','verifying','verified')     AND source_family_id = NEW.family_id ) BEGIN     SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_family_hub_posts_update",
+    "tbl_name": "family_hub_posts",
+    "sql": "CREATE TRIGGER recovery_lock_family_hub_posts_update BEFORE UPDATE ON family_hub_posts WHEN EXISTS (     SELECT 1 FROM family_recovery_jobs     WHERE state IN ('pending','verifying','verified')     AND (         source_family_id = OLD.family_id         OR source_family_id = NEW.family_id     ) ) BEGIN     SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_family_media_delete",
+    "tbl_name": "family_media",
+    "sql": "CREATE TRIGGER recovery_lock_family_media_delete BEFORE DELETE ON family_media WHEN EXISTS(SELECT 1 FROM family_recovery_jobs WHERE state IN ('pending','verifying','verified') AND source_family_id=OLD.family_id AND metadata_purged_at IS NULL) BEGIN SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_family_media_insert",
+    "tbl_name": "family_media",
+    "sql": "CREATE TRIGGER recovery_lock_family_media_insert BEFORE INSERT ON family_media WHEN EXISTS (  SELECT 1 FROM family_recovery_jobs  WHERE state IN ('pending','verifying','verified')  AND source_family_id=NEW.family_id ) BEGIN  SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_family_media_update",
+    "tbl_name": "family_media",
+    "sql": "CREATE TRIGGER recovery_lock_family_media_update BEFORE UPDATE ON family_media WHEN EXISTS (  SELECT 1 FROM family_recovery_jobs  WHERE state IN ('pending','verifying','verified')  AND (source_family_id=OLD.family_id OR source_family_id=NEW.family_id) ) BEGIN SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_family_memory_albums_delete",
+    "tbl_name": "family_memory_albums",
+    "sql": "CREATE TRIGGER recovery_lock_family_memory_albums_delete BEFORE DELETE ON family_memory_albums WHEN EXISTS(SELECT 1 FROM family_recovery_jobs WHERE state IN ('pending','verifying','verified') AND source_family_id=OLD.family_id AND metadata_purged_at IS NULL) BEGIN SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_family_memory_albums_insert",
+    "tbl_name": "family_memory_albums",
+    "sql": "CREATE TRIGGER recovery_lock_family_memory_albums_insert BEFORE INSERT ON family_memory_albums WHEN EXISTS (  SELECT 1 FROM family_recovery_jobs  WHERE state IN ('pending','verifying','verified')  AND source_family_id=NEW.family_id ) BEGIN SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_family_memory_albums_update",
+    "tbl_name": "family_memory_albums",
+    "sql": "CREATE TRIGGER recovery_lock_family_memory_albums_update BEFORE UPDATE ON family_memory_albums WHEN EXISTS (  SELECT 1 FROM family_recovery_jobs  WHERE state IN ('pending','verifying','verified')  AND (source_family_id=OLD.family_id OR source_family_id=NEW.family_id) ) BEGIN SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_hub_post_comments_delete",
+    "tbl_name": "hub_post_comments",
+    "sql": "CREATE TRIGGER recovery_lock_hub_post_comments_delete BEFORE DELETE ON hub_post_comments WHEN EXISTS (     SELECT 1 FROM family_recovery_jobs     WHERE state IN ('pending','verifying','verified')     AND source_family_id = OLD.family_id ) BEGIN     SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_hub_post_comments_insert",
+    "tbl_name": "hub_post_comments",
+    "sql": "CREATE TRIGGER recovery_lock_hub_post_comments_insert BEFORE INSERT ON hub_post_comments WHEN EXISTS (     SELECT 1 FROM family_recovery_jobs     WHERE state IN ('pending','verifying','verified')     AND source_family_id = NEW.family_id ) BEGIN     SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_hub_post_comments_update",
+    "tbl_name": "hub_post_comments",
+    "sql": "CREATE TRIGGER recovery_lock_hub_post_comments_update BEFORE UPDATE ON hub_post_comments WHEN EXISTS (     SELECT 1 FROM family_recovery_jobs     WHERE state IN ('pending','verifying','verified')     AND (         source_family_id = OLD.family_id         OR source_family_id = NEW.family_id     ) ) BEGIN     SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_hub_post_reactions_delete",
+    "tbl_name": "hub_post_reactions",
+    "sql": "CREATE TRIGGER recovery_lock_hub_post_reactions_delete BEFORE DELETE ON hub_post_reactions WHEN EXISTS (     SELECT 1 FROM family_recovery_jobs     WHERE state IN ('pending','verifying','verified')     AND source_family_id = OLD.family_id ) BEGIN     SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_hub_post_reactions_insert",
+    "tbl_name": "hub_post_reactions",
+    "sql": "CREATE TRIGGER recovery_lock_hub_post_reactions_insert BEFORE INSERT ON hub_post_reactions WHEN EXISTS (     SELECT 1 FROM family_recovery_jobs     WHERE state IN ('pending','verifying','verified')     AND source_family_id = NEW.family_id ) BEGIN     SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_hub_post_reactions_update",
+    "tbl_name": "hub_post_reactions",
+    "sql": "CREATE TRIGGER recovery_lock_hub_post_reactions_update BEFORE UPDATE ON hub_post_reactions WHEN EXISTS (     SELECT 1 FROM family_recovery_jobs     WHERE state IN ('pending','verifying','verified')     AND (         source_family_id = OLD.family_id         OR source_family_id = NEW.family_id     ) ) BEGIN     SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_memory_upload_sessions_delete",
+    "tbl_name": "memory_upload_sessions",
+    "sql": "CREATE TRIGGER recovery_lock_memory_upload_sessions_delete BEFORE DELETE ON memory_upload_sessions WHEN EXISTS(SELECT 1 FROM family_recovery_jobs WHERE state IN ('pending','verifying','verified') AND source_family_id=OLD.family_id AND metadata_purged_at IS NULL) BEGIN SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_memory_upload_sessions_insert",
+    "tbl_name": "memory_upload_sessions",
+    "sql": "CREATE TRIGGER recovery_lock_memory_upload_sessions_insert BEFORE INSERT ON memory_upload_sessions WHEN EXISTS (  SELECT 1 FROM family_recovery_jobs  WHERE state IN ('pending','verifying','verified')  AND source_family_id=NEW.family_id ) BEGIN SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_lock_memory_upload_sessions_update",
+    "tbl_name": "memory_upload_sessions",
+    "sql": "CREATE TRIGGER recovery_lock_memory_upload_sessions_update BEFORE UPDATE ON memory_upload_sessions WHEN EXISTS (  SELECT 1 FROM family_recovery_jobs  WHERE state IN ('pending','verifying','verified')  AND (source_family_id=OLD.family_id OR source_family_id=NEW.family_id) ) BEGIN SELECT RAISE(ABORT,'Family recovery is in progress'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_mark_session_cleanup",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE TRIGGER recovery_mark_session_cleanup AFTER UPDATE OF switched_at ON family_recovery_jobs WHEN OLD.switched_at IS NULL AND NEW.switched_at IS NOT NULL BEGIN  UPDATE family_recovery_jobs  SET session_cleanup_required=1  WHERE id=NEW.id; END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_metadata_purge_apply",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE TRIGGER recovery_metadata_purge_apply AFTER UPDATE OF metadata_purged_at ON family_recovery_jobs WHEN NEW.metadata_purged_at IS NOT NULL BEGIN  DELETE FROM memory_comments WHERE family_id=NEW.source_family_id;  DELETE FROM memory_reactions WHERE family_id=NEW.source_family_id;  DELETE FROM family_media_references WHERE family_id=NEW.source_family_id;  DELETE FROM memory_upload_sessions WHERE family_id=NEW.source_family_id;  DELETE FROM family_media WHERE family_id=NEW.source_family_id;  DELETE FROM family_memory_albums WHERE family_id=NEW.source_family_id;  INSERT INTO audit_logs(id,family_id,actor_user_id,action,target_type,target_id,created_at)  VALUES(lower(hex(randomblob(16))),NEW.source_family_id,NEW.user_id,'recovery_metadata_purge','recovery',NEW.id,NEW.metadata_purged_at); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_metadata_purge_guard",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE TRIGGER recovery_metadata_purge_guard BEFORE UPDATE OF metadata_purged_at ON family_recovery_jobs WHEN NEW.metadata_purged_at IS NOT NULL BEGIN  SELECT CASE WHEN OLD.metadata_purged_at IS NOT NULL OR OLD.state<>'verified' OR OLD.source_family_id=OLD.target_family_id OR OLD.readback_completed_at IS NULL OR OLD.switched_at IS NULL OR OLD.d1_access_cleaned_at IS NULL OR OLD.r2_cleaned_at IS NULL OR OLD.live_cleaned_at IS NULL OR OLD.lease_token IS NOT NULL  OR EXISTS(SELECT 1 FROM family_members WHERE family_id=OLD.source_family_id AND status<>'removed')  OR NOT EXISTS(SELECT 1 FROM family_members WHERE family_id=OLD.target_family_id AND user_id=OLD.user_id AND status='active' AND role<>'guest')  OR EXISTS(SELECT 1 FROM memory_upload_sessions WHERE family_id=OLD.source_family_id AND status='pending')  OR EXISTS(SELECT 1 FROM memory_delete_jobs WHERE family_id=OLD.source_family_id)  OR EXISTS(SELECT 1 FROM photo_r2_pilot_objects WHERE family_id=OLD.source_family_id)  THEN RAISE(ABORT,'Recovery purge not ready') END; END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_no_new_drive_delete",
+    "tbl_name": "memory_delete_jobs",
+    "sql": "CREATE TRIGGER recovery_no_new_drive_delete BEFORE INSERT ON memory_delete_jobs WHEN EXISTS(SELECT 1 FROM family_recovery_jobs WHERE source_family_id=NEW.family_id AND state IN ('pending','verifying','verified')) BEGIN SELECT RAISE(ABORT,'Recovery snapshot locked'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_purge_drive_isolation_guard",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE TRIGGER recovery_purge_drive_isolation_guard\nBEFORE UPDATE OF metadata_purged_at ON family_recovery_jobs\nWHEN NEW.metadata_purged_at IS NOT NULL\nAND (\n OLD.drive_isolated_at IS NULL\n OR EXISTS(\n  SELECT 1 FROM family_drive_connections\n  WHERE family_id=OLD.source_family_id\n  AND refresh_token_encrypted<>''\n )\n OR EXISTS(\n  SELECT 1 FROM family_drive_accounts\n  WHERE family_id=OLD.source_family_id\n  AND (refresh_token_encrypted<>'' OR is_active<>0)\n )\n OR EXISTS(\n  SELECT 1 FROM google_oauth_states\n  WHERE family_id=OLD.source_family_id\n )\n)\nBEGIN\n SELECT RAISE(ABORT,'Drive isolation incomplete');\nEND"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_r2_completion_guard",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE TRIGGER recovery_r2_completion_guard BEFORE UPDATE OF r2_cleaned_at ON family_recovery_jobs WHEN NEW.r2_cleaned_at IS NOT NULL AND (OLD.d1_access_cleaned_at IS NULL OR EXISTS(SELECT 1 FROM photo_r2_pilot_objects WHERE family_id=OLD.source_family_id)) BEGIN SELECT RAISE(ABORT,'Cache cleanup incomplete'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_revoke_source_invitations",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE TRIGGER recovery_revoke_source_invitations\nAFTER UPDATE OF switched_at ON family_recovery_jobs\nWHEN OLD.switched_at IS NULL\nAND NEW.switched_at IS NOT NULL\nAND NEW.source_family_id<>NEW.target_family_id\nBEGIN\n UPDATE invitations\n SET revoked_at=NEW.switched_at\n WHERE family_id=NEW.source_family_id\n AND accepted_at IS NULL\n AND revoked_at IS NULL;\nEND"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_switch_atomic",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE TRIGGER recovery_switch_atomic BEFORE UPDATE OF switched_at ON family_recovery_jobs WHEN NEW.switched_at IS NOT NULL BEGIN  SELECT CASE WHEN OLD.switched_at IS NOT NULL OR OLD.state<>'verified' OR OLD.backup_completed_at IS NULL OR OLD.verified_count<>OLD.expected_count OR OLD.lease_token IS NOT NULL OR OLD.source_family_id=OLD.target_family_id  THEN RAISE(ABORT,'Recovery not ready') END;  SELECT CASE WHEN NOT EXISTS(  SELECT 1 FROM invitations i JOIN users u ON u.email=i.email  WHERE i.id=OLD.invitation_id AND u.id=OLD.user_id AND i.family_id=OLD.target_family_id AND i.role<>'guest' AND i.role<>'owner' AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>NEW.switched_at  ) OR EXISTS(SELECT 1 FROM family_profile_claims WHERE invitation_id=OLD.invitation_id)  THEN RAISE(ABORT,'Invitation unavailable') END;  SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM family_members WHERE family_id=OLD.source_family_id AND user_id=OLD.user_id AND role='owner' AND status='active')  OR EXISTS(SELECT 1 FROM family_members WHERE family_id=OLD.source_family_id AND user_id<>OLD.user_id AND status<>'removed')  OR EXISTS(SELECT 1 FROM family_members WHERE user_id=OLD.user_id AND family_id<>OLD.source_family_id AND role<>'guest' AND status<>'removed')  OR EXISTS(SELECT 1 FROM family_members WHERE user_id=OLD.user_id AND family_id=OLD.target_family_id AND status<>'removed')  OR NOT EXISTS(SELECT 1 FROM family_members WHERE family_id=OLD.target_family_id AND role='owner' AND status='active')  OR EXISTS(SELECT 1 FROM memory_upload_sessions WHERE family_id=OLD.source_family_id AND status='pending')  OR (SELECT COUNT(*) FROM family_media WHERE family_id=OLD.source_family_id)<>OLD.expected_count  THEN RAISE(ABORT,'Membership or snapshot changed') END;  UPDATE family_members SET status='removed' WHERE family_id=OLD.source_family_id AND user_id=OLD.user_id AND role='owner' AND status='active';  INSERT INTO family_members(id,family_id,user_id,role,status,created_at)  SELECT lower(hex(randomblob(16))),OLD.target_family_id,OLD.user_id,role,'active',NEW.switched_at FROM invitations WHERE id=OLD.invitation_id  ON CONFLICT(family_id,user_id) DO UPDATE SET role=excluded.role,status='active' WHERE family_members.status='removed';  UPDATE invitations SET accepted_at=NEW.switched_at WHERE id=OLD.invitation_id; END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_switch_no_cancel",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE TRIGGER recovery_switch_no_cancel BEFORE UPDATE OF state ON family_recovery_jobs WHEN OLD.switched_at IS NOT NULL AND NEW.state IN ('cancelled','blocked','pending','verifying') BEGIN SELECT RAISE(ABORT,'Membership already switched'); END"
+  },
+  {
+    "type": "trigger",
+    "name": "recovery_switch_readback_guard",
+    "tbl_name": "family_recovery_jobs",
+    "sql": "CREATE TRIGGER recovery_switch_readback_guard BEFORE UPDATE OF switched_at ON family_recovery_jobs WHEN NEW.switched_at IS NOT NULL AND OLD.readback_completed_at IS NULL BEGIN SELECT RAISE(ABORT,'Drive readback required'); END"
+  }
+]

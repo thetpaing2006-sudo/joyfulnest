@@ -1,0 +1,23 @@
+# JN-V8-008H.8.8.5 — Production frontend integration candidate
+Baseline: owner Mac 833/833 PASS after 08H884. Local only. No production configuration, migration, provisioning, deployment or real provider traffic.
+
+## Scope
+- New PHOTO_V2_UI_ENABLED defaults false. Production publish/save require this flag as well as the existing Early Access family/write gates; provisioning remains separate and mutually exclusive with writes. Existing fixture origin and UI flag cannot enable production.
+- New same-origin authenticated ui-capability route returns narrowly scoped read, Living upload, exact existing Memory album upload, and save capability. Current primary membership, schema, member permission, connection and ready registry gates are retained. Capability does not assert actual Drive ACL, R2, AI or DO readiness; actual operations retain their existing guarded runtime checks.
+- Production browser uses the authenticated capability response, not local/query/window flags. Session changes invalidate capabilities and dispose in-flight work. Production client requires explicit earlyAccess receipts and bounded/scoped media. No provider IDs/keys/EXIF or raw credentials appear in the UI.
+- Native Living Room feed attaches bounded V2 DTOs with the same canonical batch, registry, session, post author/audience and recovery predicates as gallery reads. V2 rows never masquerade as legacy family_media. Native legacy DTOs remain unchanged. Configured-family guest V2 rows filtered; Primary Family-only publishing.
+- Existing composer, photo detail, viewer and Save to Memories UI reused without redesign. No new V2 deletion/reaction/book/cover routes added. Existing V2 request pins and unchanged-draft retry retained. A capability change cannot convert an attempted V2 publication into a legacy upload.
+- Memory upload chooses V2 only for eligible JPEG-only batches (one to nine, simple captions, existing exact album pin and ready registry). Mixed batches, video, HEIC/non-JPEG, new albums, stories, long captions and larger batches retain their existing legacy path **before** any V2 attempt. Production metadata omission/trailing-payload review remains fail-closed. After any V2 attempt, retry the same pinned batch; no automatic downgrade.
+- Existing Memory album gallery displays canonical V2 photos separately from legacy media cards/actions. Album counts include canonical references and direct uploads using the same album scope authorization. Legacy Memory Book, covers, Smart Memory Election, global legacy feed counts and canonical interactions/removal remain separate; do not alias V2 IDs into those features. V2-only album cover may remain a placeholder until that integration is approved.
+- Lazy module bootstrap for exact production origin and primary user, preserving the native layout and fixture. Module singleton protects against duplicate versioned module imports. Approved design source and migration 0022 unchanged.
+
+## Verification and remaining gates
+13 added node tests, plus offline production-origin-shaped browser script. The synthetic canonical DB, Worker routes, API-shaped providers and browser client contract were tested locally. The shipped browser fixture intercepts EVERY request (service workers blocked) and must run on the owner's Mac alongside the existing 08D browser fixture. Workspace Chromium launcher could not start because its actual executable is unavailable; browser tests are NOT reported as passing here. The supplied source-only package did not contain current index.html or full stylesheets; actual native layout/browser/mobile UAT remains required.
+
+Expected owner full regression: 833 + 13 = 846 if baseline unchanged.
+
+Before deployment/activation:
+1. Owner full regression and both offline browser fixtures PASS; verify actual native UI/stylesheet loading and Mac/iPhone file selection.
+2. Review source/backup and production bindings, exact D1 schema, recovery readiness, real Geo URL/token pair, Drive, R2, DO, moderation; no existing production secrets or migration are to be changed separately.
+3. Explicit owner approval before first real folder allocation (0022 recovery interlock applies even when allocated); configure provisioning-only mode with uploads disabled, confirm reviewed route, verify actual Drive readback. Do not enable provisioning and publication together. No automatic provisioning or new UAT infrastructure.
+4. Controlled Primary Family activation and end-to-end real storage smoke test with rollback plan. After any V2 data exists, keep read/UI capability available and switch writes OFF to pause; do not roll back to a Worker that cannot read V2. No public launch approval is implied.

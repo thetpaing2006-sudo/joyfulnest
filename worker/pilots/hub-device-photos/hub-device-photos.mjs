@@ -1,6 +1,8 @@
 // JN-V8-004C2A — fixture-only device photo reservation contract.
 // No routes, network, scheduler, migrations or final publication are wired.
 import {validateHubPhotoBatch} from './hub-device-photo-policy.mjs';
+import {exactIntent,readMemoryIntent,memoryIntentInsert} from './hub-device-memory-intent.mjs';
+import {sharedMediaClaimStatements,checkSharedClaimConflict,requireSharedClaims} from './hub-device-shared-media.mjs';
 const hex=buffer=>Array.from(new Uint8Array(buffer),x=>x.toString(16).padStart(2,'0')).join('');
 const id=v=>typeof v==='string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);
 const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -31,9 +33,11 @@ async function items(db,f,b){
 }
 // driveAccountId is obtained from a trusted future storage adapter, not client JSON.
 // null denotes the existing primary connection; account identity is immutable.
-export async function reserveDevicePhotos(db,session,{requestId,driveAccountId=null,photos},clock=new Date()){
+export async function reserveDevicePhotos(db,session,{requestId,driveAccountId=null,photos,memoryIntent,sharedMedia=false},clock=new Date()){
  const [f,u]=scope(session),now=time(clock);
  assert(id(requestId)&&(driveAccountId===null||id(driveAccountId)),'Invalid reservation identifier');
+ if(memoryIntent!==undefined)assert(memoryIntent&&memoryIntent.drive_account_id===driveAccountId,'Invalid album account pin');
+ if(sharedMedia)assert(memoryIntent!==undefined,'Shared media requires album intent');
  const plan=await buildDevicePhotoPlan(photos);
  await member(db,f,u);
  const accountQuery=driveAccountId===null
@@ -46,14 +50,23 @@ export async function reserveDevicePhotos(db,session,{requestId,driveAccountId=n
  if(existing){
   const rows=await items(db,f,existing.id);
   assert(existing.state==='reserved'&&existing.expires_at>now&&existing.drive_account_id===driveAccountId&&samePlan(rows,plan),'Reservation conflict');
+  if(memoryIntent!==undefined)assert(exactIntent(await readMemoryIntent(db,f,existing.id),memoryIntent),'Reservation Memories selection changed');
+  if(sharedMedia)await requireSharedClaims(db,{...existing,family_id:f},rows);
   return {batchId:existing.id,photos:rows,reused:true};
  }
  const b=crypto.randomUUID(),expires=time(new Date(+clock+3600000));
  const rows=plan.photos.map(p=>({...p,id:crypto.randomUUID()}));
- await db.batch([
+ try{await db.batch([
   db.prepare("INSERT INTO hub_device_batches(id,family_id,user_id,request_id,drive_account_id,photo_count,total_bytes,created_at,expires_at) SELECT ?,?,?,?,?,?,?,?,? WHERE "+activeMember+" AND EXISTS("+accountQuery+")").bind(b,f,u,requestId,driveAccountId,rows.length,plan.totalBytes,now,expires,f,u,...accountArgs),
-  ...rows.map(p=>db.prepare('INSERT INTO hub_device_photos(id,batch_id,family_id,position,caption,sha256,bytes,width,height) VALUES(?,?,?,?,?,?,?,?,?)').bind(p.id,b,f,p.position,p.caption,p.sha256,p.bytes,p.width,p.height))
- ]);
+  ...(memoryIntent===undefined?[]:[memoryIntentInsert(db,f,b,memoryIntent)]),
+  ...rows.map(p=>db.prepare('INSERT INTO hub_device_photos(id,batch_id,family_id,position,caption,sha256,bytes,width,height) VALUES(?,?,?,?,?,?,?,?,?)').bind(p.id,b,f,p.position,p.caption,p.sha256,p.bytes,p.width,p.height)),
+  ...(sharedMedia?sharedMediaClaimStatements(db,f,b,driveAccountId,rows):[])
+ ]);}catch(error){
+  // The unique index, not a read-before-write race, arbitrates competing requests.
+  // A concurrent retry of the SAME request can retry that reservation normally.
+  if(sharedMedia&&!await db.prepare('SELECT id FROM hub_device_batches WHERE family_id=? AND user_id=? AND request_id=?').bind(f,u,requestId).first())await checkSharedClaimConflict(db,f,rows);
+  throw error;
+ }
  return {batchId:b,photos:await items(db,f,b),reused:false};
 }
 // Internal only. Allocate and persist the durable file identifier *before* external

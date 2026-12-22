@@ -1,0 +1,17 @@
+# Copy to a LOCAL config outside repository or an untracked file. Use the
+# Cloudflare account that already owns geo_cache, NOT the main app account.
+name = "joyfulnest-geo-api"
+main = "src/geo-service.mjs"
+compatibility_date = "2025-12-01"
+compatibility_flags = ["global_fetch_strictly_public"]
+workers_dev = true
+preview_urls = false
+# No assets binding; the six engine files use the existing remote static dataset.
+# Do not create a database or migrate schema.
+# Replace both placeholders with existing Geo-account database values.
+[[d1_databases]]
+binding = "GEO_DB"
+database_name = "EXISTING_GEO_DATABASE_NAME"
+database_id = "EXISTING_GEO_DATABASE_ID"
+
+# Set JN_GEO_SERVICE_TOKEN with Wrangler secret, never in this file.

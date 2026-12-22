@@ -5,7 +5,7 @@ import worker from './index.js';
 
 test('pilot Worker route: atomic creation, legacy compatibility, guest scope, indexed media authorization',async()=>{
  const raw=new DatabaseSync(':memory:');
- const oldCaches=globalThis.caches;
+ const oldCaches=globalThis.caches,oldFetch=globalThis.fetch;
  const pending=[];
  try{
  raw.exec(`CREATE TABLE users(id PRIMARY KEY,email,display_name,status);
@@ -85,5 +85,34 @@ test('pilot Worker route: atomic creation, legacy compatibility, guest scope, in
  assert.equal((await req(target,'GET',undefined,'owner')).status,404);
  const plain=await req(list,'POST',{body:'Legacy text'});assert.equal(plain.status,201);
  await Promise.allSettled(pending.splice(0));
- }finally{await Promise.allSettled(pending);globalThis.caches=oldCaches;raw.close();}
+ // Real Worker video post media route with synthetic Drive OAuth and range.
+ // The album is primary-only; the explicitly guest-shared post is the scope.
+ raw.exec(`CREATE TABLE family_memory_albums(id,family_id,drive_account_id);
+ CREATE TABLE family_drive_connections(family_id,refresh_token_encrypted,updated_at);
+ INSERT INTO family_memory_albums VALUES('private','f',NULL);
+ INSERT INTO family_media VALUES('clip','f','video','approved','private','dv','video/mp4','clip.mp4');
+ INSERT INTO family_hub_posts VALUES('video-post','f','o','Video','family','2026-01-01','2026-01-01',NULL);
+ INSERT INTO app_settings(key,family_id,scope,value_json) VALUES('hub.memory.video-post','f','family','"clip"'),('hub.audience.video-post','f','family','true');`);
+ env.TOKEN_ENCRYPTION_KEY='00'.repeat(32);
+ const key=await crypto.subtle.importKey('raw',new Uint8Array(32),'AES-GCM',false,['encrypt']),iv=new Uint8Array(12);
+ const sealed=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode('fixture-refresh'));
+ raw.prepare("INSERT INTO family_drive_connections VALUES('f',?,'now')").run(Buffer.from(iv).toString('hex')+'.'+Buffer.from(sealed).toString('hex'));
+ let calls=0,cacheCalls=0,revoke=false;
+ globalThis.caches={default:{match:async()=>{cacheCalls++;return null;},put:async()=>{cacheCalls++;}}};
+ globalThis.fetch=async(url,opts)=>{
+  const u=new URL(url);
+  if(u.origin==='https://oauth2.googleapis.com')return Response.json({access_token:'fixture-token',expires_in:3600});
+  assert.equal(u.origin,'https://www.googleapis.com');assert.equal(u.pathname,'/drive/v3/files/dv');
+  assert.equal(new Headers(opts.headers).get('Range'),'bytes=0-1');calls++;
+  if(revoke)raw.exec("DELETE FROM app_settings WHERE key='hub.audience.video-post'");
+  return new Response(new Uint8Array([1,2]),{status:206,headers:{'Content-Type':'video/mp4','Content-Range':'bytes 0-1/100','Content-Length':'2'}});
+ };
+ const play=role=>worker.fetch(new Request('https://fixture.test'+media+'video-post',{headers:{cookie:'jn_session='+tokens[role],Range:'bytes=0-1'}}),env,ctx);
+ let video=await play('guest');assert.equal(video.status,206,await video.clone().text());assert.equal(video.headers.get('content-range'),'bytes 0-1/100');assert.equal((await video.arrayBuffer()).byteLength,2);
+ assert.equal(cacheCalls,0);assert.equal(calls,1);
+ assert.equal((await play('other')).status,404);assert.equal(calls,1);
+ revoke=true;video=await play('guest');assert.equal(video.status,404);assert.equal(calls,2);assert.equal(cacheCalls,0);
+ assert.equal((await play('guest')).status,404);assert.equal(calls,2);
+ assert.equal((await req('/__jn_photo_v2_internal_edge/hash')).status,404);
+ }finally{await Promise.allSettled(pending);globalThis.caches=oldCaches;globalThis.fetch=oldFetch;raw.close();}
 });

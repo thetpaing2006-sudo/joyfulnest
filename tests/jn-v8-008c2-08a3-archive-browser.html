@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Joyfulnest 08A.6-local benchmark</title>
+<style>
+ :root{font:15px system-ui;color-scheme:light dark;--paper:Canvas;--line:color-mix(in srgb,CanvasText 20%,Canvas)}body{max-width:1040px;margin:auto;padding:20px;background:var(--paper);color:CanvasText}h1{font-size:clamp(1.3rem,3vw,2rem)}h2{font-size:1.1rem}p{line-height:1.5}button,input{font:inherit}button{cursor:pointer;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:Canvas;color:CanvasText}button:disabled{opacity:.5;cursor:default}.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.panel{border:1px solid var(--line);border-radius:12px;padding:16px;margin:16px 0}#status{white-space:pre-wrap;min-height:1.5em}.comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.comparison figure{margin:0}.comparison img{width:100%;max-height:400px;object-fit:contain;background:color-mix(in srgb,CanvasText 4%,Canvas)}figcaption{padding:6px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px ui-monospace,monospace}#results article{border-bottom:1px solid var(--line);padding:12px 0}label{display:block;margin:10px 0}small{display:block;line-height:1.5;opacity:.85} @media(max-width:540px){body{padding:12px}.comparison{grid-template-columns:1fr}}
+</style></head><body>
+<h1>08A.6-local — Archive, private EXIF and cache-size benchmark</h1>
+<p>Offline fixture. Photos stay in this browser. No uploads, database, or actual Joyfulnest sessions.</p>
+<section class="panel">
+ <div class="controls">
+  <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple id="pick" aria-label="Choose local test photos">
+  <button type="button" id="synthetic">Run synthetic 12MP test</button>
+  <button type="button" id="cancel" disabled>Cancel processing</button>
+  <button type="button" id="lang">မြန်မာ / English</button>
+ </div>
+ <label><input type="checkbox" id="approve"> <span id="review-label">Benchmark only: acknowledge proprietary/opaque EXIF omissions</span></label>
+ <small id="timing-note">File-picker timing includes the time selecting photos and the native hand-off. The website cannot observe the iOS checkmark timestamp. HEIF is intentionally blocked in this codec pending physical-device validation.</small>
+ <p id="status" role="status" aria-live="polite">Ready</p>
+</section>
+<section id="results" aria-label="Benchmark results"></section>
+<script type="module">
+import {prepareArchivePhoto,createPhotoPickerTiming} from '../assets/js/v8/photo-archive.mjs';
+import {inspectPrivateJpegSupplement,createPrivateJpegSupplement,verifyPrivateJpegSupplement} from '../assets/js/v8/photo-original-supplement.mjs';
+import {prepareDisplayDerivatives} from '../assets/js/v8/photo-display-derivatives.mjs';
+const $=id=>document.getElementById(id),pick=$('pick'),run=$('synthetic'),cancel=$('cancel'),results=$('results'),status=$('status'),approval=$('approve');
+const timing=createPhotoPickerTiming(),urls=new Set();let busy=false,ctl=null,my=false;
+const t=(en,mm)=>my?mm:en;
+const words={reading:['Reading file','ဖိုင်ဖတ်နေသည်'],metadata:['Checking EXIF','EXIF စစ်ဆေးနေသည်'],decoding:['Decoding photo','ဓာတ်ပုံဖတ်နေသည်'],resizing:['Resizing photo','ပုံအရွယ်အစား ပြင်နေသည်'],encoding:['Encoding JPEG','JPEG ပြုလုပ်နေသည်'],verifying:['Verifying EXIF and size','EXIF နှင့် ပုံအရွယ် စစ်နေသည်'],ready:['Ready','အဆင်သင့်']};
+function clear(){for(const u of urls)URL.revokeObjectURL(u);urls.clear();results.replaceChildren();}
+function el(tag,txt){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;}
+function setBusy(value){busy=value;pick.disabled=run.disabled=approval.disabled=value;cancel.disabled=!value;}
+function preview(blob,label){const f=el('figure'),im=el('img'),url=URL.createObjectURL(blob);urls.add(url);im.src=url;im.alt=label;f.append(im,el('figcaption',label));return f;}
+function report(original,r,index){
+ const a=el('article'),heading=el('h2','Photo '+index+' · '+r.status.toUpperCase()),p=el('pre'),comparison=el('div');comparison.className='comparison';
+ const summary={fixture:'08A.6-local',sourceFormat:r.sourceFormat,sourceKB:Math.round(r.sourceBytes/1000),archiveKB:Math.round(r.bytes/1000),archiveWidth:r.width,archiveHeight:r.height,archiveQuality:r.quality,archiveStatus:r.status,hasExif:r.hasExif,preservedTags:r.preservedTags,encoderExifRemoved:r.encoderExifRemoved,omittedCount:r.omitted.length,archiveMs:Math.round(r.timings.total),sidecarStatus:r.sourceFormat==='jpeg'?'pending':'not-jpeg',displayStatus:'pending'};
+ p.setAttribute('aria-label','Copy this summary');p.setAttribute('aria-live','polite');
+ const update=patch=>{Object.assign(summary,patch);p.textContent=JSON.stringify(summary,null,2);};
+ update({});
+ const details=el('details'),label=el('summary',t('Full archive EXIF diagnostics','Archive EXIF အသေးစိတ်')),full=el('pre',JSON.stringify({omitted:r.omitted,reviewReasons:r.reviewReasons,attempts:r.attempts,timingMs:r.timings},null,2));details.append(label,full);
+ comparison.append(preview(original,t('Original','မူရင်းပုံ')),preview(r.blob,t('Archive candidate','သိမ်းဆည်းရန်ပုံ')));
+ a.append(heading,p,comparison,details);results.append(a);return {article:a,update,summary};
+}
+function reportError(e){return String(e?.code||e?.name||'unknown-error').slice(0,120);}
+async function process(files,pickerElapsedMs=null){
+ if(busy||!files.length)return;clear();setBusy(true);ctl=new AbortController();
+ const n=Math.min(files.length,9),prefix=pickerElapsedMs===null?'':t('Picker open-to-change: ','ပုံရွေးချိန်မှ ဖိုင်ရချိန်: ')+Math.round(pickerElapsedMs)+' ms\n';
+ try{
+  for(let i=0;i<n;i++){
+   if(ctl.signal.aborted)break;
+   status.textContent=prefix+t('Preparing photo ','ပုံပြင်ဆင်နေသည် ')+(i+1)+' / '+n;
+   try{
+    const r=await prepareArchivePhoto(files[i],{signal:ctl.signal,allowOmittedMetadata:approval.checked,onProgress:p=>{
+     status.textContent=prefix+(i+1)+' / '+n+' · '+t(...(words[p.phase]||[p.phase,p.phase]))+(p.quality?' '+Math.round(p.quality*100)+'%':'');
+    }});
+    if(!ctl.signal.aborted){
+     const reportItem=report(files[i],r,i+1),a=reportItem.article,update=reportItem.update;
+     if(r.sourceFormat==='jpeg'){
+      try{
+       const started=performance.now(),src=new Uint8Array(await files[i].arrayBuffer()),out=new Uint8Array(await r.blob.arrayBuffer());
+       const detail=inspectPrivateJpegSupplement(src);
+       let summary={...detail,sidecarStatus:'no-source-exif'};
+       if(detail.payloadBytes||detail.trailingBytes){
+        if(globalThis.crypto?.subtle?.digest){
+         const data=await createPrivateJpegSupplement(src,out);
+         const verified=await verifyPrivateJpegSupplement(data,out,{source:src});
+         summary={...detail,hashVerified:true,sidecarStatus:'verified-local-roundtrip',sidecarBytes:verified.supplementBytes,sourceVerified:verified.sourceVerified};
+        }else summary={...detail,sidecarStatus:'capture-only-secure-sha256-unavailable'};
+       }
+       update(ctl.signal.aborted?{sidecarStatus:'cancelled'}:{...summary,sidecarMs:Math.round(performance.now()-started)});
+      }catch(e){update({sidecarStatus:ctl.signal.aborted?'cancelled':'error',sidecarError:reportError(e)});}
+     }
+     if(!ctl.signal.aborted){
+      try{
+       const display=await prepareDisplayDerivatives(r.blob,{allowJpegFallback:true,signal:ctl.signal,onProgress:p=>{status.textContent=prefix+(i+1)+' / '+n+' · '+t('Cache candidate: ','Cache ပုံပြင်ဆင်နေသည်: ')+(p.kind||'')+' '+p.phase;}});
+       if(!ctl.signal.aborted){
+        const view=el('div');view.className='comparison';
+        const summary={displayStatus:display.status,memoryCard:display.memoryCard,displayMs:Math.round(display.totalMs)};
+        for(const kind of ['viewer','thumbnail']){const d=display[kind];summary[kind]={width:d.width,height:d.height,bytes:d.bytes,quality:d.quality,status:d.status,mime:d.mime,fallbackReason:d.fallbackReason,removedMetadata:d.removedMetadata};}
+        update(summary);
+        view.append(preview(display.viewer.blob,t('Viewer / Memory card','ကြည့်ရှုရန် / Memory Card')),preview(display.thumbnail.blob,t('Thumbnail','ပုံအသေး')));
+        a.append(view);
+       }
+      }catch(e){update({displayStatus:ctl.signal.aborted?'cancelled':'error',displayError:reportError(e)});}
+     }
+     if(ctl.signal.aborted&&reportItem.summary.displayStatus==='pending')update({displayStatus:'cancelled'});
+    }
+   }catch(e){if(!ctl.signal.aborted){const a=el('article','Photo '+(i+1)+': '+(e.code||e.message));if(e.omitted?.length)a.append(el('pre',JSON.stringify({omitted:e.omitted},null,2)));results.append(a);}}
+  }
+  status.textContent=prefix+(ctl.signal.aborted?t('Cancelled','ရပ်ဆိုင်းထားသည်'):t('Benchmark complete','စမ်းသပ်မှု ပြီးစီးပါပြီ'))+(files.length>n?' (first '+n+' photos only)':'');
+ }finally{setBusy(false);ctl=null;}
+}
+pick.addEventListener('click',()=>timing.opened());pick.addEventListener('cancel',()=>timing.cancelled());
+pick.addEventListener('change',()=>{const files=[...pick.files],m=timing.returned(files.length);pick.value='';void process(files,m?.pickerElapsedMs??null);});
+cancel.onclick=()=>ctl?.abort();$('lang').onclick=()=>{my=!my;document.documentElement.lang=my?'my':'en';run.textContent=t('Run synthetic 12MP test','12MP စမ်းသပ်ပုံ');cancel.textContent=t('Cancel processing','ရပ်ဆိုင်းရန်');$('review-label').textContent=t('Benchmark only: acknowledge proprietary/opaque EXIF omissions','စမ်းသပ်ရန်သာ: ချန်လှပ်မည့် EXIF ကို လက်ခံမည်');};
+run.onclick=async()=>{
+ if(busy)return;setBusy(true);status.textContent=t('Generating synthetic image…','စမ်းသပ်ပုံ ဖန်တီးနေသည်…');
+ await new Promise(resolve=>setTimeout(resolve,0));
+ const c=document.createElement('canvas');c.width=4000;c.height=3000;
+ try{
+  const ctx=c.getContext('2d',{colorSpace:'srgb',alpha:false}),g=ctx.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,'#305660');g.addColorStop(.5,'#d5c7a0');g.addColorStop(1,'#476f44');ctx.fillStyle=g;ctx.fillRect(0,0,c.width,c.height);
+  // Deterministic contrasting detail, edges and text, not a real photo.
+  let seed=1234;const rand=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<40000;i++){ctx.fillStyle='rgba('+Math.round(rand()*255)+','+Math.round(rand()*255)+','+Math.round(rand()*255)+',.55)';ctx.fillRect(rand()*4000,rand()*3000,5+rand()*36,5+rand()*20);}
+  ctx.fillStyle='#ffffff';ctx.font='bold 60px system-ui';ctx.fillText('Joyfulnest archival detail · 12MP',80,180);
+  const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.99));if(!blob)throw Error('Synthetic encoding unavailable');
+  setBusy(false);void process([blob]);
+ }catch(e){status.textContent=e.message;setBusy(false);}finally{c.width=c.height=1;}
+};
+window.addEventListener('pagehide',()=>{ctl?.abort();clear();});
+</script></body></html>

@@ -1,6 +1,9 @@
 // JN-V8-004C2C. Internal publication/visibility contract, not active Worker entrypoint.
 import {buildDevicePhotoPlan,reserveDevicePhotos,sealDeviceBatch} from './hub-device-photos.mjs';
 import {HUB_PHOTO_LIMITS as L} from './hub-device-photo-policy.mjs';
+import {normalizeMemoryIntent,readMemoryIntent} from './hub-device-memory-intent.mjs';
+import {rejectRepeatedPhotoHashes,requireSharedClaims,sharedAlbumReferenceStatements} from './hub-device-shared-media.mjs';
+import {insertProvisionedAlbum,commitProvisionedAlbum} from './hub-device-new-album.mjs';
 const id=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v);
 const fail=(status,message)=>{throw Object.assign(Error(message),{status});};
 const require=(condition,status,message)=>{if(!condition)fail(status,message);};
@@ -19,24 +22,31 @@ async function rows(db,b){
 const samePlan=(a,b)=>a.length===b.length&&a.every((p,i)=>['position','caption','sha256','bytes','width','height'].every(k=>p[k]===b[i][k]));
 // Request payload is bound to actual bytes before any Drive operations. At most two
 // concurrent uploads; failed reservations remain resumable under the same requestId.
-export async function prepareDeviceBatch(db,session,{requestId,photos},runtime){
+export async function prepareDeviceBatch(db,session,{requestId,photos,memories},runtime){
  const s=await actor(db,session);member(s);
  require(id(requestId),400,'Invalid request ID');
+ const intent=normalizeMemoryIntent(memories);
+ require(runtime.memoryRouting||intent.mode==='off',503,'Save to Memories unavailable');
+ require(runtime.sharedMedia!==true||runtime.memoryRouting,503,'Shared media service unavailable');
  require(await runtime.canPost(s)===true,403,'Posting restricted');
  require(await runtime.checkWriteAllowed(s.family_id)===true,409,'Family recovery/write lock');
  let plan;try{plan=await buildDevicePhotoPlan(photos);}catch{fail(400,'Invalid compressed photos');}
+ if(runtime.sharedMedia===true)rejectRepeatedPhotoHashes(plan.photos);
  const previous=await db.prepare('SELECT * FROM hub_device_batches WHERE family_id=? AND user_id=? AND request_id=?').bind(s.family_id,s.user_id,requestId).first();
  let b,items;
  if(previous){
   b=previous;items=await rows(db,b);
   require(samePlan(items,plan.photos),409,'Reservation payload changed');
+  if(runtime.memoryRouting)await runtime.memoryRouting.validatePinned(s,memories,b,await readMemoryIntent(db,s.family_id,b.id),{allowCommittedNew:typeof runtime.newAlbumProvisioner==='function'});
+  if(runtime.sharedMedia===true)await requireSharedClaims(db,b,items);
   require(b.state==='sealed'||(b.state==='reserved'&&b.expires_at>runtime.clock().toISOString()),409,'Reservation unavailable');
   if(b.state==='sealed')return {batchId:b.id,photos:items.map(photoData),reused:true};
  }else{
   // Account is selected server-side only for NEW batches; retries use original account.
-  const a=await runtime.selectDriveAccount(s.family_id);require(a===null||id(a),503,'Drive account unavailable');
-  const r=await reserveDevicePhotos(db,s,{requestId,driveAccountId:a,photos},runtime.clock());
-  b={id:r.batchId,family_id:s.family_id};items=r.photos;
+  const memoryIntent=runtime.memoryRouting?await runtime.memoryRouting.plan(s,memories,plan.totalBytes):undefined;
+  const a=memoryIntent?memoryIntent.drive_account_id:await runtime.selectDriveAccount(s.family_id,plan.totalBytes);require(a===null||id(a),503,'Drive account unavailable');
+  const r=await reserveDevicePhotos(db,s,{requestId,driveAccountId:a,photos,memoryIntent,sharedMedia:runtime.sharedMedia===true},runtime.clock());
+  b={id:r.batchId,family_id:s.family_id,user_id:s.user_id,drive_account_id:a};items=r.photos;
  }
  let offset=0,error=null;
  async function next(){
@@ -50,6 +60,8 @@ export async function prepareDeviceBatch(db,session,{requestId,photos},runtime){
  }
  await Promise.all(Array.from({length:Math.min(L.concurrency,items.length)},next));
  if(error)fail(503,'Photo preparation failed. Retry the same batch.');
+ // Album changes during the upload cannot silently seal a stale ON intent.
+ if(runtime.memoryRouting&&intent.mode!=='off')await runtime.memoryRouting.validatePinned(s,memories,b,await readMemoryIntent(db,s.family_id,b.id));
  require(await runtime.checkWriteAllowed(s.family_id)===true,409,'Family recovery/write lock');
  require(await sealDeviceBatch(db,s,b.id,runtime.clock())===true,409,'Batch not fully verified');
  return {batchId:b.id,photos:items.map(photoData),reused:!!previous};
@@ -72,13 +84,32 @@ export async function publishDevicePost(db,session,{batchId,body,audience},runti
  const old=await retry();if(old)return old;
  const b=await db.prepare("SELECT * FROM hub_device_batches WHERE id=? AND family_id=? AND user_id=? AND state='sealed'").bind(batchId,s.family_id,s.user_id).first();
  require(b,404,'Verified batch not found');
+ let memoryIntent;
+ require(runtime.sharedMedia!==true||runtime.memoryRouting,503,'Shared media service unavailable');
+ if(runtime.memoryRouting){
+  memoryIntent=await readMemoryIntent(db,s.family_id,b.id);
+  require(memoryIntent&&(memoryIntent.mode==='off'||(runtime.sharedMedia===true&&(memoryIntent.mode==='existing'||(memoryIntent.mode==='new'&&typeof runtime.newAlbumProvisioner==='function')))),503,'Memories publication not ready');
+  if(memoryIntent.mode==='existing')await runtime.memoryRouting.validatePinned(s,{saveToMemories:true,albumId:memoryIntent.album_id},b,memoryIntent);
+ }
  const photoRows=await rows(db,b);
  require(photoRows.length===b.photo_count&&photoRows.every(p=>p.state==='verified'),409,'Incomplete photo batch');
- const postId=crypto.randomUUID(),now=runtime.clock().toISOString();
+ if(runtime.sharedMedia===true)await requireSharedClaims(db,b,photoRows);
+ const postId=crypto.randomUUID();
  try{
+  let provisioned;
+  if(memoryIntent?.mode==='new'){
+   await runtime.memoryRouting.validatePinned(s,{saveToMemories:true,albumName:memoryIntent.album_name},b,memoryIntent);
+   provisioned=await runtime.newAlbumProvisioner(s,b,memoryIntent);
+   require(await runtime.canPost(s)===true,403,'Posting restricted');
+  }
+  require(await runtime.checkWriteAllowed(s.family_id)===true,409,'Family recovery/write lock');
+  const now=runtime.clock().toISOString();
   await db.batch([
    db.prepare("INSERT INTO family_hub_posts(id,family_id,author_user_id,body,visibility,created_at,updated_at) VALUES(?,?,?,?,'family',?,?)").bind(postId,s.family_id,s.user_id,body.trim(),now,now),
+   ...(provisioned?[insertProvisionedAlbum(db,b,memoryIntent,provisioned,now)]:[]),
+   ...(runtime.sharedMedia===true&&memoryIntent?.mode!=='off'&&memoryIntent?sharedAlbumReferenceStatements(db,b,memoryIntent,photoRows,provisioned):[]),
    db.prepare("INSERT INTO hub_device_posts(post_id,family_id,batch_id,payload_hash) VALUES(?,?,?,?)").bind(postId,s.family_id,batchId,payload),
+   ...(provisioned?[commitProvisionedAlbum(db,b,provisioned)]:[]),
    ...(audience==='guests'?[db.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,'true','family',?,?,?)").bind('hub.audience.'+postId,s.family_id,s.user_id,now)]:[]),
    db.prepare("INSERT INTO event_outbox(id,family_id,actor_user_id,event_type,resource_id,created_at,available_at) VALUES(?,?,?,'family_post',?,?,?)").bind(crypto.randomUUID(),s.family_id,s.user_id,postId,now,now)
   ]);

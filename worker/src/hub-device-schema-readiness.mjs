@@ -1,0 +1,22 @@
+// 07B: fail closed on altered SQL definitions, missing indexes, or schema errors.
+// Reads only. Exact SQL is intentional: any different definition requires review,
+// even if it is functionally similar. This is not a migration or approval.
+import {sharedSchemaManifest} from './hub-device-schema-manifest.mjs';
+const names=Object.keys(sharedSchemaManifest);
+const encode=new TextEncoder();
+const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+export async function verifySharedSchema(db){
+ try{
+  const {results=[]}=await db.prepare(`SELECT type,name,tbl_name,sql FROM sqlite_schema
+   WHERE name IN (SELECT value FROM json_each(?)) ORDER BY name`).bind(JSON.stringify(names)).all();
+  if(results.length!==names.length)return false;
+  const seen=new Set();
+  for(const r of results){
+   if(!Object.hasOwn(sharedSchemaManifest,r.name)||seen.has(r.name)||typeof r.sql!=='string')return false;
+   seen.add(r.name);
+   const definition=JSON.stringify([r.type,r.name,r.tbl_name,r.sql.replace(/\r\n/g,'\n').trim()]);
+   if(hex(await crypto.subtle.digest('SHA-256',encode.encode(definition)))!==sharedSchemaManifest[r.name])return false;
+  }
+  return true;
+ }catch{return false;}
+}

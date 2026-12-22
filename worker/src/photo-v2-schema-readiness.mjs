@@ -1,0 +1,70 @@
+import {
+  photoV2SchemaManifest
+} from './photo-v2-schema-manifest.mjs';
+
+import {
+  photoV2DependencyManifest
+} from './photo-v2-dependency-manifest.mjs';
+
+const manifest = Object.freeze({
+  ...photoV2DependencyManifest,
+  ...photoV2SchemaManifest
+});
+
+const names = Object.freeze(Object.keys(manifest).sort());
+const encode = new TextEncoder();
+
+const hex = bytes =>
+  Array.from(
+    new Uint8Array(bytes),
+    n => n.toString(16).padStart(2, '0')
+  ).join('');
+
+export async function verifyPhotoV2Schema(db) {
+  try {
+    if (!db || typeof db.prepare !== 'function') {
+      return false;
+    }
+
+    const response = await db.prepare(`
+      SELECT type, name, tbl_name, sql
+      FROM sqlite_schema
+      WHERE name IN (
+        SELECT value FROM json_each(?)
+      )
+      ORDER BY name
+    `).bind(JSON.stringify(names)).all();
+
+    if (response?.success === false) return false;
+
+    const results = response?.results;
+
+    if (!Array.isArray(results)) return false;
+    if (results.length !== names.length) return false;
+
+    const seen = new Set();
+
+    for (const row of results) {
+      if (!row || typeof row.name !== 'string') return false;
+      if (!Object.hasOwn(manifest, row.name)) return false;
+      if (seen.has(row.name)) return false;
+      if (typeof row.sql !== 'string') return false;
+
+      seen.add(row.name);
+
+      const digest = hex(
+        await crypto.subtle.digest(
+          'SHA-256',
+          encode.encode(row.sql)
+        )
+      );
+
+      if (digest !== manifest[row.name]) return false;
+    }
+
+    return seen.size === names.length;
+
+  } catch {
+    return false;
+  }
+}

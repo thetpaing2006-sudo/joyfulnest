@@ -1,0 +1,142 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {migratedFixture} from './photo-v2-0022-double.mjs';
+import {createRecoveryReconciliationCleanup,handleRecoveryReconciliation} from '../worker/src/photo-v2-recovery-cleanup.mjs';
+import {photoKey} from '../worker/src/photo-r2-pilot.js';
+const now='2026-12-21T00:00:00.000Z';
+const origin='https://joyfulnest.life', base=origin+'/api/family/recovery-reconciliation/';
+function setup(t){
+ const {db,wrap}=migratedFixture(t);
+ const run=(sql,...params)=>db.prepare(sql).run(...params);
+ for(const f of ['target','source','cancel_source','other_target','other_source'])run('INSERT INTO families(id,name,created_at) VALUES(?,?,?)',f,f,now);
+ for(const u of ['owner','member','canceluser','otherowner','othermember'])run('INSERT INTO users(id,email,display_name,password_hash,password_salt,created_at) VALUES(?,?,?,?,?,?)',u,u+'@example.test',u,'synthetic','synthetic',now);
+ for(const [f,u,r,s] of [['target','owner','owner','active'],['target','member','parent','active'],['source','member','owner','removed'],['cancel_source','canceluser','owner','active'],['other_target','otherowner','owner','active'],['other_target','othermember','parent','active'],['other_source','othermember','owner','removed']])run('INSERT INTO family_members(id,family_id,user_id,role,status,created_at) VALUES(?,?,?,?,?,?)',f+u,f,u,r,s,now);
+ for(const [f,u,r] of [['target','owner','owner'],['target','member','parent'],['other_target','otherowner','owner']])run('INSERT INTO sessions(id,user_id,family_id,token_hash,expires_at,created_at) VALUES(?,?,?,?,?,?)',u+'session',u,f,u+'token','2099-01-01T00:00:00.000Z',now);
+ for(const [f,u] of [['source','member'],['other_source','othermember']]){
+  run('INSERT INTO family_memory_albums(id,family_id,name,drive_folder_id,created_at,updated_at) VALUES(?,?,?,?,?,?)',f+'album',f,'Album',f+'folder',now,now);
+  run("INSERT INTO family_media(id,family_id,uploaded_by,drive_file_id,album_id,file_name,mime_type,media_type,moderation_status,created_at,updated_at) VALUES(?,?,?,?,?,?,'image/jpeg','image','approved',?,?)",f+'media',f,u,f+'drive',f+'album','image.jpg',now,now);
+ }
+ for(const [j,source,target,u,inviter,state] of [['job','source','target','member','owner','verified'],['cancel','cancel_source','target','canceluser','owner','cancelled'],['other','other_source','other_target','othermember','otherowner','verified']]){
+  const switched=state==='verified'?now:null;
+  run('INSERT INTO invitations(id,family_id,email,role,token_hash,invited_by,expires_at,accepted_at,created_at) VALUES(?,?,?,?,?,?,?,?,?)',j,target,u+'@example.test','parent',j+'hash',inviter,'2099-01-01T00:00:00.000Z',switched,now);
+  run(`INSERT INTO family_recovery_jobs(id,invitation_id,user_id,source_family_id,target_family_id,state,expected_count,verified_count,available_at,created_at,updated_at,backup_completed_at,readback_completed_at,switched_at,live_cleaned_at,drive_isolated_at,session_cleanup_required,session_cleaned_at)
+   VALUES(?,?,?,?,?,?,1,1,?,?,?,?,?,?,?,?,?,?)`,j,j,u,source,target,state,now,now,now,now,now,switched,switched,switched,switched?1:0,switched);
+ }
+ const objects=new Set(),deleted=[];
+ for(const f of ['source','other_source'])for(const kind of ['thumbnail','viewer']){
+  const key=photoKey(f,f+'media',kind,f+'drive');objects.add(key);
+  run("INSERT INTO photo_r2_pilot_objects(object_key,family_id,media_id,kind,bytes,drive_file_id,state,expires_at) VALUES(?,?,?,?,10,?,'ready',9999999999999)",key,f,f+'media',kind,f+'drive');
+ }
+ const PHOTOS={async delete(key){deleted.push(key);objects.delete(key);},async head(key){return objects.has(key)?{key}:null;}};
+ const env={DB:wrap,PHOTOS,APP_ORIGIN:origin,PHOTO_V2_RECONCILIATION_ENABLED:'true',PHOTO_V2_RECONCILIATION_FAMILY_ID:'target',PHOTO_V2_EARLY_ACCESS:'false',PHOTO_V2_WRITES_ENABLED:'false',PHOTO_V2_PROVISIONING_ENABLED:'false',PHOTO_V2_UI_ENABLED:'false',PHOTO_V2_FAMILY_ID:''};
+ const session={user_id:'owner',family_id:'target',session_id:'ownersession',role:'owner'};
+ const service=()=>createRecoveryReconciliationCleanup({env,session});
+ const planAndExecute=async()=>{const s=service(),p=await s.plan();return s.execute({token:p.token,acknowledgement:p.acknowledgement});};
+ const job=()=>db.prepare("SELECT * FROM family_recovery_jobs WHERE id='job'").get();
+ return {db,wrap,env,session,service,planAndExecute,job,objects,deleted,run};
+}
+test('R2B default OFF, mutually exclusive modes, wrong family/role',t=>{
+ const {env,session}=setup(t);
+ for(const change of [{PHOTO_V2_RECONCILIATION_ENABLED:'false'},{PHOTO_V2_WRITES_ENABLED:'true'},{PHOTO_V2_UI_ENABLED:'true'},{PHOTO_V2_PROVISIONING_ENABLED:'true'},{PHOTO_V2_EARLY_ACCESS:'true'},{PHOTO_V2_FAMILY_ID:'target'},{FAMILY_RECOVERY_CLEANUP_ENABLED:'true'},{FAMILY_RECOVERY_PURGE_ENABLED:'true'}])assert.throws(()=>createRecoveryReconciliationCleanup({env:{...env,...change},session}),/cleanup-disabled/);
+ for(const change of [{role:'parent'},{family_id:'other_target'}])assert.throws(()=>createRecoveryReconciliationCleanup({env,session:{...session,...change}}),/cleanup-denied/);
+});
+test('R2B plan is scoped and does not mutate; canceled invite status only',async t=>{
+ const {service,job,deleted}=setup(t);
+ const p=await service().plan();assert.equal(p.action,'close-source-access');assert.equal(p.summary.length,2);assert.equal(p.summary.find(x=>x.state==='cancelled').invitation,'open');
+ assert.equal(job().d1_access_cleaned_at,null);assert.equal(deleted.length,0);assert.equal(p.j,undefined);assert.equal(p.cache,undefined);assert.equal(JSON.stringify(p).includes('source-flow'),false);
+});
+test('R2B exact reviewed D1 access closure then cache deletion and readback, metadata and other family preserved',async t=>{
+ const {planAndExecute,job,db,deleted,objects}=setup(t);
+ assert.deepEqual(await planAndExecute(),{action:'close-source-access',completed:true});
+ assert.ok(job().d1_access_cleaned_at);assert.equal(deleted.length,0);
+ assert.equal(db.prepare("SELECT count(*) n FROM photo_r2_pilot_archives WHERE family_id='source'").get().n,1);
+ const r=await planAndExecute();assert.deepEqual(r,{action:'delete-source-cache',deleted:2,completed:true});
+ assert.ok(job().r2_cleaned_at);assert.equal(job().metadata_purged_at,null);
+ assert.equal(db.prepare("SELECT count(*) n FROM family_media WHERE family_id='source'").get().n,1);
+ assert.equal(db.prepare("SELECT count(*) n FROM family_memory_albums WHERE family_id='source'").get().n,1);
+ assert.equal(db.prepare('SELECT count(*) n FROM family_recovery_jobs').get().n,3);
+ assert.equal(db.prepare("SELECT d1_access_cleaned_at FROM family_recovery_jobs WHERE id='other'").get().d1_access_cleaned_at,null);
+ assert.equal(db.prepare("SELECT revoked_at FROM invitations WHERE id='cancel'").get().revoked_at,null);
+ assert.equal(objects.size,2);assert.ok(deleted.every(k=>k.startsWith('families/source/')));
+ assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
+});
+test('R2B exact plan confirmation required and stale token denied',async t=>{
+ const {service,planAndExecute,job}=setup(t);
+ const p=await service().plan();await assert.rejects(()=>service().execute({token:p.token,acknowledgement:'yes'}),/cleanup-confirmation-required/);
+ await planAndExecute();await assert.rejects(()=>service().execute(p),/cleanup-confirmation-required/);
+ await assert.rejects(()=>service().execute({token:p.token,acknowledgement:p.acknowledgement}),/cleanup-plan-changed/);
+ assert.ok(job().d1_access_cleaned_at);
+});
+test('R2B lost owner session stops writes',async t=>{
+ const {service,db,job}=setup(t);const p=await service().plan();db.exec("DELETE FROM sessions WHERE id='ownersession'");
+ await assert.rejects(()=>service().execute({token:p.token,acknowledgement:p.acknowledgement}),/cleanup-denied/);
+ assert.equal(job().d1_access_cleaned_at,null);
+});
+test('R2B corrupt cache key stops without R2 operation',async t=>{
+ const {planAndExecute,service,db,deleted}=setup(t);await planAndExecute();
+ db.exec("UPDATE photo_r2_pilot_objects SET object_key='wrong-key' WHERE family_id='source' AND kind='viewer'");
+ const p=await service().plan();assert.equal(p.action,null);assert.equal(p.reason,'cache-identity-unverified');assert.equal(deleted.length,0);
+});
+test('R2B pending writer and ambiguous deletion keep claim and never certify completion',async t=>{
+ const {planAndExecute,service,db,job,env,deleted}=setup(t);await planAndExecute();
+ db.exec("UPDATE photo_r2_pilot_objects SET state='pending' WHERE family_id='source' AND kind='viewer'");
+ const p=await service().plan();assert.equal(p.reason,'cache-writer-or-delete-lease-active');
+ db.exec("UPDATE photo_r2_pilot_objects SET state='ready' WHERE family_id='source' AND kind='viewer'");
+ env.PHOTOS.head=async()=>({key:'still present'});
+ const r=await planAndExecute();assert.equal(r.completed,false);assert.equal(r.reason,'cache-delete-unverified');
+ assert.equal(job().r2_cleaned_at,null);assert.equal(db.prepare("SELECT count(*) n FROM photo_r2_pilot_objects WHERE family_id='source' AND state='deleting'").get().n,1);assert.equal(deleted.length,1);
+});
+test('R2B real route gates default OFF, origin, exact owner and verified schema',async t=>{
+ const {env,session}=setup(t);
+ const mk=(path='plan',headerOrigin=origin,body={})=>new Request(base+path,{method:'POST',headers:{Origin:headerOrigin,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ assert.equal((await handleRecoveryReconciliation(mk(),{...env,PHOTO_V2_RECONCILIATION_ENABLED:'false'},async()=>session)).status,404);
+ assert.equal((await handleRecoveryReconciliation(mk('plan','https://other.test'),env,async()=>session)).status,403);
+ assert.equal((await handleRecoveryReconciliation(mk(),env,async()=>null)).status,401);
+ assert.equal((await handleRecoveryReconciliation(mk(),env,async()=>({...session,role:'parent'}))).status,403);
+ const ok=await handleRecoveryReconciliation(mk(),env,async()=>session);assert.equal(ok.status,200);assert.equal((await ok.json()).action,'close-source-access');
+ assert.equal((await handleRecoveryReconciliation(mk('step',origin,{}),env,async()=>session)).status,400);
+});
+test('R2B additional recovery touching source prevents closure and leaves metadata intact',async t=>{
+ const {service,db,job,run}=setup(t);
+ run("INSERT INTO family_recovery_jobs(id,invitation_id,user_id,source_family_id,target_family_id,state,expected_count,available_at,created_at,updated_at) VALUES('extra','extra','member','other_extra','source','pending',0,?,?,?)",now,now,now);
+ const p=await service().plan();assert.equal(p.action,null);assert.equal(p.reason,'verified-job-not-eligible');
+ assert.equal(job().d1_access_cleaned_at,null);assert.equal(db.prepare("SELECT count(*) n FROM family_media WHERE family_id='source'").get().n,1);
+});
+test('R2B preexisting target V2 registry prevents cleanup',async t=>{
+ // Simulate preexisting registry in an unrelated family without recovery first;
+ // exact 0022 prohibits creating it for target with incoming jobs.
+ const {db,service,job,run}=setup(t);
+ db.exec("DROP TRIGGER hub_device_folders_insert_guard"); // synthetic inconsistent fixture only
+ run("INSERT INTO hub_device_folders VALUES('target',NULL,'root','folder','allocated')");
+ const p=await service().plan();
+ assert.equal(p.action,null);assert.equal(p.reason,'verified-job-not-eligible');assert.equal(job().d1_access_cleaned_at,null);
+});
+
+function archivePredecessor(db){
+ db.exec("UPDATE family_recovery_jobs SET source_family_id='source',user_id='member',invitation_id='cancelled:job:cancel:job' WHERE id='cancel'");
+}
+test('R2B-R1 exact archived cancelled predecessor permits source closure only, preserves both jobs',async t=>{
+ const {db,service,planAndExecute,job,deleted}=setup(t);
+ archivePredecessor(db);
+ const p=await service().plan();assert.equal(p.action,'close-source-access');assert.equal(p.summary.find(x=>x.state==='cancelled').invitation,'superseded');
+ await planAndExecute();await planAndExecute();
+ assert.ok(job().d1_access_cleaned_at);assert.ok(job().r2_cleaned_at);
+ const old=db.prepare("SELECT state,invitation_id,switched_at,d1_access_cleaned_at FROM family_recovery_jobs WHERE id='cancel'").get();
+ assert.equal(old.state,'cancelled');assert.equal(old.invitation_id,'cancelled:job:cancel:job');assert.equal(old.switched_at,null);assert.equal(old.d1_access_cleaned_at,null);
+ assert.equal(deleted.length,2);assert.equal(db.prepare("SELECT count(*) n FROM family_media WHERE family_id='source'").get().n,1);
+ // 0022 still blocks target canonical registry allocations.
+ db.exec("INSERT INTO family_drive_connections(family_id,refresh_token_encrypted,root_folder_id,connected_at,updated_at) VALUES('target','synthetic','root','a','a')");
+ assert.throws(()=>db.exec("INSERT INTO hub_device_folders VALUES('target',NULL,'root','folder','allocated')"),/Invalid folder reservation/);
+});
+test('R2B-R1 arbitrary same-source cancelled history, not exact archived successor, still blocked',async t=>{
+ const {db,service,job}=setup(t);
+ archivePredecessor(db);db.exec("UPDATE family_recovery_jobs SET invitation_id='unrelated-cancelled' WHERE id='cancel'");
+ const p=await service().plan();assert.equal(p.action,null);assert.equal(p.reason,'verified-job-not-eligible');assert.equal(job().d1_access_cleaned_at,null);
+});
+test('R2B-R1 predecessor lease or ambiguous cleanup evidence blocks',async t=>{
+ const {db,service,job}=setup(t);
+ archivePredecessor(db);db.exec("UPDATE family_recovery_jobs SET lease_token='unexpected' WHERE id='cancel'");
+ assert.equal((await service().plan()).action,null);assert.equal(job().d1_access_cleaned_at,null);
+ db.exec("UPDATE family_recovery_jobs SET lease_token=NULL,readback_completed_at=NULL WHERE id='cancel'");
+ assert.equal((await service().plan()).action,null);assert.equal(job().d1_access_cleaned_at,null);
+});

@@ -1,0 +1,37 @@
+/* Local V8-008A host and light-DOM slot bridge. Approved stylesheet stays unmodified. */
+@font-face{font-family:"JN Marcellus";src:url("../v8/fonts/Marcellus-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"JN Manrope";src:url("../v8/fonts/Manrope-Variable.ttf") format("truetype");font-weight:200 800;font-display:swap}
+@font-face{font-family:"JN Pauklay";src:url("../v8/fonts/MyanmarPauklay.ttf") format("truetype");font-weight:400;font-display:swap}
+#jn-approved-living-room[hidden]{display:none!important}
+#familyHubPage[data-jn-approved-living]>.hub-heading,
+#familyHubPage[data-jn-approved-living]>.hub-layout>.hub-sidebar,
+#familyHubPage[data-jn-approved-living]>.hub-topbar>.portal-breadcrumb{display:none!important}
+#familyHubPage[data-jn-approved-living]>.hub-topbar{justify-content:flex-end!important}
+#familyHubPage[data-jn-approved-living]>.hub-layout{display:block!important;min-width:0}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room{display:block;width:100%;min-width:0}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room>.hub-feed-column{width:100%;max-width:none;margin:0;min-width:0}
+
+/* V8-008B: light-DOM adaptation of V7.21/V7.22/V7.25 approved tokens.
+   Native controls stay in place; never apply the preview's mock interaction hiding rules. */
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room .hub-feed-column{gap:18px;color:var(--text);font-family:var(--sans)}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room :is(.hub-composer,.hub-compose-editor,.hub-post){background:var(--surface-solid);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0;box-sizing:border-box;box-shadow:none;color:var(--text)}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room .hub-composer{margin:0}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room .hub-feed{gap:18px;min-width:0;overflow:visible;padding:0}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room .hub-feed-heading{margin:0;align-items:center;flex-wrap:wrap;gap:8px}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room .hub-feed-heading h2{font-family:var(--serif);font-size:24px}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room :is(.hub-composer-copy strong,.hub-post-header strong){font-size:15px;overflow-wrap:anywhere}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room :is(.hub-composer-copy span,.hub-post-header small,.hub-post-privacy,.hub-post-actions small,.hub-post-status){font-size:12px;color:var(--muted-dark)}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room .hub-post-header{flex-wrap:wrap;gap:10px}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room .hub-post-header>div:nth-child(2){flex:1;min-width:0}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room .hub-post-text{font:15px/1.8 var(--sans);color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room .hub-post-privacy{border:1px solid var(--line);border-radius:999px;padding:4px 8px;overflow-wrap:anywhere}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room #hubPostDraft{width:100%;box-sizing:border-box;min-height:64px;max-height:180px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:transparent;color:inherit;font:15px/1.6 var(--sans)}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room label[for="hubPostAudience"]{font-size:12px;display:inline-block;margin:12px 8px 8px 0}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room #hubPostAudience{max-width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface-solid);color:inherit;font:inherit;padding:6px}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room :is(.hub-compose-editor-actions,.hub-post-actions){flex-wrap:wrap;gap:8px}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room :is(.hub-compose-button,.hub-submit-post,.hub-cancel-compose,.jn-hub-interactions button){min-height:44px;min-width:44px;font-size:13px;padding:0 14px;border-radius:22px}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room :is(.hub-compose-button,.hub-submit-post){width:auto;height:auto;opacity:1;background:linear-gradient(145deg,#f4dfad,#c6a05b);color:#352810;border:1px solid #c6a05b}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room .hub-submit-post:disabled{opacity:.45;cursor:not-allowed}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room .jn-hub-interactions{margin-top:16px;border-top:1px solid var(--line);padding-top:10px;overflow-wrap:anywhere}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room .jn-hub-interactions [aria-pressed=true]{color:#c58b65}
+#familyHubPage[data-jn-approved-living] #jn-approved-living-room :is(button,select,textarea):focus-visible{outline:2px solid #bd9855;outline-offset:3px}

@@ -1,12 +1,12 @@
+import {geoConfigured,requestGeoLocation} from "./geo-client.mjs";
 import {storagePolicy} from "./storage-policy.js";
 import { isAppearanceAdmin } from "./platform-appearance.js";
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const prefix=(kind,family)=>"memory_metadata:"+kind+":"+family+":";
 const featureKey=family=>"feature:memory_intelligence:"+family;
 const geoKey=family=>"feature:memory_place_lookup:"+family;
-const GEO_LIMIT=500;
 export async function placeLookupEnabled(env,family){return Boolean(placeLookupConfigured(env)&&await getSetting(env,family,geoKey(family))===true)}
-export function placeLookupConfigured(env){return Boolean(String(env.GEOAPIFY_API_KEY||"").trim())}
+export function placeLookupConfigured(env){return geoConfigured(env)}
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 export const cleanLocation=v=>typeof v==="string"?v.trim().slice(0,250):"";
 export function cleanPlaceArea(parts){
@@ -58,44 +58,25 @@ export async function readMemoryMetadataMap(env,family,kind,ids){
  for(const row of rows.results||[]){try{result.set(row.key.slice(base.length),JSON.parse(row.value_json))}catch{}}}
  return result;
 }
-// Never send the image, user, family, date or caption to the provider.
+// Preserve platform/family opt-in. Central Geo D1 owns cache and no legacy
+// Geoapify request or per-family place cache is written by this path.
 async function requestPlace(env,lat,lon,fetcher=fetch){
- const key=String(env.GEOAPIFY_API_KEY||"").trim();
- if(!key)return {status:"key_missing"};
- if(!/^[a-zA-Z0-9_-]+$/.test(key))return {status:"key_invalid_format"};
- const day=new Date().toISOString().slice(0,10),now=new Date().toISOString();
  const policy=await storagePolicy(env);if(!policy.geoEnabled)return {status:"lookup_off"};
- const quota=await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_at) VALUES (?,'1','platform',NULL,?) ON CONFLICT(key) DO UPDATE SET value_json=CAST(CAST(value_json AS INTEGER)+1 AS TEXT),updated_at=excluded.updated_at WHERE scope='platform' AND family_id IS NULL AND CAST(value_json AS INTEGER)<?").bind("platform.geoapify.daily:"+day,now,policy.geoDay).run();
- if(!quota.meta?.changes)return {status:"daily_limit"};
- const url=new URL("https://api.geoapify.com/v1/geocode/reverse");
- url.search=new URLSearchParams({lat:String(lat),lon:String(lon),format:"json",lang:"en",apiKey:key}).toString();
- let response;try{const ac=new AbortController();const timer=setTimeout(()=>ac.abort(),7000);try{response=await fetcher(url.toString(),{signal:ac.signal,headers:{Accept:"application/json"}})}finally{clearTimeout(timer)}}catch{return {status:"network_error"}}
- if(!response.ok)return {status:response.status===401||response.status===403?"key_rejected":response.status===429?"provider_limit":response.status===400?"bad_request":"provider_error",httpStatus:response.status};
- let payload;try{payload=await response.json()}catch{return {status:"invalid_response"}}
- const result=payload?.results?.[0]||payload?.features?.[0]?.properties;if(!result)return {status:"no_match"};
- const name=formatAutomaticPlace(result);
- if(!name)return {status:"no_match"};
- return {status:"resolved",place:{name,area:"",source:"geoapify"}};
+ return requestGeoLocation(env,lat,lon,fetcher);
 }
 export async function resolvePhotoPlace(env,family,data,fetcher=fetch,report=()=>{}){
  if(!data||data.locationHidden){report("hidden");return false}
+ if(data.manualLocation){report("manual");return false}
  if(data.photoLocation){report("already_named");return false}
- if(data.manualLocation&&data.photoLocation){report("manual");return false}
  if(!Number.isFinite(data.latitude)||!Number.isFinite(data.longitude)||Math.abs(data.latitude)>90||Math.abs(data.longitude)>180){report("no_gps");return false}
  if(!await memoryIntelligenceEnabled(env,family)){report("feature_off");return false}
- if(!placeLookupConfigured(env)){report("key_missing");return false}
- if(!await placeLookupEnabled(env,family)){report("lookup_off");return false}
- // Area-level labels only: reuse a roughly 100m grid, not each camera GPS point.
- const lat=data.latitude.toFixed(3),lon=data.longitude.toFixed(3);
- const cacheKey=prefix("place",family)+lat+":"+lon;
- let cached=await getSetting(env,family,cacheKey);
- if(cached?.noMatchUntil>Date.now()){report("no_match");return false;}
- if(!cached?.name){
-  const result=await requestPlace(env,lat,lon,fetcher);
-  if(!result.place){if(result.status==="no_match")await writeSetting(env,family,cacheKey,{noMatchUntil:Date.now()+86400000});report(result.status);return false}
-  cached=result.place;await writeSetting(env,family,cacheKey,cached);
+ if(!await placeLookupConfigured(env)){
+  report(env.JN_GEO_SERVICE_URL&&env.JN_GEO_SERVICE_TOKEN?"key_invalid_format":"key_missing");return false
  }
- data.photoLocation=cached.area?cleanPlaceArea(String(cached.area).split(",")):cached.name;data.locationArea="";data.manualLocation=false;data.locationSource="geoapify";report("resolved");return true;
+ if(!await placeLookupEnabled(env,family)){report("lookup_off");return false}
+ const result=await requestPlace(env,data.latitude,data.longitude,fetcher);
+ if(!result.place){report(result.status);return false}
+ data.photoLocation=result.place.name;data.locationArea="";data.manualLocation=false;data.locationSource=result.place.source;report("resolved");return true;
 }
 export async function importDriveMetadata(env,session,media,raw,{allowLocation=false,report=()=>{}}={}){
  const parsed=extractDriveMetadata(raw);const data=await readMemoryMetadata(env,session.family_id,"photo",media.id);
@@ -124,7 +105,7 @@ export async function getAdminMemoryAccess(request,env,session){
  const f=await env.DB.prepare("SELECT id FROM families WHERE id=?").bind(body.familyId).first();
  if(!f)return reply({error:"Family not found."},404);
  const enabled=typeof body.enabled==="boolean"?body.enabled:await memoryIntelligenceEnabled(env,f.id);
- if(body.placeLookup===true&&(!enabled||!placeLookupConfigured(env)))return reply({error:"Enable Memory Intelligence and configure the Geoapify Worker secret first."},400);
+ if(body.placeLookup===true&&(!enabled||!placeLookupConfigured(env)))return reply({error:"Enable Memory Intelligence and configure the Joyfulnest Geo service first."},400);
  if(typeof body.enabled==="boolean")await writeSetting(env,f.id,featureKey(f.id),enabled);
  if(typeof body.placeLookup==="boolean")await writeSetting(env,f.id,geoKey(f.id),body.placeLookup);
  if(!enabled)await writeSetting(env,f.id,geoKey(f.id),false);

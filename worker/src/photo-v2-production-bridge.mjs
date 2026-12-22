@@ -1,0 +1,162 @@
+// 08H.8.8.3B: default-off, primary-family-only production bridge candidate.
+// Separate from the reserved .test fixture. Provisioning is explicitly gated.
+import {decodePhotoTransportWireV2} from '../../assets/js/v8/photo-transport-wire-v2.mjs';
+import {inspectRasterHeader} from '../../assets/js/v8/photo-archive.mjs';
+import {inspectPrivateJpegEnvelope,cleanMetadataFreeDisplayJpeg} from '../../assets/js/v8/photo-exif.mjs';
+import {createPhotoV2CacheReader} from '../pilots/hub-device-photos/photo-provider-v2.mjs';
+import {createGuardedPhotoV2StorageRuntime} from './photo-v2-guarded-runtime.mjs';
+import {createPhotoV2Publication} from './photo-v2-publication.mjs';
+import {createPhotoV2Gallery} from './photo-v2-gallery.mjs';
+import {verifyPhotoV2Schema} from './photo-v2-schema-readiness.mjs';
+import {photoV2UiConfigured,photoV2UiCapability} from './photo-v2-ui-readiness.mjs';
+import {createPhotoV2FolderProvisioner} from './photo-v2-folder-provision.mjs';
+import {createPhotoV2GeoReceipt,safePhotoV2GeoPlaces} from './photo-v2-geo-receipt.mjs';
+export const PHOTO_V2_PRODUCTION_ORIGIN='https://joyfulnest.life';
+const BASE='/api/family/photo-v2/';
+const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
+const primary=x=>['owner','family_admin','parent','child'].includes(x);
+const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'}});
+const unavailable=()=>json({error:'Photo V2 unavailable.'},404);
+const notReady=()=>json({error:'Photo V2 not ready. Retry safely.'},503);
+const denied=()=>json({error:'Photo access not permitted.'},403);
+
+// The canonical archive, not a client-supplied derivative, must be moderated.
+// Strip the opaque trailing payload and all private metadata before AI sees it.
+// Unsupported/oversized/ambiguous JPEGs fail closed; do not modify the archive.
+export function photoV2ModerationJpeg(bytes,mime){
+ if(!(bytes instanceof Uint8Array)||mime!=='image/jpeg')throw Error('invalid-moderation-archive');
+ const envelope=inspectPrivateJpegEnvelope(bytes);
+ const raster=bytes.subarray(0,bytes.length-envelope.trailingBytes);
+ const shape=inspectRasterHeader(raster,'jpeg');
+ return cleanMetadataFreeDisplayJpeg(raster,shape).bytes;
+}
+function writeBindings(env,decrypt,approve){
+ return typeof env.DB?.batch==='function'&&typeof env.PHOTOS?.put==='function'&&
+  typeof env.PHOTO_V2_JOURNAL?.idFromName==='function'&&typeof env.PHOTO_V2_JOURNAL?.get==='function'&&
+  typeof env.AI?.run==='function'&&typeof decrypt==='function'&&typeof approve==='function'&&
+  !!env.TOKEN_ENCRYPTION_KEY&&!!env.GOOGLE_CLIENT_ID&&!!env.GOOGLE_CLIENT_SECRET;
+}
+// A fresh authoritative read prevents capability and route use by a stale,
+// secondary primary, locked or archived member. Existing inner guards still
+// recheck destination permissions, registry, album pin, ACL and publication.
+async function authorized(db,s){
+ const row=await db.prepare(`SELECT 1 AS ok FROM family_members m
+ JOIN users u ON u.id=m.user_id AND u.status='active'
+ JOIN sessions x ON x.user_id=m.user_id AND x.family_id=m.family_id
+ WHERE m.family_id=? AND m.user_id=? AND m.role=? AND m.status='active'
+ AND x.id=? AND x.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
+ AND (SELECT count(*) FROM family_members z WHERE z.user_id=m.user_id AND z.role<>'guest' AND z.status IN ('active','suspended'))=1
+ AND NOT EXISTS(SELECT 1 FROM family_recovery_jobs j WHERE j.source_family_id=m.family_id OR j.target_family_id=m.family_id)
+ AND NOT EXISTS(SELECT 1 FROM photo_r2_pilot_archives a WHERE a.family_id=m.family_id)`).bind(s.family_id,s.user_id,s.role,s.session_id).first();
+ return row?.ok===1;
+}
+const forbidden=new Set(['save-not-authorized','save-photo-not-authorized','publication-not-authorized','publication-recovery-lock','invalid-storage-scope','primary-membership-required','verified-primary-write-required','album-scope-mismatch','guest-audience-not-authorized','verified-drive-routing-required']);
+const conflicts=new Set(['save-account-mismatch','save-album-unavailable','publication-payload-changed','duplicate-publication-archive','reservation-busy','session-lease-lost','reservation-payload-changed','publication-receipt-conflict','drive-routing-changed','sealed-asset-missing','duplicate-archive-in-batch']);
+async function boundedJson(request){
+ if(request.headers.get('content-type')?.split(';')[0]!=='application/json'||!request.body)throw Object.assign(Error('Invalid JSON'),{code:'invalid-save-request'});
+ const reader=request.body.getReader(),parts=[];let size=0;
+ try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>4096)throw Object.assign(Error('Invalid JSON'),{code:'invalid-save-request'});parts.push(value);}
+ return JSON.parse(await new Blob(parts).text());
+ }catch{throw Object.assign(Error('Invalid JSON'),{code:'invalid-save-request'});}
+ finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+}
+export async function handleProductionPhotoV2(request,env,{getSession,decrypt,approveArchive,oauthFetcher,driveRuntime,geoFetcher}={}){
+ const url=new URL(request.url),familyId=env?.PHOTO_V2_FAMILY_ID;
+ // Explicit string flags only. Missing or malformed configuration cannot
+ // authenticate, parse a request body, read D1 or reach any provider.
+ if(url.origin!==PHOTO_V2_PRODUCTION_ORIGIN||env?.APP_ORIGIN!==PHOTO_V2_PRODUCTION_ORIGIN||
+    env.PHOTO_V2_EARLY_ACCESS!=='true'||!id(familyId)||!url.pathname.startsWith(BASE))return unavailable();
+ const action=url.pathname.slice(BASE.length);
+ const uiCapability=action==='ui-capability';
+ const provisioning=['provision-plan','provision'].includes(action);
+ const writing=['publish','save'].includes(action);
+ const reading=['album','post','media'].includes(action);
+ if((!writing&&!reading&&!provisioning&&!uiCapability&&action!=='capability')||request.method!==((writing||provisioning)?'POST':'GET')||
+    ((writing||provisioning||action==='capability')&&url.search))return unavailable();
+ if(uiCapability&&(env.PHOTO_V2_UI_ENABLED!=='true'||[...url.searchParams.keys()].some(k=>k!=='albumId')||url.searchParams.getAll('albumId').length>1||(url.searchParams.has('albumId')&&!id(url.searchParams.get('albumId')))))return unavailable();
+ if(writing&&(env.PHOTO_V2_UI_ENABLED!=='true'||env.PHOTO_V2_WRITES_ENABLED!=='true'||env.PHOTO_V2_PROVISIONING_ENABLED==='true'))return unavailable();
+ if(provisioning&&(env.PHOTO_V2_PROVISIONING_ENABLED!=='true'||env.PHOTO_V2_WRITES_ENABLED!=='false'))return unavailable();
+ const origin=request.headers.get('Origin');
+ if((writing||provisioning)?origin!==PHOTO_V2_PRODUCTION_ORIGIN:origin!==null&&origin!==PHOTO_V2_PRODUCTION_ORIGIN)return denied();
+ if(typeof getSession!=='function'||typeof env.DB?.prepare!=='function'||typeof env.PHOTOS?.get!=='function')return notReady();
+ try{
+  const session=await getSession(request,env);
+  if(!session)return json({error:'Unauthorized.'},401);
+  if(session.family_id!==familyId||!primary(session.role)||!id(session.user_id)||!id(session.session_id))return denied();
+  if(!await verifyPhotoV2Schema(env.DB))return notReady();
+  if(!await authorized(env.DB,session))return denied();
+  if(provisioning){
+   if(session.role!=='owner')return denied();
+   if(typeof decrypt!=='function'||!env.TOKEN_ENCRYPTION_KEY||!env.GOOGLE_CLIENT_ID||!env.GOOGLE_CLIENT_SECRET)return notReady();
+   const input=await boundedJson(request);
+   const provisioner=createPhotoV2FolderProvisioner({enabled:true,env,familyId,decrypt,oauthFetcher,driveRuntime});
+   return json(action==='provision-plan'?await provisioner.plan(session,input):await provisioner.provision(session,input));
+  }
+  const writesConfigured=env.PHOTO_V2_UI_ENABLED==='true'&&env.PHOTO_V2_PROVISIONING_ENABLED!=='true'&&env.PHOTO_V2_WRITES_ENABLED==='true'&&writeBindings(env,decrypt,approveArchive);
+  if(uiCapability){
+   if(!photoV2UiConfigured(env,request,session))return unavailable();
+   return json(await photoV2UiCapability(env.DB,session,{albumId:url.searchParams.get('albumId'),writesConfigured}));
+  }
+  // Not a release approval: this only reports route/binding availability.
+  if(action==='capability')return json({earlyAccess:true,reads:true,writesConfigured,productionReady:false});
+  if(writing&&!writesConfigured)return notReady();
+  const readCache=createPhotoV2CacheReader({enabled:true,env,familyId});
+  const service=createPhotoV2Gallery({enabled:true,db:env.DB,familyId,readCache,readRetainedCache:readCache});
+  if(action==='publish'){
+   const {input,body}=await decodePhotoTransportWireV2(request,{publication:true});
+   if(input.audience!=='family')return denied();
+   const publication=createPhotoV2Publication({enabled:true,db:env.DB,authorizeGuestAudience:async()=>false});
+   const runtime=createGuardedPhotoV2StorageRuntime({
+    enabled:true,env,familyId,journalNamespace:env.PHOTO_V2_JOURNAL,decrypt,oauthFetcher,driveRuntime,
+    authorizeGuestAudience:async()=>false,publicationBody:body,
+    approveArchive:async(bytes,mime)=>await approveArchive(photoV2ModerationJpeg(bytes,mime),'image/jpeg')===true,
+    publishVerified:proof=>publication.publishVerified(proof,{body})
+   });
+   const outcome=await runtime.execute(session,input),p=outcome?.publication;
+   if(outcome?.state!=='sealed'||p?.published!==true||!id(p.batchId)||p.postId!==null&&!id(p.postId)||!Array.isArray(p.photoIds)||p.photoIds.length<1||p.photoIds.length>9||!p.photoIds.every(id))return notReady();
+   let geoPlaces=[];
+   // Geo optional and best-effort. Never send requests when the separate
+   // service is unconfigured, never fall back to a third-party API.
+   if(typeof geoFetcher==='function'&&env.JN_GEO_SERVICE_URL&&env.JN_GEO_SERVICE_TOKEN){
+    try{const geo=createPhotoV2GeoReceipt({enabled:true,env,familyId,geoFetcher});
+     geoPlaces=safePhotoV2GeoPlaces(await geo.enrich(session,input,outcome),p.photoIds);
+    }catch{}
+   }
+   return json({state:'sealed',published:true,earlyAccess:true,productionReady:false,batchId:p.batchId,postId:p.postId,photoIds:p.photoIds,reused:p.reused===true,...(geoPlaces.length?{geoPlaces}:{})});
+  }
+  if(action==='save'){
+   const payload=await boundedJson(request);
+   if(!payload||Object.keys(payload).length!==3||!['postId','albumId','photoIds'].every(k=>Object.hasOwn(payload,k)))return json({error:'Invalid save request.'},400);
+   const saved=await service.saveToMemories(session,payload);
+   return json({saved:true,added:saved.added,reused:saved.reused,photoIds:saved.photoIds,earlyAccess:true,productionReady:false});
+  }
+  if(reading){
+   const params=url.searchParams,expected=action==='album'?['albumId','offset']:action==='post'?['postId']:['scope','scopeId','photoId','kind'];
+   if([...params.keys()].some(k=>!expected.includes(k))||expected.some(k=>params.getAll(k).length>1))return json({error:'Invalid gallery parameters.'},400);
+   if(action==='media'){
+    const q=Object.fromEntries(params);
+    if(!['post','album'].includes(q.scope)||!id(q.scopeId)||!id(q.photoId)||!['viewer','thumbnail'].includes(q.kind))return json({error:'Invalid media scope.'},400);
+    const blob=await service.readMedia(session,q);
+    if(!(blob instanceof Blob)||!['image/jpeg','image/webp'].includes(blob.type)||!blob.size||blob.size>(q.kind==='viewer'?600000:80000))return unavailable();
+    return new Response(blob,{headers:{'Content-Type':blob.type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'}});
+   }
+   const offset=params.get('offset')??'0';
+   if(!/^\d{1,4}$/.test(offset)||Number(offset)>5000)return json({error:'Invalid gallery offset.'},400);
+   const page=action==='album'?await service.albumPage(session,params.get('albumId'),Number(offset)):await service.postPage(session,params.get('postId'));
+   if(!page)return unavailable();
+   // Serialize only public fields, never provider paths or EXIF.
+   return json({photos:page.photos.map(p=>({photoId:p.photoId,position:p.position,caption:p.caption,version:2})),hasMore:page.hasMore===true,earlyAccess:true,productionReady:false});
+  }
+  return unavailable();
+ }catch(e){
+  const code=e?.code;
+  if(code==='provision-denied')return denied();
+  if(code==='provision-conflict')return json({error:'Drive route or registry changed. Review the same plan before retrying.'},409);
+  if(code==='wire-byte-limit'||code==='batch-byte-limit')return json({error:'Upload too large.'},413);
+  if(forbidden.has(code))return json({error:'Photo upload not permitted.'},403);
+  if(conflicts.has(code))return json({error:'Upload conflict. Retry the same request safely.'},409);
+  if(code==='archive-moderation-required')return json({error:'Photo moderation review required.'},422);
+  if(typeof code==='string'&&(code.startsWith('invalid-')||code.startsWith('wire-')||code==='unexpected-wire-part'))return json({error:'Invalid photo upload.'},400);
+  return notReady();
+ }
+}

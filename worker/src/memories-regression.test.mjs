@@ -113,42 +113,52 @@ console.log('PASS: metadata extraction, owner beta, feature toggle, guest/other-
 
 const lookupEdit=(familyId,placeLookup,token=owner)=>worker.fetch(new Request('https://fixture.test/api/admin/memory-intelligence',{method:'POST',headers:{cookie:'jn_session='+token,Origin:'https://fixture.test','Content-Type':'application/json'},body:JSON.stringify({familyId,placeLookup})}),env,{});
 assert.equal((await lookupEdit('f1',true)).status,400);
-env.GEOAPIFY_API_KEY='test-only-key';
+// An obsolete Geoapify key alone must not enable the new provider.
+env.GEOAPIFY_API_KEY='obsolete-test-only-key';
+assert.equal((await lookupEdit('f1',true)).status,400);
+const geoToken='test-token-'+'a'.repeat(40);
+env.JN_GEO_SERVICE_URL='https://geo.example.test/resolve';
+env.JN_GEO_SERVICE_TOKEN=geoToken;
 assert.equal((await lookupEdit('f2',true)).status,400);
 assert.equal((await lookupEdit('f1',true,other)).status,403);
 assert.equal((await lookupEdit('f1',true)).status,200);
-let lookups=0;const fake=async url=>{
- lookups++;const parsed=new URL(url);assert.equal(parsed.hostname,'api.geoapify.com');
- assert.deepEqual([...parsed.searchParams.keys()].sort(),['apiKey','format','lang','lat','lon']);
- return new Response(JSON.stringify({results:[{name:'Central Station',city:'Yangon',country:'Myanmar'}]}),{status:200});
+let lookups=0;const fake=async (url,options)=>{
+ lookups++;assert.equal(url,env.JN_GEO_SERVICE_URL);
+ assert.equal(options.method,'POST');assert.equal(options.redirect,'manual');
+ assert.equal(options.headers.Authorization,'Bearer '+geoToken);
+ const body=JSON.parse(options.body);assert.deepEqual(Object.keys(body).sort(),['latitude','longitude']);
+ const coordKey=[body.latitude,body.longitude].map(n=>n.toFixed(3)).join(',');
+ return new Response(JSON.stringify({status:'resolved',location:{coordKey,displayName:'Yangon, Myanmar',datasetVersion:'1.0.0',source:'joyfulnest_geo'}}),{status:200});
 };
-const point={latitude:16.8,longitude:96.15};
+const point={latitude:16.800123,longitude:96.150432};
 assert.equal(await resolvePhotoPlace(env,'f2',{...point},fake),false);
 assert.equal(await resolvePhotoPlace(env,'f1',{...point,locationHidden:true},fake),false);
 assert.equal(await resolvePhotoPlace(env,'f1',{...point,manualLocation:true,photoLocation:'Manual place'},fake),false);
-const p1={...point};assert.equal(await resolvePhotoPlace(env,'f1',p1,fake),true);assert.equal(p1.photoLocation,'Yangon, Myanmar');assert.equal(p1.locationArea,'');
-const p2={...point};assert.equal(await resolvePhotoPlace(env,'f1',p2,fake),true);assert.equal(lookups,1);
+const p1={...point};assert.equal(await resolvePhotoPlace(env,'f1',p1,fake),true);assert.equal(p1.photoLocation,'Yangon, Myanmar');assert.equal(p1.locationArea,'');assert.equal(p1.locationSource,'joyfulnest_geo');assert.equal(p1.latitude,point.latitude);
+const p2={...point};assert.equal(await resolvePhotoPlace(env,'f1',p2,fake),true);assert.equal(lookups,2);
 const dateKey='platform.geoapify.daily:'+new Date().toISOString().slice(0,10);
-db.prepare("UPDATE app_settings SET value_json='500' WHERE key=?").run(dateKey);
-assert.equal(await resolvePhotoPlace(env,'f1',{latitude:16.9,longitude:96.2},fake),false);assert.equal(lookups,1);
+db.prepare("INSERT INTO app_settings VALUES(?, '500', 'platform', NULL, ?)").run(dateKey,today);
+assert.equal(await resolvePhotoPlace(env,'f1',{latitude:16.9,longitude:96.2},fake),true);assert.equal(lookups,3);
+assert.equal(db.prepare('SELECT value_json FROM app_settings WHERE key=?').get(dateKey).value_json,'500');
+assert.equal(db.prepare("SELECT COUNT(*) AS n FROM app_settings WHERE key LIKE 'memory_metadata:place:%'").get().n,0);
 assert.equal((await adminEdit('f1',false)).status,200);
 assert.equal(await resolvePhotoPlace(env,'f1',{...point},fake),false);
-console.log('PASS: external lookup explicit opt-in, key requirement, family isolation, hidden/manual metadata, durable cache, daily budget and opt-out');
+console.log('PASS: Geo service explicit opt-in, configuration, family isolation, hidden/manual metadata, no main D1 place cache or legacy quota writes, opt-out');
 
 await adminEdit('f1',true);
 await lookupEdit('f1',true);
 let reason='';
 const report=s=>{reason=s};
-env.GEOAPIFY_API_KEY='https://not-a-key';
-db.prepare("UPDATE app_settings SET value_json='0' WHERE key=?").run(dateKey);
+env.JN_GEO_SERVICE_TOKEN='https://not-a-key';
 assert.equal(await resolvePhotoPlace(env,'f1',{latitude:16.91,longitude:96.21},fake,report),false);assert.equal(reason,'key_invalid_format');
-env.GEOAPIFY_API_KEY='test-only-key';
+env.JN_GEO_SERVICE_TOKEN=geoToken;
 assert.equal(await resolvePhotoPlace(env,'f1',{latitude:16.91,longitude:96.21},async()=>new Response('{}',{status:403}),report),false);assert.equal(reason,'key_rejected');
 const place={latitude:16.91,longitude:96.21};
-assert.equal(await resolvePhotoPlace(env,'f1',place,async()=>new Response(JSON.stringify({features:[{properties:{name:'Public place',city:'Yangon',country:'Myanmar'}}]})),report),true);assert.equal(place.photoLocation,'Yangon, Myanmar');assert.equal(reason,'resolved');
+assert.equal(await resolvePhotoPlace(env,'f1',place,async()=>new Response(JSON.stringify({status:'resolved',location:{coordKey:'other',displayName:'Wrong',datasetVersion:'1.0.0',source:'joyfulnest_geo'}})),report),false);assert.equal(reason,'invalid_response');
+assert.equal(await resolvePhotoPlace(env,'f1',place,fake,report),true);assert.equal(place.photoLocation,'Yangon, Myanmar');assert.equal(reason,'resolved');
 await lookupEdit('f1',false);
 assert.equal(await resolvePhotoPlace(env,'f1',{latitude:16.92,longitude:96.22},fake,report),false);assert.equal(reason,'lookup_off');
-console.log('PASS: lookup diagnostics, malformed key, provider denial, response variants and disabled family');
+console.log('PASS: Geo service diagnostics, malformed configuration, service denial, response validation and disabled family');
 
 assert.equal(formatAutomaticPlace({name:'Random nearby shop',suburb:'Botahtaung',city:'Yangon City',state:'Yangon',country:'Myanmar'}),'Botahtaung, Yangon, Myanmar');
 assert.equal(publicMemoryLocation({photoLocation:'Random shop',locationArea:'Yangon City, Yangon, Myanmar',locationSource:'geoapify'}).photoLocation,'Yangon, Myanmar');
@@ -160,6 +170,8 @@ assert.equal(saved.status,200);assert.equal((await saved.json()).location.photoL
 let manual=await readMemoryMetadata(env,'f1','photo','m1');assert.equal(manual.manualLocation,true);assert.equal(manual.locationSource,undefined);
 assert.equal(await resolvePhotoPlace(env,'f1',manual,fake),false);
 await lookupEdit('f1',true);
-saved=await patchPlace({photoLocation:''});assert.equal(saved.status,200);assert.equal((await saved.json()).location.photoLocation,'Yangon, Myanmar');
+const originalFetch=globalThis.fetch;
+try{globalThis.fetch=fake;saved=await patchPlace({photoLocation:''});}finally{globalThis.fetch=originalFetch;}
+assert.equal(saved.status,200);assert.equal((await saved.json()).location.photoLocation,'Yangon, Myanmar');
 manual=await readMemoryMetadata(env,'f1','photo','m1');assert.equal(manual.manualLocation,false);assert.equal(manual.latitude,16.8);
-console.log('PASS: nearby POI ignored, duplicate area removed, manual PATCH persists, reset reuses GPS cache');
+console.log('PASS: nearby POI ignored, duplicate area removed, manual PATCH persists, reset resolves existing GPS through Geo service');

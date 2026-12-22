@@ -5,6 +5,8 @@ import {readFileSync} from 'node:fs';
 import worker from './index.js';
 import {deviceStageConfigured} from './hub-device-runtime.mjs';
 const webp=Buffer.from('UklGRjIAAABXRUJQVlA4ICYAAABQAQCdASoIAAYAAUAmJQBOgCgAAP7v/cJ2rY+TH6Fesvvpi4AAAA==','base64');
+const webp2=Buffer.from('UklGRjgAAABXRUJQVlA4ICwAAACwAQCdASoIAAYAAUAiJaACdLoABGaAAP7vFQf3BmfV20r/5gn8uvl1yXAAAA==','base64');
+const webp3=Buffer.from('UklGRjYAAABXRUJQVlA4ICoAAABwAQCdASoIAAgAAQAcJaACdAFAAAD+7L1yMNGv/33w//vvh//ffD/JQAA=','base64');
 const origin='https://stage-fixture.test',base='/api/family/hub/device';
 const flags={HUB_DEVICE_PHOTO_PILOT:'true',HUB_DEVICE_SCHEMA_READY:'true',HUB_DEVICE_STAGING_ONLY:'true',HUB_DEVICE_STAGING_FAMILY:'f',HUB_DEVICE_STAGING_FOLDER:'folder',HUB_DEVICE_STAGING_ACCOUNT:'PRIMARY',HUB_DEVICE_STAGING_ORIGIN:origin};
 test('test gate requires explicit apex opt-in, exact origin and family configuration',()=>{
@@ -13,7 +15,7 @@ test('test gate requires explicit apex opt-in, exact origin and family configura
  assert.equal(deviceStageConfigured(flags,new Request('https://joyfulnest.life'+base)),false);
  for(const url of ['https://joyfulnest.life','https://www.joyfulnest.life']){assert.equal(deviceStageConfigured({...flags,HUB_DEVICE_STAGING_ORIGIN:url},new Request(url+base)),false);assert.equal(deviceStageConfigured({...flags,HUB_DEVICE_STAGING_ORIGIN:url,HUB_DEVICE_TEST_APEX:'true'},new Request(url+base)),true);}
 });
-test('real Worker entrypoint: authenticated staging upload, Drive protocol, guest list/media, notification and recovery guard',async t=>{
+for(const shared of [false,true])test(shared?'07A real Worker shared-stage entrypoint: schema gate, OFF/existing/new, guest gallery and independent removal':'real Worker entrypoint: authenticated staging upload, Drive protocol, guest list/media, notification and recovery guard',async t=>{
  const raw=new DatabaseSync(':memory:');const originalFetch=globalThis.fetch;const pending=[];t.after(async()=>{await Promise.allSettled(pending);globalThis.fetch=originalFetch;raw.close();});
  raw.exec(`CREATE TABLE users(id PRIMARY KEY,email,display_name,status);
  CREATE TABLE sessions(id,user_id,family_id,token_hash,expires_at);
@@ -46,7 +48,7 @@ test('real Worker entrypoint: authenticated staging upload, Drive protocol, gues
  raw.prepare('INSERT INTO family_drive_connections VALUES(?,?,?,?,?)').run('f','root','fixture@example.test',iv.toString('hex')+'.'+encrypted.toString('hex'),'2026-01-01');
  const bind=(sql,args)=>({first:async()=>raw.prepare(sql).get(...args),all:async()=>({results:raw.prepare(sql).all(...args)}),run:async()=>({meta:{changes:raw.prepare(sql).run(...args).changes}}),execute:()=>/\bRETURNING\b/i.test(sql)?{results:raw.prepare(sql).all(...args)}:{meta:{changes:raw.prepare(sql).run(...args).changes}}});
  const env={...flags,HUB_DEVICE_STAGING_FOLDER:'AUTO',GOOGLE_CLIENT_ID:'fixture',GOOGLE_CLIENT_SECRET:'fixture',TOKEN_ENCRYPTION_KEY:keyBytes.toString('hex'),AI:{run:async()=>({answers:{content_safety:{choice:'safe',confidence:1,probabilities:{safe:1}}}})},DB:{prepare(sql){return{bind:(...args)=>bind(sql,args)}},async batch(stmts){raw.exec('BEGIN');try{const r=stmts.map(s=>s.execute());raw.exec('COMMIT');return r;}catch(e){raw.exec('ROLLBACK');throw e;}}}};
- const files=new Map();let idCounter=0,oauth=0,postCalls=0,folderCalls=0,folderMeta=null;
+ const files=new Map(),albumFolders=new Map();let idCounter=0,oauth=0,postCalls=0,folderCalls=0,folderMeta=null;
  const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
  globalThis.fetch=async(input,options={})=>{
   const u=new URL(typeof input==='string'?input:input.url);
@@ -56,7 +58,12 @@ test('real Worker entrypoint: authenticated staging upload, Drive protocol, gues
   if(u.pathname.endsWith('/about'))return json({storageQuota:{limit:'1000000000000',usage:'1000'}});
   if(u.pathname.endsWith('/generateIds'))return json({ids:['file-'+(++idCounter)]});
   if(options.method==='POST'&&u.pathname==='/drive/v3/files'){
-   folderCalls++;const m=JSON.parse(options.body);assert.equal(m.mimeType,'application/vnd.google-apps.folder');assert.equal(raw.prepare('SELECT folder_id FROM hub_device_stage_folder').get().folder_id,m.id);folderMeta={...m,trashed:false};return json({id:m.id});
+   folderCalls++;const m=JSON.parse(options.body);assert.equal(m.mimeType,'application/vnd.google-apps.folder');
+   if(m.appProperties?.joyfulnestPurpose==='hub-device-album'){
+    assert.equal(raw.prepare('SELECT folder_id FROM hub_device_new_albums WHERE batch_id=?').get(m.appProperties.batchId).folder_id,m.id);
+    albumFolders.set(m.id,{...m,trashed:false});return json({id:m.id});
+   }
+   assert.equal(raw.prepare('SELECT folder_id FROM hub_device_stage_folder').get().folder_id,m.id);folderMeta={...m,trashed:false};return json({id:m.id});
   }
   if(options.method==='POST'){
    postCalls++;const buf=Buffer.from(options.body),start=buf.indexOf('\r\n\r\n')+4,end=buf.indexOf('\r\n--jn_',start),metadata=JSON.parse(buf.subarray(start,end).toString()),data=buf.indexOf('\r\n\r\n',end)+4,tail=buf.indexOf('\r\n--jn_',data);
@@ -65,11 +72,110 @@ test('real Worker entrypoint: authenticated staging upload, Drive protocol, gues
   }
   const id=u.pathname.split('/').at(-1);
   if(folderMeta?.id===id)return json(folderMeta);
+  if(albumFolders.has(id))return json(albumFolders.get(id));
   const file=files.get(id);if(!file)return json({},404);
   return u.searchParams.get('alt')==='media'?new Response(file.bytes,{headers:{'Content-Type':'image/webp','Content-Length':String(file.bytes.length)}}):json(file.meta);
  };
  const ctx={waitUntil:p=>pending.push(p)};
  const req=(path,method='GET',body,role='owner',site=origin)=>{const h={Origin:site,...(role?{cookie:'jn_session='+tokens[role]}:{})};if(body&&!(body instanceof FormData)){h['Content-Type']='application/json';body=JSON.stringify(body);}return worker.fetch(new Request(site+path,{method,headers:h,...(body?{body}:{})}),env,ctx)};
+ if(shared){
+  env.HUB_DEVICE_SHARED_MEDIA_PILOT='true';env.HUB_DEVICE_SHARED_SCHEMA_READY='true';
+  assert.deepEqual(await (await req(base+'/capability')).json(),{enabled:false,memories:false});
+  assert.equal((await req(base+'/prepare','POST',{})).status,503);assert.equal(postCalls,0);
+  raw.exec(`ALTER TABLE family_media ADD COLUMN thumbnail_drive_file_id TEXT;
+   ALTER TABLE family_media ADD COLUMN viewer_drive_file_id TEXT;
+   CREATE TABLE family_memory_albums(id TEXT PRIMARY KEY,family_id TEXT,name TEXT,drive_folder_id TEXT,drive_account_id TEXT,deletion_state TEXT,created_at TEXT,updated_at TEXT,created_by TEXT);
+   CREATE UNIQUE INDEX fixture_shared_album_name ON family_memory_albums(family_id,name);
+   INSERT INTO family_memory_albums VALUES('existing','f','Existing album','existing-folder',NULL,'active','2026-01-01','2026-01-01','o'),('foreign','other','Other album','foreign-folder',NULL,'active','2026-01-01','2026-01-01','x'),('wrong-account','f','Other drive','other-folder','a','active','2026-01-01','2026-01-01','o');
+   CREATE TABLE family_media_references(id TEXT PRIMARY KEY,family_id TEXT,album_id TEXT,drive_file_id TEXT);
+   CREATE TABLE memory_upload_sessions(id TEXT PRIMARY KEY,family_id TEXT,album_id TEXT,status TEXT);
+   CREATE TABLE memory_delete_jobs(id TEXT PRIMARY KEY,family_id TEXT,album_id TEXT,media_id TEXT,job_type TEXT,status TEXT);`);
+  for(const name of ['hub-device-memory-intent-draft.sql','hub-device-shared-media-draft.sql','hub-device-new-album-draft.sql','hub-device-deletion-draft.sql','hub-device-shared-stage-draft.sql'])
+   raw.exec(readFileSync(new URL('../pilots/hub-device-photos/'+name,import.meta.url),'utf8'));
+  assert.equal((await req(base+'/capability','GET',undefined,'owner','https://joyfulnest.life')).status,404);
+  assert.equal((await req(base+'/capability','GET',undefined,'other')).status,404);
+  assert.equal((await req(base+'/provision','POST',{},'guest')).status,403);
+  assert.equal((await req(base+'/provision','POST',{})).status,200);
+  assert.deepEqual(await (await req(base+'/capability')).json(),{enabled:true,memories:true});
+  assert.deepEqual(await (await req(base+'/capability','GET',undefined,'guest')).json(),{enabled:false,memories:false});
+  env.HUB_DEVICE_SHARED_SCHEMA_READY='false';
+  assert.deepEqual(await (await req(base+'/capability')).json(),{enabled:false,memories:false});
+  env.HUB_DEVICE_SHARED_SCHEMA_READY='true';
+  const guard=raw.prepare("SELECT sql FROM sqlite_schema WHERE name='hub_device_shared_stage_claim_required'").get().sql;
+  raw.exec('DROP TRIGGER hub_device_shared_stage_claim_required');
+  assert.equal((await (await req(base+'/capability')).json()).enabled,false);
+  raw.exec(guard);
+  // A same-name no-op trigger must not satisfy schema readiness.
+  raw.exec('DROP TRIGGER hub_device_shared_stage_claim_required; CREATE TRIGGER hub_device_shared_stage_claim_required BEFORE UPDATE OF state ON hub_device_photos BEGIN SELECT 1; END;');
+  assert.equal((await (await req(base+'/capability')).json()).enabled,false);
+  assert.equal((await req(base+'/album?albumId=existing')).status,503);
+  raw.exec('DROP TRIGGER hub_device_shared_stage_claim_required');raw.exec(guard);
+  const index=raw.prepare("SELECT sql FROM sqlite_schema WHERE name='hub_device_album_refs_batch'").get().sql;
+  raw.exec('DROP INDEX hub_device_album_refs_batch');
+  assert.equal((await (await req(base+'/capability')).json()).enabled,false);
+  raw.exec('CREATE INDEX hub_device_album_refs_batch ON hub_device_album_refs(photo_id)');
+  assert.equal((await (await req(base+'/capability')).json()).enabled,false);
+  raw.exec('DROP INDEX hub_device_album_refs_batch');raw.exec(index);
+  assert.equal((await (await req(base+'/capability')).json()).enabled,true);
+  raw.exec("INSERT INTO hub_device_batches VALUES('legacy-batch','f','o','old-request',NULL,'reserved',1,10,'2026-01-01','2099-01-01')");
+  assert.equal((await (await req(base+'/capability')).json()).enabled,false);
+  assert.equal((await req(base+'/prepare','POST',{})).status,503);
+  raw.exec("DELETE FROM hub_device_batches WHERE id='legacy-batch'");
+  const form=(key,memories,bytes=webp)=>{const f=new FormData();f.append('requestId',key);f.append('captions',JSON.stringify(['Shared']));f.append('photos',new Blob([bytes],{type:'image/webp'}),'local.webp');if(memories!==undefined)f.append('memories',JSON.stringify(memories));return f;};
+  const prepare=(key,memories,bytes,role='owner')=>req(base+'/prepare','POST',form(key,memories,bytes),role);
+  const publish=b=>req(base+'/publish','POST',{batchId:b.batchId,body:'Shared post',audience:'guests'});
+  for(const [aid,status] of [['foreign',404],['wrong-account',503]])
+   assert.equal((await prepare('rejected-'+aid,{saveToMemories:true,albumId:aid})).status,status);
+  assert.equal((await prepare('guest-block',{saveToMemories:true,albumId:'existing'},webp,'guest')).status,403);
+  raw.prepare("INSERT INTO app_settings(key,family_id,scope,value_json) VALUES(?,NULL,'platform',?)").run('auth.permissions.f.p',JSON.stringify({denied:['memoryUpload']}));
+  assert.equal((await prepare('parent-denied',{saveToMemories:true,albumId:'existing'},webp,'parent')).status,403);
+  assert.equal(postCalls,0);
+  const r=await prepare('existing-batch',{saveToMemories:true,albumId:'existing'});assert.equal(r.status,200,await r.clone().text());const b=await r.json();
+  const pub=await publish(b);assert.equal(pub.status,201,await pub.clone().text());const postId=(await pub.json()).postId,photoId=b.photos[0].photoId;
+  assert.equal((await publish(b)).status,200);
+  assert.equal(postCalls,1);assert.equal(raw.prepare('SELECT count(*) n FROM hub_device_media_claims').get().n,1);
+  assert.equal(raw.prepare('SELECT count(*) n FROM hub_device_album_refs').get().n,1);
+  assert.equal((await prepare('duplicate',{saveToMemories:false})).status,409);assert.equal(postCalls,1);
+  const albumUrl=base+'/album?albumId=existing',albumMedia=base+'/album-media?albumId=existing&photoId='+photoId;
+  assert.equal((await req(albumUrl,'GET',undefined,'guest')).status,404);
+  assert.equal((await req(albumUrl,'GET',undefined,'other')).status,404);
+  const gallery=await (await req(albumUrl)).json();assert.deepEqual(gallery.photos.map(p=>[p.photoId,p.caption]),[[photoId,'Shared']]);
+  assert.equal(JSON.stringify(gallery).includes('drive_file_id'),false);
+  raw.prepare("INSERT INTO app_settings(key,family_id,scope,value_json) VALUES(?,'f','family','true')").run('album.audience.existing');
+  assert.equal((await req(albumUrl,'GET',undefined,'guest')).status,200);
+  assert.deepEqual(Buffer.from(await (await req(albumMedia,'GET',undefined,'guest')).arrayBuffer()),webp);
+  assert.equal((await req(albumUrl+'&offset=9999')).status,400);
+  assert.equal((await req(base+'/remove-post?postId='+postId,'DELETE',undefined,'guest')).status,403);
+  assert.equal((await req(base+'/remove-post?postId='+postId,'DELETE')).status,200);
+  assert.equal((await req(base+'/media?postId='+postId+'&photoId='+photoId)).status,404);
+  assert.equal((await req(albumMedia)).status,200);
+  assert.equal((await req(base+'/remove-album-photo?albumId=existing&photoId='+photoId,'DELETE')).status,200);
+  assert.equal((await req(albumMedia)).status,404);assert.equal(files.size,1);
+  const n=await prepare('new-batch',{saveToMemories:true,albumName:'New family album'},webp2);
+  assert.equal(n.status,200,await n.clone().text());const nb=await n.json();
+  const np=await publish(nb);assert.equal(np.status,201,await np.clone().text());
+  const newId=raw.prepare("SELECT id FROM family_memory_albums WHERE name='New family album'").get().id;
+  assert.equal(albumFolders.size,1);assert.equal(folderCalls,2);
+  assert.equal((await req(base+'/album?albumId='+newId)).status,200);
+  assert.equal((await req(base+'/remove-album?albumId='+newId,'DELETE')).status,200);
+  const npid=(await np.json()).postId;
+  assert.equal((await req(base+'/media?postId='+npid+'&photoId='+nb.photos[0].photoId)).status,200);
+  const off=await prepare('off-batch',{saveToMemories:false},webp3);assert.equal(off.status,200,await off.clone().text());
+  assert.equal((await publish(await off.json())).status,201);
+  assert.equal(raw.prepare('SELECT count(*) n FROM hub_device_media_claims').get().n,3);
+  assert.equal(raw.prepare('SELECT count(*) n FROM hub_device_album_refs').get().n,2);
+  assert.equal(files.size,3);assert.equal(raw.prepare('SELECT count(*) n FROM memory_delete_jobs').get().n,0);
+  assert.throws(()=>raw.exec("INSERT INTO family_recovery_jobs VALUES('j','f','other')"),/recovery reconciliation/);
+  env.HUB_DEVICE_SHARED_MEDIA_PILOT='false';
+  assert.equal((await req(base+'/prepare','POST',form('downgrade'))).status,503);
+  env.HUB_DEVICE_SHARED_SCHEMA_READY='false';
+  assert.deepEqual(await (await req(base+'/capability')).json(),{enabled:false,memories:false});
+  assert.equal((await req(base+'/prepare','POST',form('downgrade-both'))).status,503);
+  delete env.HUB_DEVICE_SHARED_SCHEMA_READY;delete env.HUB_DEVICE_SHARED_MEDIA_PILOT;
+  assert.equal((await req(base+'/prepare','POST',form('downgrade-absent'))).status,503);
+  assert.equal(files.size,3,'downgrade cannot create unclaimed media');
+  return;
+ }
  assert.equal((await req(base+'/capability','GET',undefined,'owner','https://joyfulnest.life')).status,404);
  assert.equal((await req(base+'/capability','GET',undefined,null)).status,401);
  assert.equal((await req(base+'/capability','GET',undefined,'other')).status,404);

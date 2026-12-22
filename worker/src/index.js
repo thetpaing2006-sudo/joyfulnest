@@ -13,9 +13,11 @@ import {renderEmail} from "./email-templates.js";
 import {processEmailQueue,enqueueEmail} from "./email-queue.js";
 import {connectHub,notifyInboxes,notifyRoomAccounts,notifyDeliveredEvents,revokeLiveAccess,notifyHubInteractions} from "./hub-live.js";
 export {FamilyHubLive} from "./hub-live.js";
+export {PhotoV2DurableJournal} from "./photo-v2-durable-journal.mjs";
 import {familyPostEvent,memoryUploadEvent,finishMemoryUploadBatch,uploadBatchId,dispatchEvents} from "./event-engine.js";
 import {storageAdmin,storagePolicy} from "./storage-policy.js";
 import {budgetedDriveFetch,driveUsage,expireDriveBudget,countKpis} from "./drive-budget.js";
+import {serveDriveVideo} from "./video-range.mjs";
 import {cachedDriveToken} from "./drive-token.js";
 import {enabled as photoPilotEnabled,readPhoto as readPilotPhoto,savePhoto as savePilotPhoto,archivePilot,expireCache,cacheResponse,cacheStatus,purgeDeletedMediaCache,recoverPendingCache} from "./photo-r2-pilot.js";
 import {handleFamilyPersons,handleFamilyRelations} from "./family-persons.js";
@@ -31,6 +33,11 @@ import {pickFamilyFeaturedMemory} from "./featured-memory.js";
 import {pickMemoryFrameV2} from "./memory-election-v2.js";
 import {hubPhotosEnabled,prepareHubPhotoLinks,hubPhotoLinksStatement,attachVisibleHubPhotos,hubPhotoMediaId,remapHubPhotoLinksStatement} from "./hub-photos.js";
 import {deviceStageConfigured,deviceFamilyAllowed,handleDeviceStage} from "./hub-device-runtime.mjs";
+import {PHOTO_V2_FIXTURE_BASE,handleLocalPhotoV2Fixture} from "./photo-v2-fixture-bridge.mjs";
+import {photoV2UiConfigured} from "./photo-v2-ui-readiness.mjs";
+import {attachPhotoV2Feed,photoV2AlbumCounts} from "./photo-v2-gallery.mjs";
+import {PHOTO_V2_PRODUCTION_ORIGIN,handleProductionPhotoV2} from "./photo-v2-production-bridge.mjs";
+import {handleRecoveryReconciliation} from "./photo-v2-recovery-cleanup.mjs";
 import {attachDevicePosts} from "../pilots/hub-device-photos/hub-device-posts.mjs";
 const SESSION_COOKIE = "jn_session";
 const SESSION_DAYS = 7;
@@ -298,7 +305,7 @@ async function handleFamilyHome(request, env, session) {
 }
 
 async function guestAllowed(env,session,permission){if(session.role!=="guest"||["living_room_read","living_room_post","memories_read","memories_comment","memories_react"].includes(permission))return true;const row=await env.DB.prepare("SELECT enabled FROM family_guest_permissions WHERE family_id=? AND user_id=? AND permission=?").bind(session.family_id,session.user_id,permission).first();return row?.enabled===1;}
-async function handleListFamilyHubPosts(env, session, postId = null, after = null, device = false) {
+async function handleListFamilyHubPosts(env, session, postId = null, after = null, device = false, v2Ui = false) {
   const rows = await env.DB.prepare(`
     SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
            u.id AS authorId, u.display_name AS authorName, CASE WHEN a.key IS NULL THEN 'family' ELSE 'guests' END AS audience, m.id AS memoryId, m.media_type AS memoryType
@@ -316,7 +323,12 @@ async function handleListFamilyHubPosts(env, session, postId = null, after = nul
     LIMIT 100
   `).bind(session.family_id,session.role==='guest'?1:0,postId,postId,...(after?[after,session.family_id,after]:[])).all();
   const posts=hubPhotosEnabled(env)?await attachVisibleHubPhotos(env.DB,session,rows.results||[]):(rows.results||[]);
-  return json({ posts:device?await attachDevicePosts(env.DB,session,posts):posts, canPost:await guestAllowed(env,session,"living_room_post") });
+  let visible=device?await attachDevicePosts(env.DB,session,posts):posts;
+  if(v2Ui){
+    visible=await attachPhotoV2Feed(env.DB,session,visible);
+    if(!visible)return json({error:"Photo gallery temporarily unavailable."},503);
+  }
+  return json({ posts:visible, canPost:await guestAllowed(env,session,"living_room_post") });
 }
 
 async function handleCreateFamilyHubPost(request, env, session, ctx) {
@@ -430,6 +442,11 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
   `).bind(mediaId, familyId).first();
   if (!media || media.moderation_status !== "approved") return json({ error: "Memory not found or not available." }, 404);
   if (kind !== "thumbnail" && kind !== "viewer" && kind !== media.media_type) return json({ error: "Media type does not match this link." }, 404);
+  if(kind==="video"){
+    const session=await getSession(request,env);
+    if(!session||session.family_id!==familyId||session.role==="guest")return json({error:"Video not available."},404);
+    return serveApprovedDriveVideo(request,env,session,mediaId,media,true);
+  }
   const isDriveGeneratedThumbnail = kind === "thumbnail" && !media.thumbnail_drive_file_id;
   const driveFileId = kind === "thumbnail"
     ? (media.thumbnail_drive_file_id || media.drive_file_id)
@@ -1042,10 +1059,10 @@ async function handleMemoryUpload(request, env, session, ctx) {
 }
 
 // Stage only: same moderation criteria as the existing Memory workflow.
-async function approveHubDevicePhoto(env,bytes){
+async function approveHubDevicePhoto(env,bytes,mime="image/webp"){
  if(!env.AI)return false;
  try{
- const dataUrl="data:image/webp;base64,"+bytesToBase64(bytes);
+ const dataUrl="data:"+mime+";base64,"+bytesToBase64(bytes);
     const prompt = "You are reviewing a private family photo/video sharing service. Identify explicit pornography or clearly explicit sexual activity/nudity intended to be sexual. Ordinary family photos, babies in ordinary non-sexual contexts, swimwear, beachwear, breastfeeding, medical contexts, and non-explicit affectionate family moments are not automatically disallowed. If there is any uncertainty, choose manual_review. Do not infer age or identity. Never describe or reproduce explicit details.";
     const aiInput = {
       model: "clef-omni",
@@ -1206,7 +1223,7 @@ async function handleGuestMemories(request,env,session,mediaId){
  if(!session||session.role!=="guest")return json({error:"Shared memory access restricted."},403);
  const db=env.DB,f=session.family_id;
  const base=" FROM family_media m JOIN family_memory_albums a ON a.id=m.album_id AND a.family_id=m.family_id JOIN app_settings s ON s.key='album.audience.'||a.id AND s.family_id=a.family_id AND s.scope='family' AND s.value_json='true' WHERE m.family_id=? AND m.moderation_status='approved'";
- if(mediaId){const row=await db.prepare("SELECT m.id"+base+" AND m.id=?").bind(f,mediaId).first();if(!row)return json({error:"Memory not found."},404);const r=await handleServeApprovedMemory(request,env,session,mediaId);const h=new Headers(r.headers);h.set("Cache-Control","private, no-store");return new Response(r.body,{status:r.status,headers:h})}
+ if(mediaId){const row=await db.prepare("SELECT m.id"+base+" AND m.id=?").bind(f,mediaId).first();if(!row)return json({error:"Memory not found."},404);const r=await handleServeApprovedMemory(request,env,session,mediaId,false,async fresh=>fresh.role==="guest"&&!!await db.prepare("SELECT m.id"+base+" AND m.id=?").bind(f,mediaId).first());const h=new Headers(r.headers);h.set("Cache-Control","private, no-store");return new Response(r.body,{status:r.status,headers:h})}
  const offset=Number(new URL(request.url).searchParams.get("offset")||0);if(!Number.isSafeInteger(offset)||offset<0)return json({error:"Invalid offset."},400);
  const params=new URL(request.url).searchParams,albumId=params.get("albumId");
  if(albumId){const allowed=await db.prepare("SELECT a.id FROM family_memory_albums a JOIN app_settings s ON s.key='album.audience.'||a.id AND s.family_id=a.family_id AND s.scope='family' AND s.value_json='true' WHERE a.family_id=? AND a.id=?").bind(f,albumId).first();if(!allowed)return json({error:"Album not found."},404);}
@@ -1216,13 +1233,29 @@ async function handleGuestMemories(request,env,session,mediaId){
  }
  const rows=await db.prepare("SELECT m.id,m.caption,m.media_type AS mediaType,a.name AS albumName"+base+(albumId?" AND a.id=?":"")+" ORDER BY m.created_at DESC,m.id LIMIT 51 OFFSET ?").bind(f,...(albumId?[albumId]:[]),offset).all();const items=rows.results||[];return json({memories:items.slice(0,50),hasMore:items.length>50});
 }
-async function handleServeApprovedMemory(request, env, session, mediaId, approvedOnly=false) {
-  const media = await env.DB.prepare("SELECT album_id, drive_file_id, mime_type, file_name, moderation_status FROM family_media WHERE id = ? AND family_id = ?")
+async function serveApprovedDriveVideo(request,env,session,mediaId,media,approvedOnly,revalidateScope=null){
+  return serveDriveVideo({request,media,fetchDrive:async range=>{
+    const token=await getDriveAccessToken(env,session.family_id,media.album_id);
+    const headers={Authorization:"Bearer "+token,"Accept-Encoding":"identity"};if(range)headers.Range=range;
+    return budgetedDriveFetch(env,session.family_id,"https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(media.drive_file_id)+"?alt=media",{headers,redirect:"error"},'media-video');
+  },revalidate:async()=>{
+    const fresh=await loadSession(request,env);
+    if(!fresh||fresh.family_id!==session.family_id||fresh.user_id!==session.user_id||fresh.role!==session.role||fresh.session_id!==session.session_id)return false;
+    if(fresh.role==="guest"&&!revalidateScope||revalidateScope&&await revalidateScope(fresh)!==true)return false;
+    const row=await env.DB.prepare("SELECT album_id,drive_file_id,mime_type,moderation_status,media_type FROM family_media WHERE id=? AND family_id=?").bind(mediaId,fresh.family_id).first();
+    const allowed=row?.moderation_status==="approved"||!approvedOnly&&fresh.role==="owner"&&["pending_review","manual_review"].includes(row?.moderation_status);
+    return !!allowed&&row.media_type==="video"&&row.drive_file_id===media.drive_file_id&&row.album_id===media.album_id&&row.mime_type===media.mime_type;
+  }});
+}
+async function handleServeApprovedMemory(request, env, session, mediaId, approvedOnly=false,revalidateScope=null) {
+  const media = await env.DB.prepare("SELECT album_id, drive_file_id, mime_type, file_name, moderation_status, media_type FROM family_media WHERE id = ? AND family_id = ?")
     .bind(mediaId, session.family_id).first();
   const canPreviewPending = !approvedOnly && session.role === "owner" && ["pending_review", "manual_review"].includes(media?.moderation_status);
   if (!media || (media.moderation_status !== "approved" && !canPreviewPending)) {
     return json({ error: "Memory not found or not available." }, 404);
   }
+  // Videos use Drive only: no original Edge or R2 cache, no full-file buffer.
+  if(media.media_type==="video"||String(media.mime_type).startsWith("video/"))return serveApprovedDriveVideo(request,env,session,mediaId,media,approvedOnly,revalidateScope);
   const cached = await readFamilyMediaCache(request, session.family_id, mediaId, "content");
   await countKpis(env,[cached&&media.moderation_status==='approved'?'edge:original-hit':'edge:original-miss']);
   if (cached && media.moderation_status === "approved") {
@@ -2505,6 +2538,14 @@ export default {
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if(url.pathname.startsWith("/api/family/recovery-reconciliation/"))return await handleRecoveryReconciliation(request,env,getSession);
+    if(url.pathname.startsWith(PHOTO_V2_FIXTURE_BASE)){
+      if(url.origin===PHOTO_V2_PRODUCTION_ORIGIN)return await handleProductionPhotoV2(request,env,{
+        getSession,decrypt:value=>decryptSecret(value,env),
+        approveArchive:(bytes,mime)=>approveHubDevicePhoto(env,bytes,mime),geoFetcher:fetch
+      });
+      return await handleLocalPhotoV2Fixture(request,env,getSession);
+    }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Allow": "GET, POST, OPTIONS" } });
     if (url.pathname === "/api/health" && request.method === "GET") return json({ ok: true, service: "joyfulnest-api" });
     const mutating = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
@@ -2573,7 +2614,12 @@ export default {
         const photoId=url.searchParams.get('photoId');
         const mediaId=photoId===null?post?.memoryId:(hubPhotosEnabled(env)?hubPhotoMediaId(post,photoId):null);
         if(!mediaId)return json({error:"Memory not found."},404);
-        const response=await handleServeApprovedMemory(request,env,session,mediaId,true);
+        const response=await handleServeApprovedMemory(request,env,session,mediaId,true,async fresh=>{
+          const latest=await (await handleListFamilyHubPosts(env,fresh,id,null,deviceFamilyAllowed(env,request,fresh))).json();
+          const current=latest.posts?.find(p=>p.id===id);
+          const linked=photoId===null?current?.memoryId:(hubPhotosEnabled(env)?hubPhotoMediaId(current,photoId):null);
+          return linked===mediaId;
+        });
         const headers=new Headers(response.headers);headers.set("Cache-Control","private, no-store");
         return new Response(response.body,{status:response.status,headers});
       }
@@ -2657,7 +2703,7 @@ export default {
             ORDER BY p.created_at DESC LIMIT 1`).bind(session.family_id).first();
           return json({id:latest?.id||null});
         }
-        return await handleListFamilyHubPosts(env, session, url.searchParams.get('postId'),url.searchParams.get('after'),deviceFamilyAllowed(env,request,session));
+        return await handleListFamilyHubPosts(env, session, url.searchParams.get('postId'),url.searchParams.get('after'),deviceFamilyAllowed(env,request,session),photoV2UiConfigured(env,request,session));
       }
       if (url.pathname === "/api/family/hub/posts" && request.method === "DELETE") {
         const session = await getSession(request, env);
@@ -2712,6 +2758,7 @@ export default {
       }
 
 
+      if(url.pathname.startsWith("/__jn_photo_v2_internal_edge/")||url.pathname.startsWith("/__joyfulnest_private_media_cache/"))return json({error:"Not found."},404);
       const signedMediaMatch = url.pathname.match(/^\/media\/family\/([^/]+)\/([^/]+)\/(image|video|thumbnail|viewer)\/(\d+)\/([A-Za-z0-9_-]+)$/);
       if (signedMediaMatch && request.method === "GET") {
         return await handleServeSignedFamilyMedia(request, env, signedMediaMatch[1], signedMediaMatch[2], signedMediaMatch[3], signedMediaMatch[4], signedMediaMatch[5]);
@@ -2893,6 +2940,10 @@ export default {
             : stored;
           return { ...album, coverMediaId:covers.get(album.id)?.id||covers.get(album.id)||null, coverCrop:covers.get(album.id)?.crop||null, location:locationDetails.get(album.id)?.location||"", story: album.aboutNotes || "", description: album.aboutNotes || "", bookConfig: bookConfigs.get(album.id) || normalizeMemoryBookConfig({}), preparation };
         });
+        if(photoV2UiConfigured(env,request,session)){
+          const counts=await photoV2AlbumCounts(env.DB,session,albums.map(a=>a.id));
+          if(counts)for(const a of albums)a.photoV2Count=counts.get(a.id)||0;
+        }
         const result = json({ albums });
         // Do not cache ownership-sensitive album metadata across family members.
         return result;

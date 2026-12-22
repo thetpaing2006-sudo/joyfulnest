@@ -297,7 +297,7 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
             <div class="hub-composer"><div class="hub-avatar" id="hubComposerAvatar">T</div><div class="hub-composer-copy"><strong id="hubComposerName">Share a moment</strong><span data-i18n="hubComposerHint">မိသားစုနဲ့ မျှဝေချင်တဲ့ အကြောင်းအရာလေး ရှိပါသလား။</span></div><button class="hub-compose-button" id="openPostComposer" type="button"><span aria-hidden="true">＋</span> <span data-i18n="hubAddPost">Add Post</span></button></div>
             <div class="hub-compose-editor" id="hubComposeEditor" hidden>
               <textarea id="hubPostDraft" rows="3" maxlength="5000" placeholder="မိသားစုနဲ့ မျှဝေချင်တာလေး ရေးပါ..." data-i18n-placeholder="hubPostPlaceholder"></textarea>
-              <label for="hubPostAudience">Audience / ကြည့်ရှုခွင့်</label><select id="hubPostAudience"><option value="family">Primary family only / အဓိကမိသားစုသာ</option><option value="guests">Family &amp; guests / မိသားစုနှင့် Guest</option></select><p id="hubPostStatus" class="hub-post-status" role="status" aria-live="polite"></p>
+              <label for="hubPostAudience" data-jn-en="Audience" data-jn-my="မြင်နိုင်သူများ">Audience</label><select id="hubPostAudience"><option value="family" data-jn-en="Primary family only" data-jn-my="မူလမိသားစုဝင်များသာ">Primary family only</option><option value="guests" data-jn-en="Family &amp; guests" data-jn-my="မိသားစုနှင့် ဧည့်သည်များ">Family &amp; guests</option></select><p id="hubPostStatus" class="hub-post-status" role="status" aria-live="polite"></p>
               <div class="hub-compose-editor-actions"><span data-i18n="hubPostPreviewNote">Post သိမ်းဆည်းခြင်းကို နောက်အဆင့်တွင် ချိတ်ဆက်ပါမည်။</span><div><button type="button" class="hub-cancel-compose" id="cancelPostComposer" data-i18n="hubCancel">Cancel</button><button type="button" class="hub-submit-post" data-i18n="hubPost">Post</button></div></div>
             </div>
           </div>
@@ -538,9 +538,9 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=jn-perf-001-r1"></script>
   <script src="./assets/js/dynamic-album-covers.js?v=hero-only-3"></script>
-  <script src="./app.js?v=jn-v8-007-local1"></script>
+  <script src="./app.js?v=jn-v8-008c2-08f"></script>
 
-  <script src="./assets/js/registration.js?v=jn-v8-005"></script>
+  <script src="./assets/js/registration.js?v=jn-v8-008c2-07b"></script>
   <script src="./assets/js/mobile-viewport.js?v=ux-003-6"></script>
 <style id="family-settings-layout-fix">
 html:root body #familySettingsPage #familySettingsTabs{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch;justify-content:flex-start;gap:4px;width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:5px 0 8px;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);margin:0 0 22px;box-sizing:border-box}
@@ -898,7 +898,8 @@ html:root body #publicContent.mobile-story-view :is(.welcome-strip,#our-space,.j
 }
 </style><script>(()=>{const host=document.getElementById("install-joyfulnest"),ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/Android/i.test(ua),device=ios?"ios":android?"android":"desktop";host.dataset.device=device;const options=host.querySelector(".jn-install-options");if(android)options.prepend(options.querySelector('[data-platform="android"]'));if(device!=="desktop"&&matchMedia("(max-width:767px)").matches)options.querySelector('[data-platform="'+(ios?"android":"ios")+'"]').open=false;})();</script>  <script src="./assets/js/v8/v726-photo.js?v=jn-v8-010"></script>
 <script src="./assets/js/v8-home.js?v=jn-v8-002"></script>
-<script type="module" src="./assets/js/v8/hub-device-ui.mjs?v=jn-v8-005"></script>
+<script type="module" src="./assets/js/v8/hub-device-ui.mjs?v=jn-v8-008c2-08d"></script>
 <script src="./assets/js/v8-approved-home.js?v=jn-v8-007-local1"></script>
+<script src="./assets/js/v8-approved-living-room.js?v=jn-v8-008a-local1"></script>
 </body>
 </html>

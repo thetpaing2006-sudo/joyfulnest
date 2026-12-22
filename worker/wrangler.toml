@@ -24,6 +24,15 @@ enabled = true
 CF_ANALYTICS_ACCOUNT_ID = "6d896f49f9dd8315f3b5bb00b95106bc"
 PHOTO_R2_PILOT = "true"
 APP_ORIGIN = "https://joyfulnest.life"
+# Candidate only. Never set a family or enable access until release gates pass.
+PHOTO_V2_EARLY_ACCESS = "false"
+PHOTO_V2_WRITES_ENABLED = "false"
+PHOTO_V2_PROVISIONING_ENABLED = "false"
+PHOTO_V2_UI_ENABLED = "false"
+PHOTO_V2_FAMILY_ID = ""
+# Recovery reconciliation remains separate from all Photo V2 modes.
+PHOTO_V2_RECONCILIATION_ENABLED = "false"
+PHOTO_V2_RECONCILIATION_FAMILY_ID = ""
 
 [observability]
 enabled = true
@@ -62,3 +71,12 @@ class_name = "FamilyHubLive"
 [[migrations]]
 tag = "hub-live-v1"
 new_sqlite_classes = ["FamilyHubLive"]
+
+# Internal journal DO. A future Worker deploy creates this namespace; no D1 migration.
+[[durable_objects.bindings]]
+name = "PHOTO_V2_JOURNAL"
+class_name = "PhotoV2DurableJournal"
+
+[[migrations]]
+tag = "photo-v2-journal-v1"
+new_sqlite_classes = ["PhotoV2DurableJournal"]

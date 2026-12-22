@@ -1,5 +1,7 @@
-// Standalone HTTP router for local fixtures. Unwired from the real Worker.
+// Device photo router for local fixtures and explicitly gated Worker staging.
 import {prepareDeviceBatch,publishDevicePost,readDevicePostPhoto} from './hub-device-posts.mjs';
+import {removeDevicePost,removeSharedAlbumPhoto,removeSharedAlbum} from './hub-device-deletion.mjs';
+import {listSharedAlbumPhotos,readSharedAlbumPhoto} from './hub-device-shared-media.mjs';
 import {HUB_PHOTO_LIMITS as L} from './hub-device-photo-policy.mjs';
 const base='/api/family/hub/device',maxUpload=L.totalBytes+65536;
 const bad=(status,msg)=>{throw Object.assign(Error(msg),{status});};
@@ -13,12 +15,12 @@ async function bounded(request,max){
  finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
  const arr=new Uint8Array(n);let i=0;for(const v of parts){arr.set(v,i);i+=v.length;}return arr;
 }
-async function uploadInput(request){
+async function uploadInput(request,allowMemories){
  const type=request.headers.get('content-type')||'';
  if(!/^multipart\/form-data;\s*boundary=/i.test(type))bad(415,'Multipart upload required');
  const bytes=await bounded(request,maxUpload);let form;
  try{form=await new Response(bytes,{headers:{'Content-Type':type}}).formData();}catch{bad(400,'Invalid upload form');}
- const keys=[...form.keys()];if(keys.some(k=>!['requestId','captions','photos'].includes(k))||form.getAll('requestId').length!==1||form.getAll('captions').length!==1)bad(400,'Invalid upload fields');
+ const keys=[...form.keys()];if(keys.some(k=>!['requestId','captions','photos',...(allowMemories?['memories']:[])].includes(k))||form.getAll('requestId').length!==1||form.getAll('captions').length!==1||form.getAll('memories').length>1)bad(400,'Invalid upload fields');
  const requestId=form.get('requestId'),files=form.getAll('photos');let captions;
  try{captions=JSON.parse(form.get('captions'));}catch{bad(400,'Invalid captions');}
  if(typeof requestId!=='string'||!Array.isArray(captions)||files.length<1||files.length>L.count||captions.length!==files.length)bad(400,'Invalid photo count');
@@ -29,7 +31,9 @@ async function uploadInput(request){
   total+=f.size;if(total>L.totalBytes)bad(413,'Photo batch too large');
   photos.push({mime:'image/webp',bytes:new Uint8Array(await f.arrayBuffer()),caption});
  }
- return {requestId,photos};
+ let memories;
+ if(form.has('memories')){const value=form.get('memories');if(typeof value!=='string'||value.length>1024)bad(400,'Invalid Memories selection');try{memories=JSON.parse(value);}catch{bad(400,'Invalid Memories selection');}}
+ return {requestId,photos,memories};
 }
 async function jsonInput(request){
  if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))bad(415,'JSON required');
@@ -47,12 +51,26 @@ export function createDeviceHubRouter({db,getSession,runtime,enabled=false}){
    if(request.method!=='GET'&&request.headers.get('Origin')!==url.origin)bad(403,'Invalid request origin');
    if(url.pathname===base+'/prepare'&&request.method==='POST'){
     if(session.role==='guest')bad(403,'Device upload requires family membership');
-    return json(await prepareDeviceBatch(db,session,await uploadInput(request),runtime),200);
+    return json(await prepareDeviceBatch(db,session,await uploadInput(request,!!runtime.memoryRouting),runtime),200);
    }
    if(url.pathname===base+'/publish'&&request.method==='POST'){
     const input=await jsonInput(request);
     if(Object.keys(input).some(k=>!['batchId','body','audience'].includes(k)))bad(400,'Invalid post fields');
     const result=await publishDevicePost(db,session,input,runtime);return json(result,result.reused?200:201);
+   }
+   if(runtime.sharedDeletion===true&&runtime.sharedMedia===true&&request.method==='DELETE'){
+    if(url.pathname===base+'/remove-post')return json(await removeDevicePost(db,session,url.searchParams.get('postId'),runtime));
+    if(url.pathname===base+'/remove-album-photo')return json(await removeSharedAlbumPhoto(db,session,url.searchParams.get('albumId'),url.searchParams.get('photoId'),runtime));
+    if(url.pathname===base+'/remove-album')return json(await removeSharedAlbum(db,session,url.searchParams.get('albumId'),runtime));
+   }
+   if(runtime.sharedMedia===true&&runtime.sharedGallery===true&&request.method==='GET'){
+    if(url.pathname===base+'/album'){
+     const offset=url.searchParams.get('offset')??'0';
+     if(!/^\d{1,4}$/.test(offset)||Number(offset)>5000)bad(400,'Invalid album offset');
+     return json(await listSharedAlbumPhotos(db,session,url.searchParams.get('albumId'),Number(offset),{strictNewAlbum:true}));
+    }
+    if(url.pathname===base+'/album-media')
+     return await readSharedAlbumPhoto(db,session,url.searchParams.get('albumId'),url.searchParams.get('photoId'),runtime.drive,{strictNewAlbum:true});
    }
    if(url.pathname===base+'/media'&&request.method==='GET')return await readDevicePostPhoto(db,session,{postId:url.searchParams.get('postId'),photoId:url.searchParams.get('photoId')},runtime);
    return json({error:'Not found'},404);
