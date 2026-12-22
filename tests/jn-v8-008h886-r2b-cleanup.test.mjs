@@ -140,3 +140,82 @@ test('R2B-R1 predecessor lease or ambiguous cleanup evidence blocks',async t=>{
  db.exec("UPDATE family_recovery_jobs SET lease_token=NULL,readback_completed_at=NULL WHERE id='cancel'");
  assert.equal((await service().plan()).action,null);assert.equal(job().d1_access_cleaned_at,null);
 });
+
+// R1B: Cloudflare result metadata counts trigger side-effects, and row maps can
+// arrive with different key ordering. Direct returned rows and readback own proof.
+test('R1B D1 total-change metadata does not turn committed source closure into HTTP 409',async t=>{
+ const {db,env,wrap,planAndExecute,job}=setup(t);
+ const prepare=wrap.prepare.bind(wrap);
+ env.DB={...wrap,prepare(sql){const p=prepare(sql);return {bind(...args){
+  const q=p.bind(...args);
+  return {...q,all:async()=>{
+   const before=db.prepare('SELECT total_changes() AS n').get().n;
+   const result=await q.all();
+   const changes=db.prepare('SELECT total_changes() AS n').get().n-before;
+   if(sql.startsWith('UPDATE family_recovery_jobs')&&sql.includes('d1_access_cleaned_at='))assert.ok(changes>1);
+   return {...result,meta:{changes}};
+  }};
+ }};}};
+ assert.deepEqual(await planAndExecute(),{action:'close-source-access',completed:true});
+ assert.ok(job().d1_access_cleaned_at);
+});
+
+test('R1B plan remains stable across D1 object key order variation',async t=>{
+ const {env,wrap,service,job}=setup(t);
+ const prepare=wrap.prepare.bind(wrap);
+ let reverse=false;
+ env.DB={...wrap,prepare(sql){const p=prepare(sql);return {bind(...args){
+  const q=p.bind(...args);
+  return {...q,all:async()=>{
+   const r=await q.all();
+   if(sql.includes('FROM family_recovery_jobs j WHERE j.target_family_id=')||sql.includes('SELECT object_key,family_id,media_id')){
+    reverse=!reverse;
+    if(reverse)return {...r,results:r.results.map(row=>Object.fromEntries(Object.entries(row).reverse()))};
+   }
+   return r;
+  }};
+ }};}};
+ const first=await service().plan(),second=await service().plan();
+ assert.equal(first.token,second.token);
+ assert.deepEqual(await service().execute({token:first.token,acknowledgement:first.acknowledgement}),{action:'close-source-access',completed:true});
+ assert.ok(job().d1_access_cleaned_at);
+ const p=await service().plan(),q=await service().plan();
+ assert.equal(p.token,q.token);
+ assert.deepEqual(await service().execute({token:p.token,acknowledgement:p.acknowledgement}),{action:'delete-source-cache',deleted:2,completed:true});
+});
+
+test('R1B bounded four-cache batch and exact remaining readback',async t=>{
+ const {db,run,service,planAndExecute,objects,deleted,job}=setup(t);
+ for(let n=0;n<4;n++){
+  const media='extra'+n,drive='drive'+n,key=photoKey('source',media,'viewer',drive);
+  objects.add(key);
+  run("INSERT INTO photo_r2_pilot_objects(object_key,family_id,media_id,kind,bytes,drive_file_id,state,expires_at) VALUES(?,'source',?,'viewer',10,?,'ready',9999999999999)",key,media,drive);
+ }
+ await planAndExecute();
+ const p=await service().plan();assert.equal(p.cacheCount,4);
+ assert.deepEqual(await planAndExecute(),{action:'delete-source-cache',deleted:4,completed:false});
+ assert.equal(job().r2_cleaned_at,null);
+ assert.equal((await service().plan()).cacheCount,2);
+ assert.deepEqual(await planAndExecute(),{action:'delete-source-cache',deleted:2,completed:true});
+ assert.ok(job().r2_cleaned_at);assert.equal(deleted.length,6);
+ assert.equal(db.prepare("SELECT count(*) n FROM photo_r2_pilot_objects WHERE family_id='other_source'").get().n,2);
+});
+
+test('R1B sanitized cache-claim diagnostic stops without R2 or source mutations',async t=>{
+ const {env,wrap,session,service,planAndExecute,deleted,db}=setup(t);
+ await planAndExecute();
+ const p=await service().plan();
+ const prepare=wrap.prepare.bind(wrap);
+ env.DB={...wrap,prepare(sql){const q=prepare(sql);return {bind(...args){
+  const r=q.bind(...args);
+  return sql.startsWith('UPDATE photo_r2_pilot_objects')?{...r,all:async()=>{throw Error('D1_ERROR: fake-family-sensitive-value');}}:r;
+ }};}};
+ const request=new Request(base+'step',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({token:p.token,acknowledgement:p.acknowledgement})});
+ const result=await handleRecoveryReconciliation(request,env,async()=>session);
+ assert.equal(result.status,409);
+ const body=await result.json();
+ assert.deepEqual(body.diagnostic,{stage:'cache-claim',reason:'cleanup-storage-error',storageClass:'unclassified'});
+ assert.ok(!JSON.stringify(body).includes('fake-family-sensitive-value'));
+ assert.equal(deleted.length,0);
+ assert.equal(db.prepare("SELECT count(*) n FROM photo_r2_pilot_objects WHERE family_id='source' AND state='ready'").get().n,2);
+});

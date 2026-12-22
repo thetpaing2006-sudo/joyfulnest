@@ -5,7 +5,7 @@ import {photoKey} from './photo-r2-pilot.js';
 const ORIGIN='https://joyfulnest.life';
 const BASE='/api/family/recovery-reconciliation/';
 const ACK='close-source-access-and-delete-disposable-cache-only';
-const LIMIT=10, LEASE=2*3600000;
+const LIMIT=4, LEASE=2*3600000;
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 const ok=(x,code)=>{if(!x)throw Object.assign(Error(code),{code});};
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'}});
@@ -52,7 +52,20 @@ const accessClosed=`j.d1_access_cleaned_at IS NOT NULL
  AND NOT EXISTS(SELECT 1 FROM sessions s WHERE s.family_id=j.source_family_id)
  AND NOT EXISTS(SELECT 1 FROM invitations i WHERE i.family_id=j.source_family_id AND i.accepted_at IS NULL AND i.revoked_at IS NULL)`;
 const jobSQL=`j.id=? AND j.target_family_id=? AND (${safeJob}) AND ${ownerSQL}`;
-const fingerprint=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value)))),x=>x.toString(16).padStart(2,'0')).join('');
+// D1 JSON property order is not a semantic part of the plan.
+const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
+const publicCodes=new Set(['cleanup-denied','cleanup-conflict','cleanup-read-failed','cleanup-plan-changed','cleanup-confirmation-required','cleanup-request-invalid','cleanup-review-required']);
+const storageClass=e=>{
+ const m=String(e?.message||'');
+ if(/constraint|SQLITE_CONSTRAINT/i.test(m))return 'constraint';
+ if(/not authorized|SQLITE_AUTH|permission denied/i.test(m))return 'authorization';
+ if(/no such (?:column|table)|syntax error|SQLITE_ERROR.*near/i.test(m))return 'sql-shape';
+ if(/too many|limit exceeded|query limit|SQLITE_TOOBIG|SQLITE_LIMIT/i.test(m))return 'limit';
+ if(/timeout|timed out|SQLITE_BUSY|SQLITE_LOCKED/i.test(m))return 'timeout-or-lock';
+ return 'unclassified';
+};
+const phaseError=(e,stage)=>Object.assign(Error(e?.code&&publicCodes.has(e.code)?e.code:'cleanup-storage-error'),{code:publicCodes.has(e?.code)?e.code:'cleanup-storage-error',stage,...(publicCodes.has(e?.code)?{}:{storageClass:storageClass(e)})});
+const fingerprint=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(canonical(value))))),x=>x.toString(16).padStart(2,'0')).join('');
 function mode(env){
  return env?.PHOTO_V2_RECONCILIATION_ENABLED==='true'&&id(env.PHOTO_V2_RECONCILIATION_FAMILY_ID)&&
  env.APP_ORIGIN===ORIGIN&&['EARLY_ACCESS','WRITES_ENABLED','PROVISIONING_ENABLED','UI_ENABLED'].every(k=>env['PHOTO_V2_'+k]==='false')&&
@@ -117,50 +130,72 @@ export function createRecoveryReconciliationCleanup({env,session,clock=Date.now}
  }
  async function markComplete(j){
   await fresh(j,true);
-  const r=await stmt(`UPDATE family_recovery_jobs AS j SET r2_cleaned_at=?
+  const changed=await rows(`UPDATE family_recovery_jobs AS j SET r2_cleaned_at=?
    WHERE ${jobSQL} AND ${accessClosed} AND j.r2_cleaned_at IS NULL
-   AND NOT EXISTS(SELECT 1 FROM photo_r2_pilot_objects p WHERE p.family_id=j.source_family_id)`,new Date(clock()).toISOString(),...jobArgs(j)).run();
-  return r?.meta?.changes===1;
+   AND NOT EXISTS(SELECT 1 FROM photo_r2_pilot_objects p WHERE p.family_id=j.source_family_id) RETURNING id`,new Date(clock()).toISOString(),...jobArgs(j));
+  if(changed.length!==1||changed[0].id!==j.id)return false;
+  await auth();
+  return (await stmt(`SELECT 1 AS allowed FROM family_recovery_jobs j WHERE ${jobSQL} AND ${accessClosed}
+   AND j.r2_cleaned_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM photo_r2_pilot_objects p WHERE p.family_id=j.source_family_id)`,...jobArgs(j)).first())?.allowed===1;
  }
  async function execute(input){
-  ok(input&&typeof input==='object'&&!Array.isArray(input)&&Object.keys(input).length===2&&input.acknowledgement===ACK&&/^[a-f0-9]{64}$/.test(input.token),'cleanup-confirmation-required');
-  const p=await getPlan();
-  ok(p.action&&p.token===input.token,'cleanup-plan-changed');
-  const {j,action,cache}=p;
-  if(action==='close-source-access'){
-   await fresh(j,false);
-   const now=new Date(clock()).toISOString();
-   // Existing D1 access-cleanup trigger owns revocation/hiding/archive marker.
-   const r=await stmt(`UPDATE family_recovery_jobs AS j SET d1_access_cleaned_at=?,updated_at=?
-    WHERE ${jobSQL} AND j.d1_access_cleaned_at IS NULL AND j.r2_cleaned_at IS NULL`,now,now,...jobArgs(j)).run();
-   ok(r?.meta?.changes===1,'cleanup-conflict');
-   return {action,completed:true};
-  }
-  if(action==='finish-source-cache')return {action,completed:await markComplete(j)};
-  let deleted=0;
-  for(const r of cache){
-   await fresh(j,true);
-   ok(rowOK(r,j),'cleanup-conflict');
-   const lease=clock()+LEASE;
-   // Fence exact cache identity, state, prior lease, current owner, job and archive in one write.
-   const claim=await stmt(`UPDATE photo_r2_pilot_objects SET state='deleting',expires_at=?
-    WHERE object_key=? AND family_id=? AND media_id=? AND kind=? AND drive_file_id=? AND state=? AND expires_at=? AND bytes=?
-    AND (state='ready' OR (state IN('pending','deleting') AND expires_at<=?))
-    AND EXISTS(SELECT 1 FROM family_recovery_jobs j WHERE ${jobSQL} AND j.source_family_id=photo_r2_pilot_objects.family_id AND ${accessClosed} AND j.r2_cleaned_at IS NULL)`,
-    lease,r.object_key,r.family_id,r.media_id,r.kind,r.drive_file_id,r.state,r.expires_at,r.bytes,clock(),...jobArgs(j)).run();
-   if(claim?.meta?.changes!==1)return {action,deleted,completed:false,reason:'cache-claim-changed'};
-   // Recheck scope and lease before the external effect; ambiguous responses retain durable claim.
-   await fresh(j,true);
-   try{
-    await env.PHOTOS.delete(r.object_key);
-    if(await env.PHOTOS.head(r.object_key)!==null)return {action,deleted,completed:false,reason:'cache-delete-unverified'};
-   }catch{return {action,deleted,completed:false,reason:'cache-delete-unverified'};}
-   const removed=await stmt(`DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND family_id=? AND state='deleting' AND expires_at=?
-    AND EXISTS(SELECT 1 FROM family_recovery_jobs j WHERE ${jobSQL} AND j.source_family_id=photo_r2_pilot_objects.family_id AND ${accessClosed} AND j.r2_cleaned_at IS NULL)`,r.object_key,r.family_id,lease,...jobArgs(j)).run();
-   if(removed?.meta?.changes!==1)return {action,deleted,completed:false,reason:'cache-row-reconciliation-required'};
-   deleted++;
-  }
-  return {action,deleted,completed:await markComplete(j)};
+  let stage='confirmation';
+  try{
+   ok(input&&typeof input==='object'&&!Array.isArray(input)&&Object.keys(input).length===2&&input.acknowledgement===ACK&&/^[a-f0-9]{64}$/.test(input.token),'cleanup-confirmation-required');
+   stage='plan-compare';
+   const p=await getPlan();
+   ok(p.action&&p.token===input.token,'cleanup-plan-changed');
+   const {j,action,cache}=p;
+   if(action==='close-source-access'){
+    stage='access-guard';
+    await fresh(j,false);
+    const now=new Date(clock()).toISOString();
+    // D1 meta.changes includes trigger writes. Return the direct row and verify closure.
+    stage='access-close';
+    const changed=await rows(`UPDATE family_recovery_jobs AS j SET d1_access_cleaned_at=?,updated_at=?
+     WHERE ${jobSQL} AND j.d1_access_cleaned_at IS NULL AND j.r2_cleaned_at IS NULL RETURNING id`,now,now,...jobArgs(j));
+    ok(changed.length===1&&changed[0].id===j.id,'cleanup-conflict');
+    stage='access-readback';
+    await fresh(j,true);
+    return {action,completed:true};
+   }
+   stage='cache-completion';
+   if(action==='finish-source-cache')return {action,completed:await markComplete(j)};
+   let deleted=0;
+   for(const r of cache){
+    stage='cache-guard';
+    await fresh(j,true);
+    ok(rowOK(r,j),'cleanup-conflict');
+    const lease=clock()+LEASE;
+    // Conditional write returns the exact claimed row, independent of D1 total_changes.
+    stage='cache-claim';
+    const claim=await rows(`UPDATE photo_r2_pilot_objects SET state='deleting',expires_at=?
+     WHERE object_key=? AND family_id=? AND media_id=? AND kind=? AND drive_file_id=? AND state=? AND expires_at=? AND bytes=?
+     AND (state='ready' OR (state IN('pending','deleting') AND expires_at<=?))
+     AND EXISTS(SELECT 1 FROM family_recovery_jobs j WHERE ${jobSQL} AND j.source_family_id=? AND ${accessClosed} AND j.r2_cleaned_at IS NULL)
+     RETURNING object_key,family_id,media_id,kind,drive_file_id,state,expires_at,bytes`,
+     lease,r.object_key,r.family_id,r.media_id,r.kind,r.drive_file_id,r.state,r.expires_at,r.bytes,clock(),...jobArgs(j),r.family_id);
+    if(claim.length!==1||!rowOK(claim[0],j)||claim[0].object_key!==r.object_key||claim[0].state!=='deleting'||claim[0].expires_at!==lease||claim[0].bytes!==r.bytes)return {action,deleted,completed:false,reason:'cache-claim-changed'};
+    stage='cache-claim-readback';
+    await fresh(j,true);
+    const proof=await stmt("SELECT 1 AS allowed FROM photo_r2_pilot_objects WHERE object_key=? AND family_id=? AND media_id=? AND kind=? AND drive_file_id=? AND state='deleting' AND expires_at=? AND bytes=?",r.object_key,r.family_id,r.media_id,r.kind,r.drive_file_id,lease,r.bytes).first();
+    ok(proof?.allowed===1,'cleanup-conflict');
+    stage='cache-delete';
+    try{
+     await env.PHOTOS.delete(r.object_key);
+     if(await env.PHOTOS.head(r.object_key)!==null)return {action,deleted,completed:false,reason:'cache-delete-unverified'};
+    }catch{return {action,deleted,completed:false,reason:'cache-delete-unverified'};}
+    stage='cache-registry-remove';
+    const removed=await rows(`DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND family_id=? AND state='deleting' AND expires_at=?
+     AND EXISTS(SELECT 1 FROM family_recovery_jobs j WHERE ${jobSQL} AND j.source_family_id=? AND ${accessClosed} AND j.r2_cleaned_at IS NULL) RETURNING object_key`,r.object_key,r.family_id,lease,...jobArgs(j),r.family_id);
+    if(removed.length!==1||removed[0].object_key!==r.object_key)return {action,deleted,completed:false,reason:'cache-row-reconciliation-required'};
+    stage='cache-registry-readback';
+    ok(!(await stmt('SELECT 1 AS present FROM photo_r2_pilot_objects WHERE object_key=?',r.object_key).first()),'cleanup-conflict');
+    deleted++;
+   }
+   stage='cache-completion';
+   return {action,deleted,completed:await markComplete(j)};
+  }catch(e){throw phaseError(e,stage);}
  }
  return {plan,execute};
 }
@@ -186,6 +221,7 @@ export async function handleRecoveryReconciliation(request,env,getSession){
  }catch(e){
   if(e.code==='cleanup-denied')return reply({error:'Forbidden.'},403);
   if(['cleanup-confirmation-required','cleanup-request-invalid'].includes(e.code)||e instanceof SyntaxError)return reply({error:'Invalid confirmation.'},400);
-  return reply({error:'Cleanup not confirmed. Refresh the plan; no unsafe retry.'},409);
+  const diagnostic=e.stage?{stage:e.stage,reason:publicCodes.has(e.code)?e.code:'cleanup-storage-error',...(e.storageClass?{storageClass:e.storageClass}:{})}:undefined;
+  return reply({error:'Cleanup not confirmed. Refresh the plan; no unsafe retry.',...(diagnostic?{diagnostic}:{})},409);
  }
 }
