@@ -206,16 +206,88 @@ test('R1B sanitized cache-claim diagnostic stops without R2 or source mutations'
  await planAndExecute();
  const p=await service().plan();
  const prepare=wrap.prepare.bind(wrap);
+ let message='D1_ERROR: fake-family-sensitive-value';
  env.DB={...wrap,prepare(sql){const q=prepare(sql);return {bind(...args){
   const r=q.bind(...args);
-  return sql.startsWith('UPDATE photo_r2_pilot_objects')?{...r,all:async()=>{throw Error('D1_ERROR: fake-family-sensitive-value');}}:r;
+  return sql.includes('UPDATE photo_r2_pilot_objects')?{...r,all:async()=>{throw Error(message);}}:r;
  }};}};
- const request=new Request(base+'step',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({token:p.token,acknowledgement:p.acknowledgement})});
- const result=await handleRecoveryReconciliation(request,env,async()=>session);
+ const request=()=>new Request(base+'step',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({token:p.token,acknowledgement:p.acknowledgement})});
+ const result=await handleRecoveryReconciliation(request(),env,async()=>session);
  assert.equal(result.status,409);
  const body=await result.json();
  assert.deepEqual(body.diagnostic,{stage:'cache-claim',reason:'cleanup-storage-error',storageClass:'unclassified'});
  assert.ok(!JSON.stringify(body).includes('fake-family-sensitive-value'));
+ message='D1_ERROR: Expression tree is too large (maximum depth 100): SQLITE_ERROR fake-family-sensitive-value';
+ const limited=await handleRecoveryReconciliation(request(),env,async()=>session);
+ assert.equal(limited.status,409);
+ const limitedBody=await limited.json();
+ assert.deepEqual(limitedBody.diagnostic,{stage:'cache-claim',reason:'cleanup-storage-error',storageClass:'limit'});
+ assert.ok(!JSON.stringify(limitedBody).includes('fake-family-sensitive-value'));
  assert.equal(deleted.length,0);
  assert.equal(db.prepare("SELECT count(*) n FROM photo_r2_pilot_objects WHERE family_id='source' AND state='ready'").get().n,2);
+});
+
+test('R1C both cache mutations materialize the exact guard and execute inside one statement',async t=>{
+ const {env,wrap,db,planAndExecute,job}=setup(t);
+ const prepare=wrap.prepare.bind(wrap),mutations=[];
+ env.DB={...wrap,prepare(sql){
+  const p=prepare(sql);
+  return {bind(...args){
+   const q=p.bind(...args);
+   if(/(?:UPDATE|DELETE FROM) photo_r2_pilot_objects/.test(sql)){
+    assert.match(sql,/^WITH eligible_job AS MATERIALIZED \(/);
+    assert.match(sql,/j\.id=\? AND j\.target_family_id=\?/);
+    assert.match(sql,/j\.source_family_id=\?/);
+    assert.match(sql,/s\.id=\?/);
+    assert.match(sql,/NOT EXISTS\(SELECT 1 FROM sessions s WHERE s\.family_id=j\.source_family_id\)/);
+    assert.match(sql,/j\.r2_cleaned_at IS NULL/);
+    assert.match(sql,/AND EXISTS\(SELECT 1 FROM eligible_job\)/);
+    assert.deepEqual(args.slice(0,6),['job','target','target','owner','ownersession','source']);
+    assert.ok(db.prepare('EXPLAIN QUERY PLAN '+sql).all(...args).length>0);
+    mutations.push(sql);
+   }
+   return q;
+  }};
+ }};
+ await planAndExecute();
+ assert.deepEqual(await planAndExecute(),{action:'delete-source-cache',deleted:2,completed:true});
+ assert.equal(mutations.length,4);
+ assert.ok(job().r2_cleaned_at);
+});
+
+test('R1C owner session revoked immediately before cache claim prevents both D1 claim and R2 delete',async t=>{
+ const {env,wrap,db,planAndExecute,deleted,job}=setup(t);
+ await planAndExecute();
+ const prepare=wrap.prepare.bind(wrap);
+ env.DB={...wrap,prepare(sql){const p=prepare(sql);return {bind(...args){
+  const q=p.bind(...args);
+  if(!sql.includes('UPDATE photo_r2_pilot_objects'))return q;
+  return {...q,all:async()=>{
+   db.exec("DELETE FROM sessions WHERE id='ownersession'");
+   return q.all();
+  }};
+ }};}};
+ assert.deepEqual(await planAndExecute(),{action:'delete-source-cache',deleted:0,completed:false,reason:'cache-claim-changed'});
+ assert.equal(deleted.length,0);
+ assert.equal(db.prepare("SELECT count(*) n FROM photo_r2_pilot_objects WHERE family_id='source' AND state='ready'").get().n,2);
+ assert.equal(job().r2_cleaned_at,null);
+});
+
+test('R1C source access changes before registry removal preserve the claimed row for safe reconciliation',async t=>{
+ const {env,wrap,db,planAndExecute,deleted,job}=setup(t);
+ await planAndExecute();
+ const prepare=wrap.prepare.bind(wrap);
+ env.DB={...wrap,prepare(sql){const p=prepare(sql);return {bind(...args){
+  const q=p.bind(...args);
+  if(!sql.includes('DELETE FROM photo_r2_pilot_objects'))return q;
+  return {...q,all:async()=>{
+   db.exec("DELETE FROM sessions WHERE id='ownersession'");
+   return q.all();
+  }};
+ }};}};
+ assert.deepEqual(await planAndExecute(),{action:'delete-source-cache',deleted:0,completed:false,reason:'cache-row-reconciliation-required'});
+ assert.equal(deleted.length,1);
+ assert.equal(db.prepare("SELECT count(*) n FROM photo_r2_pilot_objects WHERE family_id='source' AND state='deleting'").get().n,1);
+ assert.equal(db.prepare("SELECT count(*) n FROM photo_r2_pilot_objects WHERE family_id='source'").get().n,2);
+ assert.equal(job().r2_cleaned_at,null);
 });

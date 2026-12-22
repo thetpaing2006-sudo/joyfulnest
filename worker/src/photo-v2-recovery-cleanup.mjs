@@ -52,6 +52,12 @@ const accessClosed=`j.d1_access_cleaned_at IS NOT NULL
  AND NOT EXISTS(SELECT 1 FROM sessions s WHERE s.family_id=j.source_family_id)
  AND NOT EXISTS(SELECT 1 FROM invitations i WHERE i.family_id=j.source_family_id AND i.accepted_at IS NULL AND i.revoked_at IS NULL)`;
 const jobSQL=`j.id=? AND j.target_family_id=? AND (${safeJob}) AND ${ownerSQL}`;
+// D1 enforces SQLITE_LIMIT_EXPR_DEPTH=100. Isolate the exact same authorization,
+// job and source-access proof into a materialized CTE inside each atomic mutation.
+// Never move eligibility to a separate write-time round trip or relax predicates.
+const cacheJobCTE=`WITH eligible_job AS MATERIALIZED (
+ SELECT j.id FROM family_recovery_jobs j WHERE ${jobSQL} AND j.source_family_id=? AND ${accessClosed} AND j.r2_cleaned_at IS NULL
+)`;
 // D1 JSON property order is not a semantic part of the plan.
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
 const publicCodes=new Set(['cleanup-denied','cleanup-conflict','cleanup-read-failed','cleanup-plan-changed','cleanup-confirmation-required','cleanup-request-invalid','cleanup-review-required']);
@@ -60,7 +66,7 @@ const storageClass=e=>{
  if(/constraint|SQLITE_CONSTRAINT/i.test(m))return 'constraint';
  if(/not authorized|SQLITE_AUTH|permission denied/i.test(m))return 'authorization';
  if(/no such (?:column|table)|syntax error|SQLITE_ERROR.*near/i.test(m))return 'sql-shape';
- if(/too many|limit exceeded|query limit|SQLITE_TOOBIG|SQLITE_LIMIT/i.test(m))return 'limit';
+ if(/expression tree is too large|maximum depth|too many|limit exceeded|query limit|SQLITE_TOOBIG|SQLITE_LIMIT/i.test(m))return 'limit';
  if(/timeout|timed out|SQLITE_BUSY|SQLITE_LOCKED/i.test(m))return 'timeout-or-lock';
  return 'unclassified';
 };
@@ -169,12 +175,13 @@ export function createRecoveryReconciliationCleanup({env,session,clock=Date.now}
     const lease=clock()+LEASE;
     // Conditional write returns the exact claimed row, independent of D1 total_changes.
     stage='cache-claim';
-    const claim=await rows(`UPDATE photo_r2_pilot_objects SET state='deleting',expires_at=?
+    const claim=await rows(`${cacheJobCTE}
+     UPDATE photo_r2_pilot_objects SET state='deleting',expires_at=?
      WHERE object_key=? AND family_id=? AND media_id=? AND kind=? AND drive_file_id=? AND state=? AND expires_at=? AND bytes=?
      AND (state='ready' OR (state IN('pending','deleting') AND expires_at<=?))
-     AND EXISTS(SELECT 1 FROM family_recovery_jobs j WHERE ${jobSQL} AND j.source_family_id=? AND ${accessClosed} AND j.r2_cleaned_at IS NULL)
+     AND EXISTS(SELECT 1 FROM eligible_job)
      RETURNING object_key,family_id,media_id,kind,drive_file_id,state,expires_at,bytes`,
-     lease,r.object_key,r.family_id,r.media_id,r.kind,r.drive_file_id,r.state,r.expires_at,r.bytes,clock(),...jobArgs(j),r.family_id);
+     ...jobArgs(j),r.family_id,lease,r.object_key,r.family_id,r.media_id,r.kind,r.drive_file_id,r.state,r.expires_at,r.bytes,clock());
     if(claim.length!==1||!rowOK(claim[0],j)||claim[0].object_key!==r.object_key||claim[0].state!=='deleting'||claim[0].expires_at!==lease||claim[0].bytes!==r.bytes)return {action,deleted,completed:false,reason:'cache-claim-changed'};
     stage='cache-claim-readback';
     await fresh(j,true);
@@ -186,8 +193,9 @@ export function createRecoveryReconciliationCleanup({env,session,clock=Date.now}
      if(await env.PHOTOS.head(r.object_key)!==null)return {action,deleted,completed:false,reason:'cache-delete-unverified'};
     }catch{return {action,deleted,completed:false,reason:'cache-delete-unverified'};}
     stage='cache-registry-remove';
-    const removed=await rows(`DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND family_id=? AND state='deleting' AND expires_at=?
-     AND EXISTS(SELECT 1 FROM family_recovery_jobs j WHERE ${jobSQL} AND j.source_family_id=? AND ${accessClosed} AND j.r2_cleaned_at IS NULL) RETURNING object_key`,r.object_key,r.family_id,lease,...jobArgs(j),r.family_id);
+    const removed=await rows(`${cacheJobCTE}
+     DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND family_id=? AND state='deleting' AND expires_at=?
+     AND EXISTS(SELECT 1 FROM eligible_job) RETURNING object_key`,...jobArgs(j),r.family_id,r.object_key,r.family_id,lease);
     if(removed.length!==1||removed[0].object_key!==r.object_key)return {action,deleted,completed:false,reason:'cache-row-reconciliation-required'};
     stage='cache-registry-readback';
     ok(!(await stmt('SELECT 1 AS present FROM photo_r2_pilot_objects WHERE object_key=?',r.object_key).first()),'cleanup-conflict');
