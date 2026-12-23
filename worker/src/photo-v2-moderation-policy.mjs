@@ -121,17 +121,44 @@ export function evaluateModeration(verdict){
   :result('approved',null);
 }
 
-export async function moderatePhotoV2(ai,dataUrl){
+export async function moderatePhotoV2(ai,dataUrl,options={}){
  if(typeof ai?.run!=='function'){
   return result('unavailable','moderation-unavailable');
  }
+
+ const isUat=options?.policyMode==='uat_family';
+ const minConfidence=isUat
+  ?Math.max(0,Math.min(1,Number(options?.minConfidence??0.25)))
+  :0.82;
+ const minSafeProbability=isUat
+  ?Math.max(0,Math.min(1,Number(options?.minSafeProbability??0.65)))
+  :0.82;
 
  try{
   const verdict=await ai.run(
    '@cf/cloudflare/clef-omni',
    buildModerationInput(dataUrl)
   );
-  return evaluateModeration(verdict);
+  const evaluation=evaluateModeration(verdict);
+  if(!isUat||evaluation.reason!=='uncertain-content'){
+   return evaluation;
+  }
+
+  const answers=verdict?.answers;
+  if(!answers||typeof answers!=='object'){
+   return evaluation;
+  }
+
+  const keys=['sexual_safety','violence_safety','child_safety'];
+  for(const key of keys){
+   const a=answers[key];
+   if(!a||a.choice!=='safe')return evaluation;
+   const p=a.probabilities;
+   if(Number(a.confidence)<minConfidence||Number(p?.safe)<minSafeProbability){
+    return evaluation;
+   }
+  }
+  return result('approved',null);
  }catch{
   return result('unavailable','moderation-unavailable');
  }

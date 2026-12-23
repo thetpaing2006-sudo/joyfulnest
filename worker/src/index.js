@@ -2566,7 +2566,12 @@ export default {
         approveArchive:async(bytes,mime)=>{
           const result=await moderatePhotoV2(
             env.AI,
-            "data:"+mime+";base64,"+bytesToBase64(bytes)
+            "data:"+mime+";base64,"+bytesToBase64(bytes),
+            {
+              policyMode:env.MODERATION_POLICY_MODE,
+              minConfidence:env.UAT_CONFIDENCE_THRESHOLD,
+              minSafeProbability:env.UAT_SAFE_PROBABILITY_THRESHOLD
+            }
           );
           return result.approved===true;
         },geoFetcher:fetch

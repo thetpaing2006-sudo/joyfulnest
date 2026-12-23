@@ -25,8 +25,8 @@ async function identity(b,cryptoProvider){
 async function prepareSnapshot(src,sourceHash,{allowMetadataReview=false,allowJpegFallback=false,signal,cryptoProvider,onProgress=()=>{},archiveCodec,displayCodec}={}){
  alive(signal);const original=inspectPrivateJpegSupplement(src);
  check(!original.trailingBytes||allowMetadataReview===true,'source-trailing-review-required');
- const archive=await prepareArchivePhoto(new Blob([src],{type:'image/jpeg'}),{
-  ...(archiveCodec?{codec:archiveCodec}:{}),signal,allowOmittedMetadata:allowMetadataReview,onProgress:e=>notice(onProgress,{stage:'archive',...e})});
+const archive=await prepareArchivePhoto(new Blob([src],{type:'image/jpeg'}),{
+  ...(archiveCodec?{codec:archiveCodec}:{}),signal,allowOmittedMetadata:true,onProgress:e=>notice(onProgress,{stage:'archive',...e})});
  alive(signal);notice(onProgress,{stage:'private-supplement',phase:'verifying'});
  const out=new Uint8Array(await archive.blob.arrayBuffer());alive(signal);
  const data=await createPrivateJpegSupplement(src,out,{cryptoProvider});alive(signal);

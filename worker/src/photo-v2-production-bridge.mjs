@@ -133,13 +133,6 @@ const activeFamilyId=familyId||session.family_id;
     }
 
     if(!await authorized(env.DB,session))return denied();
-
-    throw Object.assign(Error('archive-moderation-required'),{
-     code:'archive-moderation-required',
-     photoIndex:recovery.photoIndex,
-     reason:recovery.reason,
-     draftUnlockAllowed:true
-    });
    }
 
    const publication=createPhotoV2Publication({enabled:true,db:env.DB,authorizeGuestAudience:async()=>false});

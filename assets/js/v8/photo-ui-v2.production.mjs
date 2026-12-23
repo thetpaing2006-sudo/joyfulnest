@@ -64,7 +64,7 @@ export function installProductionPhotoV2UI(){
   error:(code,t=(en,my)=>en)=>code==='photo-moderation-rejected'?moderationWarningText('uncertain-content',t):code==='photo-v2-jpeg-only'?t('Choose JPEG photos for this uploader.','ဤနေရာတွင် JPEG ပုံများသာ ရွေးပါ။'):
    code==='photo-v2-primary-only'?t('Choose Family only for these photos.','ဤပုံများအတွက် မိသားစုဝင်များသာ ရွေးပါ။'):
    code==='photo-v2-not-ready'?t('Photo uploads are paused. Your draft is kept.','ဓာတ်ပုံတင်ခြင်း ခေတ္တပိတ်ထားပါသည်။ မူကြမ်းကို ထိန်းထားပါသည်။'):
-   photoV2Error(code,t)};
+ photoV2Error(code,t)};
  runtime.memory=createV2MemoryUpload({clientFactory:()=>runtime.client()});
  let who=photoV2Identity();
  for(const event of ['jn-session-change','jn-session-expired','pagehide'])window.addEventListener(event,()=>{
