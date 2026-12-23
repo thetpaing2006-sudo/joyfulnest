@@ -233,7 +233,10 @@ if(action==='save'){
   if(code==='provision-conflict')return json({error:'Drive route or registry changed. Review the same plan before retrying.'},409);
   if(code==='wire-byte-limit'||code==='batch-byte-limit')return json({error:'Upload too large.'},413);
   if(forbidden.has(code))return json({error:'Photo upload not permitted.'},403);
-  if(conflicts.has(code))return json({error:'Upload conflict. Retry the same request safely.'},409);
+  if(conflicts.has(code)){
+   if(action==='publish')console.warn('[JN-PHOTO-V2-CONFLICT]',{action:'publish',code});
+   return json({error:'Upload conflict. Retry the same request safely.'},409);
+  }
   if(code==='archive-moderation-required'){
    const reasons=new Set([
     'sexual-content','graphic-violence',
