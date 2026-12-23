@@ -106,6 +106,31 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
 </style>
   <link rel="stylesheet" href="./assets/css/v8-home.css?v=jn-v8-002">
   <link rel="stylesheet" href="./assets/css/hub-device-ui.css?v=jn-v8-005">
+
+  <!-- JN-V8 Initial Render Guard -->
+  <script>
+  (() => {
+    const url = new URL(location.href);
+    if (url.origin !== "https://joyfulnest.life") return;
+    const version = url.searchParams.get("jnv8");
+    if (version !== null && version !== "2") return;
+    if (!matchMedia("(min-width:1200px)").matches) return;
+    const root = document.documentElement;
+    root.setAttribute("data-jn-home-startup", "");
+    window.JNReleaseHomeStartup = () => {
+      root.removeAttribute("data-jn-home-startup");
+    };
+    setTimeout(window.JNReleaseHomeStartup, 5000);
+  })();
+  </script>
+  <style>
+  @media (min-width:1200px) {
+    html[data-jn-home-startup] #dashboard:not([hidden]):has(#familyHomeContent:not([hidden]) #familyHomePrivate:not([hidden])):not(:has(#familySettingsPage:not([hidden]))) {
+      visibility: hidden !important;
+    }
+  }
+  </style>
+
 </head>
 <body class="app-auth-pending">
   <div class="app-startup" id="appStartup" role="status" aria-live="polite"><img class="jn-startup-logo" src="./assets/brand/joyfulnest-logo.png?v=20261207-2" alt="Joyfulnest" fetchpriority="high"><span class="app-startup-loader" aria-hidden="true"></span><span class="jn-loading-label">Loading…</span></div>
@@ -899,7 +924,7 @@ html:root body #publicContent.mobile-story-view :is(.welcome-strip,#our-space,.j
 </style><script>(()=>{const host=document.getElementById("install-joyfulnest"),ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/Android/i.test(ua),device=ios?"ios":android?"android":"desktop";host.dataset.device=device;const options=host.querySelector(".jn-install-options");if(android)options.prepend(options.querySelector('[data-platform="android"]'));if(device!=="desktop"&&matchMedia("(max-width:767px)").matches)options.querySelector('[data-platform="'+(ios?"android":"ios")+'"]').open=false;})();</script>  <script src="./assets/js/v8/v726-photo.js?v=jn-v8-010"></script>
 <script src="./assets/js/v8-home.js?v=jn-v8-002"></script>
 <script type="module" src="./assets/js/v8/hub-device-ui.mjs?v=08h887-7m-diag1"></script>
-<script src="./assets/js/v8-approved-home.js?v=jn-v8-007-local1"></script>
+<script src="./assets/js/v8-approved-home.js?v=jn-v8-render-fix1"></script>
 <script src="./assets/js/v8-approved-living-room.js?v=jn-v8-008a-prod1"></script>
 </body>
 </html>

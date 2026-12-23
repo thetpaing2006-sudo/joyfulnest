@@ -29,6 +29,7 @@ function capture(){
 }
 function sync(){
  scheduled=false;checkIdentity();
+ if(user()?.role==="guest")window.JNReleaseHomeStartup?.();
  if(!eligible()||!data.validated){dispose();return}
  if(frame&&frameIdentity!==identity())dispose();
  if(!frame){
@@ -39,7 +40,7 @@ function sync(){
   // Same-origin owned UI; all authenticated data/actions come from this parent.
   document.body.append(frame);
  }
- try{if(frame.contentWindow.JoyfulnestApprovedRender){frame.contentWindow.JoyfulnestApprovedRender(capture());frame.style.visibility="visible";document.body.style.overflow="hidden"}}catch(e){console.error("Approved Home rendering",e);dispose()}
+ try{if(frame.contentWindow.JoyfulnestApprovedRender){frame.contentWindow.JoyfulnestApprovedRender(capture());frame.style.visibility="visible";document.body.style.overflow="hidden";window.JNReleaseHomeStartup?.()}}catch(e){console.error("Approved Home rendering",e);dispose()}
 }
 function enqueue(){if(!scheduled){scheduled=true;queueMicrotask(sync)}}
 function allowed(win){return eligible()&&data.validated&&frame&&win===frame.contentWindow&&frameIdentity===identity()}
