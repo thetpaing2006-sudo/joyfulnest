@@ -25,6 +25,11 @@ function fixture(){
   created++;
   return {
    dataset:{mediaId:item.id},
+   hasAttribute(name){
+    if(!name.startsWith("data-"))return false;
+    const key=name.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase());
+    return Object.prototype.hasOwnProperty.call(this.dataset,key);
+   },
    _memoryItem:item,
    _memoryIdentity:identity,
    parentNode:null,
@@ -116,4 +121,21 @@ test("reordering preserves existing cards",()=>{
  f.render([photo("m2"),photo()]);
  assert.equal(f.host.children[0].dataset.mediaId,"m2");
  assert.equal(f.count(),2);
+});
+
+
+test("legacy reconciliation preserves Photo V2 cards",()=>{
+ const f=fixture();
+ f.render([photo()]);
+ const v2={
+  dataset:{jnV2Card:""},
+  hasAttribute(name){return name==="data-jn-v2-card";},
+  remove(){assert.fail("Photo V2 card must not be removed");}
+ };
+ f.host.insertBefore(v2,null);
+ f.render([photo()]);
+ assert.ok(f.host.children.includes(v2));
+ f.render([]);
+ assert.equal(f.host.children.length,1);
+ assert.equal(f.host.children[0],v2);
 });
