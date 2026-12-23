@@ -1083,7 +1083,10 @@ async function approveHubDevicePhoto(env,bytes,mime="image/webp"){
  aiInput.images=[dataUrl];
  const verdict=await env.AI.run("@cf/cloudflare/clef-omni",aiInput);
  const a=verdict?.answers?.content_safety||{};
- return (a.choice||a.value||a.selected)==="safe"&&Number(a.confidence)>=0.82&&Number(a.probabilities?.safe)>=0.82;
+ const isUat=env.MODERATION_POLICY_MODE==="uat_family";
+const minConf=isUat?Number(env.UAT_CONFIDENCE_THRESHOLD??0.82):0.82;
+const minSafe=isUat?Number(env.UAT_SAFE_PROBABILITY_THRESHOLD??0.82):0.82;
+return (a.choice||a.value||a.selected)==="safe"&&Number(a.confidence)>=minConf&&Number(a.probabilities?.safe)>=minSafe;
  }catch{return false;}
 }
 
@@ -1146,7 +1149,10 @@ async function handleModerateMemory(request, env, session, mediaId) {
     const explicitProbability = Number(probabilities.explicit_sexual || 0);
     let status = "manual_review";
     let reason = "AI could not reach a sufficiently certain decision.";
-    if (selected === "safe" && confidence >= 0.82 && safeProbability >= 0.82) {
+    const isUat=env.MODERATION_POLICY_MODE==="uat_family";
+    const minConf=isUat?Number(env.UAT_CONFIDENCE_THRESHOLD??0.82):0.82;
+    const minSafe=isUat?Number(env.UAT_SAFE_PROBABILITY_THRESHOLD??0.82):0.82;
+    if (selected === "safe" && confidence >= minConf && safeProbability >= minSafe) {
       status = "approved";
       reason = "AI review passed; family-safe content.";
     } else if (selected === "explicit_sexual" && confidence >= 0.82 && explicitProbability >= 0.82) {
