@@ -78,11 +78,20 @@ export function createV2Publication({client,identity=photoV2Identity,newId=()=>c
    catch(error){
     // 7M.67D: only a confirmed retired request may be unpinned.
     if(!disposed&&who===identity()&&
-       error?.code==='photo-moderation-rejected'&&
        error?.draftUnlockAllowed===true&&
-       Number.isInteger(error.photoIndex)&&
-       error.photoIndex>=0&&
-       error.photoIndex<pinned.input.photos.length){
+       (
+        (error.code==='photo-moderation-rejected'&&
+         Number.isInteger(error.photoIndex)&&
+         error.photoIndex>=0&&
+         error.photoIndex<pinned.input.photos.length)
+        ||
+        (error.code==='duplicate-publication-archive'&&
+         Array.isArray(error.duplicateIndices)&&
+         error.duplicateIndices.length>0&&
+         error.duplicateIndices.every(i=>
+          Number.isInteger(i)&&i>=0&&
+          i<pinned.input.photos.length))
+       )){
      pinned=null;
     }
     throw error;
@@ -126,7 +135,7 @@ export function createV2MemoryUpload({identity=photoV2Identity,prepare=prepareLo
     const out=await pending.publication.publish({destination:'memory',albumId,items:pending.items});
     guard();check(out.postId===null&&out.photoIds.length===snapshot.length&&new Set(out.photoIds).size===snapshot.length,'photo-v2-invalid-publication');pending.publication.dispose();pending=null;report({phase:'complete',completed:snapshot.length,total:snapshot.length});return out;
    }catch(e){
-    if(current===epoch&&who===identity()&&pending&&e?.code==='photo-moderation-rejected'&&e?.draftUnlockAllowed===true&&!pending.publication.locked){pending.publication.dispose();pending=null;}
+    if(current===epoch&&who===identity()&&pending&&['photo-moderation-rejected','duplicate-publication-archive'].includes(e?.code)&&e?.draftUnlockAllowed===true&&!pending.publication.locked){pending.publication.dispose();pending=null;}
     if(controller.signal.aborted&&current===epoch)throw Object.assign(Error('photo-v2-cancelled'),{code:'photo-v2-cancelled'});throw e;
    }
    finally{busy=false;controller=null;}

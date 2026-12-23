@@ -131,6 +131,31 @@ const activeFamilyId=familyId||session.family_id;
    if(recovery!==null){
     const payloadHash=await rejectionPayloadHash(input,body);
 
+    // B2.05A: recover immutable duplicate retirement receipt.
+    if(recovery.kind==='duplicate-archive'){
+     const indices=recovery.duplicateIndices;
+
+     if(recovery.payloadHash!==payloadHash||
+        !Array.isArray(indices)||
+        indices.length<1||
+        indices.length>input.photos.length||
+        !indices.every((i,n)=>Number.isInteger(i)&&
+         i>=0&&i<input.photos.length&&
+         (n===0||indices[n-1]<i))){
+      throw Object.assign(Error('reservation-payload-changed'),{
+       code:'reservation-payload-changed'
+      });
+     }
+
+     if(!await authorized(env.DB,session))return denied();
+
+     throw Object.assign(Error('duplicate-publication-archive'),{
+      code:'duplicate-publication-archive',
+      duplicateIndices:[...indices],
+      draftUnlockAllowed:true
+     });
+    }
+
     if(recovery.payloadHash!==payloadHash||
        !Number.isInteger(recovery.photoIndex)||
        recovery.photoIndex<0||
@@ -152,6 +177,7 @@ const activeFamilyId=familyId||session.family_id;
 
    const publication=createPhotoV2Publication({enabled:true,db:env.DB,authorizeGuestAudience:async()=>false});
    const runtime=createGuardedPhotoV2StorageRuntime({
+    duplicatePreflightEnabled:true,
    enabled:true,env,familyId:activeFamilyId,journalNamespace:env.PHOTO_V2_JOURNAL,decrypt,oauthFetcher,driveRuntime,
     authorizeGuestAudience:async()=>false,publicationBody:body,
     approveArchive:async(bytes,mime)=>await approveArchive(photoV2ModerationJpeg(bytes,mime),'image/jpeg'),
@@ -235,6 +261,7 @@ if(action==='save'){
   if(forbidden.has(code))return json({error:'Photo upload not permitted.'},403);
   if(conflicts.has(code)){
    if(action==='publish')console.warn('[JN-PHOTO-V2-CONFLICT]',{action:'publish',code});
+   if(action==='publish'&&code==='duplicate-publication-archive'&&Array.isArray(e.duplicateIndices)&&e.duplicateIndices.length>0&&e.duplicateIndices.length<=9&&e.duplicateIndices.every(i=>Number.isInteger(i)&&i>=0&&i<9))return json({error:'Photos already saved in this family.',code,duplicateIndices:[...new Set(e.duplicateIndices)],draftUnlockAllowed:e?.draftUnlockAllowed===true},409);
    return json({error:'Upload conflict. Retry the same request safely.'},409);
   }
   if(code==='archive-moderation-required'){

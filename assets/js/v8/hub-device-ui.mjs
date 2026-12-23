@@ -66,7 +66,9 @@ function draw(items=queue?.snapshot()||[]){if(!host)return;
   card.draggable=!busy&&!locked&&!!p.url;card.ondragstart=e=>startDrag(e,card,p);card.ondragend=clearDrag;card.ondragover=e=>{if(dragId&&!busy&&!locked&&owner===identity()){e.preventDefault();e.dataTransfer.dropEffect='move';list.querySelectorAll('.jn8-drop-target').forEach(n=>n.classList.remove('jn8-drop-target'));if(dragId!==p.id)card.classList.add('jn8-drop-target');}};card.ondragleave=e=>{if(!card.contains(e.relatedTarget))card.classList.remove('jn8-drop-target');};card.ondrop=e=>{e.preventDefault();const id=dragId;clearDrag();if(id&&id!==p.id&&!busy&&!locked&&owner===identity())queue.move(id,i);};
   const warningReason=moderationWarnings.get(p.id);
  if(warningReason&&typeof v2?.moderationWarning==='function'){
-  const message=v2.moderationWarning(warningReason,localized);
+  const message=warningReason==='duplicate-publication-archive'
+   ?localized('Already saved in your family','မိသားစုထဲတွင် သိမ်းထားပြီးသား')
+   :v2.moderationWarning(warningReason,localized);
   const warning=E('small','jn8-photo-moderation-warning',message);
   warning.setAttribute('role','status');
   warning.style.cssText='display:block;color:#b45309;font-size:11px;line-height:1.45;overflow-wrap:anywhere;padding:6px 2px;';
@@ -175,19 +177,57 @@ async function publish(body,audience){
    if(operation===epoch){
     locked=!!publication?.locked;
 
+    if(who===identity()&&
+       diagnosticStage==='publish'&&
+       error?.code==='duplicate-publication-archive'&&
+       Array.isArray(error.duplicateIndices)&&
+       error.duplicateIndices.length>0&&
+       error.duplicateIndices.every(i=>
+        Number.isInteger(i)&&i>=0&&
+        i<attemptedPhotoIds.length)){
+     for(const i of error.duplicateIndices){
+      moderationWarnings.set(
+       attemptedPhotoIds[i],
+       'duplicate-publication-archive'
+      );
+     }
+    }
+
     // 7M.67D: reset UI request only after confirmed retirement.
     if(who===identity()&&
        diagnosticStage==='publish'&&
        publication&&publication.locked===false&&
-       error?.code==='photo-moderation-rejected'&&
        error?.draftUnlockAllowed===true&&
-       Number.isInteger(error.photoIndex)&&
-       error.photoIndex>=0&&
-       error.photoIndex<attemptedPhotoIds.length){
+       (
+        (error.code==='photo-moderation-rejected'&&
+         Number.isInteger(error.photoIndex)&&
+         error.photoIndex>=0&&
+         error.photoIndex<attemptedPhotoIds.length)
+        ||
+        (error.code==='duplicate-publication-archive'&&
+         Array.isArray(error.duplicateIndices)&&
+         error.duplicateIndices.length>0&&
+         error.duplicateIndices.every(i=>
+          Number.isInteger(i)&&i>=0&&
+          i<attemptedPhotoIds.length))
+       )){
      requestId=null;
     }
    }
-   throw Error(runtime.error(error.code,localized));}
+   if(who===identity()&&operation===epoch&&
+     error?.code==='duplicate-publication-archive'){
+   const canRetry=error.draftUnlockAllowed===true&&
+    publication?.locked===false&&requestId===null;
+
+   throw Error(canRetry
+    ?localized(
+      'Remove the marked duplicate photos and retry.',
+      'အမှတ်အသားပြထားသော ထပ်နေသည့်ပုံများကို ဖယ်ပြီး ပြန်တင်နိုင်ပါသည်။')
+    :localized(
+      'Duplicate photos detected. Upload recovery is still pending.',
+      'ထပ်နေသောပုံများ တွေ့ရှိပါသည်။ တင်ခြင်း ပြန်လည်စစ်ဆေးရန် ကျန်ရှိပါသည်။'));
+  }
+  throw Error(runtime.error(error.code,localized));}
   finally{if(operation===epoch){busy=false;draw();}}
  }
 

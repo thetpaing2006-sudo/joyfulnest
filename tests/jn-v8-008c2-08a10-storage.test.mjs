@@ -118,3 +118,79 @@ test('transient read error is not treated as object absence',async()=>{
  await assert.rejects(h.executor.execute(actor,req),/storage-adapter-failed/);assert.equal(h.drive.writes.length,0);
  h.drive.read=read;assert.equal((await h.executor.execute(actor,req)).state,'sealed');
 });
+
+
+for(const mode of ['confirmed','denied','unavailable']){
+ test(`B2.05I duplicate retirement: ${mode}`,async()=>{
+  const drive=store(),cache=store();
+  let retireCalls=0,claimCalls=0;
+
+  const journal={
+   async claim(){claimCalls++;throw Error('unexpected claim')},
+   async refresh(){},
+   async seal(){},
+   async release(){},
+   async rejectDuplicateUnstarted(s,r,receipt){
+    retireCalls++;
+    assert.equal(receipt.kind,'duplicate-archive');
+    assert.equal(receipt.payloadHash,'a'.repeat(64));
+    assert.deepEqual(receipt.duplicateIndices,[0]);
+    if(mode==='unavailable')throw Error('journal unavailable');
+    return mode==='confirmed';
+   }
+  };
+
+  const executor=createLocalPhotoStorageExecutor({
+   enabled:true,resolveContext:routing,drive,cache,
+   cryptoProvider:webcrypto,journal,
+   rejectionFingerprint:async()=>'a'.repeat(64),
+   duplicatePreflight:async hashes=>{
+    assert.equal(hashes.length,1);
+    assert.match(hashes[0],/^[0-9a-f]{64}$/);
+    return {
+     state:'unstarted',checked:true,duplicateIndices:[0]
+    };
+   }
+  });
+
+  await assert.rejects(
+   executor.execute(actor,await request()),
+   e=>{
+    assert.equal(e.code,'duplicate-publication-archive');
+    assert.deepEqual(e.duplicateIndices,[0]);
+    assert.equal(e.draftUnlockAllowed,mode==='confirmed');
+    return true;
+   }
+  );
+
+  assert.equal(retireCalls,1);
+  assert.equal(claimCalls,0);
+  assert.equal(drive.writes.length,0);
+  assert.equal(cache.writes.length,0);
+ });
+}
+
+test('B2.05I duplicate lookup never runs without authorization',async()=>{
+ const drive=store(),cache=store();
+ let checks=0;
+
+ const executor=createLocalPhotoStorageExecutor({
+  enabled:true,drive,cache,cryptoProvider:webcrypto,
+  resolveContext:async(s,q)=>({
+   ...await routing(s,q),writeUnlocked:false
+  }),
+  duplicatePreflight:async()=>{
+   checks++;
+   throw Error('unexpected duplicate lookup');
+  }
+ });
+
+ await assert.rejects(
+  executor.execute(actor,await request()),
+  /verified-primary-write-required/
+ );
+
+ assert.equal(checks,0);
+ assert.equal(drive.writes.length,0);
+ assert.equal(cache.writes.length,0);
+});

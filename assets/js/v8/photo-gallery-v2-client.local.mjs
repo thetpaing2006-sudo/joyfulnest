@@ -26,6 +26,10 @@ function makeClient({origin,request,identity,authorize=null}){
   if(production){check(await authorize(path,context)===true,'photo-v2-not-ready');guard();}
   const response=await request(origin+BASE+path,{...options,credentials:'same-origin',cache:'no-store',redirect:'error',signal:controller.signal});
   guard();
+  if(production&&path==='publish'&&response.status===409){
+   const data=await response.json().catch(()=>null);guard();
+   if(data?.code==='duplicate-publication-archive'&&Array.isArray(data.duplicateIndices)&&data.duplicateIndices.length>0&&Number.isInteger(context?.photoCount)&&data.duplicateIndices.every(i=>Number.isInteger(i)&&i>=0&&i<context.photoCount))throw Object.assign(Error(data.code),{code:data.code,duplicateIndices:[...new Set(data.duplicateIndices)],draftUnlockAllowed:data.draftUnlockAllowed===true});
+  }
   if(production&&path==='publish'&&response.status===422){
    const data=await response.json().catch(()=>null);
    guard();

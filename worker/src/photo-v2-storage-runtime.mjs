@@ -1,3 +1,4 @@
+import {inspectDuplicatePreflight} from './photo-v2-duplicate-preflight.mjs';
 // 08E integration candidate. Do not register on public routes or deploy.
 // Exact account/folder registry + internal Durable Object journal + existing
 // guarded provider adapters. A caller must authenticate and explicitly install
@@ -53,7 +54,7 @@ export function createPhotoV2RegistrySelector({enabled=false,db,familyId,request
  };
 }
 
-export function createScopedPhotoV2StorageRuntime({enabled=false,env,familyId,journalNamespace,decrypt,authorizeGuestAudience=async()=>false,approveArchive,publishVerified,publicationBody=null,oauthFetcher,driveRuntime,checkCapacity,recoveryHistory=false}={}){
+export function createScopedPhotoV2StorageRuntime({enabled=false,env,familyId,journalNamespace,decrypt,authorizeGuestAudience=async()=>false,approveArchive,publishVerified,publicationBody=null,oauthFetcher,driveRuntime,checkCapacity,recoveryHistory=false,duplicatePreflightEnabled=false}={}){
  check(enabled===true&&id(familyId)&&env?.DB&&journalNamespace&&typeof decrypt==='function'&&typeof approveArchive==='function'&&typeof publishVerified==='function','provider-runtime-disabled');
  return {
   async execute(session,input){
@@ -67,6 +68,13 @@ export function createScopedPhotoV2StorageRuntime({enabled=false,env,familyId,jo
    const resolveContext=createLocalPhotoContextV2({enabled:true,db:env.DB,resolveFolders:providers.resolveFolders,requireSession:true,authorizeGuestAudience,recoveryHistory});
    const executor=createLocalPhotoStorageExecutor({enabled:true,resolveContext,drive:providers.drive,cache:providers.cache,journal,approveArchive,publishVerified,publicationIntentHash,
     rejectionFingerprint:()=>rejectionPayloadHash(input,publicationBody??''),
+    duplicatePreflight:duplicatePreflightEnabled===true?archiveHashes=>inspectDuplicatePreflight({
+     db:env.DB,
+     session,
+     requestId:input.requestId,
+     archiveHashes,
+     journal
+    }):null,
     allowJpegFallback:true});
    return executor.execute(session,input);
   }

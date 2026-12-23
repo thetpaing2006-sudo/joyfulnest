@@ -10,7 +10,7 @@ async function sha(bytes,cp){
 // Adapter contract: read(location) returns Uint8Array or null ONLY for confirmed
 // absence. putIfAbsent(location,bytes,mime) must never replace an existing object.
 // Locations come from verified context, never the request. No deletion/publication.
-export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,drive,cache,cryptoProvider=globalThis.crypto,allowJpegFallback=false,journal=null,approveArchive=null,publishVerified=null,publicationIntentHash=null,rejectionFingerprint=null}={}){
+export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,drive,cache,cryptoProvider=globalThis.crypto,allowJpegFallback=false,journal=null,approveArchive=null,publishVerified=null,publicationIntentHash=null,rejectionFingerprint=null,duplicatePreflight=null}={}){
  const memoryLedger=createLocalPhotoReservationLedger({cryptoProvider}),pins=new Map(),busy=new Set();
  async function context(s,q,audience){
   check(typeof resolveContext==='function','verified-context-required');
@@ -53,6 +53,64 @@ export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,dr
     }
     const prior=pins.get(k);check(!prior||prior===pinned,'drive-routing-changed');
     await gate();
+    // B2.05D: preflight after verified planning and routing.
+    if(duplicatePreflight!==null){
+     check(typeof duplicatePreflight==='function',
+      'invalid-duplicate-preflight');
+
+     const archiveHashes=plan.planned.map(p=>{
+      const archive=p.drive.find(a=>a.role==='archive');
+      check(archive&&/^[0-9a-f]{64}$/.test(archive.sha256),
+       'invalid-duplicate-lookup');
+      return archive.sha256;
+     });
+
+     await gate();
+     const duplicateResult=await duplicatePreflight(archiveHashes);
+     await gate();
+
+     // B2.05F: retire only an unstarted duplicate request.
+     if(duplicateResult?.checked===true){
+      const indices=duplicateResult.duplicateIndices;
+
+      check(duplicateResult.state==='unstarted'&&
+       Array.isArray(indices)&&
+       indices.every((i,n)=>Number.isInteger(i)&&
+        i>=0&&i<archiveHashes.length&&
+        (n===0||indices[n-1]<i)),
+       'invalid-duplicate-preflight');
+
+      if(indices.length>0){
+       let draftUnlockAllowed=false;
+
+       if(typeof journal?.rejectDuplicateUnstarted==='function'&&
+          typeof rejectionFingerprint==='function'){
+        try{
+         const payloadHash=await rejectionFingerprint();
+         await gate();
+
+         draftUnlockAllowed=
+          await journal.rejectDuplicateUnstarted(s,r,{
+           kind:'duplicate-archive',
+           payloadHash,
+           duplicateIndices:[...indices]
+          })===true;
+        }catch{
+         draftUnlockAllowed=false;
+        }
+       }
+
+       await gate();
+
+       throw Object.assign(Error('duplicate-publication-archive'),{
+        code:'duplicate-publication-archive',
+        duplicateIndices:[...indices],
+        draftUnlockAllowed
+       });
+      }
+     }
+    }
+
     // An explicitly installed moderation adapter receives only the validated
     // archive image. Private TIFF/suffix data and cache assets are never sent.
     if(approveArchive!==null){

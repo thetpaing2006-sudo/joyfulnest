@@ -31,6 +31,21 @@ AND ((q.account IS NULL AND EXISTS(SELECT 1 FROM family_drive_connections c WHER
 AND ((q.dest='memory' AND EXISTS(SELECT 1 FROM family_memory_albums a WHERE a.family_id=q.f AND a.id=q.album AND a.drive_account_id IS q.account AND a.drive_folder_id=q.archive AND a.deletion_state='active'))
  OR (q.dest='living' AND EXISTS(SELECT 1 FROM hub_device_folders h WHERE h.family_id=q.f AND h.drive_account_id IS q.account AND h.root_folder_id=r.root_folder_id AND h.folder_id=q.archive AND h.state='ready')))
 AND NOT EXISTS(SELECT 1 FROM photo_r2_pilot_archives a WHERE a.family_id=q.f)`;
+// Family-scoped internal lookup; caller must authorize access.
+export async function findDuplicateArchiveIndices(db,familyId,hashes){
+ check(typeof db?.prepare==='function'&&id(familyId)&&
+  Array.isArray(hashes)&&hashes.length>=1&&hashes.length<=9&&
+  hashes.every(hash),'invalid-duplicate-lookup');
+ const indices=[];
+ for(const [index,sha] of hashes.entries()){
+  const row=await db.prepare(
+   'SELECT 1 FROM photo_v2_photos WHERE family_id=? AND archive_sha256=?'
+  ).bind(familyId,sha).first();
+  if(row)indices.push(index);
+ }
+ return indices;
+}
+
 export function createPhotoV2Publication({enabled=false,db,authorizeGuestAudience=async()=>false}={}){
  check(enabled===true&&typeof db?.prepare==='function'&&typeof db?.batch==='function'&&typeof authorizeGuestAudience==='function','publication-disabled');
  const stmt=(sql,...args)=>db.prepare(sql).bind(...args);
@@ -94,7 +109,13 @@ export function createPhotoV2Publication({enabled=false,db,authorizeGuestAudienc
    check(await first(boundedAuth,...args),'publication-not-authorized');
    return receipt(prior.id,prior.post_id,true);
   }
-  for(const p of photos)check(!await first('SELECT 1 FROM photo_v2_photos WHERE family_id=? AND archive_sha256=?',m.familyId,p.archive.sha256),'duplicate-publication-archive');
+  const duplicateIndices=await findDuplicateArchiveIndices(
+   db,m.familyId,photos.map(p=>p.archive.sha256)
+  );
+  if(duplicateIndices.length){
+   check(await first(boundedAuth,...args),'publication-not-authorized');
+   throw Object.assign(Error('duplicate-publication-archive'),{code:'duplicate-publication-archive',duplicateIndices});
+  }
   const batchId=crypto.randomUUID(),postId=m.destination==='living'?crypto.randomUUID():null,now=new Date().toISOString();
   // CASE on NOT NULL family_id ensures failed predicate aborts entire batch.
   // No SELECT-with-zero-rows success, no OR IGNORE, no manual D1 transactions.

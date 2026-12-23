@@ -43,6 +43,14 @@ export class PhotoV2DurableJournal {
    const value=await this.state.storage.transaction(async tx=>{
     const now=Date.now();let row=await tx.get(KEY);
     check(!row||row.scope===scope,'invalid-journal-scope');
+    // B2.03: read-only reservation state, no provider references.
+    if(operation==='reservation-state'){
+     if(!row)return 'unstarted';
+     if(row.rejected===true)return 'rejected';
+     if(row.publicationReceipt)return 'published';
+     if(row.sealed===true)return 'sealed';
+     return 'started';
+    }
     if(operation==='route'){
      check(row?.rejected!==true,'reservation-rejected');
      return row?.route??null;
@@ -52,6 +60,41 @@ export class PhotoV2DurableJournal {
     // 7M.67F: immutable rejection recovery metadata.
     if(operation==='rejection-recovery'){
      return row?.rejected===true?row.recovery??null:null;
+    }
+
+    // B2.04B: retire only an unstarted duplicate request.
+    if(operation==='reject-duplicate-unstarted'){
+     const recovery=data.recovery;
+     const indices=recovery?.duplicateIndices;
+
+     check(
+      recovery?.kind==='duplicate-archive'&&
+      sha(recovery.payloadHash)&&
+      Array.isArray(indices)&&
+      indices.length>=1&&indices.length<=9&&
+      indices.every((i,n)=>Number.isInteger(i)&&
+       i>=0&&i<9&&(n===0||indices[n-1]<i)),
+      'invalid-journal-manifest'
+     );
+
+     const receipt={
+      kind:'duplicate-archive',
+      payloadHash:recovery.payloadHash,
+      duplicateIndices:[...indices]
+     };
+
+     if(row){
+      return row.rejected===true&&
+       row.recovery?.kind===receipt.kind&&
+       row.recovery?.payloadHash===receipt.payloadHash&&
+       JSON.stringify(row.recovery?.duplicateIndices)===
+        JSON.stringify(receipt.duplicateIndices);
+     }
+
+     await tx.put(KEY,{
+      scope,rejected:true,recovery:receipt
+     });
+     return true;
     }
 
     if(operation==='reject-unstarted'){
@@ -153,11 +196,18 @@ export function createPhotoV2DurableJournal({enabled=false,namespace,familyId}={
  const owned=(claim,op,more={})=>{check(id(claim?.token),'session-lease-lost');return call(claim.scope,op,{token:claim.token,...more});};
  return {
   lookupRoute(s,r){return call(scopeOf(s,r),'route');},
+  lookupReservationState(s,r){
+   return call(scopeOf(s,r),'reservation-state');
+  },
   rejectUnstarted(s,r,recovery=null){
    return call(
     scopeOf(s,r),'reject-unstarted',
     recovery===null?{}:{recovery}
    );
+  },
+  rejectDuplicateUnstarted(s,r,recovery){
+   return call(scopeOf(s,r),
+    'reject-duplicate-unstarted',{recovery});
   },
   lookupRejection(s,r){
    return call(scopeOf(s,r),'rejection-recovery');
