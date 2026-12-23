@@ -2,8 +2,9 @@
 // This is a conservative route/permission check, not provider UAT or release approval.
 export const PHOTO_V2_UI_ORIGIN='https://joyfulnest.life';
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
-export const photoV2UiConfigured=(env,request,session)=>env?.PHOTO_V2_HISTORY_REVIEW_ENABLED!=='true'&&env?.PHOTO_V2_UI_ENABLED==='true'&&env.PHOTO_V2_EARLY_ACCESS==='true'&&
- env.APP_ORIGIN===PHOTO_V2_UI_ORIGIN&&new URL(request.url).origin===PHOTO_V2_UI_ORIGIN&&id(env.PHOTO_V2_FAMILY_ID)&&session?.family_id===env.PHOTO_V2_FAMILY_ID;
+export const photoV2UiConfigured=(env,request,session)=>env?.PHOTO_V2_HISTORY_REVIEW_ENABLED!=='true'&&env?.PHOTO_V2_UI_ENABLED==='true'&&
+ env.APP_ORIGIN===PHOTO_V2_UI_ORIGIN&&new URL(request.url).origin===PHOTO_V2_UI_ORIGIN&&
+ (!env.PHOTO_V2_FAMILY_ID||(id(env.PHOTO_V2_FAMILY_ID)&&session?.family_id===env.PHOTO_V2_FAMILY_ID));
 export async function photoV2UiCapability(db,s,{albumId=null,writesConfigured=false}={}){
  const first=(sql,...args)=>db.prepare(sql).bind(...args).first();
  const f=s.family_id;

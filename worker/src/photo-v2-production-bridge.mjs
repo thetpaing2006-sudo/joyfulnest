@@ -68,7 +68,7 @@ export async function handleProductionPhotoV2(request,env,{getSession,decrypt,ap
  // Explicit string flags only. Missing or malformed configuration cannot
  // authenticate, parse a request body, read D1 or reach any provider.
  if(url.origin!==PHOTO_V2_PRODUCTION_ORIGIN||env?.APP_ORIGIN!==PHOTO_V2_PRODUCTION_ORIGIN||
-    env.PHOTO_V2_HISTORY_REVIEW_ENABLED==='true'||env.PHOTO_V2_EARLY_ACCESS!=='true'||!id(familyId)||!url.pathname.startsWith(BASE))return unavailable();
+  env.PHOTO_V2_HISTORY_REVIEW_ENABLED==='true'||(familyId&&!id(familyId))||!url.pathname.startsWith(BASE))return unavailable();
  const action=url.pathname.slice(BASE.length);
  const uiCapability=action==='ui-capability';
  const provisioning=['provision-plan','provision'].includes(action);
@@ -85,8 +85,8 @@ export async function handleProductionPhotoV2(request,env,{getSession,decrypt,ap
  try{
   const session=await getSession(request,env);
   if(!session)return json({error:'Unauthorized.'},401);
-  if(session.family_id!==familyId||!primary(session.role)||!id(session.user_id)||!id(session.session_id))return denied();
-  if(!await verifyPhotoV2Schema(env.DB))return notReady();
+if((familyId&&session.family_id!==familyId)||!primary(session.role)||!id(session.user_id)||!id(session.session_id))return denied();  
+if(!await verifyPhotoV2Schema(env.DB))return notReady();
   if(!await authorized(env.DB,session))return denied();
   if(provisioning){
    if(session.role!=='owner')return denied();

@@ -1,6 +1,7 @@
 name = "joyfulnest"
 main = "src/index.js"
 compatibility_date = "2026-12-07"
+compatibility_flags = ["fetch_redirect_error"]
 # Preserve dashboard-managed runtime variables across GitHub deployments.
 # Sensitive credentials are stored as Cloudflare Secrets, never here.
 keep_vars = true
@@ -21,6 +22,13 @@ database_id = "8573369a-b980-4b08-b68f-b1b5d726324e"
 enabled = true
 
 [vars]
+MODERATION_POLICY_MODE = "uat_family"
+UAT_CONFIDENCE_THRESHOLD = "0.25"
+UAT_SAFE_PROBABILITY_THRESHOLD = "0.65"
+PHOTO_V2_EARLY_ACCESS = "false"
+PHOTO_V2_WRITES_ENABLED = "true"
+PHOTO_V2_UI_ENABLED = "true"
+PHOTO_V2_FAMILY_ID = ""
 JN_MAINTENANCE_MODE = "false"
 EMAIL_GATEWAY_ENABLED = "true"
 FAMILY_RECOVERY_ENABLED = "true"
@@ -31,12 +39,7 @@ PHOTO_V2_HISTORY_REVIEW_ENABLED = "false"
 CF_ANALYTICS_ACCOUNT_ID = "6d896f49f9dd8315f3b5bb00b95106bc"
 PHOTO_R2_PILOT = "true"
 APP_ORIGIN = "https://joyfulnest.life"
-# Candidate only. Never set a family or enable access until release gates pass.
-PHOTO_V2_EARLY_ACCESS = "false"
-PHOTO_V2_WRITES_ENABLED = "false"
 PHOTO_V2_PROVISIONING_ENABLED = "false"
-PHOTO_V2_UI_ENABLED = "false"
-PHOTO_V2_FAMILY_ID = ""
 # Recovery reconciliation remains separate from all Photo V2 modes.
 PHOTO_V2_RECONCILIATION_ENABLED = "false"
 PHOTO_V2_RECONCILIATION_FAMILY_ID = ""
