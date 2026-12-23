@@ -88,11 +88,12 @@ export async function handleProductionPhotoV2(request,env,{getSession,decrypt,ap
 if((familyId&&session.family_id!==familyId)||!primary(session.role)||!id(session.user_id)||!id(session.session_id))return denied();  
 if(!await verifyPhotoV2Schema(env.DB))return notReady();
   if(!await authorized(env.DB,session))return denied();
+const activeFamilyId=familyId||session.family_id;
   if(provisioning){
    if(session.role!=='owner')return denied();
    if(typeof decrypt!=='function'||!env.TOKEN_ENCRYPTION_KEY||!env.GOOGLE_CLIENT_ID||!env.GOOGLE_CLIENT_SECRET)return notReady();
    const input=await boundedJson(request);
-   const provisioner=createPhotoV2FolderProvisioner({enabled:true,env,familyId,decrypt,oauthFetcher,driveRuntime});
+  const provisioner=createPhotoV2FolderProvisioner({enabled:true,env,familyId:activeFamilyId,decrypt,oauthFetcher,driveRuntime});
    return json(action==='provision-plan'?await provisioner.plan(session,input):await provisioner.provision(session,input));
   }
   const writesConfigured=env.PHOTO_V2_UI_ENABLED==='true'&&env.PHOTO_V2_PROVISIONING_ENABLED!=='true'&&env.PHOTO_V2_WRITES_ENABLED==='true'&&writeBindings(env,decrypt,approveArchive);
@@ -103,8 +104,8 @@ if(!await verifyPhotoV2Schema(env.DB))return notReady();
   // Not a release approval: this only reports route/binding availability.
   if(action==='capability')return json({earlyAccess:true,reads:true,writesConfigured,productionReady:false});
   if(writing&&!writesConfigured)return notReady();
-  const readCache=createPhotoV2CacheReader({enabled:true,env,familyId});
-  const service=createPhotoV2Gallery({enabled:true,db:env.DB,familyId,readCache,readRetainedCache:readCache});
+ const readCache=createPhotoV2CacheReader({enabled:true,env,familyId:activeFamilyId});
+  const service=createPhotoV2Gallery({enabled:true,db:env.DB,familyId:activeFamilyId,readCache,readRetainedCache:readCache});
   if(action==='publish'){
    const {input,body}=await decodePhotoTransportWireV2(request,{publication:true});
    if(input.audience!=='family')return denied();
@@ -113,7 +114,7 @@ if(!await verifyPhotoV2Schema(env.DB))return notReady();
    const recoveryJournal=createPhotoV2DurableJournal({
     enabled:true,
     namespace:env.PHOTO_V2_JOURNAL,
-    familyId
+    familyId:activeFamilyId
    });
    const recovery=await recoveryJournal.lookupRejection(
     session,input.requestId
@@ -143,7 +144,7 @@ if(!await verifyPhotoV2Schema(env.DB))return notReady();
 
    const publication=createPhotoV2Publication({enabled:true,db:env.DB,authorizeGuestAudience:async()=>false});
    const runtime=createGuardedPhotoV2StorageRuntime({
-    enabled:true,env,familyId,journalNamespace:env.PHOTO_V2_JOURNAL,decrypt,oauthFetcher,driveRuntime,
+   enabled:true,env,familyId:activeFamilyId,journalNamespace:env.PHOTO_V2_JOURNAL,decrypt,oauthFetcher,driveRuntime,
     authorizeGuestAudience:async()=>false,publicationBody:body,
     approveArchive:async(bytes,mime)=>await approveArchive(photoV2ModerationJpeg(bytes,mime),'image/jpeg'),
     publishVerified:proof=>publication.publishVerified(proof,{body})
@@ -153,14 +154,15 @@ if(!await verifyPhotoV2Schema(env.DB))return notReady();
    let geoPlaces=[];
    // Geo optional and best-effort. Never send requests when the separate
    // service is unconfigured, never fall back to a third-party API.
-   if(typeof geoFetcher==='function'&&env.JN_GEO_SERVICE_URL&&env.JN_GEO_SERVICE_TOKEN){
-    try{const geo=createPhotoV2GeoReceipt({enabled:true,env,familyId,geoFetcher});
-     geoPlaces=safePhotoV2GeoPlaces(await geo.enrich(session,input,outcome),p.photoIds);
-    }catch{}
-   }
-   return json({state:'sealed',published:true,earlyAccess:true,productionReady:false,batchId:p.batchId,postId:p.postId,photoIds:p.photoIds,reused:p.reused===true,...(geoPlaces.length?{geoPlaces}:{})});
-  }
-  if(action==='save'){
+  if(typeof geoFetcher==='function'&&env.JN_GEO_SERVICE_URL&&env.JN_GEO_SERVICE_TOKEN){
+  try{const geo=createPhotoV2GeoReceipt({enabled:true,env,familyId:activeFamilyId,geoFetcher});
+    geoPlaces=safePhotoV2GeoPlaces(await geo.enrich(session,input,outcome),p.photoIds);
+  }catch{}
+}
+return json({state:'sealed',published:true,earlyAccess:true,productionReady:false,batchId:p.batchId,postId:p.postId,photoIds:p.photoIds,reused:p.reused===true,...(geoPlaces.length?{geoPlaces}:{})});
+}
+if(action==='save'){
+ 
    const payload=await boundedJson(request);
    if(!payload||Object.keys(payload).length!==3||!['postId','albumId','photoIds'].every(k=>Object.hasOwn(payload,k)))return json({error:'Invalid save request.'},400);
    const saved=await service.saveToMemories(session,payload);
