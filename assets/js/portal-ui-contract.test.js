@@ -41,10 +41,10 @@ test("Album UI uses authenticated data and Manus editorial components", () => {
   assert.ok(styles.includes("#memoriesPage .memory-album-photo-grid"));
 });
 
-test("Worker Preview uses the existing D1 database explicitly and keeps the AI binding", () => {
+test("Worker Preview uses the existing D1 database explicitly and removes the obsolete AI binding", () => {
   assert.ok(wrangler.includes("[previews]"));
-  assert.ok(wrangler.includes("[previews.ai]"));
-  assert.ok(wrangler.includes('binding = "AI"', wrangler.indexOf("[previews.ai]")));
+  assert.equal(wrangler.includes("[previews.ai]"), false);
+  assert.equal(wrangler.includes('binding = "AI"'), false);
 
   const previewDb = wrangler.split("[[previews.d1_databases]]")[1]?.split(/\n\[/, 1)[0] || "";
   const productionDb = wrangler.split("[[d1_databases]]")[1]?.split(/\n\[/, 1)[0] || "";

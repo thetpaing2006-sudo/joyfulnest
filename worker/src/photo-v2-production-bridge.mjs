@@ -39,7 +39,7 @@ export function photoV2ModerationJpeg(bytes,mime){
 function writeBindings(env,decrypt,approve){
  return typeof env.DB?.batch==='function'&&typeof env.PHOTOS?.put==='function'&&
   typeof env.PHOTO_V2_JOURNAL?.idFromName==='function'&&typeof env.PHOTO_V2_JOURNAL?.get==='function'&&
-  typeof env.AI?.run==='function'&&typeof decrypt==='function'&&typeof approve==='function'&&
+  typeof env.OPENAI_API_KEY==='string'&&env.OPENAI_API_KEY.length>0&&typeof decrypt==='function'&&typeof approve==='function'&&
   !!env.TOKEN_ENCRYPTION_KEY&&!!env.GOOGLE_CLIENT_ID&&!!env.GOOGLE_CLIENT_SECRET;
 }
 // A fresh authoritative read prevents capability and route use by a stale,

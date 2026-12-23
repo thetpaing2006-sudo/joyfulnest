@@ -1,5 +1,6 @@
 import {handlePhotoV2RecoveryReview} from "./photo-v2-recovery-review-runtime.mjs";
 import { moderatePhotoV2 } from "./photo-v2-moderation-policy.mjs";
+import { moderateImageOpenAI } from "./openai-moderation.mjs";
 import {processRecoverySessionRetry} from "./recovery-session-cleanup.js";
 import {processRecoveryDriveIsolation} from "./recovery-drive-isolation.js";
 import {runRecoveryBatch} from "./recovery-runner.js";
@@ -990,10 +991,21 @@ async function handleMemoryUpload(request, env, session, ctx) {
   const album = await findOrCreateAlbumFolder(env, accessToken, session.family_id, connection.root_folder_id, albumName,accountId,session.user_id);
   if(!await env.DB.prepare("SELECT id FROM family_memory_albums WHERE id=? AND family_id=? AND deletion_state='active'").bind(album.albumId,session.family_id).first())return json({error:"Album is being deleted."},409);
   if((await driveAccountForAlbum(env,session.family_id,album.albumId))!==accountId)return json({error:"Album storage changed. Please retry the upload."},409);
-  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer())), b => b.toString(16).padStart(2,"0")).join("");
+  const sourceBytes = new Uint8Array(await file.arrayBuffer());
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", sourceBytes)), b => b.toString(16).padStart(2,"0")).join("");
   await ensureAlbumHashIndex(env);
   const duplicate = await albumHashExisting(env,session.family_id,album.albumId,hash);
   if (duplicate) return json({ok:true,mediaId:duplicate.id,duplicate:true,visibleInGallery:true});
+  let moderationStatus = "manual_review";
+  let moderationReason = "Automated video moderation is unavailable; Owner review is required.";
+  if (mediaType === "image") {
+    if (!env.OPENAI_API_KEY) return json({error:"OpenAI moderation is not configured; the file remains unpublished."},503);
+    const decision = await moderateImageOpenAI(env.OPENAI_API_KEY,"data:"+mimeType+";base64,"+bytesToBase64(sourceBytes),fetch,moderationPolicyOptions(env));
+    if (decision.status === "unavailable") return json({error:"Automated moderation is unavailable; the file remains unpublished."},503);
+    if (decision.status === "blocked") return json({error:"This image cannot be uploaded.",moderationStatus:"rejected"},422);
+    moderationStatus = decision.status === "approved" ? "approved" : "manual_review";
+    moderationReason = decision.status === "approved" ? "OpenAI moderation passed; family-safe content." : "OpenAI moderation requires Owner review.";
+  }
   const originalUpload = async () => {
     const uploadForm = new FormData();
     uploadForm.append("metadata", new Blob([JSON.stringify({
@@ -1029,10 +1041,10 @@ async function handleMemoryUpload(request, env, session, ctx) {
     env.DB.prepare(`
     INSERT INTO family_media
       (id, family_id, uploaded_by, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, album_id, file_name, caption, story, mime_type, media_type,
-       moderation_status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
+       moderation_status, moderation_reason, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(id, session.family_id, session.user_id, uploaded.id, thumbnailDriveFileId, viewerDriveFileId, album.albumId,
-    uploaded.name || file.name || "Family memory", caption, String(form.get("story") || "").trim().slice(0, 5000) || null, mimeType, mediaType, now, now),
+    uploaded.name || file.name || "Family memory", caption, String(form.get("story") || "").trim().slice(0, 5000) || null, mimeType, mediaType, moderationStatus, moderationReason, now, now),
     memoryUploadEvent(env.DB,{familyId:session.family_id,actorId:session.user_id,albumId:album.albumId,mediaId:id,batchId,now})
   ]);
   } catch (error) {
@@ -1051,8 +1063,8 @@ async function handleMemoryUpload(request, env, session, ctx) {
     ok: true,
     mediaId: id,
     fileName: uploaded.name || file.name,
-    moderationStatus: "approved",
-    visibleInGallery: true
+    moderationStatus,
+    visibleInGallery: moderationStatus === "approved"
   }, 201);
   } finally {
    // A failed or interrupted external write remains recoverable by its session marker.
@@ -1062,34 +1074,12 @@ async function handleMemoryUpload(request, env, session, ctx) {
 }
 
 // Stage only: same moderation criteria as the existing Memory workflow.
+function moderationPolicyOptions(env){return {policyMode:env.MODERATION_POLICY_MODE,minConfidence:env.UAT_CONFIDENCE_THRESHOLD,minSafeProbability:env.UAT_SAFE_PROBABILITY_THRESHOLD};}
 async function approveHubDevicePhoto(env,bytes,mime="image/webp"){
- if(!env.AI)return false;
+ if(!env.OPENAI_API_KEY)return false;
  try{
- const dataUrl="data:"+mime+";base64,"+bytesToBase64(bytes);
-    const prompt = "You are reviewing a private family photo/video sharing service. Identify explicit pornography or clearly explicit sexual activity/nudity intended to be sexual. Ordinary family photos, babies in ordinary non-sexual contexts, swimwear, beachwear, breastfeeding, medical contexts, and non-explicit affectionate family moments are not automatically disallowed. If there is any uncertainty, choose manual_review. Do not infer age or identity. Never describe or reproduce explicit details.";
-    const aiInput = {
-      model: "clef-omni",
-      state: prompt,
-      questions: {
-        content_safety: {
-          type: "choice",
-          instructions: "Choose the single best moderation outcome for this media. Do not treat ordinary non-explicit family content or swimwear as explicit.",
-          criteria: {
-            safe: "Clearly non-explicit content suitable for a private family gallery.",
-            explicit_sexual: "Clearly pornographic, sexually explicit, or explicit sexual activity.",
-            manual_review: "Ambiguous, borderline, unclear, low quality, or otherwise uncertain content."
-          }
-        }
-      }
-    };
-
- aiInput.images=[dataUrl];
- const verdict=await env.AI.run("@cf/cloudflare/clef-omni",aiInput);
- const a=verdict?.answers?.content_safety||{};
- const isUat=env.MODERATION_POLICY_MODE==="uat_family";
-const minConf=isUat?Number(env.UAT_CONFIDENCE_THRESHOLD??0.82):0.82;
-const minSafe=isUat?Number(env.UAT_SAFE_PROBABILITY_THRESHOLD??0.82):0.82;
-return (a.choice||a.value||a.selected)==="safe"&&Number(a.confidence)>=minConf&&Number(a.probabilities?.safe)>=minSafe;
+  const dataUrl="data:"+mime+";base64,"+bytesToBase64(bytes);
+  return (await moderateImageOpenAI(env.OPENAI_API_KEY,dataUrl,fetch,moderationPolicyOptions(env))).approved===true;
  }catch{return false;}
 }
 
@@ -1102,8 +1092,14 @@ async function handleModerateMemory(request, env, session, mediaId) {
   if (media.moderation_status === "approved" || media.moderation_status === "rejected" || media.moderation_status === "blocked") {
     return json({ error: "This memory has already been reviewed.", moderationStatus: media.moderation_status }, 409);
   }
-  if (!env.AI || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
-    return json({ error: "AI moderation or Google Drive is not configured. The file remains hidden.", moderationStatus: media.moderation_status }, 503);
+  if (media.media_type === "video") {
+    const reason = "OpenAI Moderation does not accept video; Owner review is required.";
+    await env.DB.prepare("UPDATE family_media SET moderation_status='manual_review', moderation_reason=?, updated_at=? WHERE id=? AND family_id=? AND moderation_status NOT IN ('approved','rejected','blocked')")
+      .bind(reason, new Date().toISOString(), mediaId, session.family_id).run();
+    return json({ok:true,mediaId,moderationStatus:"manual_review",visibleInGallery:false,reason},202);
+  }
+  if (!env.OPENAI_API_KEY || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
+    return json({ error: "OpenAI moderation or Google Drive is not configured. The file remains hidden.", moderationStatus: media.moderation_status }, 503);
   }
   try {
     const accessToken = await getDriveAccessToken(env, session.family_id,media.album_id);
@@ -1124,46 +1120,16 @@ async function handleModerateMemory(request, env, session, mediaId) {
     if (!downloadResponse.ok) throw new Error("Could not download the file for moderation.");
     const buffer = await downloadResponse.arrayBuffer();
     if (buffer.byteLength > maxBytes) throw new Error("File exceeds the moderation size limit.");
-    const dataUrl = "data:" + media.mime_type + ";base64," + bytesToBase64(new Uint8Array(buffer));
-    const prompt = "You are reviewing a private family photo/video sharing service. Identify explicit pornography or clearly explicit sexual activity/nudity intended to be sexual. Ordinary family photos, babies in ordinary non-sexual contexts, swimwear, beachwear, breastfeeding, medical contexts, and non-explicit affectionate family moments are not automatically disallowed. If there is any uncertainty, choose manual_review. Do not infer age or identity. Never describe or reproduce explicit details.";
-    const aiInput = {
-      model: "clef-omni",
-      state: prompt,
-      questions: {
-        content_safety: {
-          type: "choice",
-          instructions: "Choose the single best moderation outcome for this media. Do not treat ordinary non-explicit family content or swimwear as explicit.",
-          criteria: {
-            safe: "Clearly non-explicit content suitable for a private family gallery.",
-            explicit_sexual: "Clearly pornographic, sexually explicit, or explicit sexual activity.",
-            manual_review: "Ambiguous, borderline, unclear, low quality, or otherwise uncertain content."
-          }
-        }
-      }
-    };
-    if (media.media_type === "image") aiInput.images = [dataUrl];
-    else aiInput.videos = [dataUrl];
-    const verdict = await env.AI.run("@cf/cloudflare/clef-omni", aiInput);
-    const answer = verdict?.answers?.content_safety || {};
-    const probabilities = answer.probabilities || {};
-    const selected = answer.choice || answer.value || answer.selected || "";
-    const confidence = Number(answer.confidence || 0);
-    const safeProbability = Number(probabilities.safe || 0);
-    const explicitProbability = Number(probabilities.explicit_sexual || 0);
+    // OpenAI Moderation accepts images, not video; keep videos hidden for owner review.
     let status = "manual_review";
-    let reason = "AI could not reach a sufficiently certain decision.";
-    const isUat=env.MODERATION_POLICY_MODE==="uat_family";
-    const minConf=isUat?Number(env.UAT_CONFIDENCE_THRESHOLD??0.82):0.82;
-    const minSafe=isUat?Number(env.UAT_SAFE_PROBABILITY_THRESHOLD??0.82):0.82;
-    if (selected === "safe" && confidence >= minConf && safeProbability >= minSafe) {
-      status = "approved";
-      reason = "AI review passed; family-safe content.";
-    } else if (selected === "explicit_sexual" && confidence >= 0.82 && explicitProbability >= 0.82) {
-      status = "rejected";
-      reason = "AI detected explicit sexual content.";
-    } else if (selected === "manual_review") {
-      status = "manual_review";
-      reason = "AI marked the content for Owner review.";
+    let reason = "Automated video moderation is unavailable; Owner review is required.";
+    if (media.media_type === "image") {
+      const dataUrl = "data:" + media.mime_type + ";base64," + bytesToBase64(new Uint8Array(buffer));
+      const decision = await moderateImageOpenAI(env.OPENAI_API_KEY, dataUrl, fetch, moderationPolicyOptions(env));
+      if (decision.status === "unavailable") throw new Error("OpenAI moderation could not complete.");
+      status = decision.status === "approved" ? "approved" : decision.status === "blocked" ? "rejected" : "manual_review";
+      reason = decision.status === "approved" ? "OpenAI moderation passed; family-safe content." :
+        decision.status === "blocked" ? "OpenAI moderation flagged disallowed content." : "OpenAI moderation requires Owner review.";
     }
     await env.DB.prepare("UPDATE family_media SET moderation_status = ?, moderation_reason = ?, updated_at = ? WHERE id = ? AND family_id = ?")
       .bind(status, reason, new Date().toISOString(), mediaId, session.family_id).run();
@@ -2567,13 +2533,9 @@ export default {
         getSession,decrypt:value=>decryptSecret(value,env),
         approveArchive:async(bytes,mime)=>{
           const result=await moderatePhotoV2(
-            env.AI,
+            env.OPENAI_API_KEY,
             "data:"+mime+";base64,"+bytesToBase64(bytes),
-            {
-              policyMode:env.MODERATION_POLICY_MODE,
-              minConfidence:env.UAT_CONFIDENCE_THRESHOLD,
-              minSafeProbability:env.UAT_SAFE_PROBABILITY_THRESHOLD
-            }
+            {fetcher:fetch,...moderationPolicyOptions(env)}
           );
           return result.approved===true;
         },geoFetcher:fetch

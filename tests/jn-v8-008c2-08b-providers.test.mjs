@@ -1005,7 +1005,7 @@ async function productionHarness(t,opts={}){
  const h=await providerBridge08H2(t,opts);
  Object.assign(h.env,{APP_ORIGIN:productionOrigin,PHOTO_V2_EARLY_ACCESS:'true',PHOTO_V2_FAMILY_ID:'family1',
   PHOTO_V2_WRITES_ENABLED:'true',PHOTO_V2_UI_ENABLED:'true',PHOTO_V2_JOURNAL:h.ns,TOKEN_ENCRYPTION_KEY:'synthetic',GOOGLE_CLIENT_ID:'synthetic',GOOGLE_CLIENT_SECRET:'synthetic',
-  AI:{run:async()=>{throw Error('unexpected live AI');}}});
+  OPENAI_API_KEY:'synthetic-openai-key'});
  const moderation=[];
  const deps={getSession:async()=>actor,decrypt:async()=> 'fixture-refresh',
   oauthFetcher:async()=>Response.json({access_token:'fixture-token',expires_in:3600}),

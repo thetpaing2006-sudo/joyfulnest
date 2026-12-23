@@ -74,22 +74,20 @@ test('unsafe takes priority over review',()=>{
  assert.equal(evaluateModeration(v).status,'blocked');
 });
 
+const dataUrl='data:image/jpeg;base64,/9j/4AA=';
+const cleanProviderResponse=()=>({results:[{flagged:false,categories:{sexual:false,'sexual/minors':false,'violence/graphic':false},category_scores:{sexual:0.01,'sexual/minors':0.01,'violence/graphic':0.01}}]});
+const fakeFetch=(payload)=>async(url,init)=>{
+ assert.equal(url,'https://api.openai.com/v1/moderations');
+ assert.equal(JSON.parse(init.body).model,'omni-moderation-latest');
+ return {ok:true,json:async()=>payload};
+};
 test('provider failure fails closed',async()=>{
- const r=await moderatePhotoV2({
-  run:async()=>{throw Error('offline')}
- },'fixture');
+ const r=await moderatePhotoV2('test-key',dataUrl,{fetcher:async()=>{throw Error('offline')}});
  assert.equal(r.status,'unavailable');
 });
-
-test('single request with three questions',async()=>{
+test('one OpenAI Moderation request for a photo',async()=>{
  let calls=0;
- const r=await moderatePhotoV2({
-  run:async(model,input)=>{
-   calls++;
-   assert.equal(Object.keys(input.questions).length,3);
-   return fixture();
-  }
- },'fixture');
+ const r=await moderatePhotoV2('test-key',dataUrl,{fetcher:async(...args)=>{calls++;return fakeFetch(cleanProviderResponse())(...args)}});
  assert.equal(calls,1);
  assert.equal(r.approved,true);
 });

@@ -47,12 +47,13 @@ for(const shared of [false,true])test(shared?'07A real Worker shared-stage entry
  const encrypted=Buffer.from(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode('fixture-refresh')));
  raw.prepare('INSERT INTO family_drive_connections VALUES(?,?,?,?,?)').run('f','root','fixture@example.test',iv.toString('hex')+'.'+encrypted.toString('hex'),'2026-01-01');
  const bind=(sql,args)=>({first:async()=>raw.prepare(sql).get(...args),all:async()=>({results:raw.prepare(sql).all(...args)}),run:async()=>({meta:{changes:raw.prepare(sql).run(...args).changes}}),execute:()=>/\bRETURNING\b/i.test(sql)?{results:raw.prepare(sql).all(...args)}:{meta:{changes:raw.prepare(sql).run(...args).changes}}});
- const env={...flags,HUB_DEVICE_STAGING_FOLDER:'AUTO',GOOGLE_CLIENT_ID:'fixture',GOOGLE_CLIENT_SECRET:'fixture',TOKEN_ENCRYPTION_KEY:keyBytes.toString('hex'),AI:{run:async()=>({answers:{content_safety:{choice:'safe',confidence:1,probabilities:{safe:1}}}})},DB:{prepare(sql){return{bind:(...args)=>bind(sql,args)}},async batch(stmts){raw.exec('BEGIN');try{const r=stmts.map(s=>s.execute());raw.exec('COMMIT');return r;}catch(e){raw.exec('ROLLBACK');throw e;}}}};
+ const env={...flags,HUB_DEVICE_STAGING_FOLDER:'AUTO',GOOGLE_CLIENT_ID:'fixture',GOOGLE_CLIENT_SECRET:'fixture',TOKEN_ENCRYPTION_KEY:keyBytes.toString('hex'),OPENAI_API_KEY:'fixture-openai-key',DB:{prepare(sql){return{bind:(...args)=>bind(sql,args)}},async batch(stmts){raw.exec('BEGIN');try{const r=stmts.map(s=>s.execute());raw.exec('COMMIT');return r;}catch(e){raw.exec('ROLLBACK');throw e;}}}};
  const files=new Map(),albumFolders=new Map();let idCounter=0,oauth=0,postCalls=0,folderCalls=0,folderMeta=null;
  const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
  globalThis.fetch=async(input,options={})=>{
   const u=new URL(typeof input==='string'?input:input.url);
   if(u.hostname==='oauth2.googleapis.com'){oauth++;assert.equal(options.body.get('refresh_token'),'fixture-refresh');return json({access_token:'fixture-token',expires_in:3600});}
+  if(u.hostname==='api.openai.com')return json({results:[{flagged:false,categories:{sexual:false,'sexual/minors':false,'violence/graphic':false},category_scores:{sexual:0.01,'sexual/minors':0.01,'violence/graphic':0.01}}]});
   assert.equal(u.hostname,'www.googleapis.com','no unexpected network request');
   assert.equal(new Headers(options.headers).get('authorization'),'Bearer fixture-token');
   if(u.pathname.endsWith('/about'))return json({storageQuota:{limit:'1000000000000',usage:'1000'}});

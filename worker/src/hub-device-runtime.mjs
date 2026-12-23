@@ -147,7 +147,7 @@ export async function handleDeviceStage(request,env,session,deps){
   try{
    await env.DB.prepare('SELECT id FROM hub_device_batches LIMIT 1').bind().first();
    await env.DB.prepare('SELECT post_id FROM hub_device_posts LIMIT 1').bind().first();
-   enabled=!!env.AI&&!!await runtime.folderFor(session.family_id)&&await runtime.canPost(session)&&await runtime.checkWriteAllowed(session.family_id);
+   enabled=!!env.OPENAI_API_KEY&&!!await runtime.folderFor(session.family_id)&&await runtime.canPost(session)&&await runtime.checkWriteAllowed(session.family_id);
   }catch{}
   return Response.json(shared?{enabled,memories:enabled}:{enabled},{headers:{'Cache-Control':'private, no-store'}});
  }
@@ -156,7 +156,7 @@ export async function handleDeviceStage(request,env,session,deps){
   try{await provisionStageFolder(env,session,runtime,deps);return Response.json({ready:true},{headers:{'Cache-Control':'no-store'}});}
   catch{return Response.json({error:'Staged Drive folder not confirmed. Retry safely.'},{status:503,headers:{'Cache-Control':'no-store'}});}
  }
- if(request.method==="POST"&&!env.AI)return Response.json({error:"Photo moderation unavailable"},{status:503,headers:{"Cache-Control":"no-store"}});
+ if(request.method==="POST"&&!env.OPENAI_API_KEY)return Response.json({error:"Photo moderation unavailable"},{status:503,headers:{"Cache-Control":"no-store"}});
  return await createDeviceHubRouter({db:env.DB,getSession:async()=>session,runtime,enabled:true})(request);
 }
 // Owner-only isolated staging provisioning. The generated ID is durably
