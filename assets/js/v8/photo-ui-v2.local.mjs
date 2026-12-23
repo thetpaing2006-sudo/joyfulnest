@@ -125,7 +125,10 @@ export function createV2MemoryUpload({identity=photoV2Identity,prepare=prepareLo
     report({phase:'publishing',completed:snapshot.length,total:snapshot.length});
     const out=await pending.publication.publish({destination:'memory',albumId,items:pending.items});
     guard();check(out.postId===null&&out.photoIds.length===snapshot.length&&new Set(out.photoIds).size===snapshot.length,'photo-v2-invalid-publication');pending.publication.dispose();pending=null;report({phase:'complete',completed:snapshot.length,total:snapshot.length});return out;
-   }catch(e){if(controller.signal.aborted&&current===epoch)throw Object.assign(Error('photo-v2-cancelled'),{code:'photo-v2-cancelled'});throw e;}
+   }catch(e){
+    if(current===epoch&&who===identity()&&pending&&e?.code==='photo-moderation-rejected'&&e?.draftUnlockAllowed===true&&!pending.publication.locked){pending.publication.dispose();pending=null;}
+    if(controller.signal.aborted&&current===epoch)throw Object.assign(Error('photo-v2-cancelled'),{code:'photo-v2-cancelled'});throw e;
+   }
    finally{busy=false;controller=null;}
   }
  };

@@ -1016,8 +1016,15 @@ function setMemoryComposerContext(album){
  row.hidden=Boolean(album);context.hidden=!album;context.textContent=album?.name||"";
  memoryComposer.classList.toggle("is-album-context",Boolean(album));
 }
+function resumeLockedMemoryComposer(){
+ if(!window.JNPhotoV2UI?.memory.locked)return false;
+ memoryComposerReturnFocus=document.activeElement;
+ memoryComposer.hidden=false;document.body.classList.add("memory-composer-open");
+ memoryComposerDialog.focus();return true;
+}
 async function openAlbumMemoryComposer(album){
- if(!album?.id||document.getElementById("uploadMemoryNow").disabled||window.JNPhotoV2UI?.memory.locked)return;
+ if(!album?.id||document.getElementById("uploadMemoryNow").disabled)return;
+ if(resumeLockedMemoryComposer())return;
  memoryComposerAlbum=album;setMemoryComposerContext(album);
  memoryComposerReturnFocus=document.activeElement;
  memoryComposer.hidden=false;document.body.classList.add("memory-composer-open");
@@ -1033,14 +1040,20 @@ async function openAlbumMemoryComposer(album){
 }
 function closeMemoryComposer(){
   if(document.getElementById("uploadMemoryNow").disabled)return;
-  if(window.JNPhotoV2UI?.memory.locked){document.getElementById("memoryUploadStatus").textContent=homeText("Retry the original upload before closing. It may already be saved.","သိမ်းပြီး ဖြစ်နိုင်ပါသည်။ မပိတ်မီ မူလအတိုင်း ပြန်တင်ပါ။");return;}
+  if(window.JNPhotoV2UI?.memory.busy)return;
+  if(window.JNPhotoV2UI?.memory.locked){
+    document.getElementById("memoryUploadStatus").textContent=homeText("Upload may already be saved. Reopen Add memory to retry the original draft.","သိမ်းပြီး ဖြစ်နိုင်ပါသည်။ အမှတ်တရ ထည့်ရန်ကို ပြန်ဖွင့်ပြီး မူလအတိုင်း ပြန်တင်ပါ။");
+    memoryComposer.hidden=true;document.body.classList.remove("memory-composer-open");
+    if(memoryComposerReturnFocus?.isConnected)memoryComposerReturnFocus.focus();
+    return;
+  }
   memoryComposerAlbum=null;setMemoryComposerContext(null);document.getElementById("memoryAlbumSelect").disabled=false;
   memoryComposer.hidden=true;
   document.body.classList.remove("memory-composer-open");
   if(memoryComposerReturnFocus?.isConnected)memoryComposerReturnFocus.focus();
 }
 document.getElementById("openMemoryUpload").addEventListener("click",()=>{
-  if(window.JNPhotoV2UI?.memory.locked)return;
+  if(document.getElementById("uploadMemoryNow").disabled||resumeLockedMemoryComposer())return;
   memoryComposerAlbum=null;setMemoryComposerContext(null);document.getElementById("memoryAlbumSelect").disabled=false;
   memoryComposerReturnFocus=document.activeElement;
   memoryComposer.hidden=false;
