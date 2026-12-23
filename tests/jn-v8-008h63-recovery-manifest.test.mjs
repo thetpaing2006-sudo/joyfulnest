@@ -183,3 +183,21 @@ test('08H.6.3 cross-family legacy Drive alias is reported without exporting the 
  assert.ok(!JSON.stringify(index).includes('foreign-media'));assert.ok(!JSON.stringify(index).includes('foreign-private-name'));
  assert.equal(await m.verifyIndex({...index,digest:'f'.repeat(64)}),false);
 });
+
+test('P8A3 opt-in requires metadata table; legacy index unchanged',async t=>{
+ const s=setup(t);assert.equal((await s.make().buildIndex()).version,2);
+ await assert.rejects(s.make({includeMetadata:true}).buildIndex());
+});
+test('P8A3 metadata coverage and same-count readback drift',async t=>{
+ const s=setup(t);const {readFileSync}=await import('node:fs');
+ s.db.exec(readFileSync(new URL('../worker/migrations/0024_photo_v2_metadata.sql',import.meta.url),'utf8'));
+ const route=s.provision('source'),album=s.album('source','meta');
+ const p=s.publish('source','meta',{route,album});
+ s.db.prepare("INSERT INTO photo_v2_metadata(photo_id,family_id,archive_sha256,place_name,place_source,location_hidden,updated_at) VALUES(?,?,?,'ရန်ကုန်','manual',1,'now')").run(p.photoId,'source',hash(p.archive));
+ const r=s.make({includeMetadata:true,pageSize:1});const i=await r.buildIndex();
+ assert.equal(i.version,3);assert.equal(i.source.manifest.metadata.count,1);assert.equal(i.target.manifest.metadata.count,0);assert.equal(i.recoveryAuthorized,false);assert.equal(i.physicalStorageVerified,false);
+ assert.equal((await r.readPage('source','metadata')).items[0].location_hidden,1);
+ assert.equal(await r.verifyIndex(i),true);
+ s.db.prepare("UPDATE photo_v2_metadata SET place_name='changed' WHERE photo_id=?").run(p.photoId);
+ assert.equal(await r.verifyIndex(i),false);assert.equal(s.stats().writes,0);
+});

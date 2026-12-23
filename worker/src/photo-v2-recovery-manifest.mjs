@@ -3,6 +3,7 @@
 // API response. No writes, provider calls, recovery job, DO enumeration or
 // changes to migration 0022 / existing recovery workflow.
 import {verifyPhotoV2Schema} from './photo-v2-schema-readiness.mjs';
+import {validateRecoveryMetadataPage} from './photo-v2-recovery-metadata-validation.mjs';
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 const cursorOK=x=>typeof x==='string'&&x.length<=4096&&(x===''||/^(?:[0-9A-F]{2})+(?::(?:[0-9A-F]{2})+)?$/.test(x));
 const check=(ok,code)=>{if(!ok)throw Object.assign(Error(code),{code});};
@@ -27,6 +28,7 @@ const kinds=Object.freeze({
  cache_archive:spec('photo_r2_pilot_archives','hex(t.family_id)','family_id,created_at')
 });
 export const photoV2RecoveryKinds=Object.freeze(Object.keys(kinds));
+const metadataSpec=spec('photo_v2_metadata','hex(t.photo_id)','photo_id,family_id,archive_sha256,captured_at,capture_offset,camera_make,camera_model,iso,place_name,place_source,location_hidden,geo_dataset_version,metadata_status,updated_at');
 const connected=r=>`((${r}.drive_account_id IS NULL AND EXISTS(SELECT 1 FROM family_drive_connections c WHERE c.family_id=${r}.family_id AND c.root_folder_id=${r}.root_folder_id AND c.refresh_token_encrypted<>'')) OR (${r}.drive_account_id IS NOT NULL AND EXISTS(SELECT 1 FROM family_drive_accounts c WHERE c.id=${r}.drive_account_id AND c.family_id=${r}.family_id AND c.root_folder_id=${r}.root_folder_id AND c.refresh_token_encrypted<>'')))`;
 const diagnostics={
  incompleteBatches:`SELECT count(*) FROM photo_v2_batches b WHERE b.family_id=q.f AND (b.photo_count<>(SELECT count(*) FROM photo_v2_photos p WHERE p.batch_id=b.id AND p.family_id=b.family_id) OR EXISTS(SELECT 1 FROM photo_v2_photos p WHERE p.batch_id=b.id AND p.family_id=b.family_id AND p.position>=b.photo_count))`,
@@ -46,32 +48,36 @@ const diagnostics={
  nonReadyCacheRows:`SELECT count(*) FROM photo_r2_pilot_objects t WHERE t.family_id=q.f AND ${v2Cache} AND t.state<>'ready'`,
  recoveryJobs:`SELECT count(*) FROM family_recovery_jobs j WHERE j.source_family_id=q.f OR j.target_family_id=q.f`
 };
-const reportSQL=`WITH q(f) AS (VALUES (?)), expected AS (
+const reportSQL=(activeKinds,activeSpecs)=>`WITH q(f) AS (VALUES (?)), expected AS (
  SELECT p.family_id,p.id AS media_id,p.archive_ref AS drive_file_id,p.viewer_ref AS object_key,'viewer' AS kind,600000 AS max_bytes FROM photo_v2_photos p JOIN q ON p.family_id=q.f
  UNION ALL SELECT p.family_id,p.id,p.archive_ref,p.thumbnail_ref,'thumbnail',80000 FROM photo_v2_photos p JOIN q ON p.family_id=q.f
 ) SELECT
-${photoV2RecoveryKinds.map(k=>`(SELECT count(*) FROM ${kinds[k].table} t WHERE t.family_id=q.f AND (${kinds[k].where})) AS count_${k}`).join(',\n')},
+${activeKinds.map(k=>`(SELECT count(*) FROM ${activeSpecs[k].table} t WHERE t.family_id=q.f AND (${activeSpecs[k].where})) AS count_${k}`).join(',\n')},
 ${Object.entries(diagnostics).map(([k,sql])=>`(${sql}) AS issue_${k}`).join(',\n')}
 FROM q WHERE EXISTS(SELECT 1 FROM families f WHERE f.id=q.f)`;
-export function createPhotoV2RecoveryManifestRehearsal({enabled=false,db,sourceFamilyId,targetFamilyId,pageSize=100,maxPages=1000}={}){
+export function createPhotoV2RecoveryManifestRehearsal({enabled=false,db,sourceFamilyId,targetFamilyId,pageSize=100,maxPages=1000,includeMetadata=false}={}){
  check(enabled===true&&typeof db?.prepare==='function'&&id(sourceFamilyId)&&id(targetFamilyId)&&sourceFamilyId!==targetFamilyId&&Number.isInteger(pageSize)&&pageSize>=1&&pageSize<=100&&Number.isInteger(maxPages)&&maxPages>=1&&maxPages<=1000,'recovery-manifest-disabled-or-invalid-scope');
+ check(typeof includeMetadata==='boolean','invalid-metadata-mode');
+ const activeSpecs=includeMetadata?{...kinds,metadata:metadataSpec}:kinds;
+ const activeKinds=Object.keys(activeSpecs);
+ const version=includeMetadata?3:2;
  const sides=Object.freeze({source:sourceFamilyId,target:targetFamilyId});
  const family=side=>{check(Object.hasOwn(sides,side),'invalid-recovery-side');return sides[side];};
  const rows=async(sql,...args)=>{const result=await db.prepare(sql).bind(...args).all();check(result?.success!==false&&Array.isArray(result?.results),'recovery-manifest-read-failed');return result.results;};
  const gate=async()=>check(await verifyPhotoV2Schema(db),'photo-v2-schema-not-ready');
  async function report(side){
-  const f=family(side),result=await rows(reportSQL,f);
+  const f=family(side),result=await rows(reportSQL(activeKinds,activeSpecs),f);
   check(result.length===1,'recovery-family-unavailable');
   const row=result[0],counts={},issues={};
-  for(const k of photoV2RecoveryKinds)counts[k]=row['count_'+k];
+  for(const k of activeKinds)counts[k]=row['count_'+k];
   for(const k of Object.keys(diagnostics))issues[k]=row['issue_'+k];
   check([...Object.values(counts),...Object.values(issues)].every(n=>Number.isSafeInteger(n)&&n>=0),'recovery-manifest-read-failed');
   return {familyId:f,counts,issues,blockedBy0022:counts.batches>0||counts.private_folders>0||counts.living_folders>0};
  }
  async function page(side,kind,cursor=''){
   const f=family(side);
-  check(Object.hasOwn(kinds,kind)&&cursorOK(cursor),'invalid-recovery-page');
-  const {table,key,columns,where}=kinds[kind];
+  check(Object.hasOwn(activeSpecs,kind)&&cursorOK(cursor),'invalid-recovery-page');
+  const {table,key,columns,where}=activeSpecs[kind];
   const found=await rows(`SELECT ${columns},${key} AS cursor_key FROM ${table} t WHERE t.family_id=? AND (${where}) AND (${key})>? ORDER BY (${key}) LIMIT ?`,f,cursor,pageSize+1);
   check(found.length<=pageSize+1,'recovery-manifest-read-failed');
   let prev=cursor;
@@ -79,7 +85,8 @@ export function createPhotoV2RecoveryManifestRehearsal({enabled=false,db,sourceF
   const selected=found.slice(0,pageSize);
   const items=selected.map(({cursor_key,...r})=>r);
   const nextCursor=found.length>pageSize?selected.at(-1).cursor_key:null;
-  const content={version:2,side,familyId:f,kind,cursor,nextCursor,items};
+  if(kind==='metadata')await validateRecoveryMetadataPage({enabled:true,db,familyId:f,page:{familyId:f,items,nextCursor:nextCursor===null?null:items.at(-1).photo_id,recoveryAuthorized:false}});
+  const content={version,side,familyId:f,kind,cursor,nextCursor,items};
   return {...content,digest:await sha(['jn-photo-v2-recovery-page-v1',content])};
  }
  async function buildIndex(){
@@ -88,7 +95,7 @@ export function createPhotoV2RecoveryManifestRehearsal({enabled=false,db,sourceF
   let used=0;const inventories={};
   for(const side of ['source','target']){
    const manifest={};
-   for(const kind of photoV2RecoveryKinds){
+   for(const kind of activeKinds){
     let cursor='',count=0,pages=0,digest=await sha(['jn-photo-v2-recovery-chain-v1',side,family(side),kind,pageSize]);
     do{
      check(++used<=maxPages,'recovery-manifest-page-budget');
@@ -104,7 +111,7 @@ export function createPhotoV2RecoveryManifestRehearsal({enabled=false,db,sourceF
   const after={source:await report('source'),target:await report('target')};
   check(serialize(before)===serialize(after),'recovery-manifest-inventory-drift');
   // Count/hash consistency is an observation, NOT a write lock or backup.
-  const content={version:2,pageSize,source:inventories.source,target:inventories.target,
+  const content={version,pageSize,source:inventories.source,target:inventories.target,
    productionReady:false,recoveryAuthorized:false,physicalStorageVerified:false,durableJournalComplete:false};
   return {...content,digest:await sha(['jn-photo-v2-recovery-index-v1',content])};
  }

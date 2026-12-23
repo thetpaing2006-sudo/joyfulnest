@@ -1,3 +1,6 @@
+import {metadataEditBindings} from './photo-v2-metadata-edit.mjs';
+import {persistPublishedMetadata} from './photo-v2-upload-metadata.mjs';
+import {readScopedPhotoV2Metadata} from './photo-v2-metadata-provider.mjs';
 import {createPhotoV2DurableJournal} from './photo-v2-durable-journal.mjs';
 import {rejectionPayloadHash} from './photo-v2-rejection-recovery.mjs';
 
@@ -72,20 +75,24 @@ export async function handleProductionPhotoV2(request,env,{getSession,decrypt,ap
  const action=url.pathname.slice(BASE.length);
  const uiCapability=action==='ui-capability';
  const provisioning=['provision-plan','provision'].includes(action);
+ const editing=action==='metadata-edit';
  const writing=['publish','save'].includes(action);
- const reading=['album','post','media'].includes(action);
- if((!writing&&!reading&&!provisioning&&!uiCapability&&action!=='capability')||request.method!==((writing||provisioning)?'POST':'GET')||
-    ((writing||provisioning||action==='capability')&&url.search))return unavailable();
+ if(editing&&(env.PHOTO_V2_METADATA_EDIT_ENABLED!=='true'||env.PHOTO_V2_METADATA_ENABLED!=='true'||env.PHOTO_V2_METADATA_PERSISTENCE_ENABLED!=='true'||env.PHOTO_V2_UI_ENABLED!=='true'||env.PHOTO_V2_WRITES_ENABLED!=='true'||env.PHOTO_V2_PROVISIONING_ENABLED==='true'))return unavailable();
+ const reading=['album','post','media','metadata'].includes(action);
+ if(action==='metadata'&&(env.PHOTO_V2_METADATA_ENABLED!=='true'||env.PHOTO_V2_UI_ENABLED!=='true'||env.PHOTO_V2_PROVISIONING_ENABLED==='true'))return unavailable();
+ if((!editing&&!writing&&!reading&&!provisioning&&!uiCapability&&action!=='capability')||request.method!==((editing||writing||provisioning)?'POST':'GET')||
+    ((editing||writing||provisioning||action==='capability')&&url.search))return unavailable();
  if(uiCapability&&(env.PHOTO_V2_UI_ENABLED!=='true'||[...url.searchParams.keys()].some(k=>k!=='albumId')||url.searchParams.getAll('albumId').length>1||(url.searchParams.has('albumId')&&!id(url.searchParams.get('albumId')))))return unavailable();
  if(writing&&(env.PHOTO_V2_UI_ENABLED!=='true'||env.PHOTO_V2_WRITES_ENABLED!=='true'||env.PHOTO_V2_PROVISIONING_ENABLED==='true'))return unavailable();
  if(provisioning&&(env.PHOTO_V2_PROVISIONING_ENABLED!=='true'||env.PHOTO_V2_WRITES_ENABLED!=='false'))return unavailable();
  const origin=request.headers.get('Origin');
- if((writing||provisioning)?origin!==PHOTO_V2_PRODUCTION_ORIGIN:origin!==null&&origin!==PHOTO_V2_PRODUCTION_ORIGIN)return denied();
+ if((editing||writing||provisioning)?origin!==PHOTO_V2_PRODUCTION_ORIGIN:origin!==null&&origin!==PHOTO_V2_PRODUCTION_ORIGIN)return denied();
  if(typeof getSession!=='function'||typeof env.DB?.prepare!=='function'||typeof env.PHOTOS?.get!=='function')return notReady();
  try{
   const session=await getSession(request,env);
   if(!session)return json({error:'Unauthorized.'},401);
 if((familyId&&session.family_id!==familyId)||!primary(session.role)||!id(session.user_id)||!id(session.session_id))return denied();  
+if(editing&&!'owner,family_admin'.split(',').includes(session.role))return denied();
 if(!await verifyPhotoV2Schema(env.DB))return notReady();
   if(!await authorized(env.DB,session))return denied();
 const activeFamilyId=familyId||session.family_id;
@@ -152,6 +159,7 @@ const activeFamilyId=familyId||session.family_id;
     geoPlaces=safePhotoV2GeoPlaces(await geo.enrich(session,input,outcome),p.photoIds);
   }catch{}
 }
+try{await persistPublishedMetadata({env,session,input,outcome,gallery:service,geoPlaces});}catch{}
 return json({state:'sealed',published:true,earlyAccess:true,productionReady:false,batchId:p.batchId,postId:p.postId,photoIds:p.photoIds,reused:p.reused===true,...(geoPlaces.length?{geoPlaces}:{})});
 }
 if(action==='save'){
@@ -160,6 +168,29 @@ if(action==='save'){
    if(!payload||Object.keys(payload).length!==3||!['postId','albumId','photoIds'].every(k=>Object.hasOwn(payload,k)))return json({error:'Invalid save request.'},400);
    const saved=await service.saveToMemories(session,payload);
    return json({saved:true,added:saved.added,reused:saved.reused,photoIds:saved.photoIds,earlyAccess:true,productionReady:false});
+  }
+  if(editing){
+   const payload=await boundedJson(request);
+   if(!payload||typeof payload!=='object'||Array.isArray(payload)||Object.keys(payload).length!==4||!['scope','scopeId','photoId','edit'].every(k=>Object.hasOwn(payload,k)))return json({error:'Invalid metadata edit.'},400);
+   const {scope,scopeId,photoId,edit}=payload;
+   if(!['album','post'].includes(scope)||!id(scopeId)||!id(photoId))return json({error:'Invalid metadata scope.'},400);
+   try{metadataEditBindings({photoId,familyId:activeFamilyId,archiveSha256:'0'.repeat(64)},edit,new Date().toISOString());}catch{return json({error:'Invalid metadata edit.'},400);}
+   if(!await service.editMetadata(session,{scope,scopeId,photoId},edit)||!await authorized(env.DB,session))return unavailable();
+   return json({saved:true});
+  }
+  if(action==='metadata'){
+   const params=url.searchParams,keys=['scope','scopeId','photoId'];
+   if([...params.keys()].some(k=>!keys.includes(k))||keys.some(k=>params.getAll(k).length!==1))return json({error:'Invalid metadata parameters.'},400);
+   const query=Object.fromEntries(params);
+   if(!['album','post'].includes(query.scope)||!id(query.scopeId)||!id(query.photoId))return json({error:'Invalid metadata scope.'},400);
+   const metadata=await readScopedPhotoV2Metadata({enabled:true,env,session,query,gallery:service,decrypt,oauthFetcher,driveRuntime,geoFetcher});
+   if(metadata===null||!await authorized(env.DB,session))return unavailable();
+   let locationEdit;
+   if(['owner','family_admin'].includes(session.role)&&env.PHOTO_V2_METADATA_EDIT_ENABLED==='true'&&env.PHOTO_V2_METADATA_PERSISTENCE_ENABLED==='true'&&env.PHOTO_V2_WRITES_ENABLED==='true'){
+    const row=await service.persistedMetadata(session,query);
+    if(row&&[0,1].includes(row.location_hidden)&&await authorized(env.DB,session))locationEdit={hidden:row.location_hidden===1};
+   }
+   return json({metadata,...(locationEdit?{locationEdit}:{})});
   }
   if(reading){
    const params=url.searchParams,expected=action==='album'?['albumId','offset']:action==='post'?['postId']:['scope','scopeId','photoId','kind'];

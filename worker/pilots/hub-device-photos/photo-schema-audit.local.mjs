@@ -19,7 +19,7 @@ export function reconstructPhotoSourceSchema({shared=false,photoGallery=false}={
   }
   db.exec(sql);files.push(f);
  }
- function numbered(dir){for(const f of readdirSync(new URL(dir+'/',root)).filter(x=>/^\d.*\.sql$/.test(x)&&!(dir==='migrations'&&(/^002[23]_/.test(x)))).sort())load(dir+'/'+f);}
+ function numbered(dir){for(const f of readdirSync(new URL(dir+'/',root)).filter(x=>/^\d.*\.sql$/.test(x)&&!(dir==='migrations'&&(/^002[234]_/.test(x)))).sort())load(dir+'/'+f);}
  try{
   load('schema.sql');numbered('migrations');
   for(const f of ['family-persons-foundation.sql','memory-conversations.sql','universal-notifications.sql','memory-upload-notifications.sql','event-outbox.sql','primary-family-constraint.sql','shard-foundation.sql','room-storage-recovery.sql'])load('migrations/'+f);

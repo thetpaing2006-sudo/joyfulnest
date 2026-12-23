@@ -1944,7 +1944,7 @@ window.addEventListener(
 function reconcileMemoryCards(host,records,albums,{offset=0,silent=false}={}){
  const old=new Map([...host.children].filter(n=>n.dataset.mediaId).map(n=>[n.dataset.mediaId,n]));
  const wanted=new Set(records.map(x=>x.id));
- for(const n of [...host.children])if(n.dataset.mediaId&&!wanted.has(n.dataset.mediaId)||!n.dataset.mediaId&&[...host.children].indexOf(n)>=offset)n.remove();
+ for(const n of [...host.children])if(!n.hasAttribute("data-jn-v2-card")&&(n.dataset.mediaId&&!wanted.has(n.dataset.mediaId)||!n.dataset.mediaId&&[...host.children].indexOf(n)>=offset))n.remove();
  records.forEach((item,i)=>{
   let card=old.get(item.id);
   const reusable=card&&hubIdentity()&&
@@ -3423,7 +3423,7 @@ function openUploadedMemoryAlbum(albumId){
     if(runtime&&!(await runtime.capability(albumId)).reads)runtime=null;
    }
    if(!isActive()||!runtime&&new URLSearchParams(location.search).get("jngallery")!=="1")return;
-   const m=await import("/assets/js/v8/hub-shared-gallery.mjs?v=08h885");
+   const m=await import("/assets/js/v8/hub-shared-gallery.mjs?v=stab003c");
    if(isActive())m.mountSharedAlbumGallery({anchor,albumId,isActive,v2Client:runtime?.client()});
   })().catch(()=>{});
  }
@@ -3488,6 +3488,10 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
   if(!gallery)return;
   let items=[],activeIndex=0,viewer=null,activeGallery=gallery;
   const viewerImagePreloads=new Map();
+  let v2ViewerUrl=null;
+  const releaseV2ViewerUrl=()=>{if(v2ViewerUrl){URL.revokeObjectURL(v2ViewerUrl);v2ViewerUrl=null;}};
+  const eligibleCard=x=>x.hasAttribute("data-jn-v2-card")?typeof x._jnV2ViewerMedia==="function":!!x._memoryItem&&!!x.querySelector("img,video");
+  window.addEventListener("jn-v2-gallery-disposed",()=>{if(viewer&&items.some(x=>x.hasAttribute("data-jn-v2-card")))closeViewer(true);});
   const viewerMobileControls=matchMedia("(max-width:760px), (pointer:coarse) and (max-width:900px)");
   function syncViewerControls(){if(!viewer)return;const nav=viewer.querySelector(".memory-editorial-nav"),menu=viewer.querySelector(".memory-editorial-menu"),meta=viewer.querySelector(".memory-lightbox-meta");if(!nav||!menu||!meta)return;const mobile=viewerMobileControls.matches;viewer.classList.toggle("jn-viewer-mobile-controls",mobile);menu.removeAttribute("open");if(mobile)nav.append(menu);else meta.prepend(menu);}
   viewerMobileControls.addEventListener("change",syncViewerControls);
@@ -3556,12 +3560,13 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
   if(force!==true){collapseExpandedPhoto();return;}
   window.removeEventListener("resize",positionExpandedPhoto);
  }
-    if(viewer){clearTimeout(viewerWarmTimer);clearTimeout(viewerBackfillTimer);viewerImagePreloads.clear();viewer.querySelector(".jn-memory-inline-host")?._disposeMemoryConversation?.();resetViewerCardSize();viewer.remove();viewer=null;document.removeEventListener("keydown",onKey);}
+    if(viewer){releaseV2ViewerUrl();clearTimeout(viewerWarmTimer);clearTimeout(viewerBackfillTimer);viewerImagePreloads.clear();viewer.querySelector(".jn-memory-inline-host")?._disposeMemoryConversation?.();resetViewerCardSize();viewer.remove();viewer=null;document.removeEventListener("keydown",onKey);}
   }
   window.addEventListener("jn-memory-snapshot",()=>{
     if(!viewer||viewer.classList.contains("is-editing-memory")||activeGallery.dataset.source==="hub")return;
+    if(items.some(x=>x.hasAttribute("data-jn-v2-card"))){closeViewer(true);return;}
     const old=items[activeIndex]?._memoryItem?.id;
-    const next=[...activeGallery.querySelectorAll(".memory-photo-card")].filter(x=>x.querySelector("img,video"));
+    const next=[...activeGallery.querySelectorAll(".memory-photo-card")].filter(eligibleCard);
     const index=next.findIndex(x=>x._memoryItem?.id===old);
     items=next;
     if(index<0){if(!items.length){if(viewer.classList.contains("is-photo-expanded"))collapseExpandedPhoto();closeViewer();return;}activeIndex=Math.min(activeIndex,items.length-1);if(viewer.classList.contains("is-photo-expanded"))collapseExpandedPhoto();showItem();return;}
@@ -3607,7 +3612,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
         if(priorGallery.id==="memoryAlbumDetailGallery"&&priorGallery.dataset.albumId)openUploadedMemoryAlbum(priorGallery.dataset.albumId);
         const refreshedGallery=priorGallery.id==="memoryVideosGallery"?document.getElementById("memoryVideosGallery"):priorGallery.id==="memoryAlbumDetailGallery"?document.getElementById("memoryAlbumDetailGallery"):gallery;
         activeGallery=refreshedGallery;
-        const refreshed=[...refreshedGallery.querySelectorAll(".memory-photo-card")];
+        const refreshed=[...refreshedGallery.querySelectorAll(".memory-photo-card")].filter(x=>!x.hasAttribute("data-jn-v2-card"));
         const next=refreshed.find(x=>x.dataset.mediaId===record.id);
         closeUpdateForm();
         if(next){if(saved?.location)next._memoryItem={...next._memoryItem,...saved.location};items=refreshed;activeIndex=items.indexOf(next);showItem();}else closeViewer();
@@ -3641,6 +3646,58 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     clearTimeout(viewerWarmTimer);clearTimeout(viewerBackfillTimer);
     const owner=viewer;
     const item=items[activeIndex];if(!item)return;
+    if(v2ViewerUrl)viewer.querySelector(".memory-lightbox-media").replaceChildren();
+    releaseV2ViewerUrl();
+    const isV2=item.hasAttribute("data-jn-v2-card");
+    viewer.classList.toggle("jn-v2-readonly-viewer",isV2);
+    viewer.querySelector(".memory-editorial-menu").hidden=isV2;
+    if(isV2){
+      closeUpdateForm();
+      const request=String((Number(viewer.dataset.mediaRequest)||0)+1);viewer.dataset.mediaRequest=request;
+      const live=()=>viewer===owner&&viewer.dataset.mediaRequest===request&&item.isConnected&&item._jnV2ViewerActive?.();
+      const q=selector=>owner.querySelector(selector);
+      const media=q(".memory-lightbox-media");media.replaceChildren();
+      q(".jn-memory-inline-host")?._disposeMemoryConversation?.();q(".jn-memory-inline-host")?.remove();q(".jn-memory-share")?.remove();
+      for(const selector of [".memory-lightbox-context",".memory-lightbox-story",".memory-lightbox-author",".memory-lightbox-credit",".memory-original-status"]){const el=q(selector);el.textContent="";el.hidden=true;}
+      owner.classList.remove("has-location-credit");
+      q(".memory-lightbox-update").onclick=null;q(".memory-lightbox-delete").onclick=null;q(".memory-lightbox-delete").hidden=true;
+      const title=q(".memory-lightbox-caption");fitMemoryTitle(title,item._jnV2Caption||"",18,24,false);title.hidden=!title.textContent;
+      q(".memory-lightbox-count").textContent="MEMORY "+String(activeIndex+1).padStart(2,"0")+" / "+String(items.length).padStart(2,"0");
+      q(".memory-lightbox-privacy").textContent=homeText("Shared privately with your family","မိသားစုအတွင်း သီးသန့်မျှဝေထားပါသည်");
+      q(".memory-lightbox-prev").disabled=items.length<2;q(".memory-lightbox-next").disabled=items.length<2;
+      if(typeof item._jnV2ViewerMetadata==="function")void (async()=>{try{
+        const m=await item._jnV2ViewerMetadata();if(!live())return;
+        const host=q(".memory-lightbox-context");host.replaceChildren();
+        const camera=[m.cameraMake,m.cameraModel].filter(Boolean).join(" · ");
+        const lines=[[m.photoDate?formatAlbumDate(m.photoDate):"",formatMemoryCaptureTime(m.photoTime)].filter(Boolean).join(" · "),camera?homeText("Camera: ","ကင်မရာ: ")+camera:"",m.iso?"ISO "+m.iso:"",m.placeName?homeText("Location: ","နေရာ: ")+m.placeName:""];
+        for(const value of lines){if(!value)continue;const line=document.createElement("span");line.className="memory-detail-line";line.textContent=value;host.append(line);}
+        if(m.locationEdit&&typeof item._jnV2ViewerEdit==='function'){
+          const panel=document.createElement('span');panel.className='jn-v2-location-editor';
+          const make=(en,my,fn)=>{const b=document.createElement('button');b.type='button';b.className='auth-secondary';b.textContent=homeText(en,my);b.onclick=fn;return b;};
+          const start=make('Edit location','နေရာ ပြင်ရန်',()=>{
+            if(!live())return;
+            const field=document.createElement('input');field.maxLength=250;field.value=m.placeName||'';field.placeholder=homeText('Place name','နေရာအမည်');field.setAttribute('aria-label',field.placeholder);
+            const privacy=document.createElement('input');privacy.type='checkbox';privacy.checked=m.locationEdit.hidden;
+            const label=document.createElement('label');label.append(privacy,document.createTextNode(homeText(' Hide location',' နေရာ ဖျောက်ရန်')));
+            const message=document.createElement('span');message.setAttribute('role','status');
+            const cancel=make('Cancel','မလုပ်တော့ပါ',()=>panel.replaceChildren(start));
+            const save=make('Save','သိမ်းရန်',async()=>{
+              if(!live()||save.disabled)return;
+              const edit={};const place=field.value.trim();if(place&&place!==m.placeName)edit.placeName=place;if(privacy.checked!==m.locationEdit.hidden)edit.hidden=privacy.checked;
+              if(!Object.keys(edit).length){panel.replaceChildren(start);return;}
+              save.disabled=cancel.disabled=field.disabled=privacy.disabled=true;
+              try{await item._jnV2ViewerEdit(edit);if(live())showItem();}
+              catch{if(live()){message.textContent=homeText('Save not confirmed. Reopen to verify.','သိမ်းဆည်းမှု မသေချာပါ။ ပြန်ဖွင့်၍ စစ်ဆေးပါ။');cancel.disabled=false;}}
+            });
+            panel.replaceChildren(field,label,save,cancel,message);field.focus();
+          });panel.append(start);host.append(panel);
+        }
+        host.hidden=!host.childElementCount;
+      }catch{}})();
+      const status=q(".memory-original-status");status.hidden=false;status.textContent=homeText("Loading photo…","ဓာတ်ပုံ ရယူနေပါသည်…");
+      (async()=>{let url=null;try{const blob=await item._jnV2ViewerMedia();if(!live())return;if(!blob?.size||!/^image\/(webp|jpeg)$/.test(blob.type))throw Error("Invalid viewer image");url=URL.createObjectURL(blob);const img=new Image();img.src=url;await img.decode();if(!live())return;v2ViewerUrl=url;url=null;img.className="memory-viewer-frame";img.alt=item._jnV2Caption||"Family memory";owner.style.setProperty("--memory-photo-ratio",String(img.naturalWidth/img.naturalHeight||1.5));media.replaceChildren(img);status.hidden=true;}catch{if(live())status.textContent=homeText("Photo unavailable","ဓာတ်ပုံ မရနိုင်ပါ");}finally{if(url)URL.revokeObjectURL(url);}})();
+      return;
+    }
     closeUpdateForm();
     viewer.querySelector(".memory-editorial-menu")?.removeAttribute("open");
     const media=viewer.querySelector(".memory-lightbox-media");
@@ -3776,10 +3833,10 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     if(albumCard){activateAlbumCard(event);return;}
     if(event.target.closest("video,.memory-video-play,.memory-item-actions"))return;
     const card=event.target.closest(".memory-photo-card");
-    if(!card)return;
+    if(!card||!eligibleCard(card))return;
     const media=card.querySelector("img,video");if(!media)return;
     activeGallery=sourceGallery;
-    items=[...sourceGallery.querySelectorAll(".memory-photo-card")].filter(x=>x.querySelector("img,video"));
+    items=[...sourceGallery.querySelectorAll(".memory-photo-card")].filter(eligibleCard);
     activeIndex=items.indexOf(card);
     if(!viewer){
       viewer=document.createElement("div");viewer.className="memory-lightbox";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Family photo viewer");
@@ -4220,7 +4277,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       resetMemoryDrafts();settingsNotice(status.textContent);
       if(runtime.mode==="production"){try{await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);}catch{}if(who!==runtime.identity())return;}
       if(!editorStatus){button.disabled=false;closeMemoryComposer();}
-      if(activeMemoryAlbumId===albumId){try{const gallery=await import("/assets/js/v8/hub-shared-gallery.mjs?v=08h885");if(who===runtime.identity()&&activeMemoryAlbumId===albumId){gallery.unmountSharedAlbumGallery();openUploadedMemoryAlbum(albumId);}}catch{}}
+      if(activeMemoryAlbumId===albumId){try{const gallery=await import("/assets/js/v8/hub-shared-gallery.mjs?v=stab003c");if(who===runtime.identity()&&activeMemoryAlbumId===albumId){gallery.unmountSharedAlbumGallery();openUploadedMemoryAlbum(albumId);}}catch{}}
     }catch(error){
       if(who===runtime.identity()){status.textContent=runtime.error(error.code,homeText);if(editorStatus)throw Error(status.textContent);}
     }finally{button.disabled=false;albumSelect.disabled=!!runtime.memory.locked||(memoryComposerAlbum?wasDisabled:false);meter.remove();cancel.remove();status.classList.remove("is-uploading");}

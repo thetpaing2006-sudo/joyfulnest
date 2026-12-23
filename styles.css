@@ -5514,3 +5514,55 @@ html:lang(my) #memoriesPage .memories-albums-view #memoryAlbumsGallery .memory-a
 #publicContent :is(a,button):focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--terracotta);outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){#publicContent{scroll-behavior:smooth}}
 @media(prefers-reduced-motion:reduce){#publicContent{scroll-behavior:auto}}
+
+
+/* JN-V8-STAB-002: Unified V2 photo cards */
+#memoriesPage #memoryAlbumPhotoGrid
+[data-jn-v2-card] .memory-media-preview {
+  position: relative;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+#memoriesPage #memoryAlbumPhotoGrid
+[data-jn-v2-card] .memory-media-preview > button {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#memoriesPage #memoryAlbumPhotoGrid
+[data-jn-v2-card] .memory-media-preview > button img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#memoriesPage #memoryAlbumPhotoGrid
+[data-jn-v2-card] img[hidden],
+#memoriesPage #memoryAlbumPhotoGrid
+[data-jn-v2-card] span[hidden] {
+  display: none !important;
+}
+
+#memoriesPage #memoryAlbumPhotoGrid
+[data-jn-v2-card] button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+/* JN-STAB003C: V2 mutation controls are unavailable. */
+.memory-lightbox.jn-v2-readonly-viewer .memory-editorial-menu,.memory-lightbox.jn-v2-readonly-viewer .memory-lightbox-delete{display:none!important}
+
+.jn-v2-location-editor{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%;min-width:0}
+.jn-v2-location-editor input:not([type=checkbox]){width:100%;min-width:0;box-sizing:border-box;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:8px}
+.jn-v2-location-editor button{min-height:44px;max-width:100%;white-space:normal}

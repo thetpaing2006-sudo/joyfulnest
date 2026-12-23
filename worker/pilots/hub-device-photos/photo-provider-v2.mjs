@@ -266,3 +266,21 @@ export function createPhotoV2CacheReader({enabled=false,env,familyId}={}){
   return offset===size&&await digest(data)===sha256?new Blob([data],{type:mime}):null;
  };
 }
+
+// STAB-004C.3: internal published archive reader; no journal or write path.
+export async function readPublishedPhotoV2Archive({enabled=false,session,proof:p,resolveTarget,request}={}){
+ if(enabled!==true||!['owner','family_admin','parent','child'].includes(session?.role)||session.family_id!==p?.familyId||![p.familyId,p.photoId,p.archiveRef,p.uploaderId,p.requestId,p.archiveFolderId,p.privateFolderId].every(ID)||!(p.driveAccountId===null||ID(p.driveAccountId))||!['memory','living'].includes(p.destination)||!Number.isInteger(p.position)||p.position<0||p.position>8||!Number.isInteger(p.archiveBytes)||p.archiveBytes<1||p.archiveBytes>max.archive||!HASH(p.archiveSha256))return null;
+ const q={destination:p.destination,pinnedAccount:p.driveAccountId,archiveFolderId:p.archiveFolderId};
+ const t=await resolveTarget(session,q);
+ check(t.driveAccountId===p.driveAccountId&&t.archiveFolderId===p.archiveFolderId&&t.privateFolderId===p.privateFolderId,'provider-route-mismatch');
+ const verify=createPhotoV2FolderVerifier({enabled:true,familyId:p.familyId,request,resolveTarget:async()=>t});
+ const folder=await verify(session,q);
+ const a={role:'archive',mime:'image/jpeg',size:p.archiveBytes,sha256:p.archiveSha256};
+ const key=[p.familyId,p.uploaderId,p.requestId,String(p.position),'archive'].join('/');
+ const binding=await hashText(JSON.stringify([key,p.driveAccountId,folder.rootFolderId,p.archiveFolderId,a]));
+ const send=url=>request(p.familyId,url,{headers:{Authorization:'Bearer '+t.token},signal:AbortSignal.timeout(15000),redirect:'error'},'photo-v2-metadata');
+ const r=await send(fileUrl(p.archiveRef)+'?fields='+encodeURIComponent(fields));
+ check(r.ok,'provider-metadata-unavailable');const m=await r.json();
+ check(m.id===p.archiveRef&&m.trashed===false&&!m.driveId&&m.mimeType===a.mime&&String(m.size)===String(a.size)&&onlyParent(m,p.archiveFolderId)&&propsMatch(m,{joyfulnestPurpose:'photo-v2',role:'archive',binding}),'provider-file-mismatch');
+ return bounded(await send(fileUrl(p.archiveRef)+'?alt=media'),a);
+}

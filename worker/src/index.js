@@ -1,3 +1,4 @@
+import {handlePhotoV2RecoveryReview} from "./photo-v2-recovery-review-runtime.mjs";
 import { moderatePhotoV2 } from "./photo-v2-moderation-policy.mjs";
 import {processRecoverySessionRetry} from "./recovery-session-cleanup.js";
 import {processRecoveryDriveIsolation} from "./recovery-drive-isolation.js";
@@ -2558,6 +2559,7 @@ export default {
       );
     }
     const url = new URL(request.url);
+    if(url.pathname.startsWith("/api/family/photo-v2-recovery-review/"))return await handlePhotoV2RecoveryReview(request,env,getSession);
     if(url.pathname.startsWith("/api/family/recovery-history/"))return await handleRecoveryHistoryReview(request,env,getSession);
     if(url.pathname.startsWith("/api/family/recovery-reconciliation/"))return await handleRecoveryReconciliation(request,env,getSession);
     if(url.pathname.startsWith(PHOTO_V2_FIXTURE_BASE)){

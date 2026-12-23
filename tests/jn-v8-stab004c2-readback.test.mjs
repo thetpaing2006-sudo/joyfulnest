@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {webcrypto} from 'node:crypto';
+import {readPhotoV2Metadata} from '../worker/src/photo-v2-metadata-readback.mjs';
+const bytes=new Uint8Array([255,216,255,217]);
+const hash=Buffer.from(await webcrypto.subtle.digest('SHA-256',bytes)).toString('hex');
+const proof={familyId:'f',photoId:'p',archiveRef:'a',archiveBytes:4,archiveSha256:hash};
+const base={enabled:true,session:{role:'owner',family_id:'f',user_id:'u',session_id:'s'},query:{scope:'album',scopeId:'a',photoId:'p'},cryptoProvider:webcrypto};
+test('disabled and guest never authorize or read',async()=>{for(const x of [{enabled:false},{session:{...base.session,role:'guest'}}])assert.equal(await readPhotoV2Metadata({...base,...x,authorize:()=>assert.fail(),readArchive:()=>assert.fail()}),null)});
+test('cross-family proof never reads',async()=>{assert.equal(await readPhotoV2Metadata({...base,authorize:async()=>({...proof,familyId:'other'}),readArchive:()=>assert.fail()}),null)});
+test('checksum mismatch stops before reauthorization',async()=>{let n=0;assert.equal(await readPhotoV2Metadata({...base,authorize:async()=>{n++;return proof},readArchive:async()=>new Uint8Array(4)}),null);assert.equal(n,1)});
+test('verified bytes reauthorize and reject revoked scope',async()=>{let n=0;assert.equal(await readPhotoV2Metadata({...base,authorize:async()=>++n===1?proof:null,readArchive:async(p,o)=>{assert.equal(o.maxBytes,4);return bytes}}),null);assert.equal(n,2)});
+test('oversize proof never reads',async()=>{assert.equal(await readPhotoV2Metadata({...base,authorize:async()=>({...proof,archiveBytes:2000001}),readArchive:()=>assert.fail()}),null)});

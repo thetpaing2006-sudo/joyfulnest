@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {persistPublishedMetadata} from '../worker/src/photo-v2-upload-metadata.mjs';
+const env={PHOTO_V2_METADATA_ENABLED:'true',PHOTO_V2_METADATA_PERSISTENCE_ENABLED:'true'};
+const session={role:'owner',family_id:'f',user_id:'u',session_id:'s'};
+const input={audience:'family',destination:'memory',albumId:'a',requestId:'r',photos:[{archive:new Blob([new Uint8Array([1,2,3])],{type:'image/jpeg'})}]};
+const outcome={state:'sealed',publication:{published:true,photoIds:['p']}};
+const run=async(overrides={},proof={})=>{let reads=0,writes=0;await persistPublishedMetadata({env,session,input,outcome,gallery:{metadataProof:async()=>{reads++;return {position:0,requestId:'r',uploaderId:'u',destination:'memory',familyId:'f',photoId:'p',archiveRef:'x',archiveBytes:3,archiveSha256:'0'.repeat(64),...proof};},persistMetadata:async()=>{writes++;return true;}},...overrides});return {reads,writes};};
+test('disabled never authorizes',async()=>assert.deepEqual(await run({env:{}}),{reads:0,writes:0}));
+test('unsealed never authorizes',async()=>assert.deepEqual(await run({outcome:{...outcome,state:'pending'}}),{reads:0,writes:0}));
+test('guest never authorizes',async()=>assert.deepEqual(await run({session:{...session,role:'guest'}}),{reads:0,writes:0}));
+test('wrong publication identity rejects',async()=>assert.deepEqual(await run({}, {requestId:'other'}),{reads:1,writes:0}));
+test('checksum mismatch never writes',async()=>assert.deepEqual(await run(),{reads:1,writes:0}));

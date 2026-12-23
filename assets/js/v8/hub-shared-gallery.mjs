@@ -30,16 +30,30 @@ export function mountSharedAlbumGallery({anchor,albumId,isActive,guest=false,v2C
  unmountSharedAlbumGallery();
  const controller=new AbortController(),signal=controller.signal,urls=new Set(),photos=new Set(),hiddenEmpty=new Set();
  let offset=0,busy=false,viewer=null,disposed=false,viewerUrl=null,viewSequence=0;
+ const integratedCards=new Set();
  const root=E('section','jn-shared-album-gallery');root.hidden=true;
  const heading=E('h3');copy(heading,v2Client?'v2Title':'title');
  const grid=E('div',guest?'jn-guest-album-photo-grid':'memory-album-photo-grid');
  const status=E('p');status.setAttribute('role','status');
  const more=button('more',()=>load());more.hidden=true;
- root.append(heading,grid,status,more);anchor.after(root);
+ if(v2Client){
+  root.append(status,more);
+ }else{
+  root.append(heading,grid,status,more);
+ }
+ anchor.after(root);
  const valid=()=>!disposed&&anchor.isConnected&&!anchor.closest('[hidden]')&&who===identity()&&isActive();
  const check=()=>{if(valid())return true;dispose();return false;};
  function syncEmpty(){if(!photos.size)return;for(const el of anchor.querySelectorAll('.memory-empty-state,.jn-shared-legacy-empty'))if(!el.hidden){el.hidden=true;hiddenEmpty.add(el);}}
- const observer=new MutationObserver(()=>{if(check())syncEmpty();});
+ const observer=new MutationObserver(()=>{
+  if(!check())return;
+  if(v2Client){
+   for(const card of integratedCards){
+    if(card.parentNode!==anchor)anchor.append(card);
+   }
+  }
+  syncEmpty();
+ });
  for(let el=anchor;el;el=el.parentElement)observer.observe(el,{attributes:true,attributeFilter:['hidden'],childList:true});
  const langObserver=new MutationObserver(()=>{localize(root);if(viewer)localize(viewer);});
  langObserver.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
@@ -49,7 +63,11 @@ export function mountSharedAlbumGallery({anchor,albumId,isActive,guest=false,v2C
  function closeViewer(){++viewSequence;if(viewerUrl){URL.revokeObjectURL(viewerUrl);viewerUrl=null;}if(viewer){viewer.close();viewer.remove();viewer=null;}}
  function dispose(){
   if(disposed)return;disposed=true;controller.abort();v2Client?.dispose();observer.disconnect();langObserver.disconnect();lazy?.disconnect();
-  closeViewer();root.remove();for(const el of hiddenEmpty)if(el.isConnected)el.hidden=false;hiddenEmpty.clear();for(const url of urls)URL.revokeObjectURL(url);urls.clear();
+  closeViewer();
+  for(const card of integratedCards)card.remove();
+  integratedCards.clear();
+  if(v2Client)window.dispatchEvent(new Event("jn-v2-gallery-disposed"));
+  root.remove();for(const el of hiddenEmpty)if(el.isConnected)el.hidden=false;hiddenEmpty.clear();for(const url of urls)URL.revokeObjectURL(url);urls.clear();
   for(const name of ['jn-session-change','jn-session-expired','pagehide'])window.removeEventListener(name,dispose);
   if(current?.anchor===anchor)current=null;
  }
@@ -61,6 +79,68 @@ export function mountSharedAlbumGallery({anchor,albumId,isActive,guest=false,v2C
   if(caption){const p=E('p');p.textContent=caption;d.append(p);}
   viewer=d;document.body.append(d);d.addEventListener('close',()=>{d.remove();if(viewer===d){viewer=null;if(viewerUrl){URL.revokeObjectURL(viewerUrl);viewerUrl=null;}}},{once:true});d.showModal();
  }
+
+ function openV2Photo(url,caption){
+  if(!check()){URL.revokeObjectURL(url);return;}
+  closeViewer();
+  viewerUrl=url;
+
+  const d=E('dialog','memory-lightbox jn-v2-readonly-viewer');
+  d.setAttribute('aria-label',T('Family photo viewer','မိသားစုဓာတ်ပုံကြည့်ရန်'));
+
+  const content=E('div','memory-lightbox-content');
+  const media=E('div','memory-lightbox-media');
+  const meta=E('div','memory-lightbox-meta');
+  const im=E('img','memory-viewer-frame');
+
+  im.src=url;
+  im.alt=caption||T(...words.photo);
+  media.append(im);
+
+  const title=E('span','memory-lightbox-caption');
+  title.textContent=caption||'';
+  title.hidden=!caption;
+
+  const close=button('close',()=>closeViewer());
+  close.className='memory-lightbox-close';
+  close.textContent='×';
+  close.removeAttribute('data-jn-shared-text');
+  copy(close,'close','ariaLabel');
+
+  const nav=E('div','memory-editorial-nav');
+  const bottom=button('close',()=>closeViewer());
+  bottom.className='jn-viewer-bottom-close';
+  nav.append(bottom);
+
+  meta.append(title);
+  content.append(close,media,meta);
+  d.append(content,nav);
+
+  const mobile=matchMedia('(max-width:760px), (pointer:coarse) and (max-width:900px)');
+  d.classList.toggle('jn-viewer-mobile-controls',mobile.matches);
+
+  viewer=d;
+  document.body.append(d);
+
+  d.addEventListener('cancel',event=>{
+   event.preventDefault();
+   closeViewer();
+  });
+
+  d.addEventListener('close',()=>{
+   d.remove();
+   if(viewer===d){
+    viewer=null;
+    ++viewSequence;
+    if(viewerUrl){
+     URL.revokeObjectURL(viewerUrl);
+     viewerUrl=null;
+    }
+   }
+  },{once:true});
+
+  d.showModal();
+ }
  function addPhoto(p){
   if(photos.has(p.photoId))return;photos.add(p.photoId);
   const card=E('article',guest?'family-setting-card':'memory-photo-card');
@@ -68,7 +148,18 @@ export function mountSharedAlbumGallery({anchor,albumId,isActive,guest=false,v2C
   const im=E('img');im.alt=p.caption||'';im.decoding='async';im.hidden=true;
   const wait=E('span');copy(wait,'loading');open.replaceChildren(im,wait);if(p.caption)open.setAttribute('aria-label',p.caption);else copy(open,'photo','ariaLabel');
   preview.append(open);card.append(preview);if(p.caption){const caption=E('p');caption.textContent=p.caption;card.append(caption);}
-  grid.append(card);
+  if(v2Client){
+   card.dataset.jnV2Card="1";
+   card._jnV2Caption=p.caption;
+   card._jnV2ViewerActive=()=>valid()&&card.parentNode===anchor;
+   card._jnV2ViewerMedia=async()=>{if(!card._jnV2ViewerActive())throw Error('Inactive gallery');const blob=await v2Client.media('album',albumId,p.photoId,'viewer');if(!card._jnV2ViewerActive())throw Error('Inactive gallery');return blob;};
+   card._jnV2ViewerMetadata=async()=>{if(!card._jnV2ViewerActive())throw Error('Inactive gallery');const m=await v2Client.metadata('album',albumId,p.photoId);if(!card._jnV2ViewerActive())throw Error('Inactive gallery');return m;};
+   card._jnV2ViewerEdit=async edit=>{if(!card._jnV2ViewerActive())throw Error('Inactive gallery');const r=await v2Client.editMetadata('album',albumId,p.photoId,edit);if(!card._jnV2ViewerActive())throw Error('Inactive gallery');return r;};
+   integratedCards.add(card);
+   anchor.append(card);
+  }else{
+   grid.append(card);
+  }
   let started=false;
   card._loadSharedPhoto=async()=>{
    if(started||!check())return;started=true;
@@ -82,8 +173,9 @@ export function mountSharedAlbumGallery({anchor,albumId,isActive,guest=false,v2C
     if(!check())return;if(!blob.size||blob.size>250000)throw Error('Invalid photo');
     const url=URL.createObjectURL(blob);urls.add(url);im.src=url;im.hidden=false;wait.hidden=true;open.disabled=false;open.onclick=async()=>{
      if(!v2Client){openPhoto(url,p.caption);return;}
+     if(anchor.closest("#memoryAlbumDetailGallery"))return;
      const seq=++viewSequence;open.disabled=true;
-     try{const full=await v2Client.media('album',albumId,p.photoId,'viewer');if(check()&&seq===viewSequence)openPhoto(URL.createObjectURL(full),p.caption,true);}
+     try{const full=await v2Client.media('album',albumId,p.photoId,'viewer');if(check()&&seq===viewSequence)openV2Photo(URL.createObjectURL(full),p.caption);}
      catch{if(check()){wait.hidden=false;copy(wait,'unavailable');}}finally{open.disabled=false;}
     };
    }catch{if(check()){copy(wait,'unavailable');open.disabled=false;open.onclick=()=>{started=false;open.disabled=true;copy(wait,'loading');card._loadSharedPhoto();};}}

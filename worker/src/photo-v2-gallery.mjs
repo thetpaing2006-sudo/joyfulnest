@@ -1,3 +1,6 @@
+import {metadataEditStatement,metadataEditBindings} from './photo-v2-metadata-edit.mjs';
+import {GEO_DATASET_VERSION} from './geo-client.mjs';
+import {automaticMetadataStatement,metadataBindings} from './photo-v2-metadata-persistence.mjs';
 // 08H.4.2: internal, explicit local-fixture canonical D1 gallery adapter.
 // No production routes, provider mutation, legacy media alias or migration.
 import {verifyPhotoV2Schema} from './photo-v2-schema-readiness.mjs';
@@ -108,7 +111,36 @@ export function createPhotoV2Gallery({enabled=false,db,familyId,readCache,readRe
   if(changed?.success!==true||changed.meta?.changes!==1)return null;
   const fresh=await proof(s,q);return same(fresh,{...old,expiresAt:expiry})?blob:null;
  };
+ const metadataScope=q=>`${identity} SELECT p.id AS photoId,p.family_id AS familyId,p.archive_sha256 AS archiveSha256 ${from} AND a.role IN ${roleSQL} AND ${q.scope==='album'?albumScope:postScope} AND p.id=?`;
+ const metadataReady=async(s,q)=>primary(s?.role)&&['album','post'].includes(q?.scope)&&id(q.scopeId)&&id(q.photoId)&&await ready(s);
  return Object.freeze({
+  async editMetadata(s,q,edit){
+   if(!['owner','family_admin'].includes(s?.role)||!await metadataReady(s,q))return false;
+   const scope=metadataScope(q)+" AND a.role IN ('owner','family_admin')";
+   const proof=await first(scope,...args(s),q.scopeId,q.photoId);
+   if(!proof)return false;
+   const bindings=metadataEditBindings(proof,edit,new Date().toISOString());
+   const result=await stmt(metadataEditStatement(scope),...args(s),q.scopeId,q.photoId,...bindings).run();
+   return result?.success===true&&result.meta?.changes===1;
+  },
+  async persistedMetadata(s,q){
+   if(!await metadataReady(s,q))return null;
+   return first(`SELECT m.captured_at,m.camera_make,m.camera_model,m.iso,m.place_name,m.place_source,m.location_hidden,m.geo_dataset_version FROM (${metadataScope(q)}) a JOIN photo_v2_metadata m ON m.photo_id=a.photoId AND m.family_id=a.familyId AND m.archive_sha256=a.archiveSha256 WHERE m.metadata_status='extracted'`,...args(s),q.scopeId,q.photoId);
+  },
+  async persistPlace(s,q,p,place){
+   if(!await metadataReady(s,q)||p?.familyId!==s.family_id||p?.photoId!==q.photoId||typeof place!=='string'||place.length>250||!place.length||place.trim()!==place||/[\u0000-\u001f\u007f]/.test(place))return false;
+   const result=await stmt(`WITH jn_geo_scope AS (${metadataScope(q)}) UPDATE photo_v2_metadata SET place_name=?,place_source='automatic',geo_dataset_version=?,updated_at=? WHERE photo_id=? AND family_id=? AND archive_sha256=? AND location_hidden=0 AND (place_source IS NULL OR place_source='automatic') AND EXISTS(SELECT 1 FROM jn_geo_scope a WHERE a.photoId=photo_v2_metadata.photo_id AND a.familyId=photo_v2_metadata.family_id AND a.archiveSha256=photo_v2_metadata.archive_sha256) AND NOT EXISTS(SELECT 1 FROM photo_v2_recovery_locks r WHERE r.family_id=photo_v2_metadata.family_id)`,...args(s),q.scopeId,q.photoId,place,GEO_DATASET_VERSION,new Date().toISOString(),p.photoId,p.familyId,p.archiveSha256).run();
+   return result?.success===true&&[0,1].includes(result.meta?.changes);
+  },
+  async persistMetadata(s,q,p,metadata){
+   if(!await metadataReady(s,q)||p?.familyId!==s.family_id||p?.photoId!==q.photoId)return false;
+   const result=await stmt(automaticMetadataStatement(metadataScope(q)),...args(s),q.scopeId,q.photoId,...metadataBindings(p,metadata,new Date().toISOString())).run();
+   return result?.success===true&&[0,1].includes(result.meta?.changes);
+  },
+  async metadataProof(s,q){
+   if(!primary(s?.role)||!['album','post'].includes(q?.scope)||!id(q.scopeId)||!id(q.photoId)||!await ready(s))return null;
+   return await first(`${identity} SELECT p.family_id AS familyId,p.id AS photoId,p.archive_ref AS archiveRef,p.archive_bytes AS archiveBytes,p.archive_sha256 AS archiveSha256,p.position,b.user_id AS uploaderId,b.request_id AS requestId,b.destination,b.drive_account_id AS driveAccountId,b.archive_folder_id AS archiveFolderId,b.private_folder_id AS privateFolderId ${from} AND ${q.scope==='album'?albumScope:postScope} AND p.id=?`,...args(s),q.scopeId,q.photoId);
+  },
   albumPage(s,a,offset=0){check(Number.isSafeInteger(offset)&&offset>=0&&offset<=5000,'invalid-gallery-offset');return page(s,'album',a,offset);},
   postPage(s,p){return page(s,'post',p);},
   async saveToMemories(s,{postId,albumId,photoIds}={}){

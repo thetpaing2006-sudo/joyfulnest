@@ -73,6 +73,29 @@ function makeClient({origin,request,identity,authorize=null}){
    check(r?.saved===true&&receipt(r)&&Number.isInteger(r.added)&&r.added>=0&&r.added<=photoIds.length&&r.reused===photoIds.length-r.added&&Array.isArray(r.photoIds)&&r.photoIds.length===photoIds.length&&r.photoIds.every((x,i)=>x===photoIds[i]),'photo-v2-invalid-save-receipt');
    return {saved:true,added:r.added,reused:r.reused,photoIds:[...photoIds]};
   },
+  async editMetadata(scope,scopeId,photoId,edit){
+   check(['album','post'].includes(scope)&&id(scopeId)&&id(photoId),'photo-v2-invalid-id');
+   check(edit&&typeof edit==='object'&&!Array.isArray(edit)&&Object.keys(edit).length>0&&Object.keys(edit).every(k=>['placeName','hidden'].includes(k)),'photo-v2-invalid-edit');
+   const clean={};
+   if(Object.hasOwn(edit,'placeName')){const p=edit.placeName;check(typeof p==='string'&&p.length>0&&p.length<=250&&p.trim()===p&&!/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(p),'photo-v2-invalid-edit');clean.placeName=p;}
+   if(Object.hasOwn(edit,'hidden')){check(typeof edit.hidden==='boolean','photo-v2-invalid-edit');clean.hidden=edit.hidden;}
+   const result=await json('metadata-edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scope,scopeId,photoId,edit:clean})},{scope,scopeId,photoId});
+   check(result?.saved===true,'photo-v2-invalid-edit-receipt');
+   return {saved:true};
+  },
+  async metadata(scope,scopeId,photoId){
+   check(['album','post'].includes(scope)&&id(scopeId)&&id(photoId),'photo-v2-invalid-id');
+   const result=await json('metadata?'+qs({scope,scopeId,photoId}));
+   const m=result?.metadata;check(m&&typeof m==='object'&&!Array.isArray(m),'photo-v2-invalid-metadata');
+   const out={};
+   if(typeof m.photoDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(m.photoDate))out.photoDate=m.photoDate;
+   if(typeof m.photoTime==='string'&&/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(m.photoTime))out.photoTime=m.photoTime;
+   for(const k of ['cameraMake','cameraModel'])if(typeof m[k]==='string'&&m[k].length<=128&&/^[\x20-\x7e]+$/.test(m[k]))out[k]=m[k];
+   if(Number.isInteger(m.iso)&&m.iso>0&&m.iso<10000000)out.iso=m.iso;
+   if(typeof m.placeName==='string'&&m.placeName.length>0&&m.placeName.length<=250&&m.placeName.trim()===m.placeName&&!/[\u0000-\u001f\u007f]/.test(m.placeName))out.placeName=m.placeName;
+   if(result.locationEdit&&typeof result.locationEdit.hidden==='boolean')out.locationEdit={hidden:result.locationEdit.hidden};
+   return out;
+  },
   async media(scope,scopeId,photoId,kind){
    check(['album','post'].includes(scope)&&id(scopeId)&&id(photoId)&&['viewer','thumbnail'].includes(kind),'photo-v2-invalid-media');
    const response=await send('media?'+qs({scope,scopeId,photoId,kind}));
