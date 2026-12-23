@@ -1,3 +1,6 @@
+import {createPhotoV2DurableJournal} from './photo-v2-durable-journal.mjs';
+import {rejectionPayloadHash} from './photo-v2-rejection-recovery.mjs';
+
 // 08H.8.8.3B: default-off, primary-family-only production bridge candidate.
 // Separate from the reserved .test fixture. Provisioning is explicitly gated.
 import {decodePhotoTransportWireV2} from '../../assets/js/v8/photo-transport-wire-v2.mjs';
@@ -28,7 +31,7 @@ export function photoV2ModerationJpeg(bytes,mime){
  const envelope=inspectPrivateJpegEnvelope(bytes);
  const raster=bytes.subarray(0,bytes.length-envelope.trailingBytes);
  const shape=inspectRasterHeader(raster,'jpeg');
- return cleanMetadataFreeDisplayJpeg(raster,shape).bytes;
+ return cleanMetadataFreeDisplayJpeg(raster,shape,{stripModerationIcc:true}).bytes;
 }
 function writeBindings(env,decrypt,approve){
  return typeof env.DB?.batch==='function'&&typeof env.PHOTOS?.put==='function'&&
@@ -105,11 +108,44 @@ export async function handleProductionPhotoV2(request,env,{getSession,decrypt,ap
   if(action==='publish'){
    const {input,body}=await decodePhotoTransportWireV2(request,{publication:true});
    if(input.audience!=='family')return denied();
+
+   // 7M.67F: recover a lost moderation rejection response.
+   const recoveryJournal=createPhotoV2DurableJournal({
+    enabled:true,
+    namespace:env.PHOTO_V2_JOURNAL,
+    familyId
+   });
+   const recovery=await recoveryJournal.lookupRejection(
+    session,input.requestId
+   );
+
+   if(recovery!==null){
+    const payloadHash=await rejectionPayloadHash(input,body);
+
+    if(recovery.payloadHash!==payloadHash||
+       !Number.isInteger(recovery.photoIndex)||
+       recovery.photoIndex<0||
+       recovery.photoIndex>=input.photos.length){
+     throw Object.assign(Error('reservation-payload-changed'),{
+      code:'reservation-payload-changed'
+     });
+    }
+
+    if(!await authorized(env.DB,session))return denied();
+
+    throw Object.assign(Error('archive-moderation-required'),{
+     code:'archive-moderation-required',
+     photoIndex:recovery.photoIndex,
+     reason:recovery.reason,
+     draftUnlockAllowed:true
+    });
+   }
+
    const publication=createPhotoV2Publication({enabled:true,db:env.DB,authorizeGuestAudience:async()=>false});
    const runtime=createGuardedPhotoV2StorageRuntime({
     enabled:true,env,familyId,journalNamespace:env.PHOTO_V2_JOURNAL,decrypt,oauthFetcher,driveRuntime,
     authorizeGuestAudience:async()=>false,publicationBody:body,
-    approveArchive:async(bytes,mime)=>await approveArchive(photoV2ModerationJpeg(bytes,mime),'image/jpeg')===true,
+    approveArchive:async(bytes,mime)=>await approveArchive(photoV2ModerationJpeg(bytes,mime),'image/jpeg'),
     publishVerified:proof=>publication.publishVerified(proof,{body})
    });
    const outcome=await runtime.execute(session,input),p=outcome?.publication;
@@ -150,12 +186,40 @@ export async function handleProductionPhotoV2(request,env,{getSession,decrypt,ap
   return unavailable();
  }catch(e){
   const code=e?.code;
+  if(provisioning){
+   console.warn('[JN-7M-PROVISION]', {
+    action,
+    code: typeof code==='string' &&
+      (/^[a-z][a-z0-9-]{0,79}$/.test(code) ||
+       ['drive_reconnect_required','drive_unavailable'].includes(code))
+      ? code : 'unclassified-error'
+   });
+  }
   if(code==='provision-denied')return denied();
   if(code==='provision-conflict')return json({error:'Drive route or registry changed. Review the same plan before retrying.'},409);
   if(code==='wire-byte-limit'||code==='batch-byte-limit')return json({error:'Upload too large.'},413);
   if(forbidden.has(code))return json({error:'Photo upload not permitted.'},403);
   if(conflicts.has(code))return json({error:'Upload conflict. Retry the same request safely.'},409);
-  if(code==='archive-moderation-required')return json({error:'Photo moderation review required.'},422);
+  if(code==='archive-moderation-required'){
+   const reasons=new Set([
+    'sexual-content','graphic-violence',
+    'child-protection','child-protection-review',
+    'uncertain-content','moderation-unavailable',
+    'unsupported-image','unsafe-content'
+   ]);
+   const reason=reasons.has(e?.reason)?
+    e.reason:'moderation-unavailable';
+   const photoIndex=Number.isInteger(e?.photoIndex)&&
+    e.photoIndex>=0&&e.photoIndex<9?
+    e.photoIndex:null;
+   return json({
+    error:'Photo moderation review required.',
+    code:'photo-moderation-rejected',
+    photoIndex,
+    reason,
+    draftUnlockAllowed:e?.draftUnlockAllowed===true
+   },422);
+  }
   if(typeof code==='string'&&(code.startsWith('invalid-')||code.startsWith('wire-')||code==='unexpected-wire-part'))return json({error:'Invalid photo upload.'},400);
   return notReady();
  }

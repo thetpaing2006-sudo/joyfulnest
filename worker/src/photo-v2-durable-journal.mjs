@@ -26,7 +26,7 @@ async function readJson(request){
  finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
-const allowed=new Set(['invalid-journal-scope','invalid-journal-request','invalid-journal-manifest','reservation-payload-changed','drive-routing-changed','reservation-busy','session-lease-lost','reservation-not-sealable','invalid-provider-allocation','provider-allocation-changed','invalid-publication-receipt','publication-receipt-conflict']);
+const allowed=new Set(['reservation-rejected','invalid-journal-scope','invalid-journal-request','invalid-journal-manifest','reservation-payload-changed','drive-routing-changed','reservation-busy','session-lease-lost','reservation-not-sealable','invalid-provider-allocation','provider-allocation-changed','invalid-publication-receipt','publication-receipt-conflict']);
 export class PhotoV2DurableJournal {
  constructor(state,env){this.state=state;this.env=env;}
  async fetch(request){
@@ -43,8 +43,59 @@ export class PhotoV2DurableJournal {
    const value=await this.state.storage.transaction(async tx=>{
     const now=Date.now();let row=await tx.get(KEY);
     check(!row||row.scope===scope,'invalid-journal-scope');
-    if(operation==='route')return row?.route??null;
+    if(operation==='route'){
+     check(row?.rejected!==true,'reservation-rejected');
+     return row?.route??null;
+    }
+
+    // 7M.67B.4: atomically retire an unstarted request.
+    // 7M.67F: immutable rejection recovery metadata.
+    if(operation==='rejection-recovery'){
+     return row?.rejected===true?row.recovery??null:null;
+    }
+
+    if(operation==='reject-unstarted'){
+     const recovery=data.recovery??null;
+
+     if(recovery!==null){
+      check(
+       sha(recovery.payloadHash)&&
+       Number.isInteger(recovery.photoIndex)&&
+       recovery.photoIndex>=0&&recovery.photoIndex<9&&
+       [
+        'sexual-content','graphic-violence',
+        'child-protection','child-protection-review',
+        'uncertain-content','moderation-unavailable',
+        'unsupported-image','unsafe-content'
+       ].includes(recovery.reason),
+       'invalid-journal-manifest'
+      );
+     }
+
+     if(row){
+      if(row.rejected!==true)return false;
+      if(recovery===null)return true;
+
+      return row.recovery?.payloadHash===recovery.payloadHash&&
+       row.recovery?.photoIndex===recovery.photoIndex&&
+       row.recovery?.reason===recovery.reason;
+     }
+
+     await tx.put(KEY,{
+      scope,rejected:true,
+      ...(recovery!==null?{
+       recovery:{
+        payloadHash:recovery.payloadHash,
+        photoIndex:recovery.photoIndex,
+        reason:recovery.reason
+       }
+      }:{})
+     });
+
+     return true;
+    }
     if(operation==='claim'){
+     check(row?.rejected!==true,'reservation-rejected');
      if(!row)row={scope,manifestHash,routeHash,route,expected,publicationIntentHash,sealed:false,token:null,expires:0,allocations:{}};
      check(row.manifestHash===manifestHash&&row.expected===expected&&(row.publicationIntentHash??null)===publicationIntentHash,'reservation-payload-changed');
      check(row.routeHash===routeHash,'drive-routing-changed');
@@ -102,6 +153,15 @@ export function createPhotoV2DurableJournal({enabled=false,namespace,familyId}={
  const owned=(claim,op,more={})=>{check(id(claim?.token),'session-lease-lost');return call(claim.scope,op,{token:claim.token,...more});};
  return {
   lookupRoute(s,r){return call(scopeOf(s,r),'route');},
+  rejectUnstarted(s,r,recovery=null){
+   return call(
+    scopeOf(s,r),'reject-unstarted',
+    recovery===null?{}:{recovery}
+   );
+  },
+  lookupRejection(s,r){
+   return call(scopeOf(s,r),'rejection-recovery');
+  },
   claim(s,r,manifest){return call(scopeOf(s,r),'claim',manifest);},
   refresh(claim){return owned(claim,'refresh');},
   seal(claim,{verified}){return owned(claim,'seal',{verified});},

@@ -82,3 +82,156 @@ test('08H.6.2 publication authorization and receipt checkpoint require sealed ac
  await assert.rejects(j.confirmPublication(claim,intent,receipt),{code:'session-lease-lost'});
  ns.expire();await assert.rejects(retry.confirmPublication(c,intent,receipt),{code:'session-lease-lost'});
 });
+
+
+// 7M.67B.6 atomic rejection fence
+
+test('7M.67B.6 unstarted request can be retired',async()=>{
+ const j=client(fakeJournalNamespace());
+ assert.equal(await j.rejectUnstarted(actor,'req'),true);
+});
+
+test('7M.67B.6 repeated rejection is idempotent',async()=>{
+ const j=client(fakeJournalNamespace());
+ assert.equal(await j.rejectUnstarted(actor,'req'),true);
+ assert.equal(await j.rejectUnstarted(actor,'req'),true);
+});
+
+test('7M.67B.6 retired request cannot claim',async()=>{
+ const j=client(fakeJournalNamespace());
+ await j.rejectUnstarted(actor,'req');
+ await assert.rejects(
+  j.claim(actor,'req',manifest),
+  {code:'reservation-rejected'}
+ );
+});
+
+test('7M.67B.6 retired request cannot resolve route',async()=>{
+ const j=client(fakeJournalNamespace());
+ await j.rejectUnstarted(actor,'req');
+ await assert.rejects(
+  j.lookupRoute(actor,'req'),
+  {code:'reservation-rejected'}
+ );
+});
+
+test('7M.67B.6 active claim cannot be retired',async()=>{
+ const j=client(fakeJournalNamespace());
+ const c=await j.claim(actor,'req',manifest);
+ assert.equal(await j.rejectUnstarted(actor,'req'),false);
+ assert.equal(await j.refresh(c),true);
+ await j.release(c);
+});
+
+test('7M.67B.6 released claim cannot be retired',async()=>{
+ const j=client(fakeJournalNamespace());
+ const c=await j.claim(actor,'req',manifest);
+ await j.release(c);
+ assert.equal(await j.rejectUnstarted(actor,'req'),false);
+ const retry=await j.claim(actor,'req',manifest);
+ await j.release(retry);
+});
+
+test('7M.67B.6 sealed transaction cannot be retired',async()=>{
+ const j=client(fakeJournalNamespace());
+ const c=await j.claim(actor,'req',manifest);
+ await j.seal(c,{verified:manifest.expected});
+ assert.equal(await j.rejectUnstarted(actor,'req'),false);
+ await j.release(c);
+});
+
+test('7M.67B.6 rejection survives instance restart',async()=>{
+ const ns=fakeJournalNamespace();
+ await client(ns).rejectUnstarted(actor,'req');
+ ns.restart();
+ const j=client(ns);
+ assert.equal(await j.rejectUnstarted(actor,'req'),true);
+ await assert.rejects(
+  j.claim(actor,'req',manifest),
+  {code:'reservation-rejected'}
+ );
+});
+
+test('7M.67B.6 rejection remains scope confined',async()=>{
+ const j=client(fakeJournalNamespace());
+ await j.rejectUnstarted(actor,'req');
+
+ await assert.rejects(
+  j.rejectUnstarted({...actor,family_id:'other'},'req'),
+  {code:'invalid-journal-scope'}
+ );
+
+ await assert.rejects(
+  j.rejectUnstarted(actor,'different'),
+  {code:'invalid-journal-scope'}
+ );
+});
+
+// 7M.67B.9 concurrent rejection fence
+
+test('7M.67B.9 concurrent claim and rejection are mutually exclusive',async()=>{
+ for(let i=0;i<20;i++){
+  const ns=fakeJournalNamespace();
+  const a=client(ns),b=client(ns);
+
+  const claim=()=>a.claim(actor,'req',manifest);
+  const reject=()=>b.rejectUnstarted(actor,'req');
+
+  const [c,r]=i%2===0
+   ?await Promise.allSettled([claim(),reject()])
+   :await Promise.allSettled([reject(),claim()]).then(
+     ([r,c])=>[c,r]
+    );
+
+  assert.equal(r.status,'fulfilled');
+
+  if(r.value===true){
+   assert.equal(c.status,'rejected');
+   assert.equal(c.reason.code,'reservation-rejected');
+
+   await assert.rejects(
+    client(ns).claim(actor,'req',manifest),
+    {code:'reservation-rejected'}
+   );
+  }else{
+   assert.equal(r.value,false);
+   assert.equal(c.status,'fulfilled');
+   assert.equal(await a.refresh(c.value),true);
+   await a.release(c.value);
+   assert.equal(await b.rejectUnstarted(actor,'req'),false);
+  }
+ }
+});
+
+test('7M.67B.9 concurrent rejection remains idempotent',async()=>{
+ const ns=fakeJournalNamespace();
+
+ const results=await Promise.all(
+  Array.from({length:10},()=>
+   client(ns).rejectUnstarted(actor,'req')
+  )
+ );
+
+ assert.deepEqual(results,Array(10).fill(true));
+
+ await assert.rejects(
+  client(ns).claim(actor,'req',manifest),
+  {code:'reservation-rejected'}
+ );
+});
+
+test('7M.67B.9 expired reservation cannot be retired',async()=>{
+ const ns=fakeJournalNamespace();
+ const j=client(ns);
+
+ await j.claim(actor,'req',manifest);
+ ns.expire();
+
+ assert.equal(
+  await client(ns).rejectUnstarted(actor,'req'),
+  false
+ );
+
+ const retry=await client(ns).claim(actor,'req',manifest);
+ assert.equal(await client(ns).release(retry),true);
+});

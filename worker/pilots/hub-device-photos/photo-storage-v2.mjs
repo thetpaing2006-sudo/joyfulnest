@@ -10,7 +10,7 @@ async function sha(bytes,cp){
 // Adapter contract: read(location) returns Uint8Array or null ONLY for confirmed
 // absence. putIfAbsent(location,bytes,mime) must never replace an existing object.
 // Locations come from verified context, never the request. No deletion/publication.
-export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,drive,cache,cryptoProvider=globalThis.crypto,allowJpegFallback=false,journal=null,approveArchive=null,publishVerified=null,publicationIntentHash=null}={}){
+export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,drive,cache,cryptoProvider=globalThis.crypto,allowJpegFallback=false,journal=null,approveArchive=null,publishVerified=null,publicationIntentHash=null,rejectionFingerprint=null}={}){
  const memoryLedger=createLocalPhotoReservationLedger({cryptoProvider}),pins=new Map(),busy=new Set();
  async function context(s,q,audience){
   check(typeof resolveContext==='function','verified-context-required');
@@ -57,12 +57,58 @@ export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,dr
     // archive image. Private TIFF/suffix data and cache assets are never sent.
     if(approveArchive!==null){
      check(typeof approveArchive==='function','moderation-unavailable');
-     for(const p of plan.planned){
-      await gate();
-      let approved=false;
-      try{approved=await approveArchive(new Uint8Array(p.drive[0].bytes),p.drive[0].mime)===true;}catch{}
-      check(approved,'archive-moderation-required');
+     for(const [photoIndex,p] of plan.planned.entries()){
+     await gate();
+     let verdict=null;
+     try{
+      verdict=await approveArchive(
+       new Uint8Array(p.drive[0].bytes),
+       p.drive[0].mime
+      );
+     }catch{}
+     const approved=verdict===true||
+      (verdict?.approved===true&&verdict?.status==='approved');
+     if(!approved){
+      const reasons=new Set([
+       'sexual-content','graphic-violence',
+       'child-protection','child-protection-review',
+       'uncertain-content','moderation-unavailable',
+       'unsupported-image','unsafe-content'
+      ]);
+      const reason=verdict===false?'uncertain-content':
+       reasons.has(verdict?.reason)?verdict.reason:
+       'moderation-unavailable';
+      // 7M.67C: unlock only after durable request retirement.
+      let draftUnlockAllowed=false;
+
+      if(typeof journal?.rejectUnstarted==='function'){
+       try{
+        await gate();
+        draftUnlockAllowed=
+         await journal.rejectUnstarted(
+          s,r,
+          typeof rejectionFingerprint==='function'?{
+           payloadHash:await rejectionFingerprint(),
+           photoIndex,
+           reason
+          }:null
+         )===true;
+       }catch{
+        draftUnlockAllowed=false;
+       }
+      }
+
+      throw Object.assign(
+       new Error('archive-moderation-required'),
+       {
+        code:'archive-moderation-required',
+        photoIndex,
+        reason,
+        draftUnlockAllowed
+       }
+      );
      }
+    }
      await gate();
     }
     const reservation=ledger.reserve(plan);

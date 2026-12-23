@@ -37,6 +37,7 @@ function clearDrag(){dragId=null;dragPreview?.remove();dragPreview=null;list?.qu
 function startDrag(e,card,p){clearDrag();if(!p.url||!e.dataTransfer){e.preventDefault();return;}dragId=p.id;const ghost=E('div','jn8-drag-preview'),im=E('img');im.src=p.url;im.alt='';ghost.append(im);document.body.append(ghost);dragPreview=ghost;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',p.id);e.dataTransfer.setDragImage(ghost,48,48);card.classList.add('jn8-drag-source');}
 
 let queue=null,host=null,pick=null,list=null,notice=null,owner=null,busy=false,requestId=null,locked=false,enabled=false,signature='',publication=null,epoch=0;
+const moderationWarnings=new Map();
 const update=()=>window.updateHubPostButton?.();
 function ensure(){if(host)return true;const editor=document.querySelector('#hubComposeEditor');if(!editor||!v2&&!productionV2&&typeof window.JN726Compress!=='function')return false;
  host=E('section','jn8-photo-composer');host.hidden=true;const top=E('div','jn8-photo-top'),add=action(localized('Add photos','ပုံထည့်ရန်'),glyph.photo,()=>pick.click()),label=E('span','',localized('Add photos','ပုံထည့်ရန်'));
@@ -46,7 +47,13 @@ function ensure(){if(host)return true;const editor=document.querySelector('#hubC
  if(!v2&&typeof window.JN726Compress==='function')queue=createHubPhotoQueue({compress:f=>window.JN726Compress(f,'living'),onChange:draw});
  pick.addEventListener('change',()=>{if(queue&&!busy&&!locked&&identity()===owner){const r=queue.add(pick.files);if(r.rejected)notice.textContent=v2?v2.error('photo-v2-jpeg-only',localized):localized('Some files were not accepted. Maximum nine supported photos.','ပုံ ၉ ပုံအထိသာ ထည့်နိုင်ပါသည်။');}pick.value='';});
  return true;}
-function draw(items=queue?.snapshot()||[]){if(!host)return;const key=JSON.stringify(items.map(({id,state,url})=>[id,state,url]))+String(busy)+String(locked);
+function draw(items=queue?.snapshot()||[]){if(!host)return;
+ const activeIds=new Set(items.map(p=>p.id));
+ for(const id of moderationWarnings.keys()){
+  if(!activeIds.has(id))moderationWarnings.delete(id);
+ }const key=JSON.stringify(items.map(({id,state,url})=>[id,state,url]))+String(busy)+String(locked)+
+ JSON.stringify([...moderationWarnings])+
+ document.documentElement.lang;
  notice.textContent=items.length?items.length+' / 9 · '+Math.round(items.reduce((n,p)=>n+p.bytes,0)/1000)+' KB':'';
  if(v2){const failure=items.find(p=>p.error);if(failure)notice.textContent=v2.error(failure.error,localized);}
  host.querySelector('button').disabled=busy||locked||items.length>=9;
@@ -57,7 +64,16 @@ function draw(items=queue?.snapshot()||[]){if(!host)return;const key=JSON.string
   const remove=action(localized('Remove photo','ပုံဖယ်ရန်'),glyph.close,()=>{framing.delete(p.id);queue.remove(p.id);});remove.classList.add('jn8-story-remove');remove.disabled=busy||locked;card.append(thumb,remove);
   if(p.state==='failed'){const retry=action(localized('Retry photo','ပြန်ကြိုးစားရန်'),glyph.retry,()=>queue.retry(p.id));retry.disabled=busy||locked;card.append(retry);}
   card.draggable=!busy&&!locked&&!!p.url;card.ondragstart=e=>startDrag(e,card,p);card.ondragend=clearDrag;card.ondragover=e=>{if(dragId&&!busy&&!locked&&owner===identity()){e.preventDefault();e.dataTransfer.dropEffect='move';list.querySelectorAll('.jn8-drop-target').forEach(n=>n.classList.remove('jn8-drop-target'));if(dragId!==p.id)card.classList.add('jn8-drop-target');}};card.ondragleave=e=>{if(!card.contains(e.relatedTarget))card.classList.remove('jn8-drop-target');};card.ondrop=e=>{e.preventDefault();const id=dragId;clearDrag();if(id&&id!==p.id&&!busy&&!locked&&owner===identity())queue.move(id,i);};
-  list.append(card);
+  const warningReason=moderationWarnings.get(p.id);
+ if(warningReason&&typeof v2?.moderationWarning==='function'){
+  const message=v2.moderationWarning(warningReason,localized);
+  const warning=E('small','jn8-photo-moderation-warning',message);
+  warning.setAttribute('role','status');
+  warning.style.cssText='display:block;color:#b45309;font-size:11px;line-height:1.45;overflow-wrap:anywhere;padding:6px 2px;';
+  card.dataset.moderationWarning='true';
+  card.append(warning);
+ }
+ list.append(card);
  });if(items.length&&items.length<9){const add=E('button','jn8-story-add','+');add.type='button';add.setAttribute('aria-label',localized('Add more photos','ပုံထပ်ထည့်ရန်'));add.disabled=busy||locked;add.onclick=()=>pick.click();list.append(add);}}update();}
 function openDetail(id){
  if(detail?.open||busy||locked||owner!==identity())return;
@@ -78,7 +94,7 @@ function openDetail(id){
  tools.append(prev,next,earlier,later,focus,fit,auto,done);d.append(title,im,caption,tools);document.body.append(d);d.addEventListener('close',()=>{d.remove();if(detail===d)detail=null;},{once:true});d.showModal();show();
 }
 function reset(force=false){if(v2&&locked&&!force){notice.textContent=localized('Publication may have succeeded. Retry the unchanged draft before closing.','ပို့စ်တင်ပြီး ဖြစ်နိုင်ပါသည်။ မူလမူကြမ်းအတိုင်း ပြန်ကြိုးစားပါ။');return false;}
- ++epoch;framing.clear();if(detail?.open)detail.close();clearDrag();busy=false;locked=false;requestId=null;publication?.dispose();publication=null;queue?.clear();signature='';draw();return true;}
+ ++epoch;moderationWarnings.clear();framing.clear();if(detail?.open)detail.close();clearDrag();busy=false;locked=false;requestId=null;publication?.dispose();publication=null;queue?.clear();signature='';draw();return true;}
 async function refresh(){
  if(!ensure())return;
  const who=identity(),seq=++refreshSequence;
@@ -112,22 +128,66 @@ async function publish(body,audience){
  busy=true;locked=true;requestId||=crypto.randomUUID();draw();
  if(v2){
   const runtime=v2;
+  let diagnosticStage='initialize';
+  let attemptedPhotoIds=[];
   try{
    if(runtime===fixtureV2&&!photoV2UiEnabled())throw Error('Photo fixture disabled');
+   diagnosticStage='create-publication';
    publication||=runtime.createPublication();
+   diagnosticStage='queue-ready';
    const items=queue.ready();
+   attemptedPhotoIds=items.map(p=>p.id);
+   moderationWarnings.clear();
+   diagnosticStage='publish';
    const receipt=await publication.publish({destination:'living',audience,items,body});
    if(operation!==epoch||who!==identity())throw Error('Family changed');
+   diagnosticStage='validate-receipt';
    if(!receipt.postId||receipt.photoIds.length!==items.length||new Set(receipt.photoIds).size!==items.length)throw Error('Invalid publication receipt');
    // The confirmed receipt remains successful even if the follow-up read is unavailable.
    let photos=receipt.photoIds.map((photoId,i)=>({photoId,position:i,caption:items[i].caption,version:2}));
+   diagnosticStage='follow-up-reader';
    const reader=runtime.client();
    try{const page=await reader.listPost(receipt.postId);if(!page.hasMore&&page.photos.length===photos.length&&page.photos.every((p,i)=>p.photoId===photos[i].photoId&&p.position===i))photos=page.photos;}catch{}finally{reader.dispose();}
    if(operation!==epoch||who!==identity())throw Error('Family changed');
    const u=window.currentJoyfulnestUser;
    const post={id:receipt.postId,body,audience,authorId:u.id,authorName:u.name||u.displayName||'',createdAt:new Date().toISOString(),photoVersion:2,photos};
+   diagnosticStage='reset';
    reset(true);return {post};
-  }catch(error){if(operation===epoch)locked=!!publication?.locked;throw Error(runtime.error(error.code,localized));}
+  }catch(error){
+   if(operation===epoch&&who===identity()&&
+      diagnosticStage==='publish'&&
+      error?.code==='photo-moderation-rejected'&&
+      Number.isInteger(error.photoIndex)&&
+      error.photoIndex>=0&&
+      error.photoIndex<attemptedPhotoIds.length&&
+      typeof runtime.moderationWarning==='function'){
+    moderationWarnings.set(
+     attemptedPhotoIds[error.photoIndex],
+     error.reason
+    );
+   }
+   console.warn('[JN-PHOTO-V2-DIAGNOSTIC]',{
+    stage:diagnosticStage,
+    name:error instanceof TypeError?'TypeError':'Error',
+    code:typeof error?.code==='string'&&/^[a-z0-9-]{1,100}$/.test(error.code)?error.code:'unclassified',
+    publicationLocked:!!publication?.locked
+   });
+   if(operation===epoch){
+    locked=!!publication?.locked;
+
+    // 7M.67D: reset UI request only after confirmed retirement.
+    if(who===identity()&&
+       diagnosticStage==='publish'&&
+       publication&&publication.locked===false&&
+       error?.code==='photo-moderation-rejected'&&
+       error?.draftUnlockAllowed===true&&
+       Number.isInteger(error.photoIndex)&&
+       error.photoIndex>=0&&
+       error.photoIndex<attemptedPhotoIds.length){
+     requestId=null;
+    }
+   }
+   throw Error(runtime.error(error.code,localized));}
   finally{if(operation===epoch){busy=false;draw();}}
  }
 

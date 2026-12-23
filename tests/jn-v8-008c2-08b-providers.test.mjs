@@ -1205,3 +1205,351 @@ test('08H885 native album counts include direct Memory plus saved Living referen
  const r=await worker.fetch(new Request(productionOrigin+'/api/memory-albums',{headers:{cookie:'jn_session='+'c'.repeat(64)}}),h.env,{});
  assert.equal(r.status,200);assert.equal((await r.json()).albums.find(a=>a.id==='album1').photoV2Count,2);
 });
+
+
+// 7M.66B.5 structured moderation rejection
+for(const [label,provider,reason] of [
+ ['sexual content',async()=>({
+  approved:false,status:'blocked',reason:'sexual-content'
+ }),'sexual-content'],
+
+ ['graphic violence',async()=>({
+  approved:false,status:'blocked',reason:'graphic-violence'
+ }),'graphic-violence'],
+
+ ['child protection',async()=>({
+  approved:false,status:'blocked',reason:'child-protection'
+ }),'child-protection'],
+
+ ['uncertain content',async()=>({
+  approved:false,status:'review',reason:'uncertain-content'
+ }),'uncertain-content'],
+
+ ['unknown provider reason',async()=>({
+  approved:false,status:'hold',reason:'private-provider-detail'
+ }),'moderation-unavailable'],
+
+ ['provider exception',async()=>{
+  throw Error('private-provider-error');
+ },'moderation-unavailable'],
+
+ ['legacy Boolean denial',async()=>false,'uncertain-content']
+]){
+ test('7M.66B.5 '+label,async t=>{
+  const h=await productionHarness(t);
+
+  const response=await h.send(
+   await input({destination:'living'}),
+   'Moment',
+   {approveArchive:provider}
+  );
+
+  assert.equal(response.status,422);
+
+  const body=await response.json();
+
+  assert.equal(body.code,'photo-moderation-rejected');
+  assert.equal(body.photoIndex,0);
+  assert.equal(body.reason,reason);
+
+  assert.equal(
+   JSON.stringify(body).includes('private-provider'),
+   false
+  );
+
+  assert.equal(h.creates.length,0);
+  assert.equal(
+   h.r2Calls.filter(x=>x[0]==='put').length,0
+  );
+
+  assert.equal(
+   h.db.prepare(
+    'SELECT count(*) AS n FROM photo_v2_batches'
+   ).get().n,0
+  );
+ });
+}
+
+
+// 7M.66F.5 multi-photo moderation rejection
+for(const rejectIndex of [1,2]){
+ test('7M.66F.5 rejection index '+rejectIndex,async t=>{
+  const h=await productionHarness(t);
+
+  const req=await input({
+   destination:'living',
+   supplement:false
+  });
+
+  assert.equal(JPEG[0],0xff);
+  assert.equal(JPEG[1],0xd8);
+
+  const original=req.photos[0];
+
+  req.photos=Array.from({length:3},(_,i)=>{
+   // Valid JPEG comment segment; synthetic fixture only.
+   const comment=Buffer.from([
+    0xff,0xfe,0x00,0x03,0x41+i
+   ]);
+
+   const archive=Buffer.concat([
+    JPEG.subarray(0,2),
+    comment,
+    JPEG.subarray(2)
+   ]);
+
+   return {
+    ...original,
+    archive:new Blob([archive],{type:'image/jpeg'}),
+    supplement:null,
+    caption:'Photo '+(i+1)
+   };
+  });
+
+  let calls=0;
+
+  const response=await h.send(
+   req,
+   'Multi-photo moderation fixture',
+   {
+    approveArchive:async()=>{
+     const index=calls++;
+     return index===rejectIndex?
+      {
+       approved:false,
+       status:'blocked',
+       reason:'graphic-violence'
+      }:
+      {
+       approved:true,
+       status:'approved'
+      };
+    }
+   }
+  );
+
+  const body=await response.json();
+
+  assert.equal(response.status,422,JSON.stringify(body));
+  assert.equal(body.code,'photo-moderation-rejected');
+  assert.equal(body.photoIndex,rejectIndex);
+  assert.equal(body.reason,'graphic-violence');
+
+  assert.equal(calls,rejectIndex+1);
+  assert.equal(h.creates.length,0);
+  assert.equal(h.r2Calls.filter(x=>x[0]==='put').length,0);
+
+  assert.equal(
+   h.db.prepare(
+    'SELECT count(*) AS n FROM photo_v2_batches'
+   ).get().n,
+   0
+  );
+ });
+}
+
+// 7M.67C.6 backend safe unlock
+
+test('7M.67C.6 confirmed retirement permits draft unlock',async t=>{
+ const h=await productionHarness(t);
+ const req=await input({destination:'living'});
+
+ const response=await h.send(req,'Moment',{
+  approveArchive:async()=>({
+   approved:false,
+   status:'blocked',
+   reason:'graphic-violence'
+  })
+ });
+
+ assert.equal(response.status,422);
+ const body=await response.json();
+
+ assert.equal(body.code,'photo-moderation-rejected');
+ assert.equal(body.photoIndex,0);
+ assert.equal(body.draftUnlockAllowed,true);
+ assert.equal(h.creates.length,0);
+ assert.equal(h.r2Calls.filter(x=>x[0]==='put').length,0);
+
+ const rows=[...h.ns.stores.values()]
+  .flatMap(e=>[...e.data.values()]);
+
+ assert.equal(rows.filter(r=>r.rejected===true).length,1);
+
+ assert.equal(
+  h.db.prepare('SELECT count(*) AS n FROM photo_v2_batches').get().n,
+  0
+ );
+});
+
+test('7M.67C.6 retired request cannot publish even after moderation passes',async t=>{
+ const h=await productionHarness(t);
+ const req=await input({destination:'living'});
+
+ const rejected=await h.send(req,'Moment',{
+  approveArchive:async()=>false
+ });
+
+ assert.equal(rejected.status,422);
+ assert.equal((await rejected.json()).draftUnlockAllowed,true);
+
+ const retry=await h.send(req,'Moment',{
+  approveArchive:async()=>true
+ });
+
+ assert.ok(retry.status>=400);
+ assert.equal(h.creates.length,0);
+ assert.equal(h.r2Calls.filter(x=>x[0]==='put').length,0);
+
+ assert.equal(
+  h.db.prepare('SELECT count(*) AS n FROM photo_v2_batches').get().n,
+  0
+ );
+});
+
+for(const mode of ['false','invalid','unavailable']){
+ test('7M.67C.6 retirement '+mode+' keeps draft locked',async t=>{
+  const h=await productionHarness(t);
+  const ns=h.ns;
+
+  h.env.PHOTO_V2_JOURNAL={
+   idFromName:name=>ns.idFromName(name),
+   get(name){
+    const stub=ns.get(name);
+
+    return {
+     async fetch(url,options){
+      const data=JSON.parse(options.body);
+
+      if(data.operation==='reject-unstarted'){
+       if(mode==='unavailable'){
+        throw Error('fixture-journal-unavailable');
+       }
+
+       return Response.json({
+        ok:true,
+        value:mode==='false'?false:'true'
+       });
+      }
+
+      return stub.fetch(url,options);
+     }
+    };
+   }
+  };
+
+  const response=await h.send(
+   await input({destination:'living'}),
+   'Moment',
+   {approveArchive:async()=>false}
+  );
+
+  assert.equal(response.status,422);
+  const body=await response.json();
+
+  assert.equal(body.code,'photo-moderation-rejected');
+  assert.equal(body.draftUnlockAllowed,false);
+  assert.equal(h.creates.length,0);
+  assert.equal(h.r2Calls.filter(x=>x[0]==='put').length,0);
+
+  assert.equal(
+   h.db.prepare('SELECT count(*) AS n FROM photo_v2_batches').get().n,
+   0
+  );
+ });
+}
+
+// 7M.67C.7 existing transaction protection
+
+test('7M.67C.7 published request cannot grant draft unlock',async t=>{
+ const h=await productionHarness(t);
+ const req=await input({destination:'living'});
+
+ const first=await h.send(req,'Moment',{
+  approveArchive:async()=>true
+ });
+
+ assert.ok(first.ok,'Initial publication must succeed');
+
+ const creates=h.creates.length;
+ const puts=h.r2Calls.filter(x=>x[0]==='put').length;
+ const batches=h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n;
+
+ assert.equal(batches,1);
+
+ const retry=await h.send(req,'Moment',{
+  approveArchive:async()=>false
+ });
+
+ const body=await retry.json();
+
+ assert.notEqual(body.draftUnlockAllowed,true);
+
+ assert.equal(h.creates.length,creates);
+ assert.equal(
+  h.r2Calls.filter(x=>x[0]==='put').length,
+  puts
+ );
+ assert.equal(
+  h.db.prepare('SELECT count(*) AS n FROM photo_v2_batches').get().n,
+  batches
+ );
+});
+
+
+test('7M.67F.16 lost rejection response recovers exact request',async t=>{
+ const h=await productionHarness(t);
+ const req=await input({
+  destination:'living',
+  audience:'family',
+  supplement:false
+ });
+
+ let calls=0;
+
+ const overrides={
+  approveArchive:async()=>{
+   calls++;
+   return {
+    approved:false,
+    status:'blocked',
+    reason:'graphic-violence'
+   };
+  }
+ };
+
+ const first=await h.send(req,'Recovery fixture',overrides);
+ assert.equal(first.status,422);
+
+ // Simulate response loss: do not consume the first body.
+ const retry=await h.send(req,'Recovery fixture',overrides);
+ assert.equal(retry.status,422);
+
+ const recovered=await retry.json();
+
+ assert.equal(recovered.code,'photo-moderation-rejected');
+ assert.equal(recovered.photoIndex,0);
+ assert.equal(recovered.reason,'graphic-violence');
+ assert.equal(recovered.draftUnlockAllowed,true);
+ assert.equal(calls,1,'Retry must not repeat moderation');
+
+ const changed=await h.send(req,'Changed body',overrides);
+ assert.notEqual(changed.status,200);
+ const denied=await changed.json();
+ assert.notEqual(denied.draftUnlockAllowed,true);
+ assert.equal(calls,1);
+
+ const changedCaption={
+  ...req,
+  photos:req.photos.map(p=>({...p,caption:'Changed caption'}))
+ };
+
+ const altered=await h.send(
+  changedCaption,'Recovery fixture',overrides
+ );
+ assert.notEqual(altered.status,200);
+ assert.notEqual((await altered.json()).draftUnlockAllowed,true);
+ assert.equal(calls,1);
+});

@@ -73,3 +73,114 @@ test('08H885 production publication preserves exact request across denied/ambigu
  allow=false;await assert.rejects(p.publish(args),/not-ready/);assert.equal(sends.length,1);
  allow=true;assert.equal((await p.publish(args)).postId,'post');assert.deepEqual(sends,['stable-id','stable-id']);p.dispose();
 });
+
+// 7M.67D.5 safe publication unlock
+
+for(const [label,permission,index,expectedUnlock] of [
+ ['confirmed',true,1,true],
+ ['denied',false,1,false],
+ ['missing',undefined,1,false],
+ ['invalid permission','true',1,false],
+ ['invalid index',true,9,false],
+ ['negative index',true,-1,false]
+]){
+ test('7M.67D.5 '+label,async()=>{
+  const sends=[];
+  let serial=0;
+
+  const items=['a','b','c'].map(x=>({
+   id:x,
+   caption:'Caption '+x,
+   result:{
+    productionReady:false,
+    status:'candidate',
+    privateAssets:{
+     archive:new Blob([x],{type:'image/jpeg'}),
+     supplement:null,
+     sourceHash:x.repeat(64)
+    },
+    cacheCandidates:{
+     viewer:new Blob(['v'],{type:'image/webp'}),
+     thumbnail:new Blob(['t'],{type:'image/webp'})
+    }
+   }
+  }));
+
+  const client={
+   async publish(input,body){
+    sends.push({input,body});
+
+    if(sends.length===1){
+     throw Object.assign(
+      Error('photo-moderation-rejected'),
+      {
+       code:'photo-moderation-rejected',
+       reason:'graphic-violence',
+       photoIndex:index,
+       draftUnlockAllowed:permission
+      }
+     );
+    }
+
+    return {published:true,postId:'post'};
+   },
+   dispose(){}
+  };
+
+  const p=createV2Publication({
+   client,
+   identity:()=> 'fixture-session',
+   newId:()=> 'request-'+(++serial)
+  });
+
+  const args={
+   destination:'living',
+   audience:'family',
+   body:'Family moment',
+   items
+  };
+
+  await assert.rejects(p.publish(args));
+  assert.equal(p.locked,!expectedUnlock);
+  assert.equal(sends.length,1);
+
+  const remaining=[items[0],items[2]];
+
+  if(expectedUnlock){
+   assert.equal(
+    (await p.publish({...args,items:remaining})).postId,
+    'post'
+   );
+
+   assert.equal(sends.length,2);
+   assert.notEqual(
+    sends[0].input.requestId,
+    sends[1].input.requestId
+   );
+
+   assert.equal(sends[1].body,'Family moment');
+   assert.equal(sends[1].input.photos.length,2);
+
+   assert.deepEqual(
+    sends[1].input.photos.map(x=>x.caption),
+    ['Caption a','Caption c']
+   );
+  }else{
+   await assert.rejects(
+    p.publish({...args,items:remaining}),
+    /photo-v2-body-changed/
+   );
+
+   assert.equal(sends.length,1);
+
+   await p.publish(args);
+
+   assert.equal(
+    sends[0].input.requestId,
+    sends[1].input.requestId
+   );
+  }
+
+  p.dispose();
+ });
+}

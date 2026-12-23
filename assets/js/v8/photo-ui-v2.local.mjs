@@ -75,6 +75,19 @@ export function createV2Publication({client,identity=photoV2Identity,newId=()=>c
    else pinned={fingerprint,body,input:buildPhotoTransportV2({destination,albumId,audience,requestId:newId(),items})};
    busy=true;
    try{const out=await client.publish(pinned.input,pinned.body);check(!disposed&&who===identity(),'photo-v2-session-changed');return out;}
+   catch(error){
+    // 7M.67D: only a confirmed retired request may be unpinned.
+    if(!disposed&&who===identity()&&
+       error?.code==='photo-moderation-rejected'&&
+       error?.draftUnlockAllowed===true&&
+       Number.isInteger(error.photoIndex)&&
+       error.photoIndex>=0&&
+       error.photoIndex<pinned.input.photos.length){
+     pinned=null;
+    }
+    throw error;
+   }
+
    finally{busy=false;}
   },
   dispose(){disposed=true;client.dispose();pinned=null;}

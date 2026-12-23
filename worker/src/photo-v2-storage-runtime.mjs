@@ -6,6 +6,8 @@ import {createPhotoV2DurableJournal,photoV2PublicationIntentHash} from './photo-
 import {createPhotoV2TargetResolver,createPhotoV2ProviderSession} from '../pilots/hub-device-photos/photo-provider-v2.mjs';
 import {createLocalPhotoContextV2} from '../pilots/hub-device-photos/photo-context-v2.local.mjs';
 import {createLocalPhotoStorageExecutor} from '../pilots/hub-device-photos/photo-storage-v2.mjs';
+import {rejectionPayloadHash} from './photo-v2-rejection-recovery.mjs';
+
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 const account=x=>x===null||id(x);
 const check=(ok,code)=>{if(!ok)throw Object.assign(Error(code),{code});};
@@ -63,7 +65,9 @@ export function createScopedPhotoV2StorageRuntime({enabled=false,env,familyId,jo
    const resolveTarget=createPhotoV2TargetResolver({enabled:true,env,familyId,selectFolders,decrypt,...(oauthFetcher?{oauthFetcher}: {})});
    const providers=createPhotoV2ProviderSession({enabled:true,env,familyId,journal,resolveTarget,driveRuntime,checkCapacity});
    const resolveContext=createLocalPhotoContextV2({enabled:true,db:env.DB,resolveFolders:providers.resolveFolders,requireSession:true,authorizeGuestAudience,recoveryHistory});
-   const executor=createLocalPhotoStorageExecutor({enabled:true,resolveContext,drive:providers.drive,cache:providers.cache,journal,approveArchive,publishVerified,publicationIntentHash,allowJpegFallback:true});
+   const executor=createLocalPhotoStorageExecutor({enabled:true,resolveContext,drive:providers.drive,cache:providers.cache,journal,approveArchive,publishVerified,publicationIntentHash,
+    rejectionFingerprint:()=>rejectionPayloadHash(input,publicationBody??''),
+    allowJpegFallback:true});
    return executor.execute(session,input);
   }
  };

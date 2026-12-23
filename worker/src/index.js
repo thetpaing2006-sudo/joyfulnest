@@ -1,3 +1,4 @@
+import { moderatePhotoV2 } from "./photo-v2-moderation-policy.mjs";
 import {processRecoverySessionRetry} from "./recovery-session-cleanup.js";
 import {processRecoveryDriveIsolation} from "./recovery-drive-isolation.js";
 import {runRecoveryBatch} from "./recovery-runner.js";
@@ -2556,7 +2557,13 @@ export default {
     if(url.pathname.startsWith(PHOTO_V2_FIXTURE_BASE)){
       if(url.origin===PHOTO_V2_PRODUCTION_ORIGIN)return await handleProductionPhotoV2(request,env,{
         getSession,decrypt:value=>decryptSecret(value,env),
-        approveArchive:(bytes,mime)=>approveHubDevicePhoto(env,bytes,mime),geoFetcher:fetch
+        approveArchive:async(bytes,mime)=>{
+          const result=await moderatePhotoV2(
+            env.AI,
+            "data:"+mime+";base64,"+bytesToBase64(bytes)
+          );
+          return result.approved===true;
+        },geoFetcher:fetch
       });
       return await handleLocalPhotoV2Fixture(request,env,getSession);
     }

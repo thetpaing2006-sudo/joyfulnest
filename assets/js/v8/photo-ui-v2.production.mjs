@@ -1,3 +1,4 @@
+import {moderationWarningText} from './photo-moderation-warning.mjs';
 // 08H.8.8.5 production UI candidate. No query-string or window fixture flag
 // can enable production writes. Capability comes from the authenticated Worker.
 import {createProductionPhotoGalleryClient} from './photo-gallery-v2-client.local.mjs';
@@ -56,10 +57,11 @@ export function installProductionPhotoV2UI(){
  const gate=createPhotoV2CapabilityGate();
  const runtime={mode:'production',enabled:true,identity:photoV2Identity,capability:gate.capability,
   client:()=>createProductionPhotoGalleryClient({identity:photoV2Identity,authorize:gate.authorize}),
-  createQueue:options=>createV2DraftQueue({...options,allowMetadataReview:false}),
+  createQueue:options=>createV2DraftQueue({...options,allowMetadataReview:true}),
   createPublication:()=>createV2Publication({client:runtime.client()}),
   shouldUseMemory:shouldUseProductionMemoryV2,
-  error:(code,t=(en,my)=>en)=>code==='photo-v2-jpeg-only'?t('Choose JPEG photos for this uploader.','ဤနေရာတွင် JPEG ပုံများသာ ရွေးပါ။'):
+  moderationWarning:moderationWarningText,
+  error:(code,t=(en,my)=>en)=>code==='photo-moderation-rejected'?moderationWarningText('uncertain-content',t):code==='photo-v2-jpeg-only'?t('Choose JPEG photos for this uploader.','ဤနေရာတွင် JPEG ပုံများသာ ရွေးပါ။'):
    code==='photo-v2-primary-only'?t('Choose Family only for these photos.','ဤပုံများအတွက် မိသားစုဝင်များသာ ရွေးပါ။'):
    code==='photo-v2-not-ready'?t('Photo uploads are paused. Your draft is kept.','ဓာတ်ပုံတင်ခြင်း ခေတ္တပိတ်ထားပါသည်။ မူကြမ်းကို ထိန်းထားပါသည်။'):
    photoV2Error(code,t)};

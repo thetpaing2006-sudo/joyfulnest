@@ -37,6 +37,11 @@ async function prepareSnapshot(src,sourceHash,{allowMetadataReview=false,allowJp
   supplement=new Blob([data],{type:'application/octet-stream'});
   verification={sourceVerified:true,payloadBytes:verified.payloadBytes,trailingBytes:verified.trailingBytes,supplementBytes:verified.supplementBytes};
  }
+ // Metadata review is accepted only with verified private preservation.
+ if(archive.reviewReasons.includes('approved-metadata-omissions')||original.trailingBytes){
+  check(supplement&&verification?.sourceVerified===true,'private-supplement-unverified');
+  check(verification.payloadBytes===original.payloadBytes&&verification.trailingBytes===original.trailingBytes,'private-supplement-size-mismatch');
+ }
  const display=await prepareDisplayDerivatives(archive.blob,{...(displayCodec?{codec:displayCodec}:{}),signal,allowJpegFallback,onProgress:e=>notice(onProgress,{stage:'display',...e})});alive(signal);
  const reasons=[...archive.reviewReasons];
  if(original.trailingBytes)reasons.push('source-trailing-private-review');

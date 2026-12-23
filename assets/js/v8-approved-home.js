@@ -3,7 +3,10 @@
 (()=>{
 "use strict";
 const here=new URL(location.href),local=["localhost","127.0.0.1","[::1]"].includes(here.hostname);
-if((!local&&here.hostname!=="joyfulnest.life")||here.searchParams.get("jnv8")!=="2")return;
+const production=here.origin==="https://joyfulnest.life";
+const homeVersion=here.searchParams.get("jnv8");
+if(!(production&&(homeVersion===null||homeVersion==="2"))&&
+   !(local&&homeVersion==="2"))return;
 const $=id=>document.getElementById(id),q=s=>document.querySelector(s),dashboard=$("dashboard"),home=$("familyHomeContent");
 if(!dashboard||!home)return;
 const mq=matchMedia("(min-width:1200px)"),user=()=>window.currentJoyfulnestUser;

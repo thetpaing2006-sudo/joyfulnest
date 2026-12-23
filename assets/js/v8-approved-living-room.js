@@ -1,10 +1,14 @@
 /* JN-V8-008A.2 — exact approved layout source + native Family Hub controls.
- * Local-only opt-in. No API calls, persistence, backend changes or mock posts. */
+ * Local and production opt-in. No API calls, persistence, backend changes or mock posts. */
 (()=>{
 "use strict";
 const url=new URL(location.href);
-if(!["localhost","127.0.0.1","[::1]"].includes(url.hostname)||
-   url.searchParams.get("jnv8")!=="2"||url.searchParams.get("jnliving")!=="1")return;
+const production=url.origin==="https://joyfulnest.life";
+const local=["localhost","127.0.0.1","[::1]"].includes(url.hostname);
+const version=url.searchParams.get("jnv8");
+const living=url.searchParams.get("jnliving");
+if(!(production&&(version===null||version==="2")&&(living===null||living==="1"))&&
+   !(local&&version==="2"&&living==="1"))return;
 const page=document.getElementById("familyHubPage");
 const layout=page?.querySelector(".hub-layout");
 const column=layout?.querySelector(".hub-feed-column");

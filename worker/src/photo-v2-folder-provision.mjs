@@ -114,7 +114,10 @@ export function createPhotoV2FolderProvisioner({enabled=false,env,familyId,decry
     recoveryInterlock:true,acknowledgement:ACK,productionReady:false};
   },
   async provision(s,input){
+   let stage='S01-prepare';
+   try{
    const {r,rows}=await prepare(s,input,true);
+   stage='S02-oauth';
    const token=await cachedDriveToken(env,f,r.driveAccountId,r.connection,decrypt,countKpis,oauthFetcher);
    async function send(url,opts={}){
     await current(s,r);
@@ -135,9 +138,11 @@ export function createPhotoV2FolderProvisioner({enabled=false,env,familyId,decry
     check(response.ok,'provision-drive-unavailable');const a=await response.json(),p=a.permissions?.[0];
     check(!a.nextPageToken&&a.permissions?.length===1&&p.id===expectedOwner&&p.type==='user'&&p.role==='owner'&&!p.deleted,'provision-private-acl');
    }
+   stage='S03-root-metadata';
    const root=await metadata(r.root);
    check(folder(root,r.root),'provision-private-acl');
    const rootOwner=ownerId(root);
+   stage='S04-root-acl';
    await acl(r.root,rootOwner);
    async function verifyChild(id,table=null,missing=false){
     const m=await metadata(id,missing);if(m===null){check(missing,'provision-folder-mismatch');return false;}
@@ -147,6 +152,7 @@ export function createPhotoV2FolderProvisioner({enabled=false,env,familyId,decry
    }
    // Fail on pre-existing bad roots/album/folders BEFORE allocating any row.
    // Do not search by name, replace folders, or remove/alter Drive permissions.
+   stage='S05-existing-folders';
    if(r.albumFolder)await verifyChild(r.albumFolder);
    for(const [table,row] of [[PRIVATE,rows.private],[LIVING,r.destination==='living'?rows.living:null]])
     if(row)await verifyChild(row.folder_id,table,row.state==='allocated');
@@ -187,10 +193,20 @@ export function createPhotoV2FolderProvisioner({enabled=false,env,familyId,decry
     await current(s,r);const ready=await registry(table,r);
     check(ready?.folder_id===row.folder_id&&ready.state==='ready','provision-conflict');
    }
+   stage='S06-private-folder';
    await provisionOne(PRIVATE);
+   stage='S07-living-folder';
    if(r.destination==='living')await provisionOne(LIVING);
+   stage='S08-finalization';
    await current(s,r);
    return {ready:true,destination:r.destination,privateState:'ready',livingState:r.destination==='living'?'ready':null,recoveryInterlock:true,productionReady:false};
+   }catch(e){
+    const kind=['TypeError','ReferenceError','SyntaxError',
+      'AbortError','TimeoutError','Error'].includes(e?.name)
+      ? e.name : 'Other';
+    console.warn('[JN-7M-STAGE]',{stage,kind});
+    throw e;
+   }
   }
  });
 }

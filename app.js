@@ -595,7 +595,7 @@ let productionPhotoUILoad=null;
 async function ensureProductionPhotoUI(){
  if(location.origin!=="https://joyfulnest.life"||!["owner","family_admin","parent","child"].includes(window.currentJoyfulnestUser?.role))return null;
  if(window.JNPhotoV2UI?.mode==="production")return window.JNPhotoV2UI;
- productionPhotoUILoad||=import("/assets/js/v8/hub-device-ui.mjs?v=08h885").catch(()=>{productionPhotoUILoad=null;});
+ productionPhotoUILoad||=import("/assets/js/v8/hub-device-ui.mjs?v=08h887-7m-diag1").catch(()=>{productionPhotoUILoad=null;});
  await productionPhotoUILoad;
  return window.JNPhotoV2UI?.mode==="production"?window.JNPhotoV2UI:null;
 }

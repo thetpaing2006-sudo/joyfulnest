@@ -1,3 +1,4 @@
+import {parseModerationRejection} from './photo-moderation-warning.mjs';
 // Local browser integration client for 08C/08D. Never installed by default.
 // No production URL, public cache key, Drive ID, storage credentials or raw EXIF.
 import {encodePhotoPublicationWireV2} from './photo-transport-wire-v2.mjs';
@@ -25,6 +26,17 @@ function makeClient({origin,request,identity,authorize=null}){
   if(production){check(await authorize(path,context)===true,'photo-v2-not-ready');guard();}
   const response=await request(origin+BASE+path,{...options,credentials:'same-origin',cache:'no-store',redirect:'error',signal:controller.signal});
   guard();
+  if(production&&path==='publish'&&response.status===422){
+   const data=await response.json().catch(()=>null);
+   guard();
+   const rejection=parseModerationRejection(data,context?.photoCount);
+   if(rejection){
+    throw Object.assign(
+     new Error('photo-moderation-rejected'),
+     rejection
+    );
+   }
+  }
   check(response.ok,'photo-v2-request-failed');return response;
  }
  const qs=q=>new URLSearchParams(q).toString();
@@ -41,7 +53,7 @@ function makeClient({origin,request,identity,authorize=null}){
   dispose(){controller.abort();},
   async publish(input,body=''){
    if(production)check(input.audience==='family','photo-v2-primary-only');
-   const result=await json('publish',{method:'POST',body:encodePhotoPublicationWireV2(input,body)},{destination:input.destination,albumId:input.albumId});
+   const result=await json('publish',{method:'POST',body:encodePhotoPublicationWireV2(input,body)},{destination:input.destination,albumId:input.albumId,photoCount:input.photos?.length});
    check(result?.published===true&&receipt(result)&&id(result.batchId)&&(result.postId===null||id(result.postId))&&Array.isArray(result.photoIds)&&result.photoIds.length>=1&&result.photoIds.length<=9&&result.photoIds.every(id),'photo-v2-invalid-publication');
    // Optional receipt-only place labels. Drop unrecognized/malformed
    // enrichment rather than treating a successful publication as failed.

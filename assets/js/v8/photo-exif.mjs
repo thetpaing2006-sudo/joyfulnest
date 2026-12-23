@@ -237,14 +237,33 @@ export function inspectPrivateJpegEnvelope(source){
 // Local display fallback only: remove APP metadata and comments, retaining
 // minimal structural JFIF/Adobe headers. Reject APP2 (possible ICC/color or
 // multi-picture data), unknown Adobe variants and any metadata after SOS.
-export function cleanMetadataFreeDisplayJpeg(input,{width,height}){
+export function cleanMetadataFreeDisplayJpeg(input,{width,height},{stripModerationIcc=false}={}){
+ let iccSeen=false;
  const b=bytes(input);check(b.length<=2000000,'display-jpeg-size');
  const j=jpegParts(b);assertNoLateEncoderExif(b,j.scan,{rejectLateMetadata:true});
  check(j.width===width&&j.height===height,'display-jpeg-dimensions');
  const parts=[b.subarray(0,2)];let removed=0;
  for(const seg of j.segments){
   const marker=seg.marker,len=seg.end-seg.data;
-  if(marker===0xe2)bad('display-jpeg-app2-review-required');
+  if(marker===0xe2){
+   check(stripModerationIcc===true&&!iccSeen,'display-jpeg-app2-review-required');
+   check(len>=146&&text(b,seg.data,12)==='ICC_PROFILE\0','display-jpeg-app2-review-required');
+   check(b[seg.data+12]===1&&b[seg.data+13]===1,'display-jpeg-app2-review-required');
+   const profile=b.subarray(seg.data+14,seg.end);
+   const pv=new DataView(profile.buffer,profile.byteOffset,profile.byteLength);
+   check(pv.getUint32(0)===profile.length&&text(profile,36,4)==='acsp','display-jpeg-app2-review-required');
+   check(text(profile,16,4)==='RGB ','display-jpeg-app2-review-required');
+   const tags=pv.getUint32(128);
+   check(tags<=128&&132+tags*12<=profile.length,'display-jpeg-app2-review-required');
+   for(let i=0;i<tags;i++){
+    const at=132+i*12;
+    const offset=pv.getUint32(at+4),size=pv.getUint32(at+8);
+    check(offset>=132+tags*12&&offset%4===0&&size>=8&&offset<=profile.length&&size<=profile.length-offset,'display-jpeg-app2-review-required');
+   }
+   iccSeen=true;
+   removed++;
+   continue;
+  }
   if(marker===0xe0&&len===14&&text(b,seg.data,5)==='JFIF\0'&&b[seg.data+12]===0&&b[seg.data+13]===0){parts.push(b.subarray(seg.start,seg.end));continue;}
   if(marker===0xee){check(len===12&&text(b,seg.data,5)==='Adobe','display-jpeg-adobe-review-required');parts.push(b.subarray(seg.start,seg.end));continue;}
   if((marker>=0xe0&&marker<=0xef)||marker===0xfe){removed++;continue;}
