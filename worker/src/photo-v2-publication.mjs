@@ -94,7 +94,10 @@ export function createPhotoV2Publication({enabled=false,db,authorizeGuestAudienc
   const boundedAuth=AUTH+` AND ?>${SQL_NOW}`;
   const args=[m.familyId,m.userId,s.session_id,s.role,m.destination,m.albumId,r.driveAccountId,r.archiveFolderId,r.privateFolderId,deadline];
   check(await first(boundedAuth,...args),'publication-not-authorized');
-  if(snapshot.ownerReviewRequestId){
+  if(Array.isArray(snapshot.ownerReviewProofs)){
+   check(snapshot.ownerReviewProofs.length>0,'owner-review-required');
+   for(const proof of snapshot.ownerReviewProofs)await assertOwnerReviewApproval({db,session:s,requestId:proof?.requestId,identity:proof?.identity});
+  }else if(snapshot.ownerReviewRequestId){
    await assertOwnerReviewApproval({db,session:s,requestId:snapshot.ownerReviewRequestId,identity:snapshot.ownerReviewIdentity});
   }
   if(m.audience==='guests')check(await authorizeGuestAudience(s)===true,'guest-audience-not-authorized');

@@ -10,7 +10,7 @@ async function sha(bytes,cp){
 // Adapter contract: read(location) returns Uint8Array or null ONLY for confirmed
 // absence. putIfAbsent(location,bytes,mime) must never replace an existing object.
 // Locations come from verified context, never the request. No deletion/publication.
-export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,drive,cache,cryptoProvider=globalThis.crypto,allowJpegFallback=false,journal=null,approveArchive=null,publishVerified=null,publicationIntentHash=null,rejectionFingerprint=null,duplicatePreflight=null}={}){
+export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,drive,cache,cryptoProvider=globalThis.crypto,allowJpegFallback=false,journal=null,approveArchive=null,publishVerified=null,publicationIntentHash=null,rejectionFingerprint=null,duplicatePreflight=null,onOwnerReviewRequired=null,ownerReviewApproval=null}={}){
  const memoryLedger=createLocalPhotoReservationLedger({cryptoProvider}),pins=new Map(),busy=new Set();
  async function context(s,q,audience){
   check(typeof resolveContext==='function','verified-context-required');
@@ -34,7 +34,7 @@ export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,dr
    const r=input.requestId,k=scope(s,r);
    check(!busy.has(k),'reservation-busy');busy.add(k);
    let claim=null;
-   const verifiedAssets=[],archiveRefs=new Map();
+   const verifiedAssets=[],archiveRefs=new Map(),ownerReviewProofs=new Map();
    const ledger=journal?createLocalPhotoReservationLedger({cryptoProvider}):memoryLedger;
    try{
     check(!journal||['claim','refresh','seal','release'].every(k=>typeof journal[k]==='function'),'invalid-session-journal');
@@ -117,6 +117,11 @@ export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,dr
      check(typeof approveArchive==='function','moderation-unavailable');
      for(const [photoIndex,p] of plan.planned.entries()){
      await gate();
+     const archive=p.drive.find(a=>a.role==='archive');
+     check(archive&&/^[0-9a-f]{64}$/.test(archive.sha256),'invalid-publication-proof');
+     const reviewInput={session:s,input,photoIndex,archiveSha256:archive.sha256,archiveBytes:archive.bytes.length,mimeType:archive.mime,manifestHash:plan.manifestHash,routeHash:await sha(new TextEncoder().encode(pinned),cryptoProvider),destination:m.destination,stagedBatchId:input.requestId,position:photoIndex};
+     const ownerProof=typeof ownerReviewApproval==='function'?await ownerReviewApproval(reviewInput):null;
+     if(ownerProof?.approved===true){ownerReviewProofs.set(photoIndex,ownerProof);continue;}
      let verdict=null;
      try{
       verdict=await approveArchive(
@@ -141,7 +146,13 @@ export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,dr
       // 7M.67C: unlock only after durable request retirement.
       let draftUnlockAllowed=false;
 
-      if(typeof journal?.rejectUnstarted==='function'){
+      if(status==='review'&&typeof onOwnerReviewRequired==='function'){
+       try{
+        await gate();
+        const created=await onOwnerReviewRequired({...reviewInput,reason,moderationStatus:status});
+        if(created?.requestId)ownerReviewProofs.set(photoIndex,{...created,approved:false});
+       }catch{}
+      }else if(typeof journal?.rejectUnstarted==='function'){
        try{
         await gate();
         draftUnlockAllowed=
@@ -165,7 +176,8 @@ export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,dr
         photoIndex,
         reason,
         moderationStatus:status,
-        draftUnlockAllowed
+        draftUnlockAllowed,
+        ...(ownerReviewProofs.get(photoIndex)?.requestId?{ownerReviewRequestId:ownerReviewProofs.get(photoIndex).requestId}: {})
        }
       );
      }
@@ -217,7 +229,8 @@ export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,dr
       // immutable publication intent. The legacy local fixture stays unbound.
       // The canonical D1 adapter checks the lease deadline in its atomic batch.
       const publicationFence=publicationIntentHash===null?null:await journal.publicationFence(claim,publicationIntentHash);
-      const receipt=await publishVerified({actor:s,manifest:structuredClone(m),manifestHash:plan.manifestHash,route:{driveAccountId:routing.driveAccountId,archiveFolderId:routing.archiveFolderId,privateFolderId:routing.privateFolderId},verifiedAssets,...(publicationFence?{publicationFence}:{})});
+      const ownerReviewProofList=[...ownerReviewProofs.values()].filter(x=>x?.approved===true&&x.requestId&&x.identity).map(x=>({requestId:x.requestId,identity:x.identity}));
+      const receipt=await publishVerified({actor:s,manifest:structuredClone(m),manifestHash:plan.manifestHash,route:{driveAccountId:routing.driveAccountId,archiveFolderId:routing.archiveFolderId,privateFolderId:routing.privateFolderId},verifiedAssets,...(ownerReviewProofList.length?{ownerReviewProofs:ownerReviewProofList}:{}),...(publicationFence?{publicationFence}:{})});
       // A lost confirmation is retryable, never a public success receipt.
       // D1 unique request key remains authoritative on ambiguous commit.
       if(publicationIntentHash!==null){

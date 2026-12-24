@@ -54,7 +54,7 @@ export function createPhotoV2RegistrySelector({enabled=false,db,familyId,request
  };
 }
 
-export function createScopedPhotoV2StorageRuntime({enabled=false,env,familyId,journalNamespace,decrypt,authorizeGuestAudience=async()=>false,approveArchive,publishVerified,publicationBody=null,oauthFetcher,driveRuntime,checkCapacity,recoveryHistory=false,duplicatePreflightEnabled=false}={}){
+export function createScopedPhotoV2StorageRuntime({enabled=false,env,familyId,journalNamespace,decrypt,authorizeGuestAudience=async()=>false,approveArchive,publishVerified,publicationBody=null,oauthFetcher,driveRuntime,checkCapacity,recoveryHistory=false,duplicatePreflightEnabled=false,onOwnerReviewRequired=null,ownerReviewApproval=null}={}){
  check(enabled===true&&id(familyId)&&env?.DB&&journalNamespace&&typeof decrypt==='function'&&typeof approveArchive==='function'&&typeof publishVerified==='function','provider-runtime-disabled');
  return {
   async execute(session,input){
@@ -75,7 +75,7 @@ export function createScopedPhotoV2StorageRuntime({enabled=false,env,familyId,jo
      archiveHashes,
      journal
     }):null,
-    allowJpegFallback:true});
+    allowJpegFallback:true,onOwnerReviewRequired,ownerReviewApproval});
    return executor.execute(session,input);
   }
  };
