@@ -42,6 +42,7 @@ import {attachPhotoV2Feed,photoV2AlbumCounts} from "./photo-v2-gallery.mjs";
 import {PHOTO_V2_PRODUCTION_ORIGIN,handleProductionPhotoV2} from "./photo-v2-production-bridge.mjs";
 import {handleRecoveryHistoryReview} from "./photo-v2-history-review.mjs";
 import {handleRecoveryReconciliation} from "./photo-v2-recovery-cleanup.mjs";
+import {createOwnerReviewRequest,listOwnerReviewRequests,getOwnerReviewRequest,decideOwnerReview} from "./secure-owner-review.mjs";
 import {attachDevicePosts} from "../pilots/hub-device-photos/hub-device-posts.mjs";
 const SESSION_COOKIE = "jn_session";
 const SESSION_DAYS = 7;
@@ -2490,6 +2491,36 @@ async function runRecoveryPipeline(env, options = {}) {
   }, options);
 }
 
+async function handleSecureOwnerReview(request,env,session){
+  if(!session)return json({error:"Unauthorized."},401);
+  const url=new URL(request.url),parts=url.pathname.split('/').filter(Boolean),requestId=parts[3]||null;
+  try {
+    const ready=await env.DB.prepare("SELECT 1 AS ok FROM sqlite_schema WHERE type='table' AND name='owner_review_requests'").first();
+    if(ready?.ok!==1)return json({error:'Owner Review is not ready.'},503);
+    if(request.method==='GET'){
+      if(requestId)return json({request:await getOwnerReviewRequest({db:env.DB,session,requestId})});
+      const status=url.searchParams.get('status')||'pending';
+      return json({requests:await listOwnerReviewRequests({db:env.DB,session,status})});
+    }
+    if(request.headers.get('Origin')!==url.origin)return json({error:'Invalid request origin.'},403);
+    if(request.method==='POST'&&!requestId){
+      return json(await createOwnerReviewRequest({db:env.DB,session,input:await readJson(request)}),201);
+    }
+    if(request.method==='PATCH'&&requestId){
+      const body=await readJson(request);
+      return json(await decideOwnerReview({db:env.DB,session,requestId,decision:body?.decision,decisionId:body?.decisionId,decisionHash:body?.decisionHash}));
+    }
+    return json({error:'Method not allowed.'},405);
+  } catch(error) {
+    const code=error?.code;
+    if(code==='owner-review-forbidden')return json({error:'Owner Review is not permitted.'},403);
+    if(code==='owner-review-not-found')return json({error:'Review request not found.'},404);
+    if(code==='owner-review-expired')return json({error:'Review request has expired.',code},409);
+    if(code?.startsWith('owner-review-')||code==='invalid-owner-review')return json({error:'Owner Review request conflict. Retry the same request safely.',code},409);
+    throw error;
+  }
+}
+
 export default {
   async scheduled(controller, env, ctx) {
     if (env.JN_MAINTENANCE_MODE === "true") return;
@@ -2526,6 +2557,7 @@ export default {
     }
     const url = new URL(request.url);
     if(url.pathname.startsWith("/api/family/photo-v2-recovery-review/"))return await handlePhotoV2RecoveryReview(request,env,getSession);
+    if(url.pathname==='/api/family/owner-review'||url.pathname.startsWith('/api/family/owner-review/'))return await handleSecureOwnerReview(request,env,await getSession(request,env));
     if(url.pathname.startsWith("/api/family/recovery-history/"))return await handleRecoveryHistoryReview(request,env,getSession);
     if(url.pathname.startsWith("/api/family/recovery-reconciliation/"))return await handleRecoveryReconciliation(request,env,getSession);
     if(url.pathname.startsWith(PHOTO_V2_FIXTURE_BASE)){

@@ -79,6 +79,40 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 CREATE INDEX IF NOT EXISTS idx_audit_family_created ON audit_logs(family_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_actor_created ON audit_logs(actor_user_id, created_at DESC);
 
+-- Secure Owner Review is separate from family_media and contains no provider
+-- paths or raw media. Migration 0025 adds its immutable-transition guards.
+CREATE TABLE IF NOT EXISTS owner_review_requests (
+  request_id TEXT PRIMARY KEY,
+  family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  requester_user_id TEXT NOT NULL REFERENCES users(id),
+  destination TEXT NOT NULL CHECK(destination IN ('photo-v2','living-room')),
+  staged_batch_id TEXT NOT NULL,
+  staged_photo_id TEXT,
+  position INTEGER CHECK(position IS NULL OR position BETWEEN 0 AND 9999),
+  archive_sha256 TEXT NOT NULL CHECK(length(archive_sha256)=64 AND archive_sha256 NOT GLOB '*[^0-9a-f]*'),
+  archive_bytes INTEGER NOT NULL CHECK(archive_bytes>0 AND archive_bytes<=8454286),
+  mime_type TEXT NOT NULL,
+  policy_version TEXT NOT NULL,
+  moderation_reason TEXT NOT NULL,
+  route_hash TEXT NOT NULL,
+  manifest_hash TEXT NOT NULL,
+  payload_hash TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected','expired','cleaned')),
+  decision_id TEXT,
+  decision_hash TEXT,
+  decided_by TEXT REFERENCES users(id),
+  decided_at TEXT,
+  cleaned_at TEXT,
+  cleanup_receipt_hash TEXT,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  CHECK((decision_id IS NULL)=(decision_hash IS NULL)),
+  CHECK((decided_by IS NULL)=(decided_at IS NULL))
+);
+CREATE INDEX IF NOT EXISTS idx_owner_review_family_status ON owner_review_requests(family_id,status,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_owner_review_expiry ON owner_review_requests(status,expires_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_owner_review_active_identity ON owner_review_requests(family_id,destination,staged_batch_id,COALESCE(staged_photo_id,''),archive_sha256) WHERE status IN ('pending','approved');
+
 CREATE TABLE IF NOT EXISTS memory_upload_sessions (
   id TEXT PRIMARY KEY,
   family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,

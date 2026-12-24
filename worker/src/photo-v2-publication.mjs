@@ -3,6 +3,7 @@
 // guard; not an atomic cross-service transaction.
 import {photoKey} from './photo-r2-pilot.js';
 import {photoV2PublicationIntentHash} from './photo-v2-durable-journal.mjs';
+import {assertOwnerReviewApproval} from './secure-owner-review.mjs';
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const role=x=>['owner','family_admin','parent','child'].includes(x);
@@ -93,6 +94,9 @@ export function createPhotoV2Publication({enabled=false,db,authorizeGuestAudienc
   const boundedAuth=AUTH+` AND ?>${SQL_NOW}`;
   const args=[m.familyId,m.userId,s.session_id,s.role,m.destination,m.albumId,r.driveAccountId,r.archiveFolderId,r.privateFolderId,deadline];
   check(await first(boundedAuth,...args),'publication-not-authorized');
+  if(snapshot.ownerReviewRequestId){
+   await assertOwnerReviewApproval({db,session:s,requestId:snapshot.ownerReviewRequestId,identity:snapshot.ownerReviewIdentity});
+  }
   if(m.audience==='guests')check(await authorizeGuestAudience(s)===true,'guest-audience-not-authorized');
   const prior=await first('SELECT * FROM photo_v2_batches WHERE family_id=? AND user_id=? AND request_id=?',m.familyId,m.userId,m.requestId);
   const receipt=(batchId,postId,reused)=>({localOnly:true,published:true,batchId,postId,photoIds:photos.map(p=>p.photoId),reused});

@@ -55,9 +55,9 @@ function seed(t){
  const make=(options={})=>createLocalPhotoContextV2({enabled:true,db:adapter(db),resolveFolders:async()=>primaryProof,...options});
  return {db,files,make};
 }
-test('source rebuild uses 48 checked-in scripts only; 07B schema exact manifest agrees with full source schema',async t=>{
+test('source rebuild uses 49 checked-in scripts only; 07B schema exact manifest agrees with full source schema',async t=>{
  const f=seed(t),a=inspectPhotoSourceSchema(f.db);
- assert.equal(f.files.length,48);assert.equal(a.foreignKeyViolations,0);
+ assert.equal(f.files.length,49);assert.equal(a.foreignKeyViolations,0);
  assert.ok(Object.values(a.reusable).every(Boolean));assert.ok(Object.values(a.gaps).every(Boolean));
  assert.equal(a.productionReady,false);assert.equal(await verifySharedSchema(adapter(f.db)),true);
 });
