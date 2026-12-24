@@ -35,7 +35,12 @@ const messages=Object.freeze({
 });
 
 export function parseModerationRejection(data,count){
- if(data?.code!=='photo-moderation-rejected'||
+ const statuses={
+  'photo-moderation-rejected':'blocked',
+  'photo-owner-review-unavailable':'review',
+  'photo-moderation-unavailable':'unavailable'
+ };
+ if(!Object.hasOwn(statuses,data?.code)||
     !Number.isInteger(count)||count<1||count>9||
     !Number.isInteger(data.photoIndex)||
     data.photoIndex<0||data.photoIndex>=count||
@@ -43,7 +48,8 @@ export function parseModerationRejection(data,count){
     !Object.hasOwn(messages,data.reason))return null;
 
  return Object.freeze({
-  code:'photo-moderation-rejected',
+  code:data.code,
+  moderationStatus:statuses[data.code],
   photoIndex:data.photoIndex,
   reason:data.reason,
   draftUnlockAllowed:data.draftUnlockAllowed===true

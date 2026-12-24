@@ -97,7 +97,20 @@ export function createDeviceDriveAdapter({db,request,resolveTarget,checkWriteAll
    const found=await inspect(b,t,p,{allowAbsent:true});
    if(found){check(await checkWriteAllowed(b.family_id)===true,'Family recovery/write lock');check(await verifyDevicePhoto(db,session,{batchId,photoId,driveFileId:p.drive_file_id,observedBytes:found},clock()),'Verification rejected');return {photoId,verified:true,reused:true};}
   }
-  check(await approvePhoto(data)===true,'Photo moderation not approved');
+  const moderation=await approvePhoto(data);
+  const approved=moderation===true||(moderation?.approved===true&&moderation?.status==='approved');
+  if(!approved){
+   const reasons=new Set(['sexual-content','graphic-violence','child-protection','child-protection-review','uncertain-content','moderation-unavailable','unsupported-image','unsafe-content']);
+   const status=['blocked','review','unavailable'].includes(moderation?.status)?moderation.status:moderation===false?'review':'unavailable';
+   const reason=moderation===false?'uncertain-content':reasons.has(moderation?.reason)?moderation.reason:'moderation-unavailable';
+   const ownerReviewUnavailable=status==='review'||reason==='child-protection-review'||reason==='uncertain-content';
+   throw Object.assign(Error('Photo moderation did not approve this image.'),{
+    status:status==='blocked'?422:503,
+    moderationStatus:status,
+    moderationReason:reason,
+    moderationCode:ownerReviewUnavailable?'photo-owner-review-unavailable':status==='blocked'?'photo-moderation-rejected':'photo-moderation-unavailable'
+   });
+  }
   check(await checkCapacity(b.family_id,t.token,p.bytes)===true,'Family Drive capacity unavailable');
   b=await activeBatch(session,batchId);check(await checkWriteAllowed(b.family_id)===true,'Family recovery/write lock');
   if(p.state==='reserved'){

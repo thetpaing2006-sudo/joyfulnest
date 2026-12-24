@@ -53,7 +53,7 @@ for(const shared of [false,true])test(shared?'07A real Worker shared-stage entry
  globalThis.fetch=async(input,options={})=>{
   const u=new URL(typeof input==='string'?input:input.url);
   if(u.hostname==='oauth2.googleapis.com'){oauth++;assert.equal(options.body.get('refresh_token'),'fixture-refresh');return json({access_token:'fixture-token',expires_in:3600});}
-  if(u.hostname==='api.openai.com')return json({results:[{flagged:false,categories:{sexual:false,'sexual/minors':false,'violence/graphic':false},category_scores:{sexual:0.01,'sexual/minors':0.01,'violence/graphic':0.01}}]});
+  if(u.hostname==='api.openai.com')return json({results:[{flagged:false,categories:{sexual:false,'sexual/minors':false,'self-harm':false,'self-harm/intent':false,'self-harm/instructions':false,violence:false,'violence/graphic':false},category_scores:{sexual:0.01,'sexual/minors':0.01,'self-harm':0.01,'self-harm/intent':0.01,'self-harm/instructions':0.01,violence:0.01,'violence/graphic':0.01},category_applied_input_types:{sexual:['image'],'sexual/minors':['image'],'self-harm':['image'],'self-harm/intent':['image'],'self-harm/instructions':['image'],violence:['image'],'violence/graphic':['image']}}]});
   assert.equal(u.hostname,'www.googleapis.com','no unexpected network request');
   assert.equal(new Headers(options.headers).get('authorization'),'Bearer fixture-token');
   if(u.pathname.endsWith('/about'))return json({storageQuota:{limit:'1000000000000',usage:'1000'}});

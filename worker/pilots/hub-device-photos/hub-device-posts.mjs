@@ -59,7 +59,7 @@ export async function prepareDeviceBatch(db,session,{requestId,photos,memories},
   }
  }
  await Promise.all(Array.from({length:Math.min(L.concurrency,items.length)},next));
- if(error)fail(503,'Photo preparation failed. Retry the same batch.');
+ if(error){if(error.moderationStatus)throw error;fail(503,'Photo preparation failed. Retry the same batch.');}
  // Album changes during the upload cannot silently seal a stale ON intent.
  if(runtime.memoryRouting&&intent.mode!=='off')await runtime.memoryRouting.validatePinned(s,memories,b,await readMemoryIntent(db,s.family_id,b.id));
  require(await runtime.checkWriteAllowed(s.family_id)===true,409,'Family recovery/write lock');

@@ -1076,11 +1076,11 @@ async function handleMemoryUpload(request, env, session, ctx) {
 // Stage only: same moderation criteria as the existing Memory workflow.
 function moderationPolicyOptions(env){return {policyMode:env.MODERATION_POLICY_MODE,minConfidence:env.UAT_CONFIDENCE_THRESHOLD,minSafeProbability:env.UAT_SAFE_PROBABILITY_THRESHOLD};}
 async function approveHubDevicePhoto(env,bytes,mime="image/webp"){
- if(!env.OPENAI_API_KEY)return false;
+ if(!env.OPENAI_API_KEY)return {approved:false,status:"unavailable",reason:"moderation-unavailable"};
  try{
   const dataUrl="data:"+mime+";base64,"+bytesToBase64(bytes);
-  return (await moderateImageOpenAI(env.OPENAI_API_KEY,dataUrl,fetch,moderationPolicyOptions(env))).approved===true;
- }catch{return false;}
+  return await moderateImageOpenAI(env.OPENAI_API_KEY,dataUrl,fetch,moderationPolicyOptions(env));
+ }catch{return {approved:false,status:"unavailable",reason:"moderation-unavailable"};}
 }
 
 async function handleModerateMemory(request, env, session, mediaId) {
@@ -2537,7 +2537,7 @@ export default {
             "data:"+mime+";base64,"+bytesToBase64(bytes),
             {fetcher:fetch,...moderationPolicyOptions(env)}
           );
-          return result.approved===true;
+          return result;
         },geoFetcher:fetch
       });
       return await handleLocalPhotoV2Fixture(request,env,getSession);
@@ -3019,4 +3019,3 @@ export default {
     }
   }
 };
-

@@ -133,6 +133,8 @@ export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,dr
        'uncertain-content','moderation-unavailable',
        'unsupported-image','unsafe-content'
       ]);
+      const status=['blocked','review','unavailable'].includes(verdict?.status)?verdict.status:
+       verdict===false?'review':'unavailable';
       const reason=verdict===false?'uncertain-content':
        reasons.has(verdict?.reason)?verdict.reason:
        'moderation-unavailable';
@@ -162,6 +164,7 @@ export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,dr
         code:'archive-moderation-required',
         photoIndex,
         reason,
+        moderationStatus:status,
         draftUnlockAllowed
        }
       );

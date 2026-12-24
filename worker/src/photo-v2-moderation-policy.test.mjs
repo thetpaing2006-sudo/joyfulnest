@@ -75,7 +75,7 @@ test('unsafe takes priority over review',()=>{
 });
 
 const dataUrl='data:image/jpeg;base64,/9j/4AA=';
-const cleanProviderResponse=()=>({results:[{flagged:false,categories:{sexual:false,'sexual/minors':false,'violence/graphic':false},category_scores:{sexual:0.01,'sexual/minors':0.01,'violence/graphic':0.01}}]});
+const cleanProviderResponse=()=>({results:[{flagged:false,categories:{sexual:false,'sexual/minors':false,'self-harm':false,'self-harm/intent':false,'self-harm/instructions':false,violence:false,'violence/graphic':false},category_scores:{sexual:0.01,'sexual/minors':0.01,'self-harm':0.01,'self-harm/intent':0.01,'self-harm/instructions':0.01,violence:0.01,'violence/graphic':0.01},category_applied_input_types:{sexual:['image'],'sexual/minors':['image'],'self-harm':['image'],'self-harm/intent':['image'],'self-harm/instructions':['image'],violence:['image'],'violence/graphic':['image']}}]});
 const fakeFetch=(payload)=>async(url,init)=>{
  assert.equal(url,'https://api.openai.com/v1/moderations');
  assert.equal(JSON.parse(init.body).model,'omni-moderation-latest');

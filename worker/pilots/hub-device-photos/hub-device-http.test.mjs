@@ -179,6 +179,20 @@ const memoryForm=(m,requestId,memories,captions=['one'])=>{
 };
 const prepareMemories=(m,id,memories,role='owner')=>m.req('/prepare','POST',memoryForm(m,id,memories),role);
 const existingMemory={saveToMemories:true,albumId:'existing'};
+test('HTTP staging preserves blocked, review, and unavailable moderation outcomes without uploading',async t=>{
+ const m=setup(t);
+ for(const [decision,status,code,reason] of [
+  [{approved:false,status:'blocked',reason:'graphic-violence'},422,'photo-moderation-rejected','graphic-violence'],
+  [{approved:false,status:'review',reason:'child-protection-review'},503,'photo-owner-review-unavailable','child-protection-review'],
+  [{approved:false,status:'unavailable',reason:'moderation-unavailable'},503,'photo-moderation-unavailable','moderation-unavailable']
+ ]){
+  m.driveState.moderation=decision;
+  const response=await m.req('/prepare','POST',m.form('req-'+decision.status,['one']));
+  assert.equal(response.status,status);const body=await response.json();
+  assert.equal(body.code,code);assert.equal(body.reason,reason);assert.equal(body.moderationStatus,decision.status);
+  assert.equal(m.calls.filter(x=>x.method==='POST').length,0);
+ }
+});
 test('complete HTTP flow: bounded two-photo upload, seal, atomic post/outbox, private media and legacy passthrough',async t=>{
  const m=setup(t),b=await m.prep();
  assert.equal(b.photos.length,2);assert.equal(m.state.peak,2);

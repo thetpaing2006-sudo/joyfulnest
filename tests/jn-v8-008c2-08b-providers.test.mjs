@@ -1086,7 +1086,7 @@ test('08H883B real canonical publication, exact retry, cache read, writes-off ke
 test('08H883B moderation denial never publishes or creates provider assets',async t=>{
  const h=await productionHarness(t);
  const r=await h.send(await input({destination:'living'}),'Moment',{approveArchive:async()=>false});
- assert.equal(r.status,422);assert.equal(h.creates.length,0);
+ assert.equal(r.status,503);assert.equal(h.creates.length,0);
  assert.equal(h.r2Calls.filter(x=>x[0]==='put').length,0);
  assert.equal(h.db.prepare('SELECT count(*) AS n FROM photo_v2_batches').get().n,0);
 });
@@ -1244,11 +1244,13 @@ for(const [label,provider,reason] of [
    {approveArchive:provider}
   );
 
-  assert.equal(response.status,422);
+  const outcome=reason==='moderation-unavailable'?'unavailable':['uncertain-content','child-protection-review'].includes(reason)?'review':'blocked';
+  assert.equal(response.status,outcome==='blocked'?422:503);
 
   const body=await response.json();
 
-  assert.equal(body.code,'photo-moderation-rejected');
+  assert.equal(body.code,outcome==='blocked'?'photo-moderation-rejected':outcome==='review'?'photo-owner-review-unavailable':'photo-moderation-unavailable');
+  assert.equal(body.moderationStatus,outcome);
   assert.equal(body.photoIndex,0);
   assert.equal(body.reason,reason);
 
@@ -1390,8 +1392,8 @@ test('7M.67C.6 retired request cannot publish even after moderation passes',asyn
   approveArchive:async()=>false
  });
 
- assert.equal(rejected.status,422);
- assert.equal((await rejected.json()).draftUnlockAllowed,true);
+ assert.equal(rejected.status,503);
+ const rejection=await rejected.json();assert.equal(rejection.draftUnlockAllowed,true);assert.equal(rejection.moderationStatus,'review');
 
  const retry=await h.send(req,'Moment',{
   approveArchive:async()=>true
@@ -1444,10 +1446,11 @@ for(const mode of ['false','invalid','unavailable']){
    {approveArchive:async()=>false}
   );
 
-  assert.equal(response.status,422);
+  assert.equal(response.status,503);
   const body=await response.json();
 
-  assert.equal(body.code,'photo-moderation-rejected');
+  assert.equal(body.code,'photo-owner-review-unavailable');
+  assert.equal(body.moderationStatus,'review');
   assert.equal(body.draftUnlockAllowed,false);
   assert.equal(h.creates.length,0);
   assert.equal(h.r2Calls.filter(x=>x[0]==='put').length,0);
@@ -1552,4 +1555,24 @@ test('7M.67F.16 lost rejection response recovers exact request',async t=>{
  assert.notEqual(altered.status,200);
  assert.notEqual((await altered.json()).draftUnlockAllowed,true);
  assert.equal(calls,1);
+});
+
+test('7M.67F.17 review and unavailable rejections retire the exact request without unsafe relabeling',async t=>{
+ for(const [status,reason,httpStatus,code] of [
+  ['review','child-protection-review',503,'photo-owner-review-unavailable'],
+  ['unavailable','moderation-unavailable',503,'photo-moderation-unavailable']
+ ]){
+  const h=await productionHarness(t);
+  const req=await input({destination:'living',audience:'family',supplement:false});
+  let calls=0;
+  const overrides={approveArchive:async()=>{calls++;return {approved:false,status,reason};}};
+  const first=await h.send(req,'Recovery fixture',overrides);
+  assert.equal(first.status,httpStatus);
+  const retry=await h.send(req,'Recovery fixture',overrides);
+  assert.equal(retry.status,httpStatus);
+  const body=await retry.json();
+  assert.equal(body.code,code);assert.equal(body.reason,reason);
+  assert.equal(body.moderationStatus,status);assert.equal(body.draftUnlockAllowed,true);
+  assert.equal(calls,1,'durable rejection retry must not repeat moderation');
+ }
 });

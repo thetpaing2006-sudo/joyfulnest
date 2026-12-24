@@ -74,6 +74,10 @@ export function createDeviceHubRouter({db,getSession,runtime,enabled=false}){
    }
    if(url.pathname===base+'/media'&&request.method==='GET')return await readDevicePostPhoto(db,session,{postId:url.searchParams.get('postId'),photoId:url.searchParams.get('photoId')},runtime);
    return json({error:'Not found'},404);
-  }catch(e){const status=Number.isInteger(e?.status)&&e.status>=400&&e.status<=599?e.status:503;return json({error:status===503?'Device photo service unavailable. Retry safely.':e.message},status);}
+  }catch(e){
+   const status=Number.isInteger(e?.status)&&e.status>=400&&e.status<=599?e.status:503;
+   if(e?.moderationStatus)return json({error:e.moderationCode==='photo-moderation-rejected'?'Photo moderation rejected this image.':e.moderationCode==='photo-owner-review-unavailable'?'Secure Owner Review is not available for Living Room staging; this image was not published.':'Photo moderation is temporarily unavailable; this image was not published.',code:e.moderationCode,moderationStatus:e.moderationStatus,reason:e.moderationReason},status);
+   return json({error:status===503?'Device photo service unavailable. Retry safely.':e.message},status);
+  }
  };
 }

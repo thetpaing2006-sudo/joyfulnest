@@ -30,7 +30,7 @@ function makeClient({origin,request,identity,authorize=null}){
    const data=await response.json().catch(()=>null);guard();
    if(data?.code==='duplicate-publication-archive'&&Array.isArray(data.duplicateIndices)&&data.duplicateIndices.length>0&&Number.isInteger(context?.photoCount)&&data.duplicateIndices.every(i=>Number.isInteger(i)&&i>=0&&i<context.photoCount))throw Object.assign(Error(data.code),{code:data.code,duplicateIndices:[...new Set(data.duplicateIndices)],draftUnlockAllowed:data.draftUnlockAllowed===true});
   }
-  if(production&&path==='publish'&&response.status===422){
+  if(production&&path==='publish'&&(response.status===422||response.status===503)){
    const data=await response.json().catch(()=>null);
    guard();
    const rejection=parseModerationRejection(data,context?.photoCount);

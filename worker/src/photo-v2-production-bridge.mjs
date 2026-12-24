@@ -167,10 +167,13 @@ const activeFamilyId=familyId||session.family_id;
 
     if(!await authorized(env.DB,session))return denied();
 
+    const moderationStatus=recovery.reason==='moderation-unavailable'?'unavailable':
+     ['uncertain-content','child-protection-review'].includes(recovery.reason)?'review':'blocked';
     throw Object.assign(Error('archive-moderation-required'),{
      code:'archive-moderation-required',
      photoIndex:recovery.photoIndex,
      reason:recovery.reason,
+     moderationStatus,
      draftUnlockAllowed:true
     });
    }
@@ -271,18 +274,13 @@ if(action==='save'){
     'uncertain-content','moderation-unavailable',
     'unsupported-image','unsafe-content'
    ]);
-   const reason=reasons.has(e?.reason)?
-    e.reason:'moderation-unavailable';
-   const photoIndex=Number.isInteger(e?.photoIndex)&&
-    e.photoIndex>=0&&e.photoIndex<9?
-    e.photoIndex:null;
-   return json({
-    error:'Photo moderation review required.',
-    code:'photo-moderation-rejected',
-    photoIndex,
-    reason,
-    draftUnlockAllowed:e?.draftUnlockAllowed===true
-   },422);
+   const reason=reasons.has(e?.reason)?e.reason:'moderation-unavailable';
+   const photoIndex=Number.isInteger(e?.photoIndex)&&e.photoIndex>=0&&e.photoIndex<9?e.photoIndex:null;
+   const moderationStatus=reason==='moderation-unavailable'?'unavailable':
+    ['uncertain-content','child-protection-review'].includes(reason)?'review':'blocked';
+   if(moderationStatus==='unavailable')return json({error:'Photo moderation is temporarily unavailable; the image was not published.',code:'photo-moderation-unavailable',photoIndex,reason,moderationStatus,draftUnlockAllowed:e?.draftUnlockAllowed===true},503);
+   if(moderationStatus==='review')return json({error:'This image requires secure Owner Review, which is not available for Photo V2 yet; the image was not published.',code:'photo-owner-review-unavailable',photoIndex,reason,moderationStatus,draftUnlockAllowed:e?.draftUnlockAllowed===true},503);
+   return json({error:'Photo moderation rejected this image.',code:'photo-moderation-rejected',photoIndex,reason,moderationStatus,draftUnlockAllowed:e?.draftUnlockAllowed===true},422);
   }
   if(typeof code==='string'&&(code.startsWith('invalid-')||code.startsWith('wire-')||code==='unexpected-wire-part'))return json({error:'Invalid photo upload.'},400);
   return notReady();

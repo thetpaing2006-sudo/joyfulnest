@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createPhotoV2CapabilityGate,shouldUseProductionMemoryV2} from '../assets/js/v8/photo-ui-v2.production.mjs';
 import {createProductionPhotoGalleryClient,createLocalPhotoGalleryClient} from '../assets/js/v8/photo-gallery-v2-client.local.mjs';
 import {createV2Publication} from '../assets/js/v8/photo-ui-v2.local.mjs';
+import {parseModerationRejection,moderationWarningText} from '../assets/js/v8/photo-moderation-warning.mjs';
 const origin='https://joyfulnest.life',identity=()=>JSON.stringify(['u','f','owner']);
 const cap=(o={})=>({earlyAccess:true,productionReady:false,reads:true,livingUpload:true,memoryUpload:true,save:true,...o});
 const jpeg=new File(['jpeg'],'test.jpg',{type:'image/jpeg'}),video=new File(['video'],'test.mp4',{type:'video/mp4'}),draft=(file=jpeg,caption='',story='')=>({file,caption,story});
@@ -72,6 +73,22 @@ test('08H885 production publication preserves exact request across denied/ambigu
  await assert.rejects(p.publish(args));assert.equal(p.locked,true);
  allow=false;await assert.rejects(p.publish(args),/not-ready/);assert.equal(sends.length,1);
  allow=true;assert.equal((await p.publish(args)).postId,'post');assert.deepEqual(sends,['stable-id','stable-id']);p.dispose();
+});
+test('Photo V2 UI preserves localized review/unavailable outcomes and unlocks only confirmed retirement',async()=>{
+ for(const [code,status,reason,moderationStatus] of [
+  ['photo-owner-review-unavailable',503,'child-protection-review','review'],
+  ['photo-moderation-unavailable',503,'moderation-unavailable','unavailable']
+ ]){
+  const data={code,photoIndex:0,reason,moderationStatus,draftUnlockAllowed:true};
+  const parsed=parseModerationRejection(data,1);assert.equal(parsed.moderationStatus,moderationStatus);assert.equal(parsed.code,code);
+  const client=createProductionPhotoGalleryClient({origin,identity,authorize:async()=>true,request:async()=>Response.json(data,{status})});
+  const p=createV2Publication({client,identity,newId:()=>code});
+  const items=[{id:'i',caption:'',result:{productionReady:false,status:'candidate',privateAssets:{archive:new Blob(['a'],{type:'image/jpeg'}),supplement:null,sourceHash:'a'.repeat(64)},cacheCandidates:{viewer:new Blob(['v'],{type:'image/webp'}),thumbnail:new Blob(['t'],{type:'image/webp'})}}}];
+  await assert.rejects(p.publish({destination:'living',audience:'family',items,body:'Moment'}),error=>error.code===code&&error.reason===reason&&error.moderationStatus===moderationStatus);
+  assert.equal(p.locked,false);
+  assert.notEqual(moderationWarningText(reason,(en,my)=>my),moderationWarningText('graphic-violence',(en,my)=>my));
+  p.dispose();
+ }
 });
 
 // 7M.67D.5 safe publication unlock

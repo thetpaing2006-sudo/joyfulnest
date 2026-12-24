@@ -61,7 +61,10 @@ export function installProductionPhotoV2UI(){
   createPublication:()=>createV2Publication({client:runtime.client()}),
   shouldUseMemory:shouldUseProductionMemoryV2,
   moderationWarning:moderationWarningText,
-  error:(code,t=(en,my)=>en)=>code==='photo-moderation-rejected'?moderationWarningText('uncertain-content',t):code==='photo-v2-jpeg-only'?t('Choose JPEG photos for this uploader.','ဤနေရာတွင် JPEG ပုံများသာ ရွေးပါ။'):
+  error:(code,t=(en,my)=>en)=>code==='photo-moderation-rejected'?moderationWarningText('uncertain-content',t):
+   code==='photo-owner-review-unavailable'?t('This photo needs Owner review, which is not available for Photo V2 yet. It was not posted.','ဤဓာတ်ပုံသည် မိသားစုပိုင်ရှင်၏ စစ်ဆေးမှု လိုအပ်သော်လည်း Photo V2 တွင် မရရှိသေးပါ။ မတင်ထားပါ။'):
+   code==='photo-moderation-unavailable'?moderationWarningText('moderation-unavailable',t):
+   code==='photo-v2-jpeg-only'?t('Choose JPEG photos for this uploader.','ဤနေရာတွင် JPEG ပုံများသာ ရွေးပါ။'):
    code==='photo-v2-primary-only'?t('Choose Family only for these photos.','ဤပုံများအတွက် မိသားစုဝင်များသာ ရွေးပါ။'):
    code==='photo-v2-not-ready'?t('Photo uploads are paused. Your draft is kept.','ဓာတ်ပုံတင်ခြင်း ခေတ္တပိတ်ထားပါသည်။ မူကြမ်းကို ထိန်းထားပါသည်။'):
  photoV2Error(code,t)};
