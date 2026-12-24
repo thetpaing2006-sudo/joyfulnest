@@ -1,3 +1,4 @@
+import {handleFamilyBetaAdmin,familyFeedAllowed,feedDenied} from "./family-beta-access.mjs";
 import {handlePhotoV2RecoveryReview} from "./photo-v2-recovery-review-runtime.mjs";
 import { moderatePhotoV2 } from "./photo-v2-moderation-policy.mjs";
 import { moderateImageOpenAI } from "./openai-moderation.mjs";
@@ -313,6 +314,7 @@ async function handleFamilyHome(request, env, session) {
 
 async function guestAllowed(env,session,permission){if(session.role!=="guest"||["living_room_read","living_room_post","memories_read","memories_comment","memories_react"].includes(permission))return true;const row=await env.DB.prepare("SELECT enabled FROM family_guest_permissions WHERE family_id=? AND user_id=? AND permission=?").bind(session.family_id,session.user_id,permission).first();return row?.enabled===1;}
 async function handleListFamilyHubPosts(env, session, postId = null, after = null, device = false, v2Ui = false) {
+  if(!await familyFeedAllowed(env,session))return feedDenied();
   const rows = await env.DB.prepare(`
     SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
            u.id AS authorId, u.display_name AS authorName, CASE WHEN a.key IS NULL THEN 'family' ELSE 'guests' END AS audience, m.id AS memoryId, m.media_type AS memoryType
@@ -340,6 +342,7 @@ async function handleListFamilyHubPosts(env, session, postId = null, after = nul
 
 async function handleCreateFamilyHubPost(request, env, session, ctx) {
   if(!await guestAllowed(env,session,'living_room_read')||!await guestAllowed(env,session,'living_room_post'))return json({error:'Guest posting is restricted.'},403);
+  if(!await familyFeedAllowed(env,session))return feedDenied();
   const body = await readJson(request);
   const text = String(body.body || "").trim();
   const multi=Object.prototype.hasOwnProperty.call(body,'photos');
@@ -2727,6 +2730,7 @@ export default {
       if (url.pathname === "/api/admin/appearance") return await handlePlatformAppearance(request,env,await getSession(request,env));
       if (url.pathname === "/api/admin/storage/audit") return await storageConsistencyAudit(request,env,await getSession(request,env));
       if (url.pathname === "/api/admin/storage") return await storageAdmin(request,env,await getSession(request,env));
+      if (url.pathname === "/api/admin/family-beta") return await handleFamilyBetaAdmin(request,env,await getSession(request,env));
       if (url.pathname === "/api/admin/memory-intelligence") return await getAdminMemoryAccess(request,env,await getSession(request,env));
       if(url.pathname.startsWith("/api/family/hub/device/")){
         if(!deviceStageConfigured(env,request))return json({error:"Device photo pilot unavailable."},404);
@@ -2772,6 +2776,7 @@ export default {
       if (url.pathname === "/api/family/hub/post-media" && request.method === "GET") {
         const session=await getSession(request,env);
         if(!session)return json({error:"Unauthorized."},401);
+        if(!await familyFeedAllowed(env,session))return feedDenied();
         const id=url.searchParams.get("postId");
         if(!id||id.length>128)return json({error:"Invalid post."},400);
         const visible=await (await handleListFamilyHubPosts(env,session,id,null,deviceFamilyAllowed(env,request,session))).json();
@@ -2791,6 +2796,7 @@ export default {
       if (url.pathname === "/api/family/hub/interactions") {
         const session=await getSession(request,env);
         if(!session)return json({error:"Unauthorized."},401);
+        if(!await familyFeedAllowed(env,session))return feedDenied();
         const id=url.searchParams.get("postId");
         if(!id||id.length>128)return json({error:"Invalid post."},400);
         const visible=await (await handleListFamilyHubPosts(env,session,id,null,deviceFamilyAllowed(env,request,session))).json();
@@ -2873,6 +2879,7 @@ export default {
       if (url.pathname === "/api/family/hub/posts" && request.method === "DELETE") {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
+        if(!await familyFeedAllowed(env,session))return feedDenied();
         const id = url.searchParams.get("postId");
         if (!id || id.length > 128) return json({error:"Invalid post."},400);
         const admin=["owner","admin"].includes(session.role), now=new Date().toISOString();

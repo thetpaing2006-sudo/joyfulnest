@@ -40,6 +40,7 @@ for(const shared of [false,true])test(shared?'07A real Worker shared-stage entry
  INSERT INTO family_hub_posts VALUES('old','f','o','Old text','family','2026-01-01','2026-01-01',NULL);
  `);
  raw.exec(readFileSync(new URL('../pilots/hub-device-photos/staging-schema.sql',import.meta.url),'utf8'));
+ raw.exec("INSERT INTO app_settings(key,family_id,scope,value_json) VALUES('feature:controlled_family_beta:f',NULL,'platform','true');");
  const tokens={owner:'a'.repeat(64),guest:'b'.repeat(64),other:'c'.repeat(64),parent:'d'.repeat(64)};
  for(const [role,user,f] of [['owner','o','f'],['guest','g','f'],['other','x','other'],['parent','p','f']]){
  const hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(tokens[role]))).toString('hex');raw.prepare('INSERT INTO sessions VALUES(?,?,?,?,?)').run(role,user,f,hash,'2099-01-01');}
@@ -145,6 +146,9 @@ for(const shared of [false,true])test(shared?'07A real Worker shared-stage entry
   raw.prepare("INSERT INTO app_settings(key,family_id,scope,value_json) VALUES(?,'f','family','true')").run('album.audience.existing');
   assert.equal((await req(albumUrl,'GET',undefined,'guest')).status,200);
   assert.deepEqual(Buffer.from(await (await req(albumMedia,'GET',undefined,'guest')).arrayBuffer()),webp);
+  // Advanced Sharing OFF leaves explicitly shared albums readable.
+  {const feed=v=>raw.prepare("UPDATE app_settings SET value_json=? WHERE key='feature:controlled_family_beta:f'").run(v);
+  feed('false');assert.equal((await req(albumUrl,'GET',undefined,'guest')).status,200);assert.equal((await req(albumMedia,'GET',undefined,'guest')).status,200);assert.equal((await req(base+'/media?postId='+postId+'&photoId='+photoId,'GET',undefined,'guest')).status,403);feed('true');}
   assert.equal((await req(albumUrl+'&offset=9999')).status,400);
   assert.equal((await req(base+'/remove-post?postId='+postId,'DELETE',undefined,'guest')).status,403);
   assert.equal((await req(base+'/remove-post?postId='+postId,'DELETE')).status,200);
@@ -201,6 +205,8 @@ for(const shared of [false,true])test(shared?'07A real Worker shared-stage entry
  const url=base+'/media?postId='+postId+'&photoId='+b.photos[1].photoId;
  const media=await req(url,'GET',undefined,'guest');assert.equal(media.status,200,await media.clone().text());assert.deepEqual(Buffer.from(await media.arrayBuffer()),webp);
  assert.equal((await req(url,'GET',undefined,'other')).status,404);
+  {const feed=v=>raw.prepare("UPDATE app_settings SET value_json=? WHERE key='feature:controlled_family_beta:f'").run(v);
+  feed('false');assert.equal((await req(url,'GET',undefined,'guest')).status,403);assert.equal((await req(base+'/remove-post?postId='+postId,'DELETE',undefined,'guest')).status,403);assert.equal((await req(url)).status,200);feed('true');}
  assert.equal((await req('/api/family/hub/posts?postId='+postId,'DELETE')).status,200);
  assert.equal((await req(url,'GET',undefined,'guest')).status,404);
  assert.equal(files.size,2,'physical deletion deliberately unavailable in staging');

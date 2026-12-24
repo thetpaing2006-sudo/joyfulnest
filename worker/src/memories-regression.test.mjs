@@ -56,6 +56,8 @@ assert.deepEqual((await otherFrame.json()).memoryFrame.slides.map(p=>p.id),['oth
 console.log('PASS: V2 authorized Home, legacy shape, guest and foreign family isolation');
 
 assert.equal((await req('/api/memories',guest)).status,403);
+assert.equal((await req('/api/family/hub/posts',guest)).status,403);
+db.exec("INSERT INTO app_settings(key,family_id,scope,value_json) VALUES('feature:controlled_family_beta:f1',NULL,'platform','true');");
 res=await req('/api/family/hub/posts',guest);assert.equal(res.status,200);assert.deepEqual((await res.json()).posts,[]);
 db.prepare('INSERT INTO app_settings VALUES(?,?,?,?,?)').run('hub.audience.post1','true','family','f1',today);
 res=await req('/api/family/hub/posts',guest);assert.equal(res.status,200);assert.deepEqual((await res.json()).posts.map(p=>p.id),['post1']);

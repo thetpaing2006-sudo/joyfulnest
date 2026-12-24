@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {familyBetaEnabled,handleFamilyBetaAdmin} from './family-beta-access.mjs';
+const env={GLOBAL_ADMIN_USER_ID:'admin',DB:{prepare(sql){return {bind(){return this},async first(){return sql.includes('families')?{id:'f'}:null},async all(){return {results:[{id:'f',name:'Family',enabled:0}]}}}}}};
+const admin={role:'owner',user_id:'admin'};
+const req=(method='GET',body,origin='https://example.test')=>new Request('https://example.test/api/admin/family-beta',{method,headers:{Origin:origin},...(body?{body:JSON.stringify(body)}:{})});
+test('default disabled',async()=>assert.equal(await familyBetaEnabled(env,'f'),false));
+test('anonymous denied',async()=>assert.equal((await handleFamilyBetaAdmin(req(),env,null)).status,401));
+test('ordinary owner denied',async()=>assert.equal((await handleFamilyBetaAdmin(req(),env,{role:'owner',user_id:'other'})).status,403));
+test('admin inventory',async()=>{const r=await handleFamilyBetaAdmin(req(),env,admin);assert.equal(r.status,200);assert.deepEqual(await r.json(),{families:[{id:'f',name:'Family',enabled:false}],enforcementReady:true});});
+test('cross origin denied',async()=>assert.equal((await handleFamilyBetaAdmin(req('POST',{familyId:'f',enabled:true},'https://other.test'),env,admin)).status,403));
+test('failed save is reported, never assumed',async()=>assert.equal((await handleFamilyBetaAdmin(req('POST',{familyId:'f',enabled:true}),env,admin)).status,500));

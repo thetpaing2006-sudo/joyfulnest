@@ -35,6 +35,7 @@ function fixture(t){
  CREATE TABLE event_outbox(id TEXT PRIMARY KEY,family_id TEXT,actor_user_id TEXT,event_type TEXT,resource_id TEXT,created_at TEXT,available_at TEXT);
  INSERT INTO family_hub_posts VALUES('old','f','u','legacy text','family','2026-01-01','2026-01-01',NULL);`);
  raw.exec(readFileSync(new URL('./hub-device-post-draft.sql',import.meta.url),'utf8'));
+ raw.exec("INSERT INTO app_settings(key,value_json,scope) VALUES('feature:controlled_family_beta:f','true','platform');");
  const stmt=(sql,args)=>({run:async()=>({meta:{changes:raw.prepare(sql).run(...args).changes}}),first:async()=>raw.prepare(sql).get(...args),all:async()=>({results:raw.prepare(sql).all(...args)}),sql,args});
  const db={prepare:sql=>({bind:(...args)=>stmt(sql,args)}),batch:async statements=>{
   raw.exec('BEGIN');try{const results=[];for(const s of statements)results.push(await s.run());raw.exec('COMMIT');return results;}catch(e){raw.exec('ROLLBACK');throw e;}

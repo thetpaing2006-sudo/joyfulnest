@@ -28,7 +28,8 @@ test('pilot Worker route: atomic creation, legacy compatibility, guest scope, in
  INSERT INTO family_media VALUES('a','f','image','approved','private','da','image/webp','a.webp'),('b','f','image','approved','shared','db','image/webp','b.webp'),('z','other','image','approved','shared','dz','image/webp','z.webp'),('p','f','image','pending_review','shared','dp','image/webp','p.webp');
  INSERT INTO app_settings(key,family_id,scope,value_json) VALUES('album.audience.shared','f','family','true');
  INSERT INTO family_hub_posts VALUES('legacy','f','o','Legacy','family','2026-01-01','2026-01-01',NULL);
- INSERT INTO app_settings(key,family_id,scope,value_json) VALUES('hub.memory.legacy','f','family','"a"'),('hub.audience.legacy','f','family','true');`);
+ INSERT INTO app_settings(key,family_id,scope,value_json) VALUES('hub.memory.legacy','f','family','"a"'),('hub.audience.legacy','f','family','true');
+ INSERT INTO app_settings(key,family_id,scope,value_json) VALUES('feature:controlled_family_beta:f',NULL,'platform','true');`);
  const tokens={owner:'a'.repeat(64),guest:'b'.repeat(64),other:'c'.repeat(64)};
  for(const [role,id,f] of [['owner','o','f'],['guest','g','f'],['other','x','other']]){
   const hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(tokens[role]))).toString('hex');

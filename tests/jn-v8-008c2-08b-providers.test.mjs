@@ -294,6 +294,7 @@ test('08C outbox failure rolls back reference and allows safe retry',async t=>{
 });
 test('08C exact fixture Worker route publishes, reads with cookie, saves and denies cross-origin/production',async t=>{
  const h=galleryHarness(t),token='a'.repeat(64),gtoken='b'.repeat(64);
+ h.db.exec("INSERT INTO app_settings(key,value_json,scope,updated_at) VALUES('feature:controlled_family_beta:family1','true','platform','2026-01-01');");
  for(const [id,raw] of [['s-parent',token],['s-guest',gtoken]]){
   const hashed=Buffer.from(await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))).toString('hex');
   h.db.prepare('UPDATE sessions SET token_hash=? WHERE id=?').run(hashed,id);

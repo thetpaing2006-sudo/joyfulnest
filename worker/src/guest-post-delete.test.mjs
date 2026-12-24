@@ -14,6 +14,7 @@ test('guest can delete only their own post in their active family, with same ori
  CREATE TABLE hub_post_comments(id,family_id,post_id,author_user_id);
  CREATE TABLE hub_post_reactions(family_id,post_id,user_id);
  CREATE TABLE notifications(family_id,event_type,resource_id);
+ CREATE TABLE app_settings(key,family_id,scope,value_json);
  INSERT INTO notifications VALUES('f','family_post','mine'),('other','family_post','mine'),('f','memory_upload','mine'),('f','family_post','theirs');
  INSERT INTO users VALUES('g','g@example.test','Guest','active');
  INSERT INTO families VALUES('f','Family'),('other','Other');
@@ -29,6 +30,9 @@ test('guest can delete only their own post in their active family, with same ori
  const req=(id,origin='https://fixture.test',authenticated=true)=>worker.fetch(new Request('https://fixture.test/api/family/hub/posts?postId='+id,{method:'DELETE',headers:{origin,...(authenticated?{cookie:'jn_session='+token}:{})}}),env,{});
  assert.equal((await req('mine','https://other.test')).status,403);
  assert.equal((await req('mine',undefined,false)).status,401);
+ // Advanced Sharing OFF (no row) denies the delete and changes nothing.
+ assert.equal((await req('mine')).status,403);
+ raw.exec("INSERT INTO app_settings VALUES('feature:controlled_family_beta:f',NULL,'platform','true')");
  assert.equal((await req('theirs')).status,404);
  assert.equal((await req('elsewhere')).status,404);
  assert.equal((await req('mine')).status,200);

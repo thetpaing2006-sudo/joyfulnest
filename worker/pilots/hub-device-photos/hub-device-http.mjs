@@ -3,6 +3,7 @@ import {prepareDeviceBatch,publishDevicePost,readDevicePostPhoto} from './hub-de
 import {removeDevicePost,removeSharedAlbumPhoto,removeSharedAlbum} from './hub-device-deletion.mjs';
 import {listSharedAlbumPhotos,readSharedAlbumPhoto} from './hub-device-shared-media.mjs';
 import {HUB_PHOTO_LIMITS as L} from './hub-device-photo-policy.mjs';
+import {familyFeedAllowed,feedDenied} from '../../src/family-beta-access.mjs';
 const base='/api/family/hub/device',maxUpload=L.totalBytes+65536;
 const bad=(status,msg)=>{throw Object.assign(Error(msg),{status});};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
@@ -58,6 +59,7 @@ export function createDeviceHubRouter({db,getSession,runtime,enabled=false}){
     if(Object.keys(input).some(k=>!['batchId','body','audience'].includes(k)))bad(400,'Invalid post fields');
     const result=await publishDevicePost(db,session,input,runtime);return json(result,result.reused?200:201);
    }
+   if(url.pathname===base+'/remove-post'&&!await familyFeedAllowed({DB:db},session))return feedDenied();
    if(runtime.sharedDeletion===true&&runtime.sharedMedia===true&&request.method==='DELETE'){
     if(url.pathname===base+'/remove-post')return json(await removeDevicePost(db,session,url.searchParams.get('postId'),runtime));
     if(url.pathname===base+'/remove-album-photo')return json(await removeSharedAlbumPhoto(db,session,url.searchParams.get('albumId'),url.searchParams.get('photoId'),runtime));
@@ -71,6 +73,10 @@ export function createDeviceHubRouter({db,getSession,runtime,enabled=false}){
     }
     if(url.pathname===base+'/album-media')
      return await readSharedAlbumPhoto(db,session,url.searchParams.get('albumId'),url.searchParams.get('photoId'),runtime.drive,{strictNewAlbum:true});
+   }
+   // Feed media follows Advanced Sharing; the album routes above do not.
+   if(url.pathname===base+'/media'){
+    if(!await familyFeedAllowed({DB:db},session))return feedDenied();
    }
    if(url.pathname===base+'/media'&&request.method==='GET')return await readDevicePostPhoto(db,session,{postId:url.searchParams.get('postId'),photoId:url.searchParams.get('photoId')},runtime);
    return json({error:'Not found'},404);

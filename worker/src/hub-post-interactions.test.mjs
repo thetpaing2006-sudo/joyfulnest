@@ -25,7 +25,8 @@ test('post interactions enforce session, family, audience, origin and idempotenc
  ('deleted','f','o','Deleted','family','2026-01-01',NULL,'2026-02-01'),
  ('linked','f','o','Linked','family','2026-01-01',NULL,NULL);
  INSERT INTO app_settings VALUES('hub.audience.shared','f','family','true'),('hub.audience.deleted','f','family','true'),('hub.audience.linked','f','family','true'),('hub.memory.linked','f','family','"media"');
- INSERT INTO family_media VALUES('media','f','photo','approved','album');`);
+ INSERT INTO family_media VALUES('media','f','photo','approved','album');
+ INSERT INTO app_settings(key,family_id,scope,value_json) VALUES('feature:controlled_family_beta:f',NULL,'platform','true');`);
  raw.exec(readFileSync(new URL('../migrations/0017_hub_post_interactions.sql',import.meta.url),'utf8'));
  const token='a'.repeat(64), ownerToken='b'.repeat(64);
  const hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('hex');

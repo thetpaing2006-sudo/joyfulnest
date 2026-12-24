@@ -2,6 +2,7 @@
 // Node imports or production registration. Scoped providers require explicit
 // local callbacks. Cloudflare env variables alone cannot install a fixture: a trusted local JS harness must register the exact
 // env object and explicit callbacks. The only allowed origin is reserved .test.
+import {familyFeedAllowed,feedDenied} from './family-beta-access.mjs';
 import {decodePhotoTransportWireV2} from '../../assets/js/v8/photo-transport-wire-v2.mjs';
 import {createLocalPhotoStorageExecutor} from '../pilots/hub-device-photos/photo-storage-v2.mjs';
 import {createLocalPhotoContextV2} from '../pilots/hub-device-photos/photo-context-v2.local.mjs';
@@ -82,6 +83,8 @@ export async function handleLocalPhotoV2Fixture(request,env,getSession){
   const session=await getSession(request,env);
   if(!session)return json({error:'Unauthorized.'},401);
   if(session.family_id!==fixture.familyId||!(writing?['owner','family_admin','parent','child']:['owner','family_admin','parent','child','guest']).includes(session.role))return json({error:'Photo access not permitted.'},403);
+  // Feed reads follow Advanced Sharing. Album scope is decided by the gallery.
+  if((action==='post'||action==='media'&&url.searchParams.get('scope')!=='album')&&!await familyFeedAllowed(env,session))return feedDenied();
   const service=fixture.publication;
   if(action==='publish'){
    const {input,body}=await decodePhotoTransportWireV2(request,{publication:true});
