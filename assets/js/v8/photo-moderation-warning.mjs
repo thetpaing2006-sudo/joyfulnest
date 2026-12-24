@@ -38,6 +38,7 @@ export function parseModerationRejection(data,count){
  const statuses={
   'photo-moderation-rejected':'blocked',
   'photo-owner-review-unavailable':'review',
+  'photo-owner-review-pending':'review',
   'photo-moderation-unavailable':'unavailable'
  };
  if(!Object.hasOwn(statuses,data?.code)||
@@ -47,12 +48,23 @@ export function parseModerationRejection(data,count){
     typeof data.reason!=='string'||
     !Object.hasOwn(messages,data.reason))return null;
 
+ const hasReviewId=Object.hasOwn(data,'ownerReviewRequestId');
+
+ const reviewId=hasReviewId&&
+  typeof data.ownerReviewRequestId==='string'&&
+  /^[A-Za-z0-9_-]{1,128}$/.test(data.ownerReviewRequestId)&&
+  statuses[data.code]==='review'
+   ?data.ownerReviewRequestId:null;
+
  return Object.freeze({
+  ...(reviewId?{ownerReviewRequestId:reviewId}:{}),
   code:data.code,
   moderationStatus:statuses[data.code],
   photoIndex:data.photoIndex,
   reason:data.reason,
-  draftUnlockAllowed:data.draftUnlockAllowed===true
+  draftUnlockAllowed:
+   data.code!=='photo-owner-review-pending'&&
+   !hasReviewId&&data.draftUnlockAllowed===true
  });
 }
 

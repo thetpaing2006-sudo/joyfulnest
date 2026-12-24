@@ -79,6 +79,7 @@ export function createV2Publication({client,identity=photoV2Identity,newId=()=>c
     // 7M.67D: only a confirmed retired request may be unpinned.
     if(!disposed&&who===identity()&&
        error?.draftUnlockAllowed===true&&
+       !error.ownerReviewRequestId&&
        (
         (['photo-moderation-rejected','photo-owner-review-unavailable','photo-moderation-unavailable'].includes(error.code)&&
          Number.isInteger(error.photoIndex)&&
@@ -135,7 +136,7 @@ export function createV2MemoryUpload({identity=photoV2Identity,prepare=prepareLo
     const out=await pending.publication.publish({destination:'memory',albumId,items:pending.items});
     guard();check(out.postId===null&&out.photoIds.length===snapshot.length&&new Set(out.photoIds).size===snapshot.length,'photo-v2-invalid-publication');pending.publication.dispose();pending=null;report({phase:'complete',completed:snapshot.length,total:snapshot.length});return out;
    }catch(e){
-    if(current===epoch&&who===identity()&&pending&&['photo-moderation-rejected','photo-owner-review-unavailable','photo-moderation-unavailable','duplicate-publication-archive'].includes(e?.code)&&e?.draftUnlockAllowed===true&&!pending.publication.locked){pending.publication.dispose();pending=null;}
+    if(current===epoch&&who===identity()&&pending&&['photo-moderation-rejected','photo-owner-review-unavailable','photo-moderation-unavailable','duplicate-publication-archive'].includes(e?.code)&&e?.draftUnlockAllowed===true&&!e.ownerReviewRequestId&&!pending.publication.locked){pending.publication.dispose();pending=null;}
     if(controller.signal.aborted&&current===epoch)throw Object.assign(Error('photo-v2-cancelled'),{code:'photo-v2-cancelled'});throw e;
    }
    finally{busy=false;controller=null;}

@@ -1,3 +1,4 @@
+import {reserveOwnerReviewCleanup} from "./owner-review-staging-intents.mjs";
 // Secure Owner Review for staged Photo V2 and Living Room media.
 // The table is deliberately separate from family_media: staged media is private
 // until a current same-family owner makes an immutable decision.
@@ -72,6 +73,36 @@ export async function createOwnerReviewRequest({db,session,input,clock=Date.now,
 }
 function sameIdentity(row,x){return row.destination===x.destination&&row.staged_batch_id===x.stagedBatchId&&row.staged_photo_id===x.stagedPhotoId&&row.position===x.position&&row.archive_sha256===x.archiveSha256&&row.archive_bytes===x.archiveBytes&&row.mime_type===x.mimeType&&row.policy_version===x.policyVersion&&row.route_hash===x.routeHash&&row.manifest_hash===x.manifestHash&&row.payload_hash===x.payloadHash;}
 
+export async function assertOwnerReviewStagingAllowed({
+ db,session,input,clock=Date.now
+}={}){
+ const auth=await familySession(db,session);
+ const identity=normalize(input);
+
+ const row=await stmt(db,
+  `SELECT * FROM owner_review_requests WHERE request_id=?`,
+  identity.requestId
+ ).first();
+
+ if(!row)
+  return {allowed:true,existing:false};
+
+ check(
+  row.family_id===auth.family_id&&
+  row.requester_user_id===auth.user_id&&
+  sameIdentity(row,identity),
+  'owner-review-identity-mismatch'
+ );
+
+ check(
+  row.status==='pending'&&
+  Date.parse(row.expires_at)>clock(),
+  'owner-review-restaging-denied'
+ );
+
+ return {allowed:true,existing:true};
+}
+
 export async function listOwnerReviewRequests({db,session,status='pending'}={}){
  const auth=await ownerSession(db,session);check(['pending','approved','rejected','expired','cleaned','all'].includes(status),'invalid-owner-review-status');
  const q=status==='all'?`SELECT * FROM owner_review_requests WHERE family_id=? ORDER BY created_at DESC LIMIT 100`:`SELECT * FROM owner_review_requests WHERE family_id=? AND status=? ORDER BY created_at DESC LIMIT 100`;
@@ -93,13 +124,195 @@ export async function decideOwnerReview({db,session,requestId,decision,decisionI
  return {reused:false,request:publicRow(await stmt(db,'SELECT * FROM owner_review_requests WHERE request_id=?',requestId).first())};
 }
 export async function expireOwnerReviewRequests({db,limit=100,clock=Date.now}={}){check(Number.isInteger(limit)&&limit>0&&limit<=500,'invalid-owner-review');const cutoff=new Date(clock()).toISOString();const r=await stmt(db,`UPDATE owner_review_requests SET status='expired' WHERE status='pending' AND expires_at<=? AND request_id IN (SELECT request_id FROM owner_review_requests WHERE status='pending' AND expires_at<=? ORDER BY expires_at LIMIT ?)`,cutoff,cutoff,limit).run();return {expired:r?.meta?.changes||0};}
-export async function cleanupOwnerReviewRequest({db,requestId,clock=Date.now}={}){check(validId(requestId),'invalid-owner-review');const h=await digest(JSON.stringify([requestId,'cleanup']));const r=await stmt(db,`UPDATE owner_review_requests SET status='cleaned',cleaned_at=?,cleanup_receipt_hash=? WHERE request_id=? AND status IN ('rejected','expired') AND cleaned_at IS NULL`,nowIso(clock),h,requestId).run();return {cleaned:r?.meta?.changes===1,receiptHash:h};}
+export async function cleanupOwnerReviewRequest({
+ db,requestId,staging,clock=Date.now
+}={}){
+ check(validId(requestId),'invalid-owner-review');
+
+ const row=await stmt(db,
+  `SELECT * FROM owner_review_requests WHERE request_id=?`,
+  requestId
+ ).first();
+
+ if(!row)return {cleaned:false};
+
+ if(row.status==='cleaned'&&row.cleaned_at){
+  const expectedHash=await digest(JSON.stringify([
+   'owner-review-cleanup-v1',
+   row.family_id,
+   row.request_id,
+   row.archive_sha256,
+   row.archive_bytes
+  ]));
+
+  check(
+   row.cleanup_receipt_hash===expectedHash,
+   'owner-review-cleanup-receipt-invalid'
+  );
+
+  const recovered=await stmt(db,`
+   UPDATE owner_review_staging_intents
+   SET state='cleaned',updated_at=?
+   WHERE request_id=?
+    AND family_id=?
+    AND requester_user_id=?
+    AND archive_sha256=?
+    AND archive_bytes=?
+    AND state='cleanup_pending'
+    AND writer_token IS NULL
+  `,nowIso(clock),requestId,row.family_id,
+  row.requester_user_id,row.archive_sha256,
+  row.archive_bytes).run();
+
+  return {
+   cleaned:false,
+   recovered:recovered?.meta?.changes===1
+  };
+ }
+
+ if(!['rejected','expired'].includes(row.status)||row.cleaned_at)
+  return {cleaned:false};
+
+ check(
+  staging&&typeof staging.remove==='function',
+  'owner-review-cleanup-storage-required'
+ );
+
+ const identity={
+  familyId:row.family_id,
+  requestId:row.request_id,
+  sha256:row.archive_sha256,
+  size:row.archive_bytes
+ };
+
+ const reservation=await reserveOwnerReviewCleanup({
+  db,requestId,clock
+ });
+
+ const intent=await stmt(db,`
+  SELECT * FROM owner_review_staging_intents
+  WHERE request_id=?
+ `,requestId).first();
+
+ check(
+  intent&&
+  intent.state==='cleanup_pending'&&
+  intent.writer_token===null&&
+  intent.family_id===row.family_id&&
+  intent.requester_user_id===row.requester_user_id&&
+  intent.archive_sha256===row.archive_sha256&&
+  intent.archive_bytes===row.archive_bytes,
+  'owner-review-cleanup-reservation-required'
+ );
+
+ const removed=await staging.remove(identity);
+
+ check(
+  removed?.verified===true,
+  'owner-review-cleanup-not-verified'
+ );
+
+ const h=await digest(JSON.stringify([
+  'owner-review-cleanup-v1',
+  identity.familyId,
+  identity.requestId,
+  identity.sha256,
+  identity.size
+ ]));
+
+ const r=await stmt(db,
+  `UPDATE owner_review_requests
+   SET status='cleaned',cleaned_at=?,cleanup_receipt_hash=?
+   WHERE request_id=? AND family_id=? AND archive_sha256=?
+   AND archive_bytes=?
+   AND status IN ('rejected','expired')
+   AND cleaned_at IS NULL`,
+  nowIso(clock),h,requestId,
+  identity.familyId,identity.sha256,identity.size
+ ).run();
+
+ const completed=await stmt(db,`
+  UPDATE owner_review_staging_intents
+  SET state='cleaned',updated_at=?
+  WHERE request_id=?
+   AND family_id=?
+   AND archive_sha256=?
+   AND archive_bytes=?
+   AND state='cleanup_pending'
+   AND writer_token IS NULL
+   AND EXISTS (
+    SELECT 1 FROM owner_review_requests r
+    WHERE r.request_id=owner_review_staging_intents.request_id
+     AND r.family_id=owner_review_staging_intents.family_id
+     AND r.requester_user_id=owner_review_staging_intents.requester_user_id
+     AND r.archive_sha256=owner_review_staging_intents.archive_sha256
+     AND r.archive_bytes=owner_review_staging_intents.archive_bytes
+     AND r.status='cleaned'
+     AND r.cleanup_receipt_hash=?
+   )
+ `,nowIso(clock),requestId,identity.familyId,
+ identity.sha256,identity.size,h).run();
+
+ const finalIntent=await stmt(db,`
+  SELECT state FROM owner_review_staging_intents
+  WHERE request_id=?
+ `,requestId).first();
+
+ check(
+  finalIntent?.state==='cleaned',
+  'owner-review-cleanup-completion-pending'
+ );
+
+ return {cleaned:r?.meta?.changes===1,receiptHash:h};
+}
+
+// Read-only publication guard. A missing review is distinct
+// from a review that exists but cannot authorize publication.
+export async function inspectOwnerReviewState({
+ db,session,requestId,clock=Date.now
+}={}){
+ const auth=await familySession(db,session);
+ check(validId(requestId),'owner-review-required');
+
+ const row=await stmt(db,`SELECT
+  family_id,requester_user_id,status,expires_at
+  FROM owner_review_requests
+  WHERE request_id=?`,requestId).first();
+
+ if(!row)return Object.freeze({state:'absent'});
+
+ check(
+  row.family_id===auth.family_id&&
+  row.requester_user_id===auth.user_id,
+  'owner-review-identity-mismatch'
+ );
+
+ check(
+  ['pending','approved','rejected','expired','cleaned']
+   .includes(row.status),
+  'owner-review-invalid-state'
+ );
+
+ const expiresAt=Date.parse(row.expires_at);
+
+ check(
+  Number.isFinite(expiresAt),
+  'owner-review-invalid-expiry'
+ );
+
+ const state=
+  ['pending','approved'].includes(row.status)&&
+  expiresAt<=clock()
+   ?'expired':row.status;
+
+ return Object.freeze({state});
+}
 
 export async function assertOwnerReviewApproval({db,session,requestId,identity,clock=Date.now}={}){
  const auth=await familySession(db,session);check(validId(requestId),'owner-review-required');const row=await stmt(db,`SELECT r.* FROM owner_review_requests r
   JOIN family_members d ON d.family_id=r.family_id AND d.user_id=r.decided_by AND d.role='owner' AND d.status='active'
   JOIN users du ON du.id=d.user_id AND du.status='active'
-  WHERE r.request_id=? AND r.family_id=?`,requestId,auth.family_id).first();check(row&&row.status==='approved'&&row.decided_at&&Date.parse(row.expires_at)>clock(),'owner-review-not-approved');
+  WHERE r.request_id=? AND r.family_id=? AND r.requester_user_id=?`,requestId,auth.family_id,auth.user_id).first();check(row&&row.status==='approved'&&row.decided_at&&Date.parse(row.expires_at)>clock(),'owner-review-not-approved');
  check(identity&&row.destination===identity.destination&&row.staged_batch_id===identity.stagedBatchId&&row.staged_photo_id===(identity.stagedPhotoId??null)&&row.position===(identity.position??null)&&row.archive_sha256===identity.archiveSha256&&row.archive_bytes===identity.archiveBytes&&row.mime_type===identity.mimeType&&row.policy_version===identity.policyVersion&&row.route_hash===identity.routeHash&&row.manifest_hash===identity.manifestHash&&row.payload_hash===identity.payloadHash,'owner-review-identity-mismatch');
  return publicRow(row);
 }

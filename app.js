@@ -4299,7 +4299,13 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       if(who===runtime.identity()&&error.code==="duplicate-publication-archive"&&Array.isArray(error.duplicateIndices)&&error.duplicateIndices.length>0&&files.length===memoryDrafts.length&&files.every((file,i)=>file===memoryDrafts[i].file)&&error.duplicateIndices.every(i=>Number.isInteger(i)&&i>=0&&i<memoryDrafts.length)){
        const duplicates=new Set(error.duplicateIndices);memoryDrafts.forEach((draft,i)=>{draft.duplicateConfirmed=duplicates.has(i);});renderMemoryDrafts();
       }
-      if(who===runtime.identity()){status.textContent=error.code==="duplicate-publication-archive"&&Array.isArray(error.duplicateIndices)?homeText("Already saved in your family: photo(s) ","မိသားစုထဲတွင် သိမ်းထားပြီးသော ပုံနံပါတ်များ - ")+error.duplicateIndices.map(i=>i+1).join(", ")+(error.draftUnlockAllowed===true&&!runtime.memory.locked?homeText(". Remove the marked photos and retry.","။ အမှတ်အသားပြထားသော ပုံများကို ဖယ်ပြီး ပြန်တင်နိုင်ပါသည်။"):homeText(". Upload recovery is still pending.","။ တင်ခြင်း ပြန်လည်စစ်ဆေးရန် ကျန်ရှိပါသည်။")):runtime.error(error.code,homeText);if(editorStatus)throw Error(status.textContent);}
+      if(who===runtime.identity()){status.textContent=error.code==="duplicate-publication-archive"&&Array.isArray(error.duplicateIndices)?homeText("Already saved in your family: photo(s) ","မိသားစုထဲတွင် သိမ်းထားပြီးသော ပုံနံပါတ်များ - ")+error.duplicateIndices.map(i=>i+1).join(", ")+(error.draftUnlockAllowed===true&&!runtime.memory.locked?homeText(". Remove the marked photos and retry.","။ အမှတ်အသားပြထားသော ပုံများကို ဖယ်ပြီး ပြန်တင်နိုင်ပါသည်။"):homeText(". Upload recovery is still pending.","။ တင်ခြင်း ပြန်လည်စစ်ဆေးရန် ကျန်ရှိပါသည်။")):runtime.error(
+ error.code==="photo-owner-review-unavailable"&&
+ error.ownerReviewRequestId
+  ?"photo-owner-review-pending"
+  :error.code,
+ homeText
+);if(editorStatus)throw Error(status.textContent);}
     }finally{button.disabled=false;albumSelect.disabled=!!runtime.memory.locked||(memoryComposerAlbum?wasDisabled:false);meter.remove();cancel.remove();status.classList.remove("is-uploading");}
     return;
   }

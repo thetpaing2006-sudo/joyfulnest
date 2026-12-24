@@ -198,6 +198,7 @@ async function publish(body,audience){
        diagnosticStage==='publish'&&
        publication&&publication.locked===false&&
        error?.draftUnlockAllowed===true&&
+       !error.ownerReviewRequestId&&
        (
         (['photo-moderation-rejected','photo-owner-review-unavailable','photo-moderation-unavailable'].includes(error.code)&&
          Number.isInteger(error.photoIndex)&&

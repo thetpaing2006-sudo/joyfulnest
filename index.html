@@ -841,6 +841,41 @@ html:root body #publicContent>.topbar #themeToggle{width:36px!important;min-widt
 html:root body #publicContent>.topbar .top-actions{min-height:44px}
 }
 </style>
+<style id="jn-owner-review-settings">
+#familySettingsPage[data-settings-tab="owner-review"]
+.family-settings-grid > :not(#jnOwnerReviewCard) {
+  display: none !important;
+}
+
+#familySettingsPage:not([data-settings-tab="owner-review"])
+#jnOwnerReviewCard {
+  display: none !important;
+}
+
+#jnOwnerReviewCard {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+#jnOwnerReviewCard > button {
+  min-height: 44px;
+  margin-block: 8px;
+}
+
+#jnOwnerReviewCard [role="status"] {
+  margin-block: 12px;
+}
+
+#jnOwnerReviewCard .family-setting-card {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  margin-block: 8px;
+}
+</style>
+
 <style id="jn-desktop-family-settings">
 @media(min-width:1024px){
 html:root body #dashboard:has(#familySettingsPage:not([hidden])) .dashboard-heading,

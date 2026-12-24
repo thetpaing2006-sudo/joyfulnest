@@ -43,6 +43,8 @@ import {PHOTO_V2_PRODUCTION_ORIGIN,handleProductionPhotoV2} from "./photo-v2-pro
 import {handleRecoveryHistoryReview} from "./photo-v2-history-review.mjs";
 import {handleRecoveryReconciliation} from "./photo-v2-recovery-cleanup.mjs";
 import {createOwnerReviewRequest,listOwnerReviewRequests,getOwnerReviewRequest,decideOwnerReview} from "./secure-owner-review.mjs";
+import {createOwnerReviewStaging} from "./owner-review-staging.mjs";
+import {photoV2ModerationJpeg as sanitizeOwnerReviewPreview} from "./photo-v2-production-bridge.mjs";
 import {attachDevicePosts} from "../pilots/hub-device-photos/hub-device-posts.mjs";
 const SESSION_COOKIE = "jn_session";
 const SESSION_DAYS = 7;
@@ -2492,11 +2494,80 @@ async function runRecoveryPipeline(env, options = {}) {
 }
 
 async function handleSecureOwnerReview(request,env,session){
+  if(env.OWNER_REVIEW_ENABLED!=='true')
+    return json({error:'Owner Review is not enabled.'},503);
   if(!session)return json({error:"Unauthorized."},401);
   const url=new URL(request.url),parts=url.pathname.split('/').filter(Boolean),requestId=parts[3]||null;
   try {
-    const ready=await env.DB.prepare("SELECT 1 AS ok FROM sqlite_schema WHERE type='table' AND name='owner_review_requests'").first();
+    const ready=await env.DB.prepare(
+      "SELECT CASE WHEN COUNT(*)=2 THEN 1 ELSE 0 END AS ok FROM sqlite_schema WHERE type='table' AND name IN ('owner_review_requests','owner_review_staging_intents')"
+    ).first();
     if(ready?.ok!==1)return json({error:'Owner Review is not ready.'},503);
+    if(parts.length>4){
+      if(parts.length!==5||parts[4]!=='preview'||
+         !requestId||request.method!=='GET')
+        return json({error:'Not found.'},404);
+
+      const review=await getOwnerReviewRequest({
+        db:env.DB,session,requestId
+      });
+
+      if(!review)
+        return json({error:'Review request not found.'},404);
+
+      if(review.status!=='pending'||
+         !(Date.parse(review.expiresAt)>Date.now()))
+        return json({error:'Review preview unavailable.'},409);
+
+      if(review.mimeType!=='image/jpeg')
+        return json({error:'Unsupported preview.'},415);
+
+      let bytes;
+      try{
+        bytes=await createOwnerReviewStaging(env.PHOTOS).read({
+          familyId:review.familyId,
+          requestId:review.requestId,
+          sha256:review.archiveSha256,
+          size:review.archiveBytes
+        });
+      }catch{
+        return json({error:'Review media unavailable.'},503);
+      }
+
+      if(!bytes)
+        return json({error:'Review media unavailable.'},503);
+
+      const current=await getOwnerReviewRequest({
+        db:env.DB,session,requestId
+      });
+
+      if(!current)
+        return json({error:'Review request not found.'},404);
+
+      if(current.status!=='pending'||
+         !(Date.parse(current.expiresAt)>Date.now())||
+         current.archiveSha256!==review.archiveSha256)
+        return json({error:'Review preview unavailable.'},409);
+
+      let previewBytes;
+      try{
+        previewBytes=sanitizeOwnerReviewPreview(bytes,review.mimeType);
+      }catch{
+        return json({error:'Review preview unavailable.'},503);
+      }
+
+      return new Response(previewBytes,{
+        headers:{
+          'Content-Type':'image/jpeg',
+          'Cache-Control':'private, no-store, max-age=0',
+          'X-Content-Type-Options':'nosniff',
+          'Cross-Origin-Resource-Policy':'same-origin',
+          'Content-Security-Policy':"default-src 'none'",
+          'Referrer-Policy':'no-referrer'
+        }
+      });
+    }
+
     if(request.method==='GET'){
       if(requestId)return json({request:await getOwnerReviewRequest({db:env.DB,session,requestId})});
       const status=url.searchParams.get('status')||'pending';
@@ -2504,11 +2575,77 @@ async function handleSecureOwnerReview(request,env,session){
     }
     if(request.headers.get('Origin')!==url.origin)return json({error:'Invalid request origin.'},403);
     if(request.method==='POST'&&!requestId){
-      return json(await createOwnerReviewRequest({db:env.DB,session,input:await readJson(request)}),201);
+      return json({
+        error:'Review requests must originate from the verified moderation pipeline.'
+      },405);
     }
     if(request.method==='PATCH'&&requestId){
       const body=await readJson(request);
-      return json(await decideOwnerReview({db:env.DB,session,requestId,decision:body?.decision,decisionId:body?.decisionId,decisionHash:body?.decisionHash}));
+
+      if(body?.decision==='approved'){
+        const review=await getOwnerReviewRequest({
+          db:env.DB,session,requestId
+        });
+
+        if(!review)
+          return json({error:'Review request not found.'},404);
+
+        if(!['pending','approved'].includes(review.status)||
+           !(Date.parse(review.expiresAt)>Date.now()))
+          return json({error:'Review approval unavailable.'},409);
+
+        if(review.mimeType!=='image/jpeg')
+          return json({error:'Unsupported review media.'},415);
+
+        try{
+          const bytes=await createOwnerReviewStaging(env.PHOTOS).read({
+            familyId:review.familyId,
+            requestId:review.requestId,
+            sha256:review.archiveSha256,
+            size:review.archiveBytes
+          });
+
+          if(!bytes)
+            return json({error:'Review media unavailable.'},503);
+
+          sanitizeOwnerReviewPreview(bytes,review.mimeType);
+        }catch{
+          return json({error:'Review media unavailable.'},503);
+        }
+      }
+
+      const decisionReview=await getOwnerReviewRequest({
+        db:env.DB,session,requestId
+      });
+
+      if(!decisionReview)
+        return json({error:'Review request not found.'},404);
+
+      const decisionPayload=JSON.stringify([
+        'owner-review-decision-v1',
+        decisionReview.familyId,
+        decisionReview.requestId,
+        decisionReview.archiveSha256,
+        decisionReview.archiveBytes,
+        decisionReview.policyVersion,
+        session.user_id,
+        body?.decision,
+        body?.decisionId
+      ]);
+
+      const decisionHash=Array.from(
+        new Uint8Array(await crypto.subtle.digest(
+          'SHA-256',new TextEncoder().encode(decisionPayload)
+        )),
+        b=>b.toString(16).padStart(2,'0')
+      ).join('');
+
+      return json(await decideOwnerReview({
+        db:env.DB,session,requestId,
+        decision:body?.decision,
+        decisionId:body?.decisionId,
+        decisionHash
+      }));
     }
     return json({error:'Method not allowed.'},405);
   } catch(error) {

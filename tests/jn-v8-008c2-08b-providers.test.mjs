@@ -1576,3 +1576,2769 @@ test('7M.67F.17 review and unavailable rejections retire the exact request witho
   assert.equal(calls,1,'durable rejection retry must not repeat moderation');
  }
 });
+
+test('MOD-003D enabled review storage failure prevents publication',async t=>{
+ const h=await productionHarness(t);
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ let reviewReads=0;
+
+ const original=h.env.PHOTOS;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(String(key).startsWith('private-owner-review/')){
+    reviewReads++;
+    throw Error('synthetic review storage failure');
+   }
+   return original.get(key,...args);
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const response=await h.send(req,'Review storage failure',{
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ });
+
+ assert.equal(response.status,503);
+
+ const body=await response.json();
+
+ assert.equal(body.code,'photo-owner-review-unavailable');
+ assert.notEqual(body.ownerReviewPending,true);
+ assert.equal(reviewReads,1);
+ assert.equal(h.creates.length,0);
+ assert.equal(h.r2Calls.filter(x=>x[0]==='put').length,0);
+ assert.equal(
+  h.db.prepare('SELECT count(*) AS n FROM photo_v2_batches').get().n,
+  0
+ );
+
+ {
+  const intents=h.db.prepare(
+   'SELECT * FROM owner_review_staging_intents'
+  ).all();
+
+  assert.equal(intents.length,1);
+
+  const intent=intents[0];
+
+  assert.equal(intent.state,'writing');
+  assert.equal(intent.writer_token,null);
+  assert.equal(intent.writer_started_at,null);
+  assert.equal(intent.family_id,'family1');
+  assert.equal(intent.requester_user_id,'user1');
+  assert.match(intent.identity_hash,/^[a-f0-9]{64}$/);
+
+  const reviews=h.db.prepare(
+   'SELECT * FROM owner_review_requests'
+  ).all();
+
+  assert.equal(reviews.length,0);
+
+  if(reviews.length===1){
+   assert.equal(intent.request_id,reviews[0].request_id);
+   assert.equal(intent.archive_sha256,reviews[0].archive_sha256);
+   assert.equal(intent.archive_bytes,reviews[0].archive_bytes);
+  }
+ }
+
+});
+
+test('MOD-003D verified staging creates durable pending review',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ // MOD-005D: pending review survives safe verdict and disabled feature.
+ const safe={approveArchive:async()=>({approved:true,status:'approved'})};
+ const safeRetry=await h.send(req,'Private review',safe);
+ assert.equal(safeRetry.status,202);
+ const safeBody=await safeRetry.json();
+ assert.equal(safeBody.ownerReviewRequestId,body.ownerReviewRequestId);
+ assert.equal(safeBody.draftUnlockAllowed,false);
+ h.env.OWNER_REVIEW_ENABLED='false';
+ const disabled=await h.send(req,'Private review',safe);
+ assert.equal(disabled.status,503);
+ assert.equal((await disabled.json()).draftUnlockAllowed,false);
+ h.env.OWNER_REVIEW_ENABLED='true';
+ for(const verdict of [{approved:false,status:'blocked',reason:'sexual-content'},{approved:false,status:'unavailable',reason:'moderation-unavailable'}]){
+  const denied=await h.send(req,'Private review',{approveArchive:async()=>verdict});
+  assert.equal(denied.status,verdict.status==='blocked'?422:503);
+  assert.equal((await denied.json()).draftUnlockAllowed,false);
+ }
+ const again=await h.send(req,'Private review',safe);
+ assert.equal(again.status,202);
+ assert.equal((await again.json()).ownerReviewRequestId,body.ownerReviewRequestId);
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ {
+  const intents=h.db.prepare(
+   'SELECT * FROM owner_review_staging_intents'
+  ).all();
+
+  assert.equal(intents.length,1);
+
+  const intent=intents[0];
+
+  assert.equal(intent.state,'attached');
+  assert.equal(intent.writer_token,null);
+  assert.equal(intent.writer_started_at,null);
+  assert.equal(intent.family_id,'family1');
+  assert.equal(intent.requester_user_id,'user1');
+  assert.match(intent.identity_hash,/^[a-f0-9]{64}$/);
+
+  const reviews=h.db.prepare(
+   'SELECT * FROM owner_review_requests'
+  ).all();
+
+  assert.equal(reviews.length,1);
+
+  if(reviews.length===1){
+   assert.equal(intent.request_id,reviews[0].request_id);
+   assert.equal(intent.archive_sha256,reviews[0].archive_sha256);
+   assert.equal(intent.archive_bytes,reviews[0].archive_bytes);
+  }
+ }
+
+});
+
+for(const verdict of [
+ {approved:false,status:'blocked',reason:'sexual-content'},
+ {approved:false,status:'unavailable',reason:'moderation-unavailable'}
+]){
+ test('MOD-003D blocked and unavailable never enter review storage: '+verdict.status,async t=>{
+  const h=await productionHarness(t);
+  h.env.OWNER_REVIEW_ENABLED='true';
+
+  h.db.exec(readFileSync(new URL(
+   '../worker/migrations/0025_secure_owner_review.sql',
+   import.meta.url
+  ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+  const original=h.env.PHOTOS;
+  let reviewAccess=0;
+
+  h.env.PHOTOS={
+   ...original,
+   async get(key,...args){
+    if(String(key).startsWith('private-owner-review/')){
+     reviewAccess++;
+     throw Error('unexpected review read');
+    }
+    return original.get(key,...args);
+   },
+   async put(key,...args){
+    if(String(key).startsWith('private-owner-review/')){
+     reviewAccess++;
+     throw Error('unexpected review write');
+    }
+    return original.put(key,...args);
+   }
+  };
+
+  const response=await h.send(
+   await input({destination:'living'}),
+   'Safety verification',
+   {approveArchive:async()=>verdict}
+  );
+
+  assert.equal(response.status,
+   verdict.status==='blocked'?422:503);
+
+  const body=await response.json();
+
+  assert.notEqual(body.ownerReviewPending,true);
+  assert.equal(reviewAccess,0);
+  assert.equal(h.creates.length,0);
+
+  assert.equal(h.db.prepare(
+   'SELECT count(*) AS n FROM owner_review_requests'
+  ).get().n,0);
+
+  assert.equal(h.db.prepare(
+   'SELECT count(*) AS n FROM photo_v2_batches'
+  ).get().n,0);
+ });
+}
+
+test('MOD-003D existing approval cannot override blocked verdict',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ h.db.prepare(
+  "UPDATE family_members SET role='owner' WHERE user_id='user1'"
+ ).run();
+
+ h.db.prepare(`
+  UPDATE owner_review_requests
+  SET status='approved',
+      decision_id='decision-1',
+      decision_hash='fixture-decision',
+      decided_by='user1',
+      decided_at=?
+  WHERE request_id=?
+ `).run(new Date().toISOString(),body.ownerReviewRequestId);
+
+ const approved=h.db.prepare(
+  'SELECT status FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.equal(approved.status,'approved');
+
+ const ownerSession={...actor,role:'owner'};
+
+ const verdict={approved:false,status:'blocked',reason:'sexual-content'};
+  const denied=await h.send(req,'Private review',{
+   getSession:async()=>ownerSession,
+   approveArchive:async()=>verdict
+  });
+
+  assert.equal(denied.status,
+   verdict.status==='blocked'?422:503);
+
+  assert.equal(h.creates.length,0);
+  assert.equal(h.db.prepare(
+   'SELECT count(*) AS n FROM photo_v2_batches'
+  ).get().n,0);
+});
+
+test('MOD-003D existing approval cannot override unavailable verdict',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ h.db.prepare(
+  "UPDATE family_members SET role='owner' WHERE user_id='user1'"
+ ).run();
+
+ h.db.prepare(`
+  UPDATE owner_review_requests
+  SET status='approved',
+      decision_id='decision-1',
+      decision_hash='fixture-decision',
+      decided_by='user1',
+      decided_at=?
+  WHERE request_id=?
+ `).run(new Date().toISOString(),body.ownerReviewRequestId);
+
+ const approved=h.db.prepare(
+  'SELECT status FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.equal(approved.status,'approved');
+
+ const ownerSession={...actor,role:'owner'};
+
+ const verdict={approved:false,status:'unavailable',reason:'moderation-unavailable'};
+  const denied=await h.send(req,'Private review',{
+   getSession:async()=>ownerSession,
+   approveArchive:async()=>verdict
+  });
+
+  assert.equal(denied.status,
+   verdict.status==='blocked'?422:503);
+
+  assert.equal(h.creates.length,0);
+  assert.equal(h.db.prepare(
+   'SELECT count(*) AS n FROM photo_v2_batches'
+  ).get().n,0);
+});
+
+test('MOD-003D valid verified approval permits eligible review publication',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ h.db.prepare(
+  "UPDATE family_members SET role='owner' WHERE user_id='user1'"
+ ).run();
+
+ h.db.prepare(`
+  UPDATE owner_review_requests
+  SET status='approved',
+      decision_id='decision-1',
+      decision_hash='fixture-decision',
+      decided_by='user1',
+      decided_at=?
+  WHERE request_id=?
+ `).run(new Date().toISOString(),body.ownerReviewRequestId);
+
+ const approved=h.db.prepare(
+  'SELECT status FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.equal(approved.status,'approved');
+
+ const ownerSession={...actor,role:'owner'};
+
+
+ const published=await h.send(req,'Private review',{
+  getSession:async()=>ownerSession,
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ });
+
+ const result=await published.json();
+
+ assert.equal(published.status,200,JSON.stringify(result));
+ assert.equal(result.published,true);
+ assert.equal(h.creates.length,2);
+
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,1);
+
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM family_hub_posts'
+ ).get().n,1);
+});
+
+
+
+test('MOD-003D approved review denies missing staging',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ h.db.prepare(
+  "UPDATE family_members SET role='owner' WHERE user_id='user1'"
+ ).run();
+
+ h.db.prepare(`
+  UPDATE owner_review_requests
+  SET status='approved',
+      decision_id='decision-1',
+      decision_hash='fixture-decision',
+      decided_by='user1',
+      decided_at=?
+  WHERE request_id=?
+ `).run(new Date().toISOString(),body.ownerReviewRequestId);
+
+ const approved=h.db.prepare(
+  'SELECT status FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.equal(approved.status,'approved');
+
+ const ownerSession={...actor,role:'owner'};
+
+
+
+ const key=[...staged.keys()][0];
+ assert.ok(key);
+
+ staged.delete(key);
+
+ // Prevent automatic restaging during this test.
+ const put=h.env.PHOTOS.put;
+ h.env.PHOTOS.put=async(k,...args)=>{
+  if(String(k).startsWith('private-owner-review/'))
+   throw Error('staging unavailable');
+  return put(k,...args);
+ };
+
+ const denied=await h.send(req,'Private review',{
+  getSession:async()=>ownerSession,
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ });
+
+ const result=await denied.json();
+
+ assert.equal(denied.status,503,JSON.stringify(result));
+ assert.notEqual(result.published,true);
+ assert.equal(h.creates.length,0);
+
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM family_hub_posts'
+ ).get().n,0);
+});
+
+
+test('MOD-003D approved review denies corrupted staging',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ h.db.prepare(
+  "UPDATE family_members SET role='owner' WHERE user_id='user1'"
+ ).run();
+
+ h.db.prepare(`
+  UPDATE owner_review_requests
+  SET status='approved',
+      decision_id='decision-1',
+      decision_hash='fixture-decision',
+      decided_by='user1',
+      decided_at=?
+  WHERE request_id=?
+ `).run(new Date().toISOString(),body.ownerReviewRequestId);
+
+ const approved=h.db.prepare(
+  'SELECT status FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.equal(approved.status,'approved');
+
+ const ownerSession={...actor,role:'owner'};
+
+
+
+ const key=[...staged.keys()][0];
+ assert.ok(key);
+
+ const corrupted=staged.get(key).slice();
+ corrupted[0]^=255;
+ staged.set(key,corrupted);
+
+ const denied=await h.send(req,'Private review',{
+  getSession:async()=>ownerSession,
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ });
+
+ const result=await denied.json();
+
+ assert.equal(denied.status,503,JSON.stringify(result));
+ assert.notEqual(result.published,true);
+ assert.equal(h.creates.length,0);
+
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM family_hub_posts'
+ ).get().n,0);
+});
+
+test('MOD-003E preview requires active owner and verified media',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ // Support D1 statements without explicit bind parameters.
+ const prepare=h.env.DB.prepare.bind(h.env.DB);
+
+ h.env.DB.prepare=(sql)=>{
+  const statement=prepare(sql);
+  if(typeof statement.first==='function')return statement;
+
+  return {
+   ...statement,
+   bind:(...args)=>statement.bind(...args),
+   first:(...args)=>statement.bind().first(...args)
+  };
+ };
+
+ const path='/api/family/owner-review/'+
+  body.ownerReviewRequestId+'/preview';
+
+ const preview=async(auth=true,suffix='')=>worker.fetch(
+  new Request(productionOrigin+path+suffix,{
+   headers:auth?{
+    cookie:'jn_session='+'c'.repeat(64)
+   }:{}
+  }),h.env,{}
+ );
+
+ assert.equal((await preview(false)).status,401);
+
+ // Parent cannot view the private image.
+ assert.equal((await preview()).status,403);
+
+ h.db.prepare(
+  "UPDATE family_members SET role='owner' WHERE user_id='user1'"
+ ).run();
+
+ const allowed=await preview();
+
+ assert.equal(allowed.status,200);
+ assert.equal(allowed.headers.get('Content-Type'),'image/jpeg');
+ assert.match(allowed.headers.get('Cache-Control'),/no-store/);
+ assert.equal(allowed.headers.get('X-Content-Type-Options'),'nosniff');
+ assert.equal(allowed.headers.get('Cross-Origin-Resource-Policy'),
+  'same-origin');
+
+ const previewBytes=new Uint8Array(await allowed.arrayBuffer());
+ const archiveBytes=[...staged.values()][0];
+
+ // Verify exact sanitized output for this fixture.
+ assert.equal(archiveBytes.length,874);
+ assert.equal(previewBytes.length,816);
+
+ // APP13 Photoshop metadata is removed; image bytes remain intact.
+ assert.equal(archiveBytes[20],255);
+ assert.equal(archiveBytes[21],237);
+
+ const expectedPreview=new Uint8Array(816);
+ expectedPreview.set(archiveBytes.subarray(0,20),0);
+ expectedPreview.set(archiveBytes.subarray(78),20);
+
+ assert.deepEqual(previewBytes,expectedPreview);
+
+ assert.equal(
+  Buffer.from(previewBytes).includes(Buffer.from('Photoshop 3.0')),
+  false
+ );
+
+ assert.deepEqual([...previewBytes.subarray(0,2)],[255,216]);
+ assert.deepEqual([...previewBytes.subarray(-2)],[255,217]);
+
+ // Original private archive must retain its registered SHA-256.
+ const archiveHash=Buffer.from(
+  await crypto.subtle.digest('SHA-256',archiveBytes)
+ ).toString('hex');
+
+ const registered=h.db.prepare(
+  'SELECT archive_sha256 FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.equal(archiveHash,registered.archive_sha256);
+
+ assert.equal((await preview(true,'/invalid')).status,404);
+
+ h.env.OWNER_REVIEW_ENABLED='false';
+ assert.equal((await preview()).status,503);
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ h.db.prepare(
+  "UPDATE sessions SET expires_at='2001-01-01' WHERE id='s-parent'"
+ ).run();
+
+ assert.ok([401,403].includes((await preview()).status));
+
+ assert.equal(h.creates.length,0);
+
+});
+
+test('MOD-003E preview denies missing corrupted and expired media',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ // Support D1 statements without explicit bind parameters.
+ const prepare=h.env.DB.prepare.bind(h.env.DB);
+
+ h.env.DB.prepare=(sql)=>{
+  const statement=prepare(sql);
+  if(typeof statement.first==='function')return statement;
+
+  return {
+   ...statement,
+   bind:(...args)=>statement.bind(...args),
+   first:(...args)=>statement.bind().first(...args)
+  };
+ };
+
+ const path='/api/family/owner-review/'+
+  body.ownerReviewRequestId+'/preview';
+
+ const preview=async(auth=true,suffix='')=>worker.fetch(
+  new Request(productionOrigin+path+suffix,{
+   headers:auth?{
+    cookie:'jn_session='+'c'.repeat(64)
+   }:{}
+  }),h.env,{}
+ );
+
+ assert.equal((await preview(false)).status,401);
+
+ // Parent cannot view the private image.
+ assert.equal((await preview()).status,403);
+
+ h.db.prepare(
+  "UPDATE family_members SET role='owner' WHERE user_id='user1'"
+ ).run();
+
+ const allowed=await preview();
+
+ assert.equal(allowed.status,200);
+ assert.equal(allowed.headers.get('Content-Type'),'image/jpeg');
+ assert.match(allowed.headers.get('Cache-Control'),/no-store/);
+ assert.equal(allowed.headers.get('X-Content-Type-Options'),'nosniff');
+ assert.equal(allowed.headers.get('Cross-Origin-Resource-Policy'),
+  'same-origin');
+
+ const previewBytes=new Uint8Array(await allowed.arrayBuffer());
+ const archiveBytes=[...staged.values()][0];
+
+ // Verify exact sanitized output for this fixture.
+ assert.equal(archiveBytes.length,874);
+ assert.equal(previewBytes.length,816);
+
+ // APP13 Photoshop metadata is removed; image bytes remain intact.
+ assert.equal(archiveBytes[20],255);
+ assert.equal(archiveBytes[21],237);
+
+ const expectedPreview=new Uint8Array(816);
+ expectedPreview.set(archiveBytes.subarray(0,20),0);
+ expectedPreview.set(archiveBytes.subarray(78),20);
+
+ assert.deepEqual(previewBytes,expectedPreview);
+
+ assert.equal(
+  Buffer.from(previewBytes).includes(Buffer.from('Photoshop 3.0')),
+  false
+ );
+
+ assert.deepEqual([...previewBytes.subarray(0,2)],[255,216]);
+ assert.deepEqual([...previewBytes.subarray(-2)],[255,217]);
+
+ // Original private archive must retain its registered SHA-256.
+ const archiveHash=Buffer.from(
+  await crypto.subtle.digest('SHA-256',archiveBytes)
+ ).toString('hex');
+
+ const registered=h.db.prepare(
+  'SELECT archive_sha256 FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.equal(archiveHash,registered.archive_sha256);
+
+ assert.equal((await preview(true,'/invalid')).status,404);
+
+
+ const key=[...staged.keys()][0];
+ const originalBytes=staged.get(key).slice();
+
+ // Missing media.
+ staged.delete(key);
+ assert.equal((await preview()).status,503);
+
+ // Corrupted media.
+ const corrupted=originalBytes.slice();
+ corrupted[0]^=255;
+ staged.set(key,corrupted);
+ assert.equal((await preview()).status,503);
+
+ // Restored exact media.
+ staged.set(key,originalBytes);
+ assert.equal((await preview()).status,200);
+
+ // Expired review.
+ h.db.prepare(
+  "UPDATE owner_review_requests SET expires_at=? WHERE request_id=?"
+ ).run('2001-01-01T00:00:00.000Z',body.ownerReviewRequestId);
+
+ assert.equal((await preview()).status,409);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+});
+
+test('MOD-003E preview denies non-owner roles and revoked owner access',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ // Support D1 statements without explicit bind parameters.
+ const prepare=h.env.DB.prepare.bind(h.env.DB);
+
+ h.env.DB.prepare=(sql)=>{
+  const statement=prepare(sql);
+  if(typeof statement.first==='function')return statement;
+
+  return {
+   ...statement,
+   bind:(...args)=>statement.bind(...args),
+   first:(...args)=>statement.bind().first(...args)
+  };
+ };
+
+ const path='/api/family/owner-review/'+
+  body.ownerReviewRequestId+'/preview';
+
+ const preview=async(auth=true,suffix='')=>worker.fetch(
+  new Request(productionOrigin+path+suffix,{
+   headers:auth?{
+    cookie:'jn_session='+'c'.repeat(64)
+   }:{}
+  }),h.env,{}
+ );
+
+ assert.equal((await preview(false)).status,401);
+
+ // Parent cannot view the private image.
+ assert.equal((await preview()).status,403);
+
+ h.db.prepare(
+  "UPDATE family_members SET role='owner' WHERE user_id='user1'"
+ ).run();
+
+ const allowed=await preview();
+
+ assert.equal(allowed.status,200);
+ assert.equal(allowed.headers.get('Content-Type'),'image/jpeg');
+ assert.match(allowed.headers.get('Cache-Control'),/no-store/);
+ assert.equal(allowed.headers.get('X-Content-Type-Options'),'nosniff');
+ assert.equal(allowed.headers.get('Cross-Origin-Resource-Policy'),
+  'same-origin');
+
+ const previewBytes=new Uint8Array(await allowed.arrayBuffer());
+ const archiveBytes=[...staged.values()][0];
+
+ // Verify exact sanitized output for this fixture.
+ assert.equal(archiveBytes.length,874);
+ assert.equal(previewBytes.length,816);
+
+ // APP13 Photoshop metadata is removed; image bytes remain intact.
+ assert.equal(archiveBytes[20],255);
+ assert.equal(archiveBytes[21],237);
+
+ const expectedPreview=new Uint8Array(816);
+ expectedPreview.set(archiveBytes.subarray(0,20),0);
+ expectedPreview.set(archiveBytes.subarray(78),20);
+
+ assert.deepEqual(previewBytes,expectedPreview);
+
+ assert.equal(
+  Buffer.from(previewBytes).includes(Buffer.from('Photoshop 3.0')),
+  false
+ );
+
+ assert.deepEqual([...previewBytes.subarray(0,2)],[255,216]);
+ assert.deepEqual([...previewBytes.subarray(-2)],[255,217]);
+
+ // Original private archive must retain its registered SHA-256.
+ const archiveHash=Buffer.from(
+  await crypto.subtle.digest('SHA-256',archiveBytes)
+ ).toString('hex');
+
+ const registered=h.db.prepare(
+  'SELECT archive_sha256 FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.equal(archiveHash,registered.archive_sha256);
+
+ assert.equal((await preview(true,'/invalid')).status,404);
+
+
+ for(const role of ['parent','child','guest','family_admin']){
+  h.db.prepare(
+   "UPDATE family_members SET role=? WHERE user_id='user1'"
+  ).run(role);
+
+  const denied=await preview();
+
+  assert.equal(denied.status,403,
+   'Preview must deny role: '+role);
+
+  assert.notEqual(
+   denied.headers.get('Content-Type'),'image/jpeg'
+  );
+ }
+
+ h.db.prepare(
+  "UPDATE family_members SET role='owner' WHERE user_id='user1'"
+ ).run();
+
+ assert.equal((await preview()).status,200);
+
+ h.db.prepare(
+  "DELETE FROM family_members WHERE user_id='user1'"
+ ).run();
+
+ const revoked=await preview();
+ assert.ok([401,403].includes(revoked.status));
+
+ assert.equal(h.creates.length,0);
+});
+
+test('MOD-003E preview denies another family owner',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ // Support D1 statements without explicit bind parameters.
+ const prepare=h.env.DB.prepare.bind(h.env.DB);
+
+ h.env.DB.prepare=(sql)=>{
+  const statement=prepare(sql);
+  if(typeof statement.first==='function')return statement;
+
+  return {
+   ...statement,
+   bind:(...args)=>statement.bind(...args),
+   first:(...args)=>statement.bind().first(...args)
+  };
+ };
+
+ const path='/api/family/owner-review/'+
+  body.ownerReviewRequestId+'/preview';
+
+ const preview=async(auth=true,suffix='')=>worker.fetch(
+  new Request(productionOrigin+path+suffix,{
+   headers:auth?{
+    cookie:'jn_session='+'c'.repeat(64)
+   }:{}
+  }),h.env,{}
+ );
+
+ assert.equal((await preview(false)).status,401);
+
+ // Parent cannot view the private image.
+ assert.equal((await preview()).status,403);
+
+ h.db.prepare(
+  "UPDATE family_members SET role='owner' WHERE user_id='user1'"
+ ).run();
+
+ const allowed=await preview();
+
+ assert.equal(allowed.status,200);
+ assert.equal(allowed.headers.get('Content-Type'),'image/jpeg');
+ assert.match(allowed.headers.get('Cache-Control'),/no-store/);
+ assert.equal(allowed.headers.get('X-Content-Type-Options'),'nosniff');
+ assert.equal(allowed.headers.get('Cross-Origin-Resource-Policy'),
+  'same-origin');
+
+ const previewBytes=new Uint8Array(await allowed.arrayBuffer());
+ const archiveBytes=[...staged.values()][0];
+
+ // Verify exact sanitized output for this fixture.
+ assert.equal(archiveBytes.length,874);
+ assert.equal(previewBytes.length,816);
+
+ // APP13 Photoshop metadata is removed; image bytes remain intact.
+ assert.equal(archiveBytes[20],255);
+ assert.equal(archiveBytes[21],237);
+
+ const expectedPreview=new Uint8Array(816);
+ expectedPreview.set(archiveBytes.subarray(0,20),0);
+ expectedPreview.set(archiveBytes.subarray(78),20);
+
+ assert.deepEqual(previewBytes,expectedPreview);
+
+ assert.equal(
+  Buffer.from(previewBytes).includes(Buffer.from('Photoshop 3.0')),
+  false
+ );
+
+ assert.deepEqual([...previewBytes.subarray(0,2)],[255,216]);
+ assert.deepEqual([...previewBytes.subarray(-2)],[255,217]);
+
+ // Original private archive must retain its registered SHA-256.
+ const archiveHash=Buffer.from(
+  await crypto.subtle.digest('SHA-256',archiveBytes)
+ ).toString('hex');
+
+ const registered=h.db.prepare(
+  'SELECT archive_sha256 FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.equal(archiveHash,registered.archive_sha256);
+
+ assert.equal((await preview(true,'/invalid')).status,404);
+
+
+ // Move the authenticated owner to the existing other family.
+ h.db.prepare(
+  "UPDATE family_members SET family_id='other' WHERE user_id='user1'"
+ ).run();
+
+ h.db.prepare(
+  "UPDATE sessions SET family_id='other' WHERE id='s-parent'"
+ ).run();
+
+ const foreign=await preview();
+
+ assert.equal(foreign.status,404);
+ assert.notEqual(foreign.headers.get('Content-Type'),'image/jpeg');
+
+ // Restore original family and verify access again.
+ h.db.prepare(
+  "UPDATE family_members SET family_id='family1' WHERE user_id='user1'"
+ ).run();
+
+ h.db.prepare(
+  "UPDATE sessions SET family_id='family1' WHERE id='s-parent'"
+ ).run();
+
+ assert.equal((await preview()).status,200);
+ assert.equal(h.creates.length,0);
+});
+
+test('MOD-003F approval requires verified private media',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ // Support D1 statements without explicit bind parameters.
+ const prepare=h.env.DB.prepare.bind(h.env.DB);
+
+ h.env.DB.prepare=(sql)=>{
+  const statement=prepare(sql);
+  if(typeof statement.first==='function')return statement;
+
+  return {
+   ...statement,
+   bind:(...args)=>statement.bind(...args),
+   first:(...args)=>statement.bind().first(...args)
+  };
+ };
+
+ const path='/api/family/owner-review/'+
+  body.ownerReviewRequestId+'/preview';
+
+ const preview=async(auth=true,suffix='')=>worker.fetch(
+  new Request(productionOrigin+path+suffix,{
+   headers:auth?{
+    cookie:'jn_session='+'c'.repeat(64)
+   }:{}
+  }),h.env,{}
+ );
+
+ assert.equal((await preview(false)).status,401);
+
+ // Parent cannot view the private image.
+ assert.equal((await preview()).status,403);
+
+ h.db.prepare(
+  "UPDATE family_members SET role='owner' WHERE user_id='user1'"
+ ).run();
+
+ const allowed=await preview();
+
+ assert.equal(allowed.status,200);
+ assert.equal(allowed.headers.get('Content-Type'),'image/jpeg');
+ assert.match(allowed.headers.get('Cache-Control'),/no-store/);
+ assert.equal(allowed.headers.get('X-Content-Type-Options'),'nosniff');
+ assert.equal(allowed.headers.get('Cross-Origin-Resource-Policy'),
+  'same-origin');
+
+ const previewBytes=new Uint8Array(await allowed.arrayBuffer());
+ const archiveBytes=[...staged.values()][0];
+
+ // Verify exact sanitized output for this fixture.
+ assert.equal(archiveBytes.length,874);
+ assert.equal(previewBytes.length,816);
+
+ // APP13 Photoshop metadata is removed; image bytes remain intact.
+ assert.equal(archiveBytes[20],255);
+ assert.equal(archiveBytes[21],237);
+
+ const expectedPreview=new Uint8Array(816);
+ expectedPreview.set(archiveBytes.subarray(0,20),0);
+ expectedPreview.set(archiveBytes.subarray(78),20);
+
+ assert.deepEqual(previewBytes,expectedPreview);
+
+ assert.equal(
+  Buffer.from(previewBytes).includes(Buffer.from('Photoshop 3.0')),
+  false
+ );
+
+ assert.deepEqual([...previewBytes.subarray(0,2)],[255,216]);
+ assert.deepEqual([...previewBytes.subarray(-2)],[255,217]);
+
+ // Original private archive must retain its registered SHA-256.
+ const archiveHash=Buffer.from(
+  await crypto.subtle.digest('SHA-256',archiveBytes)
+ ).toString('hex');
+
+ const registered=h.db.prepare(
+  'SELECT archive_sha256 FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.equal(archiveHash,registered.archive_sha256);
+
+ assert.equal((await preview(true,'/invalid')).status,404);
+
+
+ const decisionPath=path.replace(/\/preview$/,'');
+
+ const approve=()=>worker.fetch(
+  new Request(productionOrigin+decisionPath,{
+   method:'PATCH',
+   headers:{
+    Origin:productionOrigin,
+    cookie:'jn_session='+'c'.repeat(64),
+    'Content-Type':'application/json'
+   },
+   body:JSON.stringify({
+    decision:'approved',
+    decisionId:'decision-integrity-1',
+    decisionHash:'a'.repeat(64)
+   })
+  }),h.env,{}
+ );
+
+ const reviewStatus=()=>h.db.prepare(
+  'SELECT status FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId).status;
+
+ const key=[...staged.keys()][0];
+ const originalReviewBytes=staged.get(key).slice();
+
+ // Missing private media cannot be approved.
+ staged.delete(key);
+ assert.equal((await approve()).status,503);
+ assert.equal(reviewStatus(),'pending');
+
+ // Corrupted private media cannot be approved.
+ const corrupted=originalReviewBytes.slice();
+ corrupted[0]^=255;
+ staged.set(key,corrupted);
+
+ assert.equal((await approve()).status,503);
+ assert.equal(reviewStatus(),'pending');
+
+ // Restore verified media and approve.
+ staged.set(key,originalReviewBytes);
+
+ const approved=await approve();
+ assert.equal(approved.status,200,await approved.text());
+ assert.equal(reviewStatus(),'approved');
+
+ // Approval alone must not publish.
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM family_hub_posts'
+ ).get().n,0);
+});
+
+test('MOD-003F approval denies non-owner roles and safely replays',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ // Support D1 statements without explicit bind parameters.
+ const prepare=h.env.DB.prepare.bind(h.env.DB);
+
+ h.env.DB.prepare=(sql)=>{
+  const statement=prepare(sql);
+  if(typeof statement.first==='function')return statement;
+
+  return {
+   ...statement,
+   bind:(...args)=>statement.bind(...args),
+   first:(...args)=>statement.bind().first(...args)
+  };
+ };
+
+ const path='/api/family/owner-review/'+
+  body.ownerReviewRequestId+'/preview';
+
+ const preview=async(auth=true,suffix='')=>worker.fetch(
+  new Request(productionOrigin+path+suffix,{
+   headers:auth?{
+    cookie:'jn_session='+'c'.repeat(64)
+   }:{}
+  }),h.env,{}
+ );
+
+ assert.equal((await preview(false)).status,401);
+
+ // Parent cannot view the private image.
+ assert.equal((await preview()).status,403);
+
+ h.db.prepare(
+  "UPDATE family_members SET role='owner' WHERE user_id='user1'"
+ ).run();
+
+ const allowed=await preview();
+
+ assert.equal(allowed.status,200);
+ assert.equal(allowed.headers.get('Content-Type'),'image/jpeg');
+ assert.match(allowed.headers.get('Cache-Control'),/no-store/);
+ assert.equal(allowed.headers.get('X-Content-Type-Options'),'nosniff');
+ assert.equal(allowed.headers.get('Cross-Origin-Resource-Policy'),
+  'same-origin');
+
+ const previewBytes=new Uint8Array(await allowed.arrayBuffer());
+ const archiveBytes=[...staged.values()][0];
+
+ // Verify exact sanitized output for this fixture.
+ assert.equal(archiveBytes.length,874);
+ assert.equal(previewBytes.length,816);
+
+ // APP13 Photoshop metadata is removed; image bytes remain intact.
+ assert.equal(archiveBytes[20],255);
+ assert.equal(archiveBytes[21],237);
+
+ const expectedPreview=new Uint8Array(816);
+ expectedPreview.set(archiveBytes.subarray(0,20),0);
+ expectedPreview.set(archiveBytes.subarray(78),20);
+
+ assert.deepEqual(previewBytes,expectedPreview);
+
+ assert.equal(
+  Buffer.from(previewBytes).includes(Buffer.from('Photoshop 3.0')),
+  false
+ );
+
+ assert.deepEqual([...previewBytes.subarray(0,2)],[255,216]);
+ assert.deepEqual([...previewBytes.subarray(-2)],[255,217]);
+
+ // Original private archive must retain its registered SHA-256.
+ const archiveHash=Buffer.from(
+  await crypto.subtle.digest('SHA-256',archiveBytes)
+ ).toString('hex');
+
+ const registered=h.db.prepare(
+  'SELECT archive_sha256 FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.equal(archiveHash,registered.archive_sha256);
+
+ assert.equal((await preview(true,'/invalid')).status,404);
+
+
+ const decisionPath=path.replace(/\/preview$/,'');
+
+ const approve=()=>worker.fetch(
+  new Request(productionOrigin+decisionPath,{
+   method:'PATCH',
+   headers:{
+    Origin:productionOrigin,
+    cookie:'jn_session='+'c'.repeat(64),
+    'Content-Type':'application/json'
+   },
+   body:JSON.stringify({
+    decision:'approved',
+    decisionId:'decision-integrity-1',
+    decisionHash:'a'.repeat(64)
+   })
+  }),h.env,{}
+ );
+
+ const reviewStatus=()=>h.db.prepare(
+  'SELECT status FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId).status;
+
+
+ for(const role of ['parent','child','guest','family_admin']){
+  h.db.prepare(
+   "UPDATE family_members SET role=? WHERE user_id='user1'"
+  ).run(role);
+
+  const denied=await approve();
+  assert.equal(denied.status,403,'Denied role: '+role);
+  assert.equal(reviewStatus(),'pending');
+ }
+
+ h.db.prepare(
+  "UPDATE family_members SET role='owner' WHERE user_id='user1'"
+ ).run();
+
+ const approvalFirstResponse=await approve();
+ assert.equal(approvalFirstResponse.status,200,await approvalFirstResponse.text());
+ assert.equal(reviewStatus(),'approved');
+
+ const decisionRow=()=>h.db.prepare(
+  'SELECT decision_id,decision_hash,decided_at,decided_by FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ const beforeReplay=decisionRow();
+
+ // Client-supplied hash must never become the stored decision hash.
+ assert.match(beforeReplay.decision_hash,/^[a-f0-9]{64}$/);
+ assert.notEqual(beforeReplay.decision_hash,'a'.repeat(64));
+
+ {
+  const reviewIdentity=h.db.prepare(
+   'SELECT * FROM owner_review_requests WHERE request_id=?'
+  ).get(body.ownerReviewRequestId);
+
+  const expectedDecisionPayload=JSON.stringify([
+   'owner-review-decision-v1',
+   reviewIdentity.family_id,
+   reviewIdentity.request_id,
+   reviewIdentity.archive_sha256,
+   reviewIdentity.archive_bytes,
+   reviewIdentity.policy_version,
+   'user1',
+   'approved',
+   'decision-integrity-1'
+  ]);
+
+  const expectedDecisionHash=Buffer.from(
+   await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(expectedDecisionPayload)
+   )
+  ).toString('hex');
+
+  assert.equal(beforeReplay.decision_hash,expectedDecisionHash);
+ }
+
+ const approvalReplayResponse=await approve();
+ assert.equal(approvalReplayResponse.status,200,await approvalReplayResponse.text());
+
+ assert.deepEqual(decisionRow(),beforeReplay);
+ assert.equal(reviewStatus(),'approved');
+
+ assert.equal(h.creates.length,0);
+
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+});
+
+test('MOD-003G publication retry denies restaging rejected',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ {
+  const terminalReviewId=h.db.prepare(
+   'SELECT request_id FROM owner_review_requests LIMIT 1'
+  ).get().request_id;
+
+  const terminalStatus='rejected';
+
+  if(terminalStatus==='rejected'){
+   h.db.prepare(
+    `UPDATE owner_review_requests
+     SET status='rejected',
+         decided_by='user1',
+         decided_at='2026-12-24T00:00:00.000Z',
+         decision_id='terminal-test-decision',
+         decision_hash=?
+     WHERE request_id=?`
+   ).run('a'.repeat(64),terminalReviewId);
+  }else{
+   h.db.prepare(
+    `UPDATE owner_review_requests
+     SET status='expired'
+     WHERE request_id=?`
+   ).run(terminalReviewId);
+
+   if(terminalStatus==='cleaned'){
+    h.db.prepare(
+     `UPDATE owner_review_requests
+      SET status='cleaned',
+          cleaned_at='2026-12-24T00:00:00.000Z',
+          cleanup_receipt_hash=?
+      WHERE request_id=?`
+    ).run('b'.repeat(64),terminalReviewId);
+   }
+  }
+
+  staged.clear();
+
+  const writesBeforeRetry=writes;
+
+  const terminalRetry=await h.send(req,'Private review',{
+   approveArchive:async()=>({
+    approved:false,
+    status:'review',
+    reason:'uncertain-content'
+   })
+  });
+
+  assert.equal(terminalRetry.status,503);
+
+// MOD-005C safe verdict cannot bypass terminal review.
+{
+ const safeRetry=await h.send(req,'Private review',{
+  approveArchive:async()=>({
+   approved:true,
+   status:'approved'
+  })
+ });
+
+ assert.ok(
+  safeRetry.status>=400,
+  'Terminal review must deny a fresh safe verdict'
+ );
+
+ const safeBody=await safeRetry.json();
+
+ assert.notEqual(safeBody.published,true);
+ assert.equal(writes,writesBeforeRetry);
+ assert.equal(staged.size,0);
+ assert.equal(h.creates.length,0);
+
+ assert.equal(h.db.prepare(
+  'SELECT status FROM owner_review_requests WHERE request_id=?'
+ ).get(terminalReviewId).status,terminalStatus);
+
+ console.log(
+  'PASS: Fresh safe verdict cannot bypass '+terminalStatus
+ );
+}
+
+
+
+  const terminalBody=await terminalRetry.json();
+
+  assert.equal(
+   terminalBody.code,
+   'photo-owner-review-unavailable'
+  );
+
+  assert.notEqual(terminalBody.ownerReviewPending,true);
+  assert.equal(writes,writesBeforeRetry);
+  assert.equal(staged.size,0);
+  assert.equal(h.creates.length,0);
+
+  assert.equal(h.db.prepare(
+   'SELECT status FROM owner_review_requests WHERE request_id=?'
+  ).get(terminalReviewId).status,terminalStatus);
+ }
+
+});
+
+test('MOD-003G publication retry denies restaging expired',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ {
+  const terminalReviewId=h.db.prepare(
+   'SELECT request_id FROM owner_review_requests LIMIT 1'
+  ).get().request_id;
+
+  const terminalStatus='expired';
+
+  if(terminalStatus==='rejected'){
+   h.db.prepare(
+    `UPDATE owner_review_requests
+     SET status='rejected',
+         decided_by='user1',
+         decided_at='2026-12-24T00:00:00.000Z',
+         decision_id='terminal-test-decision',
+         decision_hash=?
+     WHERE request_id=?`
+   ).run('a'.repeat(64),terminalReviewId);
+  }else{
+   h.db.prepare(
+    `UPDATE owner_review_requests
+     SET status='expired'
+     WHERE request_id=?`
+   ).run(terminalReviewId);
+
+   if(terminalStatus==='cleaned'){
+    h.db.prepare(
+     `UPDATE owner_review_requests
+      SET status='cleaned',
+          cleaned_at='2026-12-24T00:00:00.000Z',
+          cleanup_receipt_hash=?
+      WHERE request_id=?`
+    ).run('b'.repeat(64),terminalReviewId);
+   }
+  }
+
+  staged.clear();
+
+  const writesBeforeRetry=writes;
+
+  const terminalRetry=await h.send(req,'Private review',{
+   approveArchive:async()=>({
+    approved:false,
+    status:'review',
+    reason:'uncertain-content'
+   })
+  });
+
+  assert.equal(terminalRetry.status,503);
+
+// MOD-005C safe verdict cannot bypass terminal review.
+{
+ const safeRetry=await h.send(req,'Private review',{
+  approveArchive:async()=>({
+   approved:true,
+   status:'approved'
+  })
+ });
+
+ assert.ok(
+  safeRetry.status>=400,
+  'Terminal review must deny a fresh safe verdict'
+ );
+
+ const safeBody=await safeRetry.json();
+
+ assert.notEqual(safeBody.published,true);
+ assert.equal(writes,writesBeforeRetry);
+ assert.equal(staged.size,0);
+ assert.equal(h.creates.length,0);
+
+ assert.equal(h.db.prepare(
+  'SELECT status FROM owner_review_requests WHERE request_id=?'
+ ).get(terminalReviewId).status,terminalStatus);
+
+ console.log(
+  'PASS: Fresh safe verdict cannot bypass '+terminalStatus
+ );
+}
+
+
+
+  const terminalBody=await terminalRetry.json();
+
+  assert.equal(
+   terminalBody.code,
+   'photo-owner-review-unavailable'
+  );
+
+  assert.notEqual(terminalBody.ownerReviewPending,true);
+  assert.equal(writes,writesBeforeRetry);
+  assert.equal(staged.size,0);
+  assert.equal(h.creates.length,0);
+
+  assert.equal(h.db.prepare(
+   'SELECT status FROM owner_review_requests WHERE request_id=?'
+  ).get(terminalReviewId).status,terminalStatus);
+ }
+
+});
+
+test('MOD-003G publication retry denies restaging cleaned',async t=>{
+ const h=await productionHarness(t);
+
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0025_secure_owner_review.sql',
+  import.meta.url
+ ),'utf8'));
+ h.db.exec(readFileSync(new URL(
+  '../worker/migrations/0026_owner_review_staging_intents.sql',
+  import.meta.url
+ ),'utf8'));
+
+ h.env.OWNER_REVIEW_ENABLED='true';
+
+ const original=h.env.PHOTOS;
+ const staged=new Map();
+ let writes=0;
+
+ h.env.PHOTOS={
+  ...original,
+  async get(key,...args){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.get(key,...args);
+   const bytes=staged.get(key);
+   return bytes?{
+    size:bytes.length,
+    arrayBuffer:async()=>bytes.slice().buffer
+   }:null;
+  },
+  async put(key,bytes,options){
+   if(!String(key).startsWith('private-owner-review/'))
+    return original.put(key,bytes,options);
+
+   assert.equal(options.onlyIf.etagDoesNotMatch,'*');
+   if(staged.has(key))return null;
+   staged.set(key,new Uint8Array(bytes));
+   writes++;
+   return {};
+  }
+ };
+
+ const req=await input({destination:'living'});
+ const overrides={
+  approveArchive:async()=>({
+   approved:false,
+   status:'review',
+   reason:'uncertain-content'
+  })
+ };
+
+ const first=await h.send(req,'Private review',overrides);
+ const body=await first.json();
+
+ assert.equal(first.status,202,JSON.stringify(body));
+ assert.equal(body.code,'photo-owner-review-pending');
+ assert.equal(body.ownerReviewPending,true);
+ assert.ok(body.ownerReviewRequestId);
+ assert.equal(body.draftUnlockAllowed,false);
+
+ const row=h.db.prepare(
+  'SELECT * FROM owner_review_requests WHERE request_id=?'
+ ).get(body.ownerReviewRequestId);
+
+ assert.ok(row);
+ assert.equal(row.family_id,'family1');
+ assert.equal(row.requester_user_id,'user1');
+ assert.equal(row.status,'pending');
+
+ assert.equal(staged.size,1);
+ assert.equal(writes,1);
+
+ const retry=await h.send(req,'Private review',overrides);
+ assert.equal(retry.status,202);
+ assert.equal((await retry.json()).ownerReviewRequestId,
+  body.ownerReviewRequestId);
+
+ assert.equal(writes,1);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM owner_review_requests'
+ ).get().n,1);
+
+ assert.equal(h.creates.length,0);
+ assert.equal(h.db.prepare(
+  'SELECT count(*) AS n FROM photo_v2_batches'
+ ).get().n,0);
+
+ {
+  const terminalReviewId=h.db.prepare(
+   'SELECT request_id FROM owner_review_requests LIMIT 1'
+  ).get().request_id;
+
+  const terminalStatus='cleaned';
+
+  if(terminalStatus==='rejected'){
+   h.db.prepare(
+    `UPDATE owner_review_requests
+     SET status='rejected',
+         decided_by='user1',
+         decided_at='2026-12-24T00:00:00.000Z',
+         decision_id='terminal-test-decision',
+         decision_hash=?
+     WHERE request_id=?`
+   ).run('a'.repeat(64),terminalReviewId);
+  }else{
+   h.db.prepare(
+    `UPDATE owner_review_requests
+     SET status='expired'
+     WHERE request_id=?`
+   ).run(terminalReviewId);
+
+   if(terminalStatus==='cleaned'){
+    h.db.prepare(
+     `UPDATE owner_review_requests
+      SET status='cleaned',
+          cleaned_at='2026-12-24T00:00:00.000Z',
+          cleanup_receipt_hash=?
+      WHERE request_id=?`
+    ).run('b'.repeat(64),terminalReviewId);
+   }
+  }
+
+  staged.clear();
+
+  const writesBeforeRetry=writes;
+
+  const terminalRetry=await h.send(req,'Private review',{
+   approveArchive:async()=>({
+    approved:false,
+    status:'review',
+    reason:'uncertain-content'
+   })
+  });
+
+  assert.equal(terminalRetry.status,503);
+
+// MOD-005C safe verdict cannot bypass terminal review.
+{
+ const safeRetry=await h.send(req,'Private review',{
+  approveArchive:async()=>({
+   approved:true,
+   status:'approved'
+  })
+ });
+
+ assert.ok(
+  safeRetry.status>=400,
+  'Terminal review must deny a fresh safe verdict'
+ );
+
+ const safeBody=await safeRetry.json();
+
+ assert.notEqual(safeBody.published,true);
+ assert.equal(writes,writesBeforeRetry);
+ assert.equal(staged.size,0);
+ assert.equal(h.creates.length,0);
+
+ assert.equal(h.db.prepare(
+  'SELECT status FROM owner_review_requests WHERE request_id=?'
+ ).get(terminalReviewId).status,terminalStatus);
+
+ console.log(
+  'PASS: Fresh safe verdict cannot bypass '+terminalStatus
+ );
+}
+
+
+
+  const terminalBody=await terminalRetry.json();
+
+  assert.equal(
+   terminalBody.code,
+   'photo-owner-review-unavailable'
+  );
+
+  assert.notEqual(terminalBody.ownerReviewPending,true);
+  assert.equal(writes,writesBeforeRetry);
+  assert.equal(staged.size,0);
+  assert.equal(h.creates.length,0);
+
+  assert.equal(h.db.prepare(
+   'SELECT status FROM owner_review_requests WHERE request_id=?'
+  ).get(terminalReviewId).status,terminalStatus);
+ }
+
+});

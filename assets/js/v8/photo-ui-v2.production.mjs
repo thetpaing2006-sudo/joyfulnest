@@ -61,8 +61,12 @@ export function installProductionPhotoV2UI(){
   createPublication:()=>createV2Publication({client:runtime.client()}),
   shouldUseMemory:shouldUseProductionMemoryV2,
   moderationWarning:moderationWarningText,
-  error:(code,t=(en,my)=>en)=>code==='photo-moderation-rejected'?moderationWarningText('uncertain-content',t):
-   code==='photo-owner-review-unavailable'?t('This photo needs Owner review, which is not available for Photo V2 yet. It was not posted.','ဤဓာတ်ပုံသည် မိသားစုပိုင်ရှင်၏ စစ်ဆေးမှု လိုအပ်သော်လည်း Photo V2 တွင် မရရှိသေးပါ။ မတင်ထားပါ။'):
+  error:(code,t=(en,my)=>en)=>code==='photo-owner-review-pending'?t(
+   'This photo is awaiting Owner Review. Keep your draft and retry after approval.',
+   'ဤဓာတ်ပုံသည် မိသားစုပိုင်ရှင်၏ စစ်ဆေးမှုကို စောင့်ဆိုင်းနေပါသည်။ မူကြမ်းကို မဖျက်ဘဲ ခွင့်ပြုချက်ရရှိပါက ပြန်လည်တင်ပါ။'
+  ):
+  code==='photo-moderation-rejected'?moderationWarningText('uncertain-content',t):
+   code==='photo-owner-review-unavailable'?t('Owner Review is currently unavailable. This photo was not posted.','မိသားစုပိုင်ရှင်၏ စစ်ဆေးမှုကို လောလောဆယ် မရရှိနိုင်ပါ။ ဤဓာတ်ပုံကို မတင်ထားပါ။'):
    code==='photo-moderation-unavailable'?moderationWarningText('moderation-unavailable',t):
    code==='photo-v2-jpeg-only'?t('Choose JPEG photos for this uploader.','ဤနေရာတွင် JPEG ပုံများသာ ရွေးပါ။'):
    code==='photo-v2-primary-only'?t('Choose Family only for these photos.','ဤပုံများအတွက် မိသားစုဝင်များသာ ရွေးပါ။'):

@@ -288,10 +288,191 @@
  logout.onclick=async()=>{if(busy)return;busy=true;stop();try{await request("/auth/waiting/logout",{method:"POST"});location.href="/"}catch(e){busy=false;msg.textContent=e.message;schedule()}};
  if(initialData)show(initialData);else await check();if(invalid)msg.textContent=T("Account saved, but the invitation code was invalid. Try again.","အကောင့် သိမ်းပြီးပါပြီ။ ဖိတ်ကြားကုဒ် မှားနေ၍ ပြန်ထည့်ပါ။");
 }
- const settingsTabs=[["general","Family settings","မိသားစုဆက်တင်"],["members","Family members","မိသားစုဝင်များ"],["invitations","Add member","မိသားစုဝင် ထည့်ရန်"]];
- function normalizeSettingsTab(tab,role){if(role==="guest")return "general";return ["owner","family_admin"].includes(role)&&settingsTabs.some(x=>x[0]===tab)?tab:"general";}
- function selectSettingsTab(tab){const page=document.getElementById("familySettingsPage"),nav=document.getElementById("familySettingsTabs"),manage=["owner","family_admin"].includes(window.currentJoyfulnestUser?.role),guest=window.currentJoyfulnestUser?.role==="guest";tab=normalizeSettingsTab(tab,window.currentJoyfulnestUser?.role);page.dataset.settingsTab=tab;nav.replaceChildren();if(manage&&!guest)for(const [id,en,my] of settingsTabs){const b=E("button","auth-secondary",T(en,my));b.type="button";if(id===tab)b.setAttribute("aria-current","page");b.onclick=()=>window.openFamilySettings(id);nav.append(b)}page.scrollTop=0;if(!guest)document.getElementById("jnInvitationPanel")?.selectTab?.(tab)}
- window.JoyfulnestRegistration={waiting,selectSettingsTab,normalizeSettingsTab};
+ const settingsTabs=[["general","Family settings","မိသားစုဆက်တင်"],["members","Family members","မိသားစုဝင်များ"],["invitations","Add member","မိသားစုဝင် ထည့်ရန်"],["owner-review","Owner Review","ပိုင်ရှင် စစ်ဆေးရန်"]];
+ function normalizeSettingsTab(tab,role){if(tab==="owner-review")return role==="owner"?tab:"general";if(role==="guest")return "general";return ["owner","family_admin"].includes(role)&&settingsTabs.some(x=>x[0]===tab)?tab:"general";}
+ function selectSettingsTab(tab){const page=document.getElementById("familySettingsPage"),nav=document.getElementById("familySettingsTabs"),manage=["owner","family_admin"].includes(window.currentJoyfulnestUser?.role),guest=window.currentJoyfulnestUser?.role==="guest";tab=normalizeSettingsTab(tab,window.currentJoyfulnestUser?.role);page.dataset.settingsTab=tab;nav.replaceChildren();if(manage&&!guest)for(const [id,en,my] of settingsTabs){if(id==="owner-review"&&window.currentJoyfulnestUser?.role!=="owner")continue;const b=E("button","auth-secondary",T(en,my));b.type="button";if(id===tab)b.setAttribute("aria-current","page");b.onclick=()=>window.openFamilySettings(id);nav.append(b)}page.scrollTop=0;if(!guest)document.getElementById("jnInvitationPanel")?.selectTab?.(tab)}
+
+let ownerReviewEpoch=0;
+const ownerReviewPendingDecisions=new Map();
+let ownerReviewPreview=null;
+
+async function renderOwnerReview(tab){
+ ownerReviewPreview?.close();
+ ownerReviewPreview=null;
+ const epoch=++ownerReviewEpoch;
+ const page=document.getElementById("familySettingsPage");
+ const grid=page?.querySelector(".family-settings-grid");
+ const user=window.currentJoyfulnestUser;
+ const ownerId=user?.id;
+ const ownerFamilyId=user?.familyId;
+ document.getElementById("jnOwnerReviewCard")?.remove();
+
+ if(tab!=="owner-review"||user?.role!=="owner"||!grid)return;
+
+ const card=E("section","family-setting-card");
+ card.id="jnOwnerReviewCard";
+ const heading=E("h3","",T("Owner Review","ပိုင်ရှင် စစ်ဆေးရန်"));
+ const description=E("p","",T(
+  "Review photos before they are shared with your family.",
+  "မိသားစုနှင့် မျှဝေခြင်းမပြုမီ ဓာတ်ပုံများကို စစ်ဆေးပါ။"
+ ));
+ const refresh=E("button","auth-secondary",T("Refresh","ပြန်လည်ရယူရန်"));
+ refresh.type="button";
+ const status=E("p","",T("Loading reviews…","ရယူနေပါသည်…"));
+ status.setAttribute("role","status");
+ const list=E("div","");
+
+ card.append(heading,description,refresh,status,list);
+ grid.append(card);
+
+ const active=()=>epoch===ownerReviewEpoch&&
+  card.isConnected&&!page.hidden&&
+  page.dataset.settingsTab==="owner-review"&&
+  window.currentJoyfulnestUser?.role==="owner"&&
+  window.currentJoyfulnestUser?.id===ownerId&&
+  window.currentJoyfulnestUser?.familyId===ownerFamilyId;
+
+ refresh.onclick=()=>{if(active())void renderOwnerReview("owner-review");};
+ refresh.disabled=true;
+
+ try{
+  const {createOwnerReviewClient}=await import("./v8/owner-review-client.mjs");
+  if(!active())return;
+  const client=createOwnerReviewClient();
+  const requests=await client.list();
+  if(!active())return;
+
+  if(!requests.every(r=>r&&
+   typeof r.requestId==="string"&&
+   r.familyId===user.familyId&&
+   r.status==="pending"))
+   throw Error("invalid-review-list");
+
+  status.textContent=requests.length
+   ?T("Pending reviews: ","စစ်ဆေးရန်: ")+requests.length
+   :T("No pending reviews.","စစ်ဆေးရန် မရှိသေးပါ။");
+
+  const {createOwnerReviewPreview}=await import(
+   "./v8/owner-review-preview.mjs"
+  );
+  if(!active())return;
+
+  const preview=createOwnerReviewPreview({
+   client,
+   active,
+   translate:T,
+
+   onDecision:async(requestId,decision,decisionId)=>{
+    if(!active())
+     throw Error("owner-review-session-changed");
+
+    const expected=requests.find(
+     r=>r.requestId===requestId
+    );
+
+    if(!expected||
+       expected.familyId!==user.familyId||
+       expected.status!=="pending")
+     throw Error("owner-review-identity-mismatch");
+
+    const key=JSON.stringify([
+     ownerFamilyId,ownerId,requestId
+    ]);
+
+    const pending=ownerReviewPendingDecisions.get(key);
+
+    if(pending&&pending.decision!==decision)
+     throw Error("owner-review-unresolved-decision");
+
+    if(!pending&&ownerReviewPendingDecisions.size>=500)
+     throw Error("owner-review-recovery-capacity");
+
+    const stableId=pending?.decisionId||decisionId;
+
+    ownerReviewPendingDecisions.set(key,{
+     decision,decisionId:stableId
+    });
+
+    let result;
+
+    try{
+     result=await client.decide(
+      requestId,decision,stableId
+     );
+    }catch(error){
+     if(!active())throw error;
+
+     const current=await client.get(requestId);
+
+     if(!active()||
+        current.familyId!==ownerFamilyId||
+        current.requestId!==requestId||
+        current.status!==decision||
+        current.decisionId!==stableId)
+      throw error;
+
+     result={request:current,reused:true};
+    }
+
+    if(!active())
+     throw Error("owner-review-session-changed");
+
+    if(result.request.familyId!==user.familyId||
+       result.request.requestId!==expected.requestId||
+       result.request.status!==decision||
+       result.request.decisionId!==stableId)
+     throw Error("owner-review-decision-mismatch");
+
+    ownerReviewPendingDecisions.delete(key);
+
+    void renderOwnerReview("owner-review");
+
+    return {confirmed:true};
+   }
+  });
+
+  ownerReviewPreview=preview;
+
+  for(const review of requests){
+   const item=E("div","family-setting-card");
+   const title=E("strong","",T(
+    "Photo awaiting review",
+    "စစ်ဆေးရန် စောင့်ဆိုင်းနေသော ဓာတ်ပုံ"
+   ));
+   const destination=E("p","",
+    review.destination==="living-room"
+     ?T("Living Room","ဧည့်ခန်း")
+     :T("Family memories","မိသားစုအမှတ်တရများ")
+   );
+   const previewButton=E("button","auth-secondary",
+    T("Preview","ကြိုတင်ကြည့်ရန်"));
+   previewButton.type="button";
+   previewButton.onclick=()=>{
+    if(active())void preview.open(review.requestId);
+   };
+   item.append(title,destination,previewButton);
+   list.append(item);
+  }
+ }catch{
+  if(active())status.textContent=T(
+   "Owner Review is unavailable. Please retry.",
+   "စစ်ဆေးရန်စာရင်း ရယူ၍မရပါ။ ပြန်စမ်းပါ။"
+  );
+ }finally{
+  if(active())refresh.disabled=false;
+ }
+}
+
+window.JoyfulnestRegistration={
+ waiting,
+ normalizeSettingsTab,
+ selectSettingsTab(tab){
+  selectSettingsTab(tab);
+  const page=document.getElementById("familySettingsPage");
+  void renderOwnerReview(page?.dataset.settingsTab);
+ }
+};
+
  // Fixed version 6-L QR, byte mode; generated entirely on this device.
  function inviteQR(value){
   const bytes=new TextEncoder().encode(value);if(bytes.length>134)return null;

@@ -120,8 +120,6 @@ export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,dr
      const archive=p.drive.find(a=>a.role==='archive');
      check(archive&&/^[0-9a-f]{64}$/.test(archive.sha256),'invalid-publication-proof');
      const reviewInput={session:s,input,photoIndex,archiveSha256:archive.sha256,archiveBytes:archive.bytes.length,mimeType:archive.mime,manifestHash:plan.manifestHash,routeHash:await sha(new TextEncoder().encode(pinned),cryptoProvider),destination:m.destination,stagedBatchId:input.requestId,position:photoIndex};
-     const ownerProof=typeof ownerReviewApproval==='function'?await ownerReviewApproval(reviewInput):null;
-     if(ownerProof?.approved===true){ownerReviewProofs.set(photoIndex,ownerProof);continue;}
      let verdict=null;
      try{
       verdict=await approveArchive(
@@ -131,28 +129,44 @@ export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,dr
      }catch{}
      const approved=verdict===true||
       (verdict?.approved===true&&verdict?.status==='approved');
+     const reasons=new Set(['sexual-content','graphic-violence','child-protection','child-protection-review','uncertain-content','moderation-unavailable','unsupported-image','unsafe-content']);
+     const status=['blocked','review','unavailable'].includes(verdict?.status)?verdict.status:verdict===false?'review':'unavailable';
+     const reason=verdict===false?'uncertain-content':reasons.has(verdict?.reason)?verdict.reason:'moderation-unavailable';
+     const reviewEligible=status==='review'&&['uncertain-content','child-protection-review'].includes(reason);
+     let ownerProof={state:'absent'};
+     if(typeof ownerReviewApproval==='function'){
+      try{ownerProof=await ownerReviewApproval({...reviewInput,allowApproval:approved||reviewEligible});}catch{ownerProof=null;}
+     }
+     if(ownerProof?.approved===true&&(approved||reviewEligible)){
+      ownerReviewProofs.set(photoIndex,ownerProof);
+      continue;
+     }
+     if(ownerProof?.state!=='absent'){
+      const pending=ownerProof?.state==='pending'&&!!ownerProof.requestId&&(approved||reviewEligible);
+      throw Object.assign(new Error('archive-moderation-required'),{
+       code:'archive-moderation-required',photoIndex,
+       reason:approved||reviewEligible?'uncertain-content':reason,
+       moderationStatus:approved||reviewEligible?'review':status,
+       draftUnlockAllowed:false,
+       ...(pending?{ownerReviewRequestId:ownerProof.requestId}:{})
+      });
+     }
      if(!approved){
-      const reasons=new Set([
-       'sexual-content','graphic-violence',
-       'child-protection','child-protection-review',
-       'uncertain-content','moderation-unavailable',
-       'unsupported-image','unsafe-content'
-      ]);
-      const status=['blocked','review','unavailable'].includes(verdict?.status)?verdict.status:
-       verdict===false?'review':'unavailable';
-      const reason=verdict===false?'uncertain-content':
-       reasons.has(verdict?.reason)?verdict.reason:
-       'moderation-unavailable';
       // 7M.67C: unlock only after durable request retirement.
       let draftUnlockAllowed=false;
 
-      if(status==='review'&&typeof onOwnerReviewRequired==='function'){
+      if(reviewEligible&&typeof onOwnerReviewRequired==='function'){
        try{
         await gate();
-        const created=await onOwnerReviewRequired({...reviewInput,reason,moderationStatus:status});
+        const created=await onOwnerReviewRequired({
+         ...reviewInput,reason,moderationStatus:status,
+         reviewBytes:new Uint8Array(archive.bytes)
+        });
         if(created?.requestId)ownerReviewProofs.set(photoIndex,{...created,approved:false});
        }catch{}
-      }else if(typeof journal?.rejectUnstarted==='function'){
+      }
+      if(!ownerReviewProofs.get(photoIndex)?.requestId&&
+         typeof journal?.rejectUnstarted==='function'){
        try{
         await gate();
         draftUnlockAllowed=

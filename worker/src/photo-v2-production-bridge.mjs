@@ -1,3 +1,9 @@
+import {
+ inspectOwnerReviewState
+} from './secure-owner-review.mjs';
+
+import {runOwnerReviewStaging} from "./owner-review-staging-intents.mjs";
+import {assertOwnerReviewStagingAllowed} from "./secure-owner-review.mjs";
 import {metadataEditBindings} from './photo-v2-metadata-edit.mjs';
 import {persistPublishedMetadata} from './photo-v2-upload-metadata.mjs';
 import {readScopedPhotoV2Metadata} from './photo-v2-metadata-provider.mjs';
@@ -18,6 +24,7 @@ import {photoV2UiConfigured,photoV2UiCapability} from './photo-v2-ui-readiness.m
 import {createPhotoV2FolderProvisioner} from './photo-v2-folder-provision.mjs';
 import {createPhotoV2GeoReceipt,safePhotoV2GeoPlaces} from './photo-v2-geo-receipt.mjs';
 import {createOwnerReviewRequest,assertOwnerReviewApproval} from './secure-owner-review.mjs';
+import {createOwnerReviewStaging} from './owner-review-staging.mjs';
 export const PHOTO_V2_PRODUCTION_ORIGIN='https://joyfulnest.life';
 const BASE='/api/family/photo-v2/';
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
@@ -186,14 +193,134 @@ const activeFamilyId=familyId||session.family_id;
    enabled:true,env,familyId:activeFamilyId,journalNamespace:env.PHOTO_V2_JOURNAL,decrypt,oauthFetcher,driveRuntime,
     authorizeGuestAudience:async()=>false,publicationBody:body,
     approveArchive:async(bytes,mime)=>await approveArchive(photoV2ModerationJpeg(bytes,mime),'image/jpeg'),
-    onOwnerReviewRequired:async({session:reviewSession,input:reviewInput,photoIndex,reason,archiveSha256,archiveBytes,mimeType,manifestHash,routeHash,destination,stagedBatchId,position})=>{
+    onOwnerReviewRequired:env.OWNER_REVIEW_ENABLED!=='true'?null:async({session:reviewSession,input:reviewInput,photoIndex,reason,archiveSha256,archiveBytes,mimeType,manifestHash,routeHash,destination,stagedBatchId,position,reviewBytes})=>{
      const requestId=ownerReviewId(input.requestId,photoIndex),identity={destination:destination==='memory'?'photo-v2':'living-room',stagedBatchId,stagedPhotoId:'photo-'+photoIndex,position,archiveSha256,archiveBytes,mimeType,policyVersion:'photo-v2-moderation-v1',routeHash,manifestHash,payloadHash:await rejectionPayloadHash(input,body)};
-     const result=await createOwnerReviewRequest({db:env.DB,session:reviewSession,input:{requestId,...identity,moderationReason:reason},ttlMs:86400000});
-     return {requestId,identity,approved:false,created:result.created,reused:result.reused};
+     const staging=createOwnerReviewStaging(env.PHOTOS);
+
+     const reviewInputData={
+      requestId,...identity,moderationReason:reason
+     };
+
+     const guard=()=>assertOwnerReviewStagingAllowed({
+      db:env.DB,
+      session:reviewSession,
+      input:reviewInputData
+     });
+
+     await guard();
+
+     const mediaIdentity={
+      familyId:reviewSession.family_id,
+      requestId,
+      sha256:archiveSha256,
+      size:archiveBytes
+     };
+
+     const identityHash=Array.from(
+      new Uint8Array(await crypto.subtle.digest(
+       'SHA-256',
+       new TextEncoder().encode(JSON.stringify([
+        'owner-review-staging-v1',
+        reviewSession.family_id,
+        reviewSession.user_id,
+        reviewInputData
+       ]))
+      )),
+      b=>b.toString(16).padStart(2,'0')
+     ).join('');
+
+     const coordinated=await runOwnerReviewStaging({
+      db:env.DB,
+
+      identity:{
+       ...mediaIdentity,
+       requesterUserId:reviewSession.user_id,
+       identityHash
+      },
+
+      stage:async()=>{
+       await guard();
+       return staging.stage(mediaIdentity,reviewBytes);
+      },
+
+      attach:async()=>{
+       await guard();
+
+       const result=await createOwnerReviewRequest({
+        db:env.DB,
+        session:reviewSession,
+        input:reviewInputData,
+        ttlMs:86400000
+       });
+
+       const current=await guard();
+
+       if(current.existing!==true)
+        throw Error('review-attachment-not-verified');
+
+       return {
+        attached:true,
+        created:result.created,
+        reused:result.reused
+       };
+      },
+
+      replay:async()=>{
+       const current=await guard();
+
+       if(current.existing!==true)
+        throw Error('review-attachment-not-found');
+
+       const bytes=await staging.read(mediaIdentity);
+
+       if(!bytes)
+        throw Error('review-storage-not-verified');
+
+       const latest=await guard();
+
+       if(latest.existing!==true)
+        throw Error('review-attachment-not-found');
+
+       return {
+        verified:true,
+        attached:true,
+        created:false,
+        reused:true
+       };
+      }
+     });
+
+     return {
+      requestId,identity,approved:false,
+      created:coordinated.result.created,
+      reused:coordinated.result.reused
+     };
     },
-    ownerReviewApproval:async({session:reviewSession,photoIndex,archiveSha256,archiveBytes,mimeType,manifestHash,routeHash,destination,stagedBatchId,position,input:reviewInput})=>{
+    ownerReviewApproval:async({session:reviewSession,photoIndex,archiveSha256,archiveBytes,mimeType,manifestHash,routeHash,destination,stagedBatchId,position,input:reviewInput,allowApproval=true})=>{
      const requestId=ownerReviewId(reviewInput.requestId,photoIndex),identity={destination:destination==='memory'?'photo-v2':'living-room',stagedBatchId,stagedPhotoId:'photo-'+photoIndex,position,archiveSha256,archiveBytes,mimeType,policyVersion:'photo-v2-moderation-v1',routeHash,manifestHash,payloadHash:await rejectionPayloadHash(reviewInput,body)};
-     try{await assertOwnerReviewApproval({db:env.DB,session:reviewSession,requestId,identity});return {requestId,identity,approved:true};}catch{return null;}
+     const enabled=env.OWNER_REVIEW_ENABLED==='true';
+     const schema=await env.DB.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('owner_review_requests','owner_review_staging_intents')").bind().first();
+     if(!enabled&&schema?.n===0)return {state:'absent',approved:false};
+     if(schema?.n!==2)return {state:'invalid',approved:false};
+     const current=await inspectOwnerReviewState({db:env.DB,session:reviewSession,requestId});
+     if(current.state==='absent'){
+      const intent=await env.DB.prepare('SELECT request_id FROM owner_review_staging_intents WHERE request_id=?').bind(requestId).first();
+      return {state:intent?'invalid':'absent',approved:false};
+     }
+     if(!enabled||!allowApproval)return {state:'invalid',approved:false};
+     if(!['pending','approved'].includes(current.state))return {state:current.state,approved:false};
+     try{
+      if(current.state==='pending'){
+       const guard=await assertOwnerReviewStagingAllowed({db:env.DB,session:reviewSession,input:{requestId,...identity,moderationReason:'uncertain-content'}});
+       if(!guard.existing)return {state:'invalid',approved:false};
+      }else await assertOwnerReviewApproval({db:env.DB,session:reviewSession,requestId,identity});
+      const staging=createOwnerReviewStaging(env.PHOTOS);
+      const verified=await staging.read({familyId:reviewSession.family_id,requestId,sha256:archiveSha256,size:archiveBytes});
+      if(!verified)return {state:'invalid',approved:false};
+      const latest=await inspectOwnerReviewState({db:env.DB,session:reviewSession,requestId});
+      if(latest.state!==current.state)return {state:'invalid',approved:false};
+      return {requestId,identity,state:current.state,approved:current.state==='approved'};
+     }catch{return {state:'invalid',approved:false};}
     },
     publishVerified:proof=>publication.publishVerified(proof,{body})
    });
@@ -290,7 +417,16 @@ if(action==='save'){
    const moderationStatus=reason==='moderation-unavailable'?'unavailable':
     ['uncertain-content','child-protection-review'].includes(reason)?'review':'blocked';
    if(moderationStatus==='unavailable')return json({error:'Photo moderation is temporarily unavailable; the image was not published.',code:'photo-moderation-unavailable',photoIndex,reason,moderationStatus,draftUnlockAllowed:e?.draftUnlockAllowed===true},503);
-   if(moderationStatus==='review')return json({error:'This image is waiting for a same-family Owner Review decision; it remains private.',code:'photo-owner-review-pending',photoIndex,reason,moderationStatus,ownerReviewPending:true,...(e?.ownerReviewRequestId?{ownerReviewRequestId:e.ownerReviewRequestId}:{}),draftUnlockAllowed:e?.draftUnlockAllowed===true},202);
+   if(moderationStatus==='review'&&
+       (typeof e?.ownerReviewRequestId!=='string'||
+        !e.ownerReviewRequestId.trim()))
+     return json({
+      error:'Owner Review is temporarily unavailable; the image was not published.',
+      code:'photo-owner-review-unavailable',
+      photoIndex,reason,moderationStatus,
+      draftUnlockAllowed:e?.draftUnlockAllowed===true
+     },503);
+    if(moderationStatus==='review')return json({error:'This image is waiting for a same-family Owner Review decision; it remains private.',code:'photo-owner-review-pending',photoIndex,reason,moderationStatus,ownerReviewPending:true,...(e?.ownerReviewRequestId?{ownerReviewRequestId:e.ownerReviewRequestId}:{}),draftUnlockAllowed:e?.draftUnlockAllowed===true},202);
    return json({error:'Photo moderation rejected this image.',code:'photo-moderation-rejected',photoIndex,reason,moderationStatus,draftUnlockAllowed:e?.draftUnlockAllowed===true},422);
   }
   if(typeof code==='string'&&(code.startsWith('invalid-')||code.startsWith('wire-')||code==='unexpected-wire-part'))return json({error:'Invalid photo upload.'},400);
