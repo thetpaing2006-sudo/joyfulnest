@@ -3635,9 +3635,13 @@ function openUploadedMemoryAlbum(albumId){
    let runtime=window.JNPhotoV2UI;
    if(location.origin==="https://joyfulnest.life"){
     runtime=await ensureProductionPhotoUI();
-    if(runtime&&!(await runtime.capability(albumId)).reads)runtime=null;
+    if(runtime&&!(await runtime.capability(albumId,{refresh:true})).reads)runtime=null;
    }
-   if(!isActive()||!runtime&&new URLSearchParams(location.search).get("jngallery")!=="1")return;
+   if(!isActive())return;
+   if(!runtime&&new URLSearchParams(location.search).get("jngallery")!=="1"){
+    if(album.photoV2Count>0){const notice=document.createElement("p");notice.className="memory-empty-state";notice.textContent=homeText("Some photos could not be loaded. Tap to retry.","ဓာတ်ပုံအချို့ ရယူ၍မရပါ။ ပြန်ကြိုးစားပါ။");const retry=document.createElement("button");retry.type="button";retry.className="auth-secondary";retry.textContent=homeText("Retry","ပြန်ကြိုးစားရန်");retry.onclick=()=>{if(isActive())openUploadedMemoryAlbum(albumId);};notice.append(retry);anchor.append(notice);}
+    return;
+   }
    const m=await import("/assets/js/v8/hub-shared-gallery.mjs?v=stab003c");
    if(isActive())m.mountSharedAlbumGallery({anchor,albumId,isActive,v2Client:runtime?.client()});
   })().catch(()=>{});
@@ -4515,7 +4519,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       clearMemoryReviewJump();
       status.textContent=homeText("Memories saved successfully.","အမှတ်တရများ သိမ်းပြီးပါပြီ။");
       resetMemoryDrafts();settingsNotice(status.textContent);
-      if(runtime.mode==="production"){try{await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);}catch{}if(who!==runtime.identity())return;}
+      if(runtime.mode==="production"){try{await Promise.all([loadApprovedMemories({fresh:true}),loadMemoryAlbums()]);}catch{}if(who!==runtime.identity())return;}
       if(!editorStatus){button.disabled=false;closeMemoryComposer();}
       if(activeMemoryAlbumId===albumId){try{const gallery=await import("/assets/js/v8/hub-shared-gallery.mjs?v=stab003c");if(who===runtime.identity()&&activeMemoryAlbumId===albumId){gallery.unmountSharedAlbumGallery();openUploadedMemoryAlbum(albumId);}}catch{}}
     }catch(error){
