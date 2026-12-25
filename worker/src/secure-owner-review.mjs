@@ -119,7 +119,7 @@ export async function decideOwnerReview({db,session,requestId,decision,decisionI
  if(Date.parse(row.expires_at)<=clock()){await stmt(db,"UPDATE owner_review_requests SET status='expired' WHERE request_id=? AND family_id=? AND status='pending'",requestId,auth.family_id).run();throw Object.assign(Error('owner-review-expired'),{code:'owner-review-expired'});}
  const decidedAt=nowIso(clock);
  const r=await stmt(db,`UPDATE owner_review_requests SET status=?,decision_id=?,decision_hash=?,decided_by=?,decided_at=?
-  WHERE request_id=? AND family_id=? AND status='pending' AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')`,decision,decisionId,decisionHash,auth.user_id,decidedAt,requestId,auth.family_id).run();
+  WHERE request_id=? AND family_id=? AND status='pending' AND expires_at>?`,decision,decisionId,decisionHash,auth.user_id,decidedAt,requestId,auth.family_id,decidedAt).run();
  check(r?.meta?.changes===1,'owner-review-decision-race');
  return {reused:false,request:publicRow(await stmt(db,'SELECT * FROM owner_review_requests WHERE request_id=?',requestId).first())};
 }

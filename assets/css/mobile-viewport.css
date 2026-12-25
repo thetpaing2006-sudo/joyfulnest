@@ -736,3 +736,19 @@ html:root body .jn-lobby-card [hidden]{display:none!important}
  html:root body.jn-mobile-dock-active #familyHubPage :is(input,textarea,select){font-size:max(16px,1em)!important;scroll-margin-block:16px 100px}
  html:root body.jn-mobile-dock-active:has(#familyHubPage :is(input,textarea,[contenteditable="true"]):focus) #familyMobileNav{visibility:hidden!important}
 }
+
+/* JN-UI-001: preserve native approved mobile navigation and room ordering */
+.jn-ui001-mobile-weather{display:none}
+@media (max-width:760px), (pointer:coarse) and (max-width:900px){
+ html:root body .page-shell #dashboard:has(#familyHomePrivate:not([hidden])) .jn-ui001-mobile-weather:not([hidden]){display:flex!important;order:-1;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--jn-mobile-stroke);border-radius:16px;background:var(--jn-mobile-glass);min-width:0;box-sizing:border-box}
+ #dashboard .jn-ui001-mobile-weather .jn-ui001-weather-icon{font-size:28px;flex:none;color:var(--portal-accent,currentColor)}
+ #dashboard .jn-ui001-mobile-weather .jn-ui001-weather-copy{min-width:0;overflow-wrap:anywhere}
+ #dashboard .jn-ui001-mobile-weather h2{font-size:14px!important;line-height:1.5!important;margin:0 0 3px!important}
+ #dashboard .jn-ui001-mobile-weather p{font-size:12px!important;line-height:1.6!important;margin:0!important;opacity:.8}
+ html:root body .page-shell #dashboard:has(#familyHomePrivate:not([hidden])) .dashboard-heading h1{font-size:clamp(19px,5.2vw,23px)!important;overflow-wrap:anywhere}
+ html:root body .page-shell #dashboard:has(#familyHomePrivate:not([hidden])) .dashboard-heading p{font-size:11px!important;line-height:1.6!important}
+ html:root body .page-shell #dashboard:has(#familyHomePrivate:not([hidden])) #familyHomeContent{gap:14px!important}
+}
+
+/* Only suppress legacy dock while the authenticated approved Home is visible. */
+@media(max-width:1199px){html:root body:has(>iframe#jn-approved-home[style*="visibility: visible"]) #familyMobileNav{display:none!important}}

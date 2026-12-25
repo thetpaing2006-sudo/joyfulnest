@@ -1,0 +1,1598 @@
+/* JN-UI-004DE-R9: Unified Joyfulnest Liquid Crystal Glass Design System.
+ * Applies ONE cohesive theme, typography, surface material, form style, modal style,
+ * and persistent bottom navigation dock across Memories, Living Room, Rooms, Finance,
+ * Settings, and ALL popups/forms/dialogs — matching the approved Home 100%. */
+
+@font-face{
+  font-family:"JN Marcellus";
+  src:url("../v8/fonts/Marcellus-Regular.ttf") format("truetype");
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
+/* ---------- 1. Shared Semantic Design Tokens (Single Source of Truth) ----------
+ * Default Light: Warm Cream Daylight (#eee9df)
+ * Default Dark:  Slate Night (#171C24)
+ * Respects selectable alternative palettes from portal-appearance.js (--dark-* / --light-*). */
+:root,
+html[data-jn-unified-theme="daylight"]{
+  --jn-u-bg:var(--light-paper,#eee9df);
+  --jn-u-bg-deep:#e4ded2;
+  --jn-u-surface:var(--light-surface,#f7f3eb);
+  --jn-u-surface-solid:var(--light-surface,#f7f3eb);
+  --jn-u-elevated:#fffdf8;
+  --jn-u-popover-bg:rgba(247,243,235,.97);
+  --jn-u-glow:rgba(216,196,155,.26);
+  --jn-u-ink:var(--light-ink,#2a3634);
+  --jn-u-ink-secondary:#424f4c;
+  --jn-u-muted:var(--light-muted,#626e6b);
+  --jn-u-gold:var(--light-gold,#b69557);
+  --jn-u-gold-ink:#7c5f28;
+  --jn-u-glass:linear-gradient(155deg,rgba(255,253,248,.66),rgba(244,240,232,.44));
+  --jn-u-glass-strong:linear-gradient(155deg,rgba(255,253,248,.88),rgba(244,240,232,.76));
+  --jn-u-glass-soft:rgba(255,253,248,.52);
+  --jn-u-rim:rgba(255,255,255,.68);
+  --jn-u-border:rgba(42,54,52,.15);
+  --jn-u-line:rgba(42,54,52,.13);
+  --jn-u-blur:24px;
+  --jn-u-highlight:inset 0 1px 0 rgba(255,255,255,.80),inset 0 -1px 0 rgba(255,255,255,.20);
+  --jn-u-shadow:0 16px 40px rgba(24,39,31,.09);
+  --jn-u-dialog-shadow:0 32px 84px rgba(24,39,31,.22),0 8px 24px rgba(24,39,31,.08);
+  --jn-u-backdrop:rgba(24,35,31,.26);
+  --jn-u-cta-bg:linear-gradient(155deg,rgba(182,149,87,.24),rgba(182,149,87,.12));
+  --jn-u-cta-border:rgba(182,149,87,.48);
+  --jn-u-btn-soft:rgba(42,54,52,.07);
+  --jn-u-input-bg:rgba(255,253,248,.82);
+  --jn-u-placeholder:#6c7672;
+  /* Semantic status tokens (Light) */
+  --jn-u-success:#206a4d;
+  --jn-u-success-bg:rgba(32,106,77,.12);
+  --jn-u-warning:#8f5e16;
+  --jn-u-warning-bg:rgba(182,130,38,.14);
+  --jn-u-danger:#a1353a;
+  --jn-u-danger-bg:rgba(161,53,58,.10);
+  --jn-u-info:#2b5d7a;
+  --jn-u-info-bg:rgba(43,93,122,.11);
+  --jn-u-serif:"JN Marcellus","Marcellus","DM Serif Display","JN Pauklay",Georgia,serif;
+  --jn-u-sans:"JN Manrope","DM Sans","JN Pauklay",system-ui,sans-serif;
+  --jn-u-mm:"JN Pauklay","MyanmarPauklay","Noto Serif Myanmar",sans-serif;
+  /* Map legacy CSS variables onto canonical semantic tokens */
+  --jn-paper:var(--jn-u-bg);
+  --jn-cream:var(--jn-u-surface);
+  --jn-paper-deep:var(--jn-u-bg-deep);
+  --jn-ink:var(--jn-u-ink);
+  --jn-muted-ink:var(--jn-u-muted);
+  --jn-line:var(--jn-u-line);
+  --jn-moss:var(--jn-u-gold);
+  --portal-accent:var(--jn-u-gold);
+  --portal-on-accent:#fffdf8;
+  --portal-gold:var(--jn-u-gold);
+  --jn-mobile-glass:rgba(255,253,248,.62);
+  --jn-mobile-stroke:rgba(255,255,255,.64);
+  --bg:var(--jn-u-bg);
+  --surface:var(--jn-u-surface);
+  --surface-soft:rgba(255,252,246,.56);
+  --ink:var(--jn-u-ink);
+  --muted:var(--jn-u-muted);
+  --sage:#9ea89e;
+  --sage-deep:var(--jn-u-gold-ink);
+  --gold:var(--jn-u-gold);
+  --line:var(--jn-u-line);
+  --journal-paper:var(--jn-u-bg);
+  --journal-card:var(--jn-u-surface);
+  --journal-ink:var(--jn-u-ink);
+  --journal-muted:var(--jn-u-muted);
+  color-scheme:light;
+}
+html[data-jn-unified-theme="morning"]{
+  --jn-u-bg:#f1eee4;
+  --jn-u-bg-deep:#e7e2d7;
+  --jn-u-gold:#ae915d;
+}
+html[data-jn-unified-theme="twilight"]{
+  --jn-u-bg:#dedbd5;
+  --jn-u-bg-deep:#c9cbc8;
+  --jn-u-gold:#a9824b;
+}
+/* Override legacy server default "forest" (#202a26 green) -> exact approved Home Slate Night (#171C24).
+ * Alternative palettes selected in Settings (midnight, cocoa, plum, navy, etc.) remain untouched! */
+html:root[data-theme="dark"]:not([data-dark-palette]),
+html:root[data-theme="dark"][data-dark-palette="forest"],
+html:root[data-theme="night"]:not([data-dark-palette]),
+html:root[data-theme="night"][data-dark-palette="forest"],
+html:root[data-jn-unified-theme="night"]:not([data-dark-palette]),
+html:root[data-jn-unified-theme="night"][data-dark-palette="forest"]{
+  --dark-paper:#171C24!important;
+  --dark-surface:#252D38!important;
+  --dark-raised:#303A48!important;
+  --dark-ink:#E8E3D7!important;
+  --dark-muted:#A5AFBE!important;
+  --dark-line:rgba(223,233,245,.13)!important;
+  --dark-accent:#d0ae69!important;
+  --dark-on-accent:#11151C!important;
+  --dark-gold:#d0ae69!important;
+  --dark-moss:#8ea0b2!important;
+}
+/* ALL dark modes unconditionally get dark semantic tokens & Liquid Crystal Glass — NEVER fall back to light cream! */
+html:root[data-theme="dark"],
+html:root[data-theme="night"],
+html:root[data-jn-unified-theme="night"]{
+  --jn-u-bg:var(--dark-paper,#171C24)!important;
+  --jn-u-bg-deep:#11151C!important;
+  --jn-u-surface:var(--dark-surface,#252D38)!important;
+  --jn-u-surface-solid:var(--dark-paper,#171C24)!important;
+  --jn-u-elevated:var(--dark-raised,#303A48)!important;
+  --jn-u-popover-bg:rgba(23,28,36,.97)!important;
+  --jn-u-glow:transparent!important;
+  --jn-u-ink:var(--dark-ink,#E8E3D7)!important;
+  --jn-u-ink-secondary:#C3CBD5!important;
+  --jn-u-muted:var(--dark-muted,#A5AFBE)!important;
+  --jn-u-gold:var(--dark-gold,#d0ae69)!important;
+  --jn-u-gold-ink:#d9c08b!important;
+  --jn-u-glass:linear-gradient(155deg,rgba(37,45,56,.78),rgba(23,28,36,.68))!important;
+  --jn-u-glass-strong:linear-gradient(155deg,rgba(37,45,56,.90),rgba(23,28,36,.84))!important;
+  --jn-u-glass-soft:rgba(48,58,72,.52)!important;
+  --jn-u-rim:rgba(223,239,250,.15)!important;
+  --jn-u-border:rgba(223,239,250,.14)!important;
+  --jn-u-line:rgba(223,233,245,.12)!important;
+  --jn-u-blur:24px;
+  --jn-u-highlight:inset 0 1px 0 rgba(233,246,255,.12),inset 0 -1px 0 rgba(255,255,255,.03)!important;
+  --jn-u-shadow:0 24px 70px rgba(0,0,0,.26)!important;
+  --jn-u-dialog-shadow:0 34px 90px rgba(0,0,0,.46),0 10px 30px rgba(0,0,0,.24)!important;
+  --jn-u-backdrop:rgba(10,14,20,.58)!important;
+  --jn-u-cta-bg:linear-gradient(155deg,rgba(208,174,105,.24),rgba(208,174,105,.12))!important;
+  --jn-u-cta-border:rgba(208,174,105,.46)!important;
+  --jn-u-btn-soft:rgba(48,58,72,.65)!important;
+  --jn-u-input-bg:rgba(17,21,28,.72)!important;
+  --jn-u-placeholder:#8d98a8!important;
+  /* Semantic status tokens (Dark) */
+  --jn-u-success:#8ad1ae;
+  --jn-u-success-bg:rgba(72,176,128,.16);
+  --jn-u-warning:#e5c185;
+  --jn-u-warning-bg:rgba(208,174,105,.16);
+  --jn-u-danger:#f09696;
+  --jn-u-danger-bg:rgba(208,96,96,.16);
+  --jn-u-info:#98c4e0;
+  --jn-u-info-bg:rgba(110,164,200,.16);
+  /* Map legacy CSS variables onto canonical semantic tokens */
+  --jn-paper:var(--jn-u-bg)!important;
+  --jn-cream:var(--jn-u-surface)!important;
+  --jn-paper-deep:var(--jn-u-bg-deep)!important;
+  --jn-ink:var(--jn-u-ink)!important;
+  --jn-muted-ink:var(--jn-u-muted)!important;
+  --jn-line:var(--jn-u-line)!important;
+  --jn-moss:var(--jn-u-gold)!important;
+  --portal-accent:var(--jn-u-gold)!important;
+  --portal-on-accent:#11151C!important;
+  --portal-gold:var(--jn-u-gold)!important;
+  --jn-mobile-glass:rgba(37,45,56,.78)!important;
+  --jn-mobile-stroke:rgba(223,239,250,.15)!important;
+  --bg:var(--jn-u-bg)!important;
+  --surface:var(--jn-u-surface)!important;
+  --surface-soft:rgba(48,58,72,.65)!important;
+  --ink:var(--jn-u-ink)!important;
+  --muted:var(--jn-u-muted)!important;
+  --sage:#8ea0b2!important;
+  --sage-deep:var(--jn-u-gold)!important;
+  --terracotta:var(--jn-u-gold)!important;
+  --gold:var(--jn-u-gold)!important;
+  --line:var(--jn-u-line)!important;
+  --journal-paper:var(--jn-u-bg)!important;
+  --journal-card:var(--jn-u-surface)!important;
+  --journal-ink:var(--jn-u-ink)!important;
+  --journal-muted:var(--jn-u-muted)!important;
+  color-scheme:dark;
+}
+/* Beat #memoriesPage scoped --journal-paper:#1b2821 / --journal-card:#29382f in styles.css:3563 */
+html:root[data-theme="dark"] #memoriesPage,
+html:root[data-jn-unified-theme="night"] #memoriesPage{
+  --journal-paper:var(--jn-u-bg)!important;
+  --journal-card:var(--jn-u-surface)!important;
+  --journal-ink:var(--jn-u-ink)!important;
+  --journal-muted:var(--jn-u-muted)!important;
+}
+/* Eliminate ALL remaining hardcoded forest-green section surfaces in styles.css / archive-story.css / manus-album-portal.css */
+/* Keep Public Landing (#publicContent) layout intact; apply matching Slate Night colors only */
+html:root[data-theme="dark"] body #publicContent :is(.public-hero,.about-section,.welcome-strip,.feature-card,.jn-value-preview article,#install-joyfulnest),
+html:root[data-jn-unified-theme="night"] body #publicContent :is(.public-hero,.about-section,.welcome-strip,.feature-card,.jn-value-preview article,#install-joyfulnest){
+  background:linear-gradient(155deg,rgba(37,45,56,.74),rgba(23,28,36,.64))!important;
+  border-color:rgba(223,239,250,.15)!important;
+  color:#E8E3D7!important;
+}
+html:root[data-theme="dark"] body #publicContent .jn-landing-join,
+html:root[data-jn-unified-theme="night"] body #publicContent .jn-landing-join{
+  background:linear-gradient(155deg,rgba(208,174,105,.28),rgba(208,174,105,.16))!important;
+  border:1px solid rgba(208,174,105,.52)!important;
+  color:#e8e3d7!important;
+}
+html:root[data-theme="dark"] body #publicContent .footer,
+html:root[data-jn-unified-theme="night"] body #publicContent .footer{
+  background:transparent!important;
+  color:#acb3ab!important;
+  border-top-color:rgba(223,239,250,.14)!important;
+}
+html:root[data-theme="dark"] body #publicContent .jn-landing-login,
+html:root[data-jn-unified-theme="night"] body #publicContent .jn-landing-login{
+  background:rgba(37,45,56,.72)!important;
+  border-color:rgba(223,239,250,.18)!important;
+  color:#E8E3D7!important;
+}
+html[data-theme="dark"] body #loginPage .submit-button,
+html[data-jn-unified-theme="night"] body #loginPage .submit-button{
+  background:linear-gradient(155deg,rgba(208,174,105,.24),rgba(208,174,105,.12))!important;
+  border:1px solid rgba(208,174,105,.46)!important;
+  color:#e8e3d7!important;
+}
+html[data-theme="dark"] body .memories-hero,
+html[data-jn-unified-theme="night"] body .memories-hero{
+  background:#171C24!important;
+}
+html:root[data-theme="dark"] body #memoriesPage :is(.memory-album-library-intro,.memory-album-library .memory-uploaded-album-card,.memory-album-spotlight,.memory-album-photo-view,.memory-video-card,#memoryAlbumDetailGallery .memory-photo-card),
+html:root[data-jn-unified-theme="night"] body #memoriesPage :is(.memory-album-library-intro,.memory-album-library .memory-uploaded-album-card,.memory-album-spotlight,.memory-album-photo-view,.memory-video-card,#memoryAlbumDetailGallery .memory-photo-card){
+  background:linear-gradient(155deg,rgba(37,45,56,.78),rgba(23,28,36,.68))!important;
+  border-color:rgba(223,239,250,.15)!important;
+}
+html:root[data-theme="dark"] body #memoriesPage .memory-album-cover,
+html:root[data-jn-unified-theme="night"] body #memoriesPage .memory-album-cover{
+  background:linear-gradient(135deg,#303A48,#171C24)!important;
+}
+html:root[data-theme="dark"] body #memoriesPage :is(.memory-grid-switch button.is-active,.memory-navigation .memories-tab.is-active,.memory-album-story-actions .memory-album-view-album),
+html:root[data-jn-unified-theme="night"] body #memoriesPage :is(.memory-grid-switch button.is-active,.memory-navigation .memories-tab.is-active,.memory-album-story-actions .memory-album-view-album){
+  background:linear-gradient(155deg,rgba(208,174,105,.24),rgba(208,174,105,.12))!important;
+  border-color:rgba(208,174,105,.46)!important;
+  color:#e8e3d7!important;
+}
+
+/* ---------- 2. Global App Canvas on ALL pages (matches Home's pure Slate Night #171C24) ---------- */
+html[data-theme="dark"],
+html[data-theme="dark"] body,
+html[data-jn-unified-theme="night"],
+html[data-jn-unified-theme="night"] body,
+html:root body #loginPage:not([hidden]),
+html:root body #publicContent:not([hidden]){
+  background:var(--jn-u-bg)!important;
+  color:var(--jn-u-ink)!important;
+  font-family:var(--jn-u-sans);
+}
+html[data-theme="light"],
+html[data-theme="light"] body,
+html[data-jn-unified-theme="daylight"],
+html[data-jn-unified-theme="daylight"] body{
+  background:radial-gradient(circle at 86% 0%,var(--jn-u-glow),transparent 42%),var(--jn-u-bg)!important;
+  color:var(--jn-u-ink)!important;
+  font-family:var(--jn-u-sans);
+}
+/* Login Page follows the authoritative active theme (Warm Cream Daylight or Slate Night) — no forced mixed surface */
+html:root body .page-shell,
+html:root body .page-shell :is(#memoriesPage,#familyHubPage,#familyRoomPage,#familyFinancePage,#familySettingsPage):not([hidden]),
+html:root body .page-shell #memoriesPage .memories-content{
+  background:transparent!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+html:root body .page-shell :is(#familyRoomPage,#familyFinancePage):not([hidden]){
+  overflow-x:clip!important;
+  min-width:0!important;
+}
+html:root body .page-shell #familyFinancePage .family-finance-embed-shell,
+html:root body .page-shell #familyFinancePage iframe{
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+
+/* ---------- 2b. Unified Login Page (#loginPage) & Public Landing (#publicContent) — color-only alignment ---------- */
+html:root body #loginPage .login-top-controls{gap:8px!important;align-items:center!important}
+html:root body #loginPage :is(.login-theme-button,.language-switch,.back-to-site){
+  border-radius:999px!important;
+  background:var(--jn-u-glass)!important;
+  backdrop-filter:blur(22px) saturate(170%)!important;-webkit-backdrop-filter:blur(22px) saturate(170%)!important;
+  border:1px solid var(--jn-u-rim)!important;
+  box-shadow:var(--jn-u-highlight),0 4px 14px rgba(0,0,0,.08)!important;
+  color:var(--jn-u-ink)!important;
+}
+html:root body #loginPage .language-button.active{
+  background:var(--jn-u-cta-bg)!important;
+  border-color:var(--jn-u-cta-border)!important;
+  color:var(--jn-u-ink)!important;
+  border-radius:999px!important;
+}
+html:root body #publicContent :is(.theme-button,.language-switch,.nav-login,.jn-header-policy){
+  color:var(--jn-u-ink)!important;
+  border-color:var(--jn-u-rim)!important;
+}
+html:root body #publicContent .language-button.active{
+  color:var(--jn-u-ink)!important;
+}
+html:root body #publicContent .topbar{
+  background:color-mix(in srgb,var(--jn-u-bg) 88%,transparent)!important;
+  border-color:var(--jn-u-rim)!important;
+}
+html:root body #loginPage .login-intro :is(h2,em){
+  font-family:var(--jn-u-serif)!important;font-weight:400!important;color:var(--jn-u-ink)!important;
+}
+html:root body #loginPage .login-intro .section-kicker,
+html:root body #loginPage .login-card .card-kicker{
+  color:var(--jn-u-gold-ink)!important;letter-spacing:.14em!important;
+}
+html:root body #loginPage .login-intro p:not(.section-kicker),
+html:root body #loginPage .login-card .card-subtitle,
+html:root body #loginPage .login-card label,
+html:root body #loginPage .login-card .form-meta a{
+  color:var(--jn-u-muted)!important;
+}
+html:root body #loginPage .login-card{
+  background:var(--jn-u-glass-strong)!important;
+  backdrop-filter:blur(30px) saturate(175%)!important;-webkit-backdrop-filter:blur(30px) saturate(175%)!important;
+  border:1px solid var(--jn-u-rim)!important;
+  box-shadow:var(--jn-u-dialog-shadow),var(--jn-u-highlight)!important;
+  border-radius:24px!important;
+  color:var(--jn-u-ink)!important;
+}
+html:root body #loginPage .login-card h2{
+  font-family:var(--jn-u-serif)!important;font-weight:400!important;color:var(--jn-u-ink)!important;
+}
+html:lang(my) body #loginPage .login-card h2{
+  font-family:var(--jn-u-mm)!important;line-height:1.5!important;
+}
+html:root body #loginPage .login-card :is(#email,#password,input[type="text"],input[type="email"],input[type="password"]){
+  background:var(--jn-u-input-bg)!important;
+  border:1px solid var(--jn-u-line)!important;
+  border-radius:12px!important;
+  color:var(--jn-u-ink)!important;
+  box-shadow:none!important;
+}
+html:root body #loginPage .login-card :is(#email,#password):focus{
+  border-color:var(--jn-u-gold)!important;
+}
+html:root body #loginPage .login-card .show-password{
+  color:var(--jn-u-muted)!important;background:transparent!important;border:0!important;
+}
+html:root body #loginPage .login-card .submit-button{
+  border-radius:999px!important;min-height:46px!important;
+  background:var(--jn-u-cta-bg)!important;
+  border:1px solid var(--jn-u-cta-border)!important;
+  color:var(--jn-u-ink)!important;
+  box-shadow:var(--jn-u-highlight),0 8px 22px rgba(0,0,0,.14)!important;
+  font-weight:600!important;
+}
+html:root body #loginPage .login-card :is(.auth-secondary,.auth-google){
+  border-radius:999px!important;min-height:44px!important;
+  background:var(--jn-u-glass-soft)!important;
+  border:1px solid var(--jn-u-rim)!important;
+  color:var(--jn-u-ink)!important;
+  box-shadow:var(--jn-u-highlight)!important;
+}
+/* Ensure #publicContent cards/text stay crisp with proper contrast in both Dark & Light mode */
+html:root[data-theme="dark"] body #publicContent :is(h1,h2,h3,strong,a:not(.jn-landing-join)),
+html:root[data-jn-unified-theme="night"] body #publicContent :is(h1,h2,h3,strong,a:not(.jn-landing-join)){
+  color:#e8e3d7!important;
+}
+html:root[data-theme="dark"] body #publicContent :is(p,small,.intro,.brand-line),
+html:root[data-jn-unified-theme="night"] body #publicContent :is(p,small,.intro,.brand-line){
+  color:#acb3ab!important;
+}
+html:root:not([data-theme="dark"]):not([data-jn-unified-theme="night"]) body #publicContent :is(.public-hero,.feature-card,.about-section,.welcome-strip,.jn-value-preview article,#install-joyfulnest){
+  color:#2a3634!important;
+}
+/* Reserve dock space at the END of scrollable inner content (never a clipping band on #memoriesPage). */
+html:root body.jn-unified-dock-visible .page-shell :is(#memoriesPage,#familyHubPage,#familyFinancePage):not([hidden]){
+  padding-bottom:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+/* Reserve dock space ONLY on Mobile/Tablet (<=1023px); Desktop has full top header nav and ZERO bottom dock */
+@media(max-width:1023px){
+  html:root body.jn-unified-dock-visible .page-shell #memoriesPage .memories-content,
+  html:root body.jn-unified-dock-visible .page-shell #familyHubPage .hub-feed,
+  html:root body.jn-unified-dock-visible .page-shell #familyFinancePage .family-finance-embed-shell,
+  html:root body.jn-unified-dock-visible .page-shell :is(#familyRoomPage,#familySettingsPage):not([hidden]){
+    padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))!important;
+  }
+}
+@media(min-width:1024px){
+  #jn-unified-dock{display:none!important}
+  html:root body.jn-unified-topbar-visible .page-shell :is(#memoriesPage .memories-content,#familyHubPage .hub-feed,#familyFinancePage .family-finance-embed-shell,#familyRoomPage,#familySettingsPage){
+    padding-bottom:48px!important;
+  }
+}
+html:root body.jn-unified-dock-visible .page-shell #memoriesPage .memories-albums-view{
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+
+/* ---------- 3. Persistent Shared Navigation Dock (Mobile, Tablet & Desktop inner pages) ---------- */
+html:root body.jn-mobile-dock-active.jn-unified-dock-visible #familyMobileNav:not([hidden]),
+html:root body.jn-unified-dock-visible #familyMobileNav,
+html:root body.jn-unified-dock-visible #familyFloatingNav,
+html:root body.jn-unified-topbar-visible #familyFloatingNav,
+html:root body.jn-unified-topbar-visible #familyMobileNav{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+html:root body:has(dialog[open],.memory-lightbox:not([hidden]),#memoryUploadNote:not([hidden]),#memory-book-modal:not([hidden]),#driveConnectOverlay:not([hidden]),#memoryAlbumEditor:not([hidden])) #jn-unified-dock{
+  display:none!important;
+}
+#jn-unified-dock{
+  position:fixed;z-index:1200;left:50%;transform:translateX(-50%);
+  bottom:calc(14px + env(safe-area-inset-bottom,0px));
+  width:min(380px,calc(100vw - 28px));
+  padding:5px;border-radius:30px;box-sizing:border-box;
+  background:var(--jn-u-glass);
+  backdrop-filter:blur(24px) saturate(170%);
+  -webkit-backdrop-filter:blur(24px) saturate(170%);
+  border:1px solid var(--jn-u-rim);
+  box-shadow:var(--jn-u-dialog-shadow),var(--jn-u-highlight);
+  color:var(--jn-u-ink);
+}
+#jn-unified-dock[hidden]{display:none!important}
+#jn-unified-dock .jn-ud-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#jn-unified-dock .jn-ud-bar button{
+  appearance:none;border:1px solid transparent;background:transparent;color:var(--jn-u-muted);
+  height:52px;border-radius:24px;display:inline-grid;place-items:center;
+  position:relative;cursor:pointer;padding:0;
+  transition:color 160ms ease,background 160ms ease,border-color 160ms ease;
+}
+#jn-unified-dock .jn-ud-bar button svg{width:24px;height:24px}
+#jn-unified-dock .jn-ud-bar button.is-active{
+  color:var(--jn-u-gold-ink);
+  background:color-mix(in srgb,var(--jn-u-gold) 16%,rgba(255,255,255,.18));
+  border-color:color-mix(in srgb,var(--jn-u-gold) 28%,rgba(255,255,255,.22));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+}
+html[data-jn-unified-theme="night"] #jn-unified-dock .jn-ud-bar button.is-active{
+  color:var(--jn-u-gold);
+  background:rgba(208,174,105,.16);
+  border-color:rgba(208,174,105,.28);
+}
+/* Identical crisp glowing gold ring when ANY dock popup (Memories / Rooms / Notifications) is open */
+#jn-unified-dock .jn-ud-bar button.is-open,
+#jn-unified-dock .jn-ud-bar button[aria-expanded="true"]{
+  background:transparent!important;
+  color:var(--jn-u-gold-ink)!important;
+  border:1px solid color-mix(in srgb,var(--jn-u-gold) 48%,rgba(255,255,255,.16))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16)!important;
+  outline:none!important;
+}
+html[data-jn-unified-theme="night"] #jn-unified-dock .jn-ud-bar button.is-open,
+html[data-jn-unified-theme="night"] #jn-unified-dock .jn-ud-bar button[aria-expanded="true"]{
+  color:var(--jn-u-gold)!important;
+}
+#jn-unified-dock [data-key="notifications"][data-unread="true"]::after{
+  content:"";position:absolute;top:11px;left:calc(50% + 9px);
+  width:7px;height:7px;border-radius:50%;background:var(--jn-u-gold);
+  border:1.5px solid var(--jn-u-bg-deep);
+}
+/* Seamless merged capsule — matches Home's #jn-mobile-dock (no nested inner box border!) */
+#jn-unified-dock .jn-ud-slider{
+  margin:0 4px 6px;padding:6px 4px 10px;border-radius:0;
+  background:transparent;
+  border:0;border-bottom:1px solid var(--jn-u-line);
+  box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+html[data-jn-unified-theme="night"] #jn-unified-dock .jn-ud-slider,
+html[data-theme="dark"] #jn-unified-dock .jn-ud-slider{
+  background:transparent;
+}
+#jn-unified-dock .jn-ud-slider[hidden]{display:none!important}
+#jn-unified-dock .jn-ud-track{
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;
+}
+#jn-unified-dock .jn-ud-track button{
+  appearance:none;border:0;background:transparent;color:var(--jn-u-ink);
+  display:grid;justify-items:center;align-content:center;gap:5px;
+  padding:9px 4px;border-radius:14px;cursor:pointer;font-size:10.5px;line-height:1.25;
+  position:relative;min-width:0;
+}
+#jn-unified-dock .jn-ud-track button:not(:last-child)::after{
+  content:"";position:absolute;right:0;top:18%;bottom:18%;width:1px;
+  background:var(--jn-u-line);pointer-events:none;
+}
+#jn-unified-dock .jn-ud-track button:hover,#jn-unified-dock .jn-ud-track button:focus-visible{
+  background:color-mix(in srgb,var(--jn-u-gold) 14%,transparent);
+}
+#jn-unified-dock .jn-ud-track button svg{width:20px;height:20px;color:var(--jn-u-gold-ink)}
+html[data-jn-unified-theme="night"] #jn-unified-dock .jn-ud-track button svg{color:var(--jn-u-gold)}
+#jn-unified-dock .jn-ud-track button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
+/* R27: Notifications merged INSIDE #jn-unified-dock .jn-ud-slider — exact same glass shell as Memories & Rooms! */
+#jn-unified-dock .jn-ud-slider[data-group="notifications"] .jn-ud-track{display:block}
+#jn-unified-dock .jn-ud-notif-wrap{display:flex;flex-direction:column;gap:4px;padding:6px 10px 4px;width:100%;box-sizing:border-box}
+#jn-unified-dock .jn-ud-notif-head{
+  font-size:14px;font-weight:500;color:var(--jn-u-ink);padding:2px 2px 8px;
+  border-bottom:1px solid var(--jn-u-line);text-align:left;
+}
+#jn-unified-dock .jn-ud-notif-list{
+  display:flex;flex-direction:column-reverse;gap:0;max-height:368px;overflow-y:auto;
+  scrollbar-width:none;padding:2px 0;
+}
+#jn-unified-dock .jn-ud-notif-list::-webkit-scrollbar{display:none}
+#jn-unified-dock .jn-ud-notif-list.jn-notif-fade-top{
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.35) 9%,#000 22%,#000 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.35) 9%,#000 22%,#000 100%);
+}
+#jn-unified-dock .jn-ud-notif-list.jn-notif-fade-bottom{
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 78%,rgba(0,0,0,.35) 91%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 78%,rgba(0,0,0,.35) 91%,transparent 100%);
+}
+#jn-unified-dock .jn-ud-notif-list.jn-notif-fade-top.jn-notif-fade-bottom{
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.35) 9%,#000 22%,#000 78%,rgba(0,0,0,.35) 91%,transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.35) 9%,#000 22%,#000 78%,rgba(0,0,0,.35) 91%,transparent 100%);
+}
+#jn-unified-dock .jn-ud-notif-row{
+  display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--jn-u-line);
+  border-radius:0;background:transparent;box-shadow:none;padding:10px 4px;
+  font-size:12.5px;line-height:1.55;color:var(--jn-u-ink);opacity:1;font-weight:400;cursor:pointer;
+}
+#jn-unified-dock .jn-ud-notif-row:first-child{border-bottom:0}
+#jn-unified-dock .jn-ud-notif-empty{margin:14px 4px;font-size:12.5px;color:var(--jn-u-muted);text-align:center}
+
+/* ---------- 4. Persistent Unified Top Bar (pixel-identical twin to Home's #site-header) ---------- */
+#jn-unified-topbar{
+  position:sticky;top:12px;z-index:1350;
+  width:min(calc(100% - 28px),1732px);min-height:54px;
+  margin:12px auto 6px;padding:6px 10px 6px 14px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;
+  border-radius:18px;box-sizing:border-box;
+  background:var(--jn-u-glass);
+  backdrop-filter:blur(24px) saturate(172%);
+  -webkit-backdrop-filter:blur(24px) saturate(172%);
+  border:1px solid var(--jn-u-rim);
+  box-shadow:var(--jn-u-shadow),var(--jn-u-highlight);
+  color:var(--jn-u-ink);
+}
+#jn-unified-topbar[hidden]{display:none!important}
+html:root body:has(dialog[open],.memory-lightbox:not([hidden]),#memoryUploadNote:not([hidden]),#memory-book-modal:not([hidden]),#driveConnectOverlay:not([hidden]),#memoryAlbumEditor:not([hidden])) #jn-unified-topbar{
+  display:none!important;
+}
+/* Canonical approved Home logo: lotus mark + Marcellus joyfulnest.life wordmark */
+.jn-lotus-brand{
+  display:inline-flex;align-items:center;gap:10px;width:max-content;text-decoration:none;color:var(--jn-u-ink);
+}
+.jn-lotus-mark{position:relative;display:inline-block;width:27px;height:25px;flex:0 0 27px}
+.jn-lotus-mark i,.jn-lotus-mark b,.jn-lotus-mark em{
+  position:absolute;display:block;border:1.5px solid var(--jn-u-gold);border-radius:50% 50% 44% 44%;transform:rotate(45deg);
+}
+.jn-lotus-mark i{width:14px;height:20px;top:0;left:2px;border-right-color:transparent}
+.jn-lotus-mark b{width:14px;height:20px;top:0;right:2px;border-left-color:transparent;transform:rotate(-45deg)}
+.jn-lotus-mark em{width:5px;height:5px;top:9px;left:11px;background:var(--jn-u-gold);border:0;transform:rotate(45deg)}
+.jn-lotus-wordmark{font-family:var(--jn-u-serif);font-size:21px;line-height:1;letter-spacing:-.035em;color:var(--jn-u-ink);white-space:nowrap}
+.jn-lotus-wordmark span{color:var(--jn-u-gold);font-size:12px;letter-spacing:.04em;margin-left:2px}
+#jn-unified-topbar .jn-ut-brand{
+  appearance:none;border:0;background:transparent;padding:0;margin:0;cursor:pointer;
+  display:inline-flex;align-items:center;gap:8px;width:max-content;min-width:0;color:var(--jn-u-ink);
+}
+#jn-unified-topbar .jn-ut-logo-symbol{width:30px;height:30px;object-fit:contain;display:block;flex:0 0 30px}
+#jn-unified-topbar .jn-ut-logo-wordmark{height:21px;width:auto;max-width:118px;object-fit:contain;display:block}
+html:not([data-theme="dark"]):not([data-jn-unified-theme="night"]) #jn-unified-topbar .jn-ut-logo-wordmark{
+  filter:brightness(.55) saturate(1.15);
+}
+#jn-unified-topbar .jn-ut-wordmark{
+  font-family:var(--jn-u-serif);font-size:clamp(16px,4.4vw,21px);line-height:1;letter-spacing:-.035em;white-space:nowrap;color:var(--jn-u-ink);
+}
+#jn-unified-topbar .jn-ut-wordmark span{color:var(--jn-u-gold);font-size:12px;letter-spacing:.04em;margin-left:2px}
+#jn-unified-topbar .jn-ut-nav{display:none;align-items:center;gap:4px}
+@media(min-width:1024px){
+  #jn-unified-topbar{grid-template-columns:1fr auto 1fr;padding:7px 14px 7px 18px;min-height:60px;margin:14px auto 10px}
+  #jn-unified-topbar .jn-ut-nav{display:flex}
+}
+#jn-unified-topbar .jn-ut-nav button{
+  appearance:none;border:1px solid transparent!important;background:transparent!important;box-shadow:none!important;
+  color:var(--jn-u-muted)!important;
+  height:34px;padding:0 14px;border-radius:999px;font-size:12.5px;font-weight:500;cursor:pointer;
+  white-space:nowrap;transition:background 160ms ease,color 160ms ease,border-color 160ms ease;
+}
+#jn-unified-topbar .jn-ut-nav button.is-active{
+  color:var(--jn-u-ink)!important;background:var(--jn-u-cta-bg)!important;border:1px solid var(--jn-u-cta-border)!important;
+  box-shadow:var(--jn-u-highlight)!important;
+}
+#jn-unified-topbar .jn-ut-rooms-wrap{position:relative;display:inline-flex}
+#jn-unified-topbar .jn-ut-rooms-menu{
+  position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);
+  min-width:190px;padding:6px;border-radius:18px;display:grid;gap:2px;
+  background:var(--jn-u-popover-bg);
+  backdrop-filter:blur(28px) saturate(175%);-webkit-backdrop-filter:blur(28px) saturate(175%);
+  border:1px solid var(--jn-u-rim);
+  box-shadow:var(--jn-u-dialog-shadow),var(--jn-u-highlight);z-index:1400;
+}
+#jn-unified-topbar .jn-ut-rooms-menu[hidden]{display:none!important}
+#jn-unified-topbar .jn-ut-rooms-menu button{
+  appearance:none;border:0!important;background:transparent!important;box-shadow:none!important;
+  color:var(--jn-u-ink)!important;text-align:left;padding:9px 12px;border-radius:12px;
+  font-size:12.5px;cursor:pointer;white-space:nowrap;
+}
+#jn-unified-topbar .jn-ut-rooms-menu button:hover{
+  background:color-mix(in srgb,var(--jn-u-gold) 14%,transparent)!important;
+}
+#jn-unified-topbar .jn-ut-bell{
+  display:none;position:relative;appearance:none;
+  width:34px;height:34px;min-width:34px;flex:0 0 34px;border-radius:50%;padding:0;
+  border:1px solid var(--jn-u-rim);background:var(--jn-u-glass-soft);
+  color:var(--jn-u-ink);place-items:center;cursor:pointer;box-shadow:var(--jn-u-highlight);
+}
+@media(min-width:1024px){
+  #jn-unified-topbar .jn-ut-bell{display:inline-grid}
+}
+#jn-unified-topbar .jn-ut-bell[data-unread="true"]::after{
+  content:"";position:absolute;top:6px;right:7px;width:6px;height:6px;border-radius:50%;
+  background:var(--jn-u-gold);border:1px solid var(--jn-u-bg);
+}
+#jn-unified-topbar .jn-ut-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+#jn-unified-topbar .jn-ut-space{
+  appearance:none;display:inline-flex;align-items:center;gap:6px;
+  height:34px;max-width:clamp(98px,32vw,164px);min-width:0;padding:0 11px;border-radius:999px;
+  background:var(--jn-u-glass-soft);border:1px solid var(--jn-u-rim);
+  box-shadow:var(--jn-u-highlight);color:var(--jn-u-ink);font-size:12px;cursor:pointer;
+}
+#jn-unified-topbar .jn-ut-dot{width:6px;height:6px;border-radius:50%;flex:0 0 6px;background:var(--jn-u-gold)}
+#jn-unified-topbar .jn-ut-space-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jn-unified-topbar .jn-ut-chev{opacity:.65;font-size:11px;flex:0 0 auto}
+#jn-unified-topbar .jn-ut-avatar{
+  appearance:none;width:34px;height:34px;min-width:34px;flex:0 0 34px;border-radius:50%;padding:0;
+  border:1.5px solid var(--jn-u-rim);
+  background:var(--jn-u-cta-bg);color:var(--jn-u-ink);
+  font-size:13px;font-weight:600;display:inline-grid;place-items:center;cursor:pointer;
+  box-shadow:var(--jn-u-highlight),0 2px 10px rgba(0,0,0,.16);
+}
+/* Profile / Language / Theme Popover */
+#jn-unified-topbar .jn-ut-popover{
+  position:absolute;top:calc(100% + 8px);right:0;width:min(256px,calc(100vw - 28px));
+  padding:14px;border-radius:20px;box-sizing:border-box;display:grid;gap:10px;
+  background:var(--jn-u-popover-bg)!important;
+  backdrop-filter:blur(32px) saturate(180%)!important;-webkit-backdrop-filter:blur(32px) saturate(180%)!important;
+  border:1px solid var(--jn-u-rim)!important;
+  box-shadow:var(--jn-u-dialog-shadow),var(--jn-u-highlight)!important;
+  color:var(--jn-u-ink)!important;z-index:1400!important;
+}
+#jn-unified-topbar .jn-ut-popover[hidden]{display:none!important}
+#jn-unified-topbar .jn-ut-pop-head{display:grid;gap:2px;padding-bottom:8px;border-bottom:1px solid var(--jn-u-line)}
+#jn-unified-topbar .jn-ut-pop-head strong{font-size:13.5px;color:var(--jn-u-ink)}
+#jn-unified-topbar .jn-ut-pop-head small{font-size:11px;color:var(--jn-u-muted)}
+#jn-unified-topbar .jn-ut-pop-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#jn-unified-topbar .jn-ut-pop-label{font-size:12px;color:var(--jn-u-muted)}
+#jn-unified-topbar .jn-ut-pop-pills{display:inline-flex;gap:3px;padding:2px;border-radius:999px;background:var(--jn-u-glass-soft);border:1px solid var(--jn-u-line)}
+#jn-unified-topbar .jn-ut-pop-pills button{
+  appearance:none;border:0;background:transparent;color:var(--jn-u-muted);
+  height:28px;padding:0 10px;border-radius:999px;font-size:11.5px;cursor:pointer;
+}
+#jn-unified-topbar .jn-ut-pop-pills button.is-active{
+  background:var(--jn-u-cta-bg);border:1px solid var(--jn-u-cta-border);color:var(--jn-u-ink);
+}
+#jn-unified-topbar .jn-ut-pop-toggle,#jn-unified-topbar .jn-ut-pop-item{
+  appearance:none;border:1px solid var(--jn-u-line);background:var(--jn-u-glass-soft);
+  color:var(--jn-u-ink);height:34px;padding:0 12px;border-radius:999px;font-size:12px;cursor:pointer;
+  text-align:center;
+}
+#jn-unified-topbar .jn-ut-pop-item.is-danger{
+  background:var(--jn-u-danger-bg);
+  border-color:color-mix(in srgb,var(--jn-u-danger) 42%,var(--jn-u-line));
+  color:var(--jn-u-danger);
+}
+
+/* Hide redundant old per-page headers once #jn-unified-topbar is active */
+html:root body.jn-unified-topbar-visible .page-shell :is(#familyHubPage .hub-topbar,#familyRoomPage .room-top,#familyFinancePage .family-finance-topbar),
+html:root body.jn-unified-topbar-visible .page-shell #memoriesPage .memories-topbar :is(.theme-button,.portal-room-theme,.language-switch,.portal-wordmark,.portal-breadcrumb),
+html:root body.jn-unified-topbar-visible .page-shell #dashboard #jnHomeHeaderGroup{
+  display:none!important;
+}
+html:root body.jn-unified-topbar-visible .page-shell :is(#memoriesPage,#familyHubPage,#familyRoomPage,#familyFinancePage,#familySettingsPage):not([hidden]){
+  padding-top:6px!important;
+}
+html:root body .page-shell :is(#memoriesPage .memories-topbar){
+  border-bottom:0!important;background:transparent!important;box-shadow:none!important;
+  padding:4px 0 10px!important;margin:0!important;gap:8px!important;justify-content:flex-start!important;
+}
+html:root body .page-shell :is(#memoriesPage,#familyHubPage,#familyRoomPage,#familyFinancePage) :is(.portal-room-theme,.theme-button,#openDriveSettings,.hub-back-button,.portal-home-link){
+  height:34px!important;min-height:34px!important;padding:0 12px!important;border-radius:999px!important;
+  background:var(--jn-u-glass)!important;
+  backdrop-filter:blur(20px) saturate(165%)!important;-webkit-backdrop-filter:blur(20px) saturate(165%)!important;
+  border:1px solid var(--jn-u-rim)!important;
+  box-shadow:var(--jn-u-highlight),0 4px 14px rgba(0,0,0,.06)!important;
+  color:var(--jn-u-ink)!important;font-size:12px!important;
+}
+html:root body .page-shell :is(#memoriesPage,#familyHubPage,#familyRoomPage,#familyFinancePage) :is(.portal-room-theme,.theme-button){
+  width:34px!important;min-width:34px!important;padding:0!important;
+  display:inline-grid!important;place-items:center!important;
+}
+html:root body .page-shell :is(#memoriesPage,#familyHubPage,#familyRoomPage,#familyFinancePage) .theme-label{display:none!important}
+html:root body .page-shell #memoriesPage .drive-status-dot{background:var(--jn-u-gold)!important}
+
+/* ---------- 5. Memories Page (#memoriesPage) ---------- */
+html:root body .page-shell #memoriesPage .memories-albums-view{color:var(--jn-u-ink)!important}
+html:root body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero{
+  border-radius:22px!important;border:1px solid var(--jn-u-rim)!important;
+  box-shadow:var(--jn-u-shadow),var(--jn-u-highlight)!important;
+  background:#171C24!important;overflow:hidden!important;
+}
+html:root body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero::before{
+  background:linear-gradient(112deg,rgba(17,21,28,.72) 0%,rgba(23,28,36,.44) 54%,rgba(17,21,28,.16) 100%),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1600&q=86") center/cover!important;
+}
+html:root[data-theme="dark"] body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero::before,
+html[data-jn-unified-theme="night"] body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero::before{
+  background:linear-gradient(112deg,rgba(17,21,28,.88) 0%,rgba(23,28,36,.62) 52%,rgba(17,21,28,.22) 100%),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1600&q=86") center/cover!important;
+}
+/* Remove distracting leftover decorative circle arc cutting across the hero sunset photo */
+html:root body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero::after,
+html:root[data-theme="dark"] body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero::after{
+  display:none!important;content:none!important;border:0!important;
+}
+html:root body .page-shell #memoriesPage .mnf-hero :is(h2,p,.mnf-kicker){color:#f5f0e6!important}
+html:root body .page-shell #memoriesPage .mnf-hero .mnf-kicker{color:#e2c280!important;letter-spacing:.14em!important;font-size:10px!important}
+html:root body .page-shell #memoriesPage .mnf-hero h2{font-family:var(--jn-u-serif)!important;font-weight:400!important}
+html:lang(my) body .page-shell #memoriesPage .mnf-hero h2{
+  font-family:var(--jn-u-mm)!important;
+  font-size:clamp(20px,5.2vw,26px)!important;
+  line-height:1.58!important;
+  letter-spacing:0!important;
+}
+html:lang(my) body .page-shell #memoriesPage .mnf-hero p:not(.mnf-kicker){
+  line-height:1.62!important;
+}
+html:root body .page-shell #memoriesPage .mnf-hero :is(.mnf-primary-button,.mnf-quiet-button){
+  background:rgba(255,253,248,.16)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;
+  border:1px solid rgba(255,255,255,.32)!important;color:#fffdf8!important;border-radius:999px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28)!important;
+}
+html:root body .page-shell #memoriesPage .memory-hero-cover-controls summary{
+  background:rgba(17,21,28,.48)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;
+  border:1px solid rgba(255,255,255,.22)!important;color:#fffdf8!important;
+}
+html:root body .page-shell #memoriesPage #memoryHeroCoverControls details:not([open]) > .memory-hero-cover-menu,
+html:root body .page-shell #memoriesPage #memoryAlbumStory .album-hero-actions:not([open]) > .album-hero-menu{
+  display:none!important;
+}
+html:root body .page-shell #memoriesPage #memoryHeroCoverControls .memory-hero-cover-menu{
+  background:var(--jn-u-glass-strong)!important;
+  backdrop-filter:blur(26px) saturate(170%)!important;-webkit-backdrop-filter:blur(26px) saturate(170%)!important;
+  border:1px solid var(--jn-u-rim)!important;
+  box-shadow:var(--jn-u-dialog-shadow),var(--jn-u-highlight)!important;
+  color:var(--jn-u-ink)!important;
+}
+html:root body .page-shell #memoriesPage #memoryHeroCoverControls .memory-hero-cover-menu button{
+  color:var(--jn-u-ink)!important;background:var(--jn-u-glass-soft)!important;border-color:var(--jn-u-line)!important;
+}
+html:root body .page-shell #memoriesPage .mnf-section-heading .mnf-kicker{color:var(--jn-u-gold-ink)!important;font-size:10px!important;letter-spacing:.14em!important}
+html:root body .page-shell #memoriesPage .archive-collection-count{color:var(--jn-u-muted)!important}
+html:root body .page-shell #memoriesPage .mnf-section-heading h2{font-family:var(--jn-u-serif)!important;font-weight:400!important;color:var(--jn-u-ink)!important}
+html:lang(my) body .page-shell #memoriesPage .mnf-section-heading h2{font-family:var(--jn-u-mm)!important;line-height:1.45!important}
+/* ---------- 5b. Unified Liquid Crystal Pills, Buttons & Search (beats mobile-viewport, portal-appearance & portal-navigation) ---------- */
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview #manusAlbumControls #createMemoryAlbum.archive-new-album,
+html:root body .page-shell #memoriesPage #manusAlbumControls #manusAlbumYearFilters .manus-year-filter,
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview .manus-year-filter,
+html:root body .page-shell #memoriesPage .memories-top-actions #openDriveSettings,
+html:root body .page-shell #memoriesPage #openDriveSettings{
+  height:38px!important;min-height:38px!important;padding:0 15px!important;
+  border-radius:999px!important;
+  background:var(--jn-u-glass)!important;
+  backdrop-filter:blur(22px) saturate(170%)!important;-webkit-backdrop-filter:blur(22px) saturate(170%)!important;
+  border:1px solid var(--jn-u-rim)!important;
+  box-shadow:var(--jn-u-highlight),0 4px 14px rgba(0,0,0,.08)!important;
+  color:var(--jn-u-ink)!important;
+  font-size:12.5px!important;font-weight:500!important;
+}
+html:root body .page-shell #memoriesPage #manusAlbumControls #manusAlbumYearFilters .manus-year-filter.is-active,
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview .manus-year-filter.is-active{
+  background:var(--jn-u-cta-bg)!important;
+  border-color:var(--jn-u-cta-border)!important;
+  color:var(--jn-u-ink)!important;
+}
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview .manus-album-search,
+html:root body .page-shell #memoriesPage .archive-toolbar-tools .manus-album-search,
+html:root body .page-shell #memoriesPage .manus-album-search{
+  height:42px!important;min-height:42px!important;padding:0 16px!important;
+  border-radius:999px!important;
+  background:var(--jn-u-glass)!important;
+  backdrop-filter:blur(22px) saturate(165%)!important;-webkit-backdrop-filter:blur(22px) saturate(165%)!important;
+  border:1px solid var(--jn-u-rim)!important;
+  box-shadow:var(--jn-u-highlight),0 4px 14px rgba(0,0,0,.06)!important;
+  color:var(--jn-u-ink)!important;
+}
+html:root body .page-shell #memoriesPage .manus-album-search input{color:var(--jn-u-ink)!important;background:transparent!important}
+html:root body .page-shell #memoriesPage .manus-album-search input::placeholder{color:var(--jn-u-muted)!important}
+html:root body .page-shell #memoriesPage .manus-album-search svg{color:var(--jn-u-muted)!important}
+html:root body .page-shell #memoriesPage .archive-filter-divider{background:var(--jn-u-line)!important}
+
+html:root body .page-shell #memoriesPage :is(.memory-albums-empty,.empty-state){
+  grid-column:1/-1!important;border-radius:22px!important;
+  border:1px dashed color-mix(in srgb,var(--jn-u-gold) 44%,var(--jn-u-rim))!important;
+  background:var(--jn-u-glass)!important;backdrop-filter:blur(26px) saturate(170%)!important;-webkit-backdrop-filter:blur(26px) saturate(170%)!important;
+  box-shadow:var(--jn-u-shadow),var(--jn-u-highlight)!important;
+  color:var(--jn-u-muted)!important;padding:34px 20px 28px!important;
+}
+html:root body .page-shell #memoriesPage .memory-albums-empty>span{color:var(--jn-u-gold)!important}
+html:root body .page-shell #memoriesPage .memory-albums-empty strong{
+  font-family:var(--jn-u-serif)!important;color:var(--jn-u-ink)!important;font-weight:400!important;font-size:23px!important;
+}
+html:lang(my) body .page-shell #memoriesPage .memory-albums-empty strong{
+  font-family:var(--jn-u-mm)!important;font-size:20px!important;line-height:1.5!important;
+}
+html:root body .page-shell #memoriesPage .memory-albums-empty p{color:var(--jn-u-muted)!important;font-size:12.5px!important;line-height:1.6!important}
+html:root body .page-shell #memoriesPage .memory-albums-empty button{
+  height:42px!important;min-height:42px!important;padding:0 22px!important;border-radius:999px!important;
+  background:var(--jn-u-cta-bg)!important;border:1px solid var(--jn-u-cta-border)!important;
+  color:var(--jn-u-ink)!important;font-weight:500!important;font-size:13px!important;
+  box-shadow:var(--jn-u-highlight),0 6px 18px rgba(0,0,0,.14)!important;
+}
+html:root body .page-shell #memoriesPage :is(.memory-album-library .manus-album-card,.manus-family-aside,#memoryAlbumStory){
+  background:var(--jn-u-glass)!important;backdrop-filter:blur(22px) saturate(165%)!important;-webkit-backdrop-filter:blur(22px) saturate(165%)!important;
+  border:1px solid var(--jn-u-rim)!important;box-shadow:var(--jn-u-shadow),var(--jn-u-highlight)!important;
+  border-radius:20px!important;color:var(--jn-u-ink)!important;
+}
+html:root body .page-shell #memoriesPage :is(.manus-album-info h3,.manus-family-note strong,#memoryAlbumStoryTitle,.archive-facts strong){color:var(--jn-u-ink)!important}
+html:root body .page-shell #memoriesPage :is(.manus-album-meta,.manus-album-story-copy,.manus-family-note,#memoryAlbumStoryDate,#memoryAlbumStoryNotes,.archive-facts span){color:var(--jn-u-muted)!important}
+html:root body .page-shell #memoriesPage .manus-family-note{background:var(--jn-u-glass-soft)!important;border-color:var(--jn-u-line)!important}
+
+/* ---------- 6. Living Room (#familyHubPage) ---------- */
+html:root body .page-shell #familyHubPage .hub-heading{
+  background:var(--jn-u-glass)!important;
+  backdrop-filter:blur(24px) saturate(165%)!important;-webkit-backdrop-filter:blur(24px) saturate(165%)!important;
+  border:1px solid var(--jn-u-rim)!important;
+  box-shadow:var(--jn-u-shadow),var(--jn-u-highlight)!important;
+  border-radius:22px!important;
+  padding:18px 18px 16px!important;
+  margin:0 0 14px!important;
+}
+html:root body .page-shell #familyHubPage .hub-heading :is(h1){font-family:var(--jn-u-serif)!important;font-weight:400!important;color:var(--jn-u-ink)!important}
+html:lang(my) body .page-shell #familyHubPage .hub-heading h1{font-family:var(--jn-u-mm)!important;line-height:1.45!important}
+html:root body .page-shell #familyHubPage .hub-heading :is(p,.card-kicker){color:var(--jn-u-muted)!important}
+html:root body .page-shell #familyHubPage .hub-heading .card-kicker{color:var(--jn-u-gold-ink)!important}
+html:root body .page-shell #familyHubPage .hub-family-chip{
+  display:inline-flex!important;align-items:center!important;gap:6px!important;
+  padding:5px 12px!important;border-radius:999px!important;margin-top:10px!important;
+  background:var(--jn-u-glass-soft)!important;border:1px solid var(--jn-u-line)!important;
+  box-shadow:none!important;color:var(--jn-u-ink)!important;font-size:12px!important;
+}
+html:root body .page-shell #familyHubPage .hub-avatar{
+  border-radius:50%!important;
+  background:var(--jn-u-cta-bg)!important;
+  border:1px solid var(--jn-u-cta-border)!important;
+  color:var(--jn-u-ink)!important;
+  box-shadow:var(--jn-u-highlight)!important;
+}
+html:root body .page-shell #familyHubPage .hub-compose-button{
+  border-radius:999px!important;
+  min-height:38px!important;height:38px!important;padding:0 15px!important;
+  background:var(--jn-u-cta-bg)!important;
+  border:1px solid var(--jn-u-cta-border)!important;
+  color:var(--jn-u-ink)!important;
+  box-shadow:var(--jn-u-highlight),0 4px 14px rgba(0,0,0,.10)!important;
+}
+html:root body .page-shell #familyHubPage .hub-feed-heading{
+  display:flex!important;align-items:center!important;gap:10px!important;
+}
+html:root body .page-shell #familyHubPage .hub-feed-heading > div{
+  flex:1 1 auto!important;min-width:0!important;
+}
+html:root body .page-shell #familyHubPage .hub-feed-heading h2{
+  color:var(--jn-u-ink)!important;line-height:1.4!important;
+}
+html:lang(my) body .page-shell #familyHubPage .hub-feed-heading h2{
+  font-family:var(--jn-u-mm)!important;font-size:20px!important;line-height:1.5!important;
+}
+html:root body .page-shell #familyHubPage #hubRefresh{
+  flex:0 0 38px!important;width:38px!important;min-width:38px!important;max-width:38px!important;
+  height:38px!important;min-height:38px!important;padding:0!important;
+  border-radius:50%!important;display:inline-grid!important;place-items:center!important;
+  background:var(--jn-u-glass)!important;
+  backdrop-filter:blur(20px) saturate(165%)!important;-webkit-backdrop-filter:blur(20px) saturate(165%)!important;
+  border:1px solid var(--jn-u-rim)!important;
+  box-shadow:var(--jn-u-highlight),0 4px 12px rgba(0,0,0,.08)!important;
+  color:var(--jn-u-ink)!important;font-size:19px!important;line-height:1!important;
+}
+html:root body .page-shell #familyHubPage :is(.hub-composer-wrap,.hub-post,.hub-sidebar-card){
+  background:var(--jn-u-glass)!important;backdrop-filter:blur(24px) saturate(165%)!important;-webkit-backdrop-filter:blur(24px) saturate(165%)!important;
+  border:1px solid var(--jn-u-rim)!important;box-shadow:var(--jn-u-shadow),var(--jn-u-highlight)!important;
+  border-radius:22px!important;color:var(--jn-u-ink)!important;
+}
+/* Redesigned Living Room Post Composer (#hubComposeEditor) + Photo Picker + Save to Memory Toggle */
+html:root body .page-shell #familyHubPage #hubComposeEditor.hub-compose-editor{
+  background:transparent!important;border:0!important;border-top:1px solid var(--jn-u-line)!important;
+  box-shadow:none!important;border-radius:0!important;
+  padding:14px 4px 4px!important;margin-top:12px!important;
+  display:grid!important;gap:12px!important;
+}
+html:root body .page-shell #familyHubPage #hubComposeEditor.hub-compose-editor[hidden]{display:none!important}
+html:root body .page-shell #familyHubPage #hubComposeEditor #hubPostDraft{
+  width:100%!important;min-height:92px!important;padding:12px 14px!important;
+  border-radius:16px!important;border:1px solid var(--jn-u-line)!important;
+  background:var(--jn-u-input-bg)!important;color:var(--jn-u-ink)!important;
+  font-size:15px!important;line-height:1.58!important;resize:vertical!important;
+  box-sizing:border-box!important;
+}
+html:root body .page-shell #familyHubPage #hubComposeEditor #hubPostDraft::placeholder{color:var(--jn-u-muted)!important}
+html:root body .page-shell #familyHubPage #hubComposeEditor > label[for="hubPostAudience"]{
+  font-size:11.5px!important;color:var(--jn-u-muted)!important;margin:0!important;font-weight:500!important;
+}
+html:root body .page-shell #familyHubPage #hubComposeEditor #hubPostAudience{
+  width:100%!important;height:42px!important;min-height:42px!important;padding:0 32px 0 14px!important;
+  border-radius:999px!important;border:1px solid var(--jn-u-line)!important;
+  background:var(--jn-u-input-bg)!important;color:var(--jn-u-ink)!important;
+  font-size:13px!important;line-height:40px!important;box-sizing:border-box!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+html:root body .page-shell #familyHubPage #hubComposeEditor .hub-compose-editor-actions{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  gap:8px!important;padding-top:4px!important;margin:0!important;
+}
+html:root body .page-shell #familyHubPage #hubComposeEditor .hub-compose-editor-actions > div{
+  display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;justify-content:flex-end!important;
+}
+html:root body .page-shell #familyHubPage #hubComposeEditor .hub-cancel-compose{
+  height:38px!important;min-height:38px!important;padding:0 18px!important;border-radius:999px!important;
+  background:var(--jn-u-glass-soft)!important;border:1px solid var(--jn-u-line)!important;
+  color:var(--jn-u-ink)!important;font-size:13px!important;font-weight:500!important;cursor:pointer;
+}
+html:root body .page-shell #familyHubPage #hubComposeEditor .hub-submit-post{
+  height:38px!important;min-height:38px!important;padding:0 22px!important;border-radius:999px!important;
+  background:var(--jn-u-cta-bg)!important;border:1px solid var(--jn-u-cta-border)!important;
+  color:var(--jn-u-ink)!important;font-size:13px!important;font-weight:600!important;
+  box-shadow:var(--jn-u-highlight),0 4px 14px rgba(0,0,0,.12)!important;cursor:pointer;
+}
+html:root body .page-shell #familyHubPage #hubComposeEditor .hub-submit-post:disabled{
+  opacity:.45!important;cursor:not-allowed!important;
+}
+html:root body .page-shell #familyHubPage #hubPostStatus{
+  margin:0!important;font-size:12px!important;line-height:1.5!important;color:var(--jn-u-gold-ink)!important;
+}
+html[data-jn-unified-theme="night"] body .page-shell #familyHubPage #hubPostStatus{
+  color:var(--jn-u-gold)!important;
+}
+
+/* Composer Media Attachment + Save to Memory Toggle + Album Picker */
+.jn-hub-composer-media{display:grid;gap:10px}
+.jn-hub-composer-media[hidden]{display:none!important}
+.jn-hc-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.jn-hc-add-btn{
+  display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;
+  border-radius:999px;border:1px solid var(--jn-u-rim);
+  background:var(--jn-u-glass-soft);color:var(--jn-u-ink);
+  font-size:12.5px;font-weight:500;cursor:pointer;box-shadow:var(--jn-u-highlight);
+}
+.jn-hc-add-btn:hover{border-color:var(--jn-u-gold)}
+.jn-hc-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;
+}
+.jn-hc-grid[hidden]{display:none!important}
+.jn-hc-thumb{
+  position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;
+  border:1px solid var(--jn-u-rim);background:var(--jn-u-input-bg);
+}
+.jn-hc-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.jn-hc-remove{
+  position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.35);background:rgba(18,24,28,.72);color:#fff;
+  font-size:15px;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer;
+}
+.jn-hc-more{
+  aspect-ratio:1/1;border-radius:14px;border:1.5px dashed color-mix(in srgb,var(--jn-u-gold) 48%,var(--jn-u-line));
+  background:var(--jn-u-glass-soft);color:var(--jn-u-gold-ink);font-size:24px;cursor:pointer;
+}
+html[data-jn-unified-theme="night"] .jn-hc-more{color:var(--jn-u-gold)}
+.jn-hc-memory-toggle{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:11px 14px;border-radius:16px;border:1px solid var(--jn-u-line);
+  background:var(--jn-u-glass-soft);cursor:pointer;
+}
+.jn-hc-memory-toggle[hidden]{display:none!important}
+.jn-hc-toggle-copy{display:grid;gap:2px;min-width:0}
+.jn-hc-toggle-copy strong{font-size:13px;font-weight:600;color:var(--jn-u-ink)}
+.jn-hc-toggle-copy small{font-size:11px;color:var(--jn-u-muted);line-height:1.4}
+.jn-hc-switch{position:relative;flex:0 0 46px;width:46px;height:26px;display:inline-block}
+.jn-hc-switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.jn-hc-switch-track{
+  position:absolute;inset:0;border-radius:999px;
+  background:var(--jn-u-line);border:1px solid var(--jn-u-rim);
+  transition:background 180ms ease,border-color 180ms ease;
+}
+.jn-hc-switch-track::after{
+  content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+  background:#fffdf8;box-shadow:0 2px 6px rgba(0,0,0,.22);
+  transition:transform 180ms ease;
+}
+.jn-hc-switch input:checked + .jn-hc-switch-track{
+  background:var(--jn-u-gold);border-color:var(--jn-u-cta-border);
+}
+.jn-hc-switch input:checked + .jn-hc-switch-track::after{
+  transform:translateX(20px);
+}
+.jn-hc-album-panel{
+  display:grid;gap:8px;padding:12px;border-radius:16px;
+  border:1px solid color-mix(in srgb,var(--jn-u-gold) 36%,var(--jn-u-line));
+  background:var(--jn-u-glass-soft);
+}
+.jn-hc-album-panel[hidden]{display:none!important}
+.jn-hc-album-row,.jn-hc-create-row{display:flex;align-items:center;gap:8px}
+.jn-hc-create-row[hidden]{display:none!important}
+.jn-hc-album-select,.jn-hc-new-album-input{
+  flex:1 1 auto;min-width:0;height:40px!important;min-height:40px!important;padding:0 14px!important;
+  border-radius:999px!important;border:1px solid var(--jn-u-line)!important;
+  background:var(--jn-u-input-bg)!important;color:var(--jn-u-ink)!important;
+  font-size:13px!important;line-height:38px!important;box-sizing:border-box!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+.jn-hc-album-select{padding-right:30px!important}
+.jn-hc-new-album-btn,.jn-hc-create-btn{
+  flex:0 0 auto;height:38px;padding:0 14px;border-radius:999px;
+  border:1px solid var(--jn-u-cta-border);background:var(--jn-u-cta-bg);
+  color:var(--jn-u-ink);font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;
+}
+.jn-hc-status{font-size:11.5px;color:var(--jn-u-muted);line-height:1.45}
+.jn-hc-status:empty{display:none}
+html:root body .page-shell #familyHubPage :is(.hub-post-meta small,.hub-post-time,.hub-muted){color:var(--jn-u-muted)!important}
+html:root body .page-shell #familyHubPage .hub-post-actions button{
+  background:var(--jn-u-glass-soft)!important;border:1px solid var(--jn-u-line)!important;
+  border-radius:999px!important;color:var(--jn-u-ink)!important;
+}
+
+/* ---------- 7. Rooms (#familyRoomPage), Finance (#familyFinancePage) & Settings ---------- */
+html:root body .page-shell :is(#familyRoomPage,#familyFinancePage,#familySettingsPage) :is(.room-panel,.room-card,.finance-card,.family-setting-card,.room-item,.room-event){
+  background:var(--jn-u-glass)!important;backdrop-filter:blur(22px) saturate(165%)!important;-webkit-backdrop-filter:blur(22px) saturate(165%)!important;
+  border:1px solid var(--jn-u-rim)!important;box-shadow:var(--jn-u-highlight)!important;
+  border-radius:18px!important;color:var(--jn-u-ink)!important;
+}
+html:root body .page-shell #familyRoomPage .room-title h1{font-family:var(--jn-u-serif)!important;font-weight:400!important;color:var(--jn-u-ink)!important}
+html:root body .page-shell #familyRoomPage .room-segments{
+  display:inline-flex!important;align-items:center!important;gap:3px!important;
+  padding:3px!important;border-radius:999px!important;
+  background:var(--jn-u-glass-soft)!important;border:1px solid var(--jn-u-rim)!important;
+  box-shadow:var(--jn-u-highlight)!important;
+}
+html:root body .page-shell #familyRoomPage .room-segments button{
+  border:0!important;background:transparent!important;height:34px!important;min-height:34px!important;
+  padding:0 14px!important;border-radius:999px!important;color:var(--jn-u-muted)!important;font-size:12.5px!important;
+  box-shadow:none!important;
+}
+html:root body .page-shell #familyRoomPage .room-segments button.active{
+  background:var(--jn-u-cta-bg)!important;color:var(--jn-u-ink)!important;
+  border:1px solid var(--jn-u-cta-border)!important;box-shadow:var(--jn-u-highlight)!important;
+}
+/* Sleek single-line scrollable filter chip strip (replaces 3-row stack) */
+html:root body .page-shell #familyRoomPage .room-filters{
+  display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;
+  gap:6px!important;padding:4px 2px 10px!important;margin:0 0 12px!important;
+  scrollbar-width:none!important;-webkit-overflow-scrolling:touch;
+  -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 92%,transparent 100%);
+  mask-image:linear-gradient(90deg,#000 0%,#000 92%,transparent 100%);
+}
+html:root body .page-shell #familyRoomPage .room-filters::-webkit-scrollbar{display:none!important}
+html:root body .page-shell #familyRoomPage .room-filters button{
+  flex:0 0 auto!important;white-space:nowrap!important;height:34px!important;min-height:34px!important;
+  padding:0 13px!important;font-size:12px!important;
+}
+html:root body .page-shell #familyRoomPage :is(.room-quiet,.room-filters button){
+  background:var(--jn-u-glass-soft)!important;border:1px solid var(--jn-u-line)!important;
+  border-radius:999px!important;color:var(--jn-u-ink)!important;
+}
+html:root body .page-shell #familyRoomPage :is(.room-quiet.active,.room-filters button.active,.room-primary){
+  background:var(--jn-u-cta-bg)!important;border:1px solid var(--jn-u-cta-border)!important;
+  color:var(--jn-u-ink)!important;border-radius:999px!important;
+  box-shadow:var(--jn-u-highlight),0 4px 14px rgba(0,0,0,.10)!important;
+}
+/* Editorial Liquid Crystal Month Calendar */
+html:root body .page-shell #familyRoomPage .jn-cal-month-card{
+  padding:18px 14px 16px!important;border-radius:24px!important;
+  background:var(--jn-u-glass)!important;
+  backdrop-filter:blur(26px) saturate(170%)!important;-webkit-backdrop-filter:blur(26px) saturate(170%)!important;
+  border:1px solid var(--jn-u-rim)!important;
+  box-shadow:var(--jn-u-shadow),var(--jn-u-highlight)!important;
+}
+html:root body .page-shell #familyRoomPage .jn-cal-top{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:10px!important;margin-bottom:12px!important;flex-wrap:wrap!important;
+}
+html:root body .page-shell #familyRoomPage .jn-cal-title-wrap .card-kicker{
+  color:var(--jn-u-gold-ink)!important;font-size:10px!important;letter-spacing:.14em!important;margin:0 0 2px!important;
+}
+html[data-jn-unified-theme="night"] body .page-shell #familyRoomPage .jn-cal-title-wrap .card-kicker{
+  color:var(--jn-u-gold)!important;
+}
+html:root body .page-shell #familyRoomPage .jn-cal-title-wrap h2{
+  font-family:var(--jn-u-serif)!important;font-weight:400!important;font-size:clamp(22px,5.6vw,28px)!important;
+  margin:0!important;color:var(--jn-u-ink)!important;line-height:1.25!important;
+}
+html:root body .page-shell #familyRoomPage .jn-cal-nav{
+  display:inline-flex!important;align-items:center!important;gap:4px!important;
+  padding:3px!important;border-radius:999px!important;
+  background:var(--jn-u-glass-soft)!important;border:1px solid var(--jn-u-rim)!important;
+  box-shadow:var(--jn-u-highlight)!important;
+}
+html:root body .page-shell #familyRoomPage .jn-cal-arrow{
+  width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;
+  padding:0!important;border-radius:50%!important;border:0!important;background:transparent!important;
+  color:var(--jn-u-ink)!important;font-size:18px!important;line-height:1!important;
+  display:inline-grid!important;place-items:center!important;
+}
+html:root body .page-shell #familyRoomPage .jn-cal-today{
+  height:32px!important;min-height:32px!important;padding:0 12px!important;
+  border-radius:999px!important;border:1px solid var(--jn-u-cta-border)!important;
+  background:var(--jn-u-cta-bg)!important;color:var(--jn-u-ink)!important;
+  font-size:12px!important;font-weight:500!important;white-space:nowrap!important;
+}
+html:root body .page-shell #familyRoomPage .jn-cal-jump{
+  display:grid!important;grid-template-columns:minmax(72px,0.85fr) minmax(0,1.4fr) minmax(60px,0.7fr)!important;
+  gap:8px!important;margin-bottom:14px!important;
+}
+html:root body .page-shell #familyRoomPage .jn-cal-jump :is(input,select){
+  height:36px!important;min-height:36px!important;padding:0 10px!important;
+  border-radius:999px!important;border:1px solid var(--jn-u-line)!important;
+  background:var(--jn-u-input-bg)!important;color:var(--jn-u-ink)!important;
+  font-size:12.5px!important;text-align:center!important;box-sizing:border-box!important;
+}
+html:root body .page-shell #familyRoomPage .room-month{
+  display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;
+  gap:4px 2px!important;padding-top:10px!important;
+  border-top:1px solid var(--jn-u-line)!important;
+}
+html:root body .page-shell #familyRoomPage .room-weekday{
+  text-align:center!important;font-size:10px!important;font-weight:500!important;
+  color:var(--jn-u-gold-ink)!important;padding:2px 0 8px!important;letter-spacing:.02em!important;
+}
+html[data-jn-unified-theme="night"] body .page-shell #familyRoomPage .room-weekday{
+  color:var(--jn-u-muted)!important;
+}
+html:root body .page-shell #familyRoomPage .room-day{
+  position:relative!important;border:0!important;background:transparent!important;
+  border-radius:14px!important;min-height:46px!important;padding:2px 1px!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:3px!important;
+  box-shadow:none!important;
+}
+html:root body .page-shell #familyRoomPage .room-day.outside{opacity:.30!important}
+html:root body .page-shell #familyRoomPage .room-day .home-calendar-day{
+  width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+  padding:0!important;border-radius:50%!important;border:1px solid transparent!important;
+  background:transparent!important;color:var(--jn-u-ink)!important;
+  font-size:13.5px!important;font-weight:400!important;display:inline-grid!important;place-items:center!important;
+  box-shadow:none!important;transition:background 160ms ease,border-color 160ms ease!important;
+}
+html:root body .page-shell #familyRoomPage .room-day .home-calendar-day[aria-pressed="true"]{
+  background:color-mix(in srgb,var(--jn-u-gold) 18%,transparent)!important;
+  border-color:color-mix(in srgb,var(--jn-u-gold) 52%,var(--jn-u-rim))!important;
+  color:var(--jn-u-ink)!important;font-weight:600!important;
+}
+html:root body .page-shell #familyRoomPage .room-day .home-calendar-day.room-today{
+  background:var(--jn-u-cta-bg)!important;
+  border-color:var(--jn-u-cta-border)!important;
+  color:var(--jn-u-gold-ink)!important;font-weight:600!important;
+  box-shadow:0 0 18px color-mix(in srgb,var(--jn-u-gold) 28%,transparent)!important;
+}
+html[data-jn-unified-theme="night"] body .page-shell #familyRoomPage .room-day .home-calendar-day.room-today{
+  color:var(--jn-u-gold)!important;
+}
+/* Clean luminous event dots instead of cluttered spreadsheet glyphs */
+.jn-cal-dots{display:inline-flex;align-items:center;gap:3px;min-height:5px}
+.jn-cal-dot{display:block;width:4.5px;height:4.5px;border-radius:50%;background:var(--jn-u-gold);box-shadow:0 0 6px color-mix(in srgb,var(--jn-u-gold) 55%,transparent)}
+html:root body .page-shell #familyRoomPage .room-day .room-day-add{
+  display:none!important;
+}
+@media(max-width:900px){
+  html:root body .page-shell #familyRoomPage .room-day .room-month-event{display:none!important}
+}
+@media(min-width:901px){
+  html:root body .page-shell #familyRoomPage .room-day{min-height:76px!important;padding:6px 4px!important;background:rgba(255,255,255,.02)!important}
+  html:root body .page-shell #familyRoomPage .room-day .jn-cal-dots{display:none!important}
+  html:root body .page-shell #familyRoomPage .room-day .room-month-event{
+    width:100%!important;padding:3px 6px!important;border-radius:8px!important;
+    background:var(--jn-u-cta-bg)!important;border:1px solid var(--jn-u-cta-border)!important;
+    color:var(--jn-u-ink)!important;font-size:11px!important;text-align:left!important;
+    white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  }
+}
+/* Selected Day Drawer below Month Grid */
+html:root body .page-shell #familyRoomPage .home-calendar-selected{
+  margin-top:14px!important;padding-top:14px!important;
+  border-top:1px solid var(--jn-u-line)!important;
+}
+html:root body .page-shell #familyRoomPage .jn-cal-daily-head{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin-bottom:8px!important;
+}
+html:root body .page-shell #familyRoomPage .jn-cal-daily-head h3{
+  margin:0!important;font-family:var(--jn-u-serif)!important;font-weight:400!important;
+  font-size:18px!important;color:var(--jn-u-ink)!important;
+}
+html:root body .page-shell #familyRoomPage .jn-cal-add-day{
+  height:32px!important;min-height:32px!important;padding:0 12px!important;font-size:12px!important;
+  background:var(--jn-u-cta-bg)!important;border-color:var(--jn-u-cta-border)!important;
+}
+/* Refined Agenda / Event Rows */
+html:root body .page-shell #familyRoomPage .room-event{
+  display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;
+  padding:12px 14px!important;border-radius:16px!important;text-align:left!important;
+  border:1px solid var(--jn-u-line)!important;border-left:3px solid var(--jn-u-gold)!important;
+  background:var(--jn-u-glass-soft)!important;color:var(--jn-u-ink)!important;
+  margin-top:8px!important;box-shadow:none!important;
+}
+html:root body .page-shell #familyRoomPage .room-event-icon{
+  flex:0 0 34px!important;width:34px!important;height:34px!important;border-radius:50%!important;
+  display:inline-grid!important;place-items:center!important;
+  background:var(--jn-u-cta-bg)!important;border:1px solid var(--jn-u-cta-border)!important;
+  color:var(--jn-u-gold-ink)!important;font-size:14px!important;
+}
+html[data-jn-unified-theme="night"] body .page-shell #familyRoomPage .room-event-icon{
+  color:var(--jn-u-gold)!important;
+}
+html:root body .page-shell #familyRoomPage .jn-cal-quick-row{
+  display:flex!important;flex-wrap:wrap!important;gap:8px!important;margin-top:10px!important;
+}
+html:root body .page-shell #familyRoomPage .jn-cal-quick-row button{
+  height:34px!important;min-height:34px!important;padding:0 13px!important;font-size:12px!important;
+}
+html:root body .page-shell :is(#familyRoomPage,#familyFinancePage,#familySettingsPage) :is(.room-muted,.card-kicker){color:var(--jn-u-muted)!important}
+
+/* ---------- 8. ALL Upload Forms, Modals, Popups, Native <dialog>s & Lightbox ---------- */
+@keyframes jnPageEnter{
+  from{opacity:0;transform:translate3d(0,10px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes jnModalBackdropIn{
+  from{opacity:0}
+  to{opacity:1}
+}
+@keyframes jnModalPanelIn{
+  from{opacity:0;transform:translate3d(0,16px,0) scale(0.975)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+html:root body .page-shell :is(#memoriesPage,#familyHubPage,#familyRoomPage,#familyFinancePage,#familySettingsPage):not([hidden]){
+  animation:jnPageEnter 280ms cubic-bezier(.22,1,.36,1) backwards;
+}
+html:root body :is(#memoryUploadNote,#memoryAlbumEditor):not([hidden]){
+  position:fixed!important;inset:0!important;z-index:10050!important;
+  animation:jnModalBackdropIn 200ms cubic-bezier(.22,1,.36,1) backwards;
+}
+html:root body :is(#memoryUploadNote:not([hidden]) .memory-composer-dialog,#memoryAlbumEditor:not([hidden]) .memory-album-editor,dialog[open]){
+  animation:jnModalPanelIn 260ms cubic-bezier(.22,1,.36,1) backwards;
+}
+@media(prefers-reduced-motion:reduce){
+  html:root body .page-shell :is(#memoriesPage,#familyHubPage,#familyRoomPage,#familyFinancePage,#familySettingsPage):not([hidden]),
+  html:root body :is(#memoryUploadNote,#memoryAlbumEditor):not([hidden]),
+  html:root body :is(#memoryUploadNote:not([hidden]) .memory-composer-dialog,#memoryAlbumEditor:not([hidden]) .memory-album-editor,dialog[open]){
+    animation:none!important;
+  }
+}
+html:root body :is(#memoryUploadNote,.drive-connect-overlay,.jn-modal-overlay){
+  background:var(--jn-u-backdrop)!important;
+  backdrop-filter:blur(10px) saturate(128%)!important;
+  -webkit-backdrop-filter:blur(10px) saturate(128%)!important;
+}
+html:root body :is(.memory-composer-dialog,.drive-connect-dialog,.memory-album-editor,.memory-album-editor-dialog,.memory-photo-info-dialog,#roomDialog,#spacePhotoDialog,#profilePhotoViewer,.jn-crop-dialog,.registration-dialog,dialog[open],.jn-notification-inbox){
+  background:var(--jn-u-glass-strong)!important;
+  backdrop-filter:blur(30px) saturate(175%)!important;
+  -webkit-backdrop-filter:blur(30px) saturate(175%)!important;
+  border:1px solid var(--jn-u-rim)!important;
+  box-shadow:var(--jn-u-dialog-shadow),var(--jn-u-highlight)!important;
+  border-radius:22px!important;
+  color:var(--jn-u-ink)!important;
+}
+html:root body .memory-composer-dialog :is(.memory-composer-heading,.memory-composer-footer){
+  background:transparent!important;
+  border-color:var(--jn-u-line)!important;
+  color:var(--jn-u-ink)!important;
+}
+dialog::backdrop{
+  background:var(--jn-u-backdrop)!important;
+  backdrop-filter:blur(10px) saturate(125%)!important;
+  -webkit-backdrop-filter:blur(10px) saturate(125%)!important;
+}
+html:root body :is(.memory-composer-dialog,.drive-connect-dialog,.memory-album-editor,.memory-photo-info-dialog,#roomDialog,#spacePhotoDialog,#profilePhotoViewer,.jn-crop-dialog,.registration-dialog,dialog[open]) :is(h2,h3,strong,label){
+  color:var(--jn-u-ink)!important;
+}
+html:root body :is(.memory-composer-dialog,.drive-connect-dialog,.memory-album-editor,.memory-photo-info-dialog,#roomDialog,#spacePhotoDialog,#profilePhotoViewer,.jn-crop-dialog,.registration-dialog,dialog[open]) :is(h2,h3){
+  font-family:var(--jn-u-serif)!important;font-weight:400!important;
+}
+html:lang(my) body :is(.memory-composer-dialog,.drive-connect-dialog,.memory-album-editor,.memory-photo-info-dialog,#roomDialog,#spacePhotoDialog,#profilePhotoViewer,.jn-crop-dialog,.registration-dialog,dialog[open]) :is(h2,h3){
+  font-family:var(--jn-u-mm)!important;line-height:1.45!important;
+}
+html:root body :is(.memory-composer-dialog,.drive-connect-dialog,.memory-album-editor,.memory-photo-info-dialog,#roomDialog,#spacePhotoDialog,#profilePhotoViewer,.jn-crop-dialog,.registration-dialog,dialog[open]) :is(p,small,.card-kicker,#memoryUploadStatus){
+  color:var(--jn-u-muted)!important;
+}
+html:root body :is(.memory-composer-dialog,.drive-connect-dialog,.memory-album-editor,.memory-photo-info-dialog,#roomDialog,#spacePhotoDialog,dialog[open]) .card-kicker{
+  color:var(--jn-u-gold-ink)!important;letter-spacing:.12em!important;
+}
+html:root body :is(.memory-composer-dialog,.drive-connect-dialog,.memory-album-editor,.memory-photo-info-dialog,#roomDialog,#spacePhotoDialog,#profilePhotoViewer,dialog[open]) :is(.memory-composer-close,.memory-album-editor-close,.drive-dialog-close,#spacePhotoClose,.bio-close){
+  width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+  border-radius:50%!important;padding:0!important;display:inline-grid!important;place-items:center!important;
+  background:var(--jn-u-glass-soft)!important;border:1px solid var(--jn-u-line)!important;
+  color:var(--jn-u-ink)!important;box-shadow:none!important;
+}
+
+/* Unified Dropzone & Draft Tiles inside Upload Memory & Album Editor forms */
+html:root body :is(.memory-composer-dialog,.memory-album-editor) .memory-dropzone,
+html:root body .memory-composer-dialog .memory-draft-add{
+  background:var(--jn-u-glass-soft)!important;
+  border:1.5px dashed color-mix(in srgb,var(--jn-u-gold) 45%,var(--jn-u-line))!important;
+  border-radius:18px!important;color:var(--jn-u-ink)!important;
+}
+html:root body .memory-composer-dialog .memory-selected-item{
+  background:var(--jn-u-glass-soft)!important;
+  border:1px solid var(--jn-u-line)!important;
+  border-radius:14px!important;box-shadow:none!important;
+}
+html:root body .memory-composer-dialog .memory-draft-info{
+  color:var(--jn-u-ink)!important;background:transparent!important;
+}
+html:root body .memory-composer-dialog .memory-dropzone-icon{color:var(--jn-u-gold)!important}
+html:root body :is(.memory-composer-dialog,.memory-album-editor) .memory-choose-button,
+html:root body .memory-composer-dialog :is(#uploadMemoryNow,.memory-share-button),
+html:root body .memory-album-editor :is(.memory-album-editor-save,button[type="submit"]),
+html:root body .memory-photo-info-dialog .memory-info-save,
+html:root body :is(#roomDialog,dialog[open]) .room-primary{
+  background:var(--jn-u-cta-bg)!important;
+  border:1px solid var(--jn-u-cta-border)!important;
+  color:var(--jn-u-ink)!important;border-radius:999px!important;
+  box-shadow:var(--jn-u-highlight)!important;min-height:40px!important;padding:0 18px!important;
+  font-weight:500!important;cursor:pointer;
+}
+html:root body .memory-photo-info-dialog .memory-info-actions button:not(.memory-info-save),
+html:root body .memory-album-editor .memory-album-editor-actions button:not([type="submit"]):not(.memory-album-editor-save){
+  background:var(--jn-u-glass-soft)!important;
+  border:1px solid var(--jn-u-line)!important;
+  color:var(--jn-u-ink)!important;border-radius:999px!important;
+}
+
+/* Unified Form Inputs / Selects / Textareas across ALL pages & dialogs */
+html:root body :is(.memory-composer-dialog,.drive-connect-dialog,.memory-album-editor,.memory-photo-info-dialog,#roomDialog,#spacePhotoDialog,.registration-dialog,dialog[open],#familyHubPage .hub-compose-editor,#familyRoomPage,#familySettingsPage) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),textarea,select){
+  background:var(--jn-u-input-bg)!important;
+  border:1px solid var(--jn-u-line)!important;
+  border-radius:12px!important;
+  color:var(--jn-u-ink)!important;
+  color-scheme:light!important;
+  font-family:var(--jn-u-sans)!important;
+  box-shadow:none!important;
+  outline:none;
+}
+html[data-jn-unified-theme="night"] body :is(.memory-composer-dialog,.drive-connect-dialog,.memory-album-editor,.memory-photo-info-dialog,#roomDialog,#spacePhotoDialog,.registration-dialog,dialog[open],#familyHubPage .hub-compose-editor,#familyRoomPage,#familySettingsPage) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),textarea,select){
+  color-scheme:dark!important;
+}
+html:root body :is(.memory-composer-dialog,.drive-connect-dialog,.memory-album-editor,.memory-photo-info-dialog,#roomDialog,#spacePhotoDialog,.registration-dialog,dialog[open],#familyHubPage .hub-compose-editor,#familyRoomPage,#familySettingsPage) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),textarea,select):focus{
+  border-color:var(--jn-u-gold)!important;
+}
+
+html:root body .jn-notification-inbox.jn-inbox-desktop-top{
+  position:fixed!important;
+  left:auto!important;right:24px!important;top:84px!important;bottom:auto!important;
+  margin:0!important;transform:none!important;
+  width:min(350px,calc(100vw - 32px))!important;
+  padding:14px 16px 10px!important;
+  display:flex!important;flex-direction:column!important;gap:4px!important;
+  background:linear-gradient(155deg,rgba(255,253,248,.66),rgba(244,240,232,.44))!important;
+  backdrop-filter:blur(28px) saturate(175%)!important;-webkit-backdrop-filter:blur(28px) saturate(175%)!important;
+  border:1px solid var(--jn-u-rim)!important;border-radius:22px!important;
+  box-shadow:var(--jn-u-dialog-shadow),var(--jn-u-highlight)!important;
+  z-index:1400!important;box-sizing:border-box!important;
+}
+html[data-jn-unified-theme="night"] body .jn-notification-inbox.jn-inbox-desktop-top,
+html[data-theme="dark"] body .jn-notification-inbox.jn-inbox-desktop-top{
+  background:linear-gradient(155deg,rgba(37,45,56,.86),rgba(23,28,36,.78))!important;
+}
+html:root body .jn-notification-inbox.jn-inbox-desktop-top[hidden]{display:none!important}
+html:root body .jn-notification-inbox.jn-inbox-desktop-top > h3{
+  margin:0!important;padding:0 2px 8px!important;font-weight:400!important;font-size:15.5px!important;
+  border-bottom:1px solid var(--jn-u-line)!important;color:var(--jn-u-ink)!important;
+}
+html:root body .jn-notification-inbox.jn-inbox-desktop-top > div > button.auth-secondary{
+  border:0!important;border-bottom:1px solid var(--jn-u-line)!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;color:var(--jn-u-ink)!important;
+  text-align:left!important;padding:10px 6px!important;font-size:12.5px!important;width:100%!important;
+}
+html:root body .jn-notification-inbox.jn-inbox-desktop-top > div > button.auth-secondary:last-child{border-bottom:0!important}
+
+/* Unified Notifications Popover — EXACT same translucent Liquid Crystal Glass as Rooms/Memories popup! */
+html:root body .jn-notification-inbox.jn-inbox-docked{
+  position:fixed!important;
+  left:0!important;right:0!important;top:auto!important;
+  bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;
+  margin-inline:auto!important;transform:none!important;
+  width:min(380px,calc(100vw - 28px))!important;
+  max-height:min(450px,calc(100dvh - 180px))!important;
+  padding:14px 16px 10px!important;
+  display:flex!important;flex-direction:column!important;gap:4px!important;
+  background:linear-gradient(155deg,rgba(255,253,248,.62),rgba(244,240,232,.40))!important;
+  backdrop-filter:blur(26px) saturate(172%)!important;-webkit-backdrop-filter:blur(26px) saturate(172%)!important;
+  border:1px solid var(--jn-u-rim)!important;border-radius:26px!important;
+  box-shadow:var(--jn-u-dialog-shadow),var(--jn-u-highlight)!important;
+  z-index:1250!important;box-sizing:border-box!important;
+  overflow:hidden!important;
+}
+html[data-jn-unified-theme="night"] body .jn-notification-inbox.jn-inbox-docked,
+html[data-theme="dark"] body .jn-notification-inbox.jn-inbox-docked{
+  background:linear-gradient(155deg,rgba(37,45,56,.82),rgba(23,28,36,.72))!important;
+  border-color:rgba(255,255,255,.17)!important;
+  box-shadow:0 24px 60px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.18)!important;
+}
+html:root body .jn-notification-inbox.jn-inbox-docked[hidden]{display:none!important}
+html:root body .jn-notification-inbox.jn-inbox-docked > h3{
+  margin:0!important;padding:0 2px 9px!important;
+  font-family:var(--jn-u-serif)!important;font-weight:400!important;font-size:16px!important;
+  color:var(--jn-u-ink)!important;border-bottom:1px solid var(--jn-u-line)!important;
+  flex:0 0 auto!important;
+}
+html:root body .jn-notification-inbox.jn-inbox-docked > div{
+  display:flex!important;flex-direction:column-reverse!important;gap:0!important;
+  overflow-y:auto!important;max-height:368px!important;
+  padding:6px 2px 4px!important;scrollbar-width:none!important;
+  -webkit-mask-image:none;mask-image:none;
+}
+/* Dynamic scroll-edge fade opacity: top fades when scrolled below top, bottom fades when scrolled up */
+html:root body .jn-notification-inbox.jn-inbox-docked > div.jn-notif-fade-top{
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.35) 9%,#000 22%,#000 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.35) 9%,#000 22%,#000 100%);
+}
+html:root body .jn-notification-inbox.jn-inbox-docked > div.jn-notif-fade-bottom{
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 78%,rgba(0,0,0,.35) 91%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 78%,rgba(0,0,0,.35) 91%,transparent 100%);
+}
+html:root body .jn-notification-inbox.jn-inbox-docked > div.jn-notif-fade-top.jn-notif-fade-bottom{
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.35) 9%,#000 22%,#000 78%,rgba(0,0,0,.35) 91%,transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.35) 9%,#000 22%,#000 78%,rgba(0,0,0,.35) 91%,transparent 100%);
+}
+html:root body .jn-notification-inbox.jn-inbox-docked > div::-webkit-scrollbar{display:none!important}
+html:root body .jn-notification-inbox.jn-inbox-docked > div > button.auth-secondary{
+  border:0!important;border-bottom:1px solid var(--jn-u-line)!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  color:var(--jn-u-ink)!important;text-align:left!important;
+  padding:11px 6px!important;font-size:12.5px!important;line-height:1.55!important;
+  min-height:0!important;cursor:pointer;width:100%!important;opacity:1!important;font-weight:400!important;
+}
+/* Remove bottom divider under the newest (bottom) item only; keep all visible items uniform. */
+html:root body .jn-notification-inbox.jn-inbox-docked > div > button.auth-secondary:first-child{
+  border-bottom:0!important;
+}
+html:root body .jn-notification-inbox.jn-inbox-docked > div > p{
+  margin:14px 4px!important;font-size:12.5px!important;color:var(--jn-u-muted)!important;text-align:center!important;
+}
+html:root body #roomDialog[open]{
+  padding:22px 20px!important;
+  box-sizing:border-box!important;
+  max-height:calc(100dvh - 36px)!important;
+  overflow-y:auto!important;
+}
+
+/* Unified Memory Lightbox & Book Viewer — token-driven Light & Dark contrast */
+html:root body :is(.memory-lightbox,.jn-book-viewer){
+  background:rgba(12,17,20,.74)!important;
+  backdrop-filter:blur(18px) saturate(140%)!important;-webkit-backdrop-filter:blur(18px) saturate(140%)!important;
+}
+html:root body .memory-lightbox .memory-lightbox-content{
+  background:var(--jn-u-surface-solid)!important;
+  border:1px solid var(--jn-u-border)!important;border-radius:22px!important;
+  color:var(--jn-u-ink)!important;box-shadow:var(--jn-u-dialog-shadow)!important;
+}
+html:root body .memory-lightbox .memory-lightbox-meta,
+html:root body .memory-lightbox .memory-lightbox-actions{
+  background:var(--jn-u-surface-solid)!important;color:var(--jn-u-ink)!important;
+  border-color:var(--jn-u-line)!important;
+}
+html:root body .memory-lightbox .memory-lightbox-meta :is(p,small,time,span,.archive-location,.memory-lightbox-date,.memory-lightbox-contributor){
+  color:var(--jn-u-muted)!important;
+}
+html:root body .memory-lightbox .memory-lightbox-meta :is(h2,h3,strong){
+  color:var(--jn-u-ink)!important;
+}
+html:root body .memory-lightbox .memory-lightbox-content button:not(.memory-lightbox-prev):not(.memory-lightbox-next){
+  background:var(--jn-u-btn-soft)!important;
+  border:1px solid var(--jn-u-border)!important;
+  color:var(--jn-u-ink)!important;border-radius:999px!important;
+}
+html:root body .memory-lightbox .memory-lightbox-content :is(textarea,input[type="text"]){
+  background:var(--jn-u-input-bg)!important;
+  border:1px solid var(--jn-u-border)!important;
+  color:var(--jn-u-ink)!important;
+}
+html:root body .memory-lightbox .memory-lightbox-content :is(textarea,input[type="text"])::placeholder{
+  color:var(--jn-u-placeholder)!important;
+}
+
+/* Mobile gutter & hero balance */
+@media(max-width:760px),(pointer:coarse) and (max-width:900px){
+  html:root body .page-shell :is(#memoriesPage,#familyHubPage,#familyRoomPage,#familyFinancePage):not([hidden]){
+    padding-inline:14px!important;box-sizing:border-box!important;
+  }
+  html:root body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero{
+    height:auto!important;
+    min-height:208px!important;
+    padding:22px 18px!important;
+    margin:0 0 18px!important;
+    align-items:flex-end!important;
+    scroll-margin-top:84px!important;
+  }
+  html:root body .page-shell #memoriesPage .memory-albums-empty{
+    min-height:190px!important;padding:28px 18px 26px!important;
+  }
+  html:root body .memory-composer-dialog{
+    border-radius:24px 24px 0 0!important;
+  }
+}
+
+/* ---------- 9. Global Myanmar Vertical Breathing Room & Refined Input Font Scale (R15) ---------- */
+/* Beats tight legacy line-heights in mobile-viewport.css:130 (1.12) & archive-story.css:298/336 (1.03/1.06) */
+html:lang(my) body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero{
+  height:auto!important;
+  min-height:224px!important;
+  padding:24px 18px 20px!important;
+}
+html:root body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero-copy{
+  position:relative!important;
+  z-index:1!important;
+  width:100%!important;
+  max-width:100%!important;
+}
+html:lang(my) body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero-copy h2{
+  font-family:var(--jn-u-mm)!important;
+  font-size:clamp(19px,4.9vw,23px)!important;
+  line-height:1.72!important;
+  letter-spacing:0!important;
+  margin:8px 0 10px!important;
+  max-width:100%!important;
+  text-wrap:balance;
+}
+html:lang(my) body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero-copy p:not(.mnf-kicker){
+  font-size:12.5px!important;
+  line-height:1.84!important;
+  margin:0!important;
+}
+html:lang(my) body .page-shell #memoriesPage #memoryAlbumsHeading .mnf-hero-copy .mnf-kicker{
+  line-height:1.65!important;
+}
+html:lang(my) body .page-shell #memoriesPage #memoryAlbumsOverview .mnf-section-heading h2{
+  font-family:var(--jn-u-mm)!important;
+  font-size:clamp(18px,4.8vw,22px)!important;
+  line-height:1.7!important;
+  letter-spacing:0!important;
+}
+html:lang(my) body .page-shell #memoriesPage #memoryAlbumStoryTitle{
+  line-height:1.68!important;
+}
+html:lang(my) body .page-shell #memoriesPage .memory-albums-empty strong{
+  font-family:var(--jn-u-mm)!important;
+  font-size:19px!important;
+  line-height:1.68!important;
+}
+html:lang(my) body .page-shell #memoriesPage .memory-albums-empty p{
+  font-size:12.5px!important;
+  line-height:1.8!important;
+}
+html:lang(my) body .page-shell #memoriesPage .memory-albums-empty button{
+  font-size:12.5px!important;
+  line-height:1.5!important;
+}
+html:lang(my) body .page-shell :is(#familyHubPage,#familyRoomPage,#loginPage) :is(h1,h2,h3,.hub-feed-empty strong){
+  line-height:1.68!important;
+}
+html:lang(my) body .page-shell :is(#familyHubPage,#familyRoomPage,#loginPage) :is(p,.hub-composer-copy span,.hub-post-copy,.card-kicker){
+  line-height:1.76!important;
+}
+html:lang(my) body :is(.memory-composer-dialog,.memory-album-editor,.memory-photo-info-dialog,#roomDialog,dialog[open]) :is(h2,h3){
+  line-height:1.68!important;
+}
+html:lang(my) body :is(.memory-composer-dialog,.memory-album-editor,.memory-photo-info-dialog,#roomDialog,dialog[open]) :is(p,small,label){
+  line-height:1.68!important;
+}
+
+/* Refined, proportional font sizes across ALL search bars, inputs, textareas, selects & placeholders */
+/* Beats mobile-viewport.css:313 (16px!), portal-appearance.css:98/105 (16px!), and index.html:96 (16px) */
+html:root body.jn-mobile-dock-active .page-shell #memoriesPage #memoryAlbumsOverview .manus-album-search input,
+html:root body .page-shell #memoriesPage #memoryAlbumsOverview .manus-album-search input,
+html:root body .page-shell #memoriesPage .manus-album-search input{
+  font-size:13.5px!important;
+  line-height:1.6!important;
+}
+html:root body .page-shell #memoriesPage .manus-album-search svg{
+  width:15px!important;
+  height:15px!important;
+}
+html:root body #memoriesPage .manus-album-search input::placeholder{
+  font-size:13px!important;
+}
+html:root body :is(#loginPage,#familyHubPage,#familyRoomPage,#familySettingsPage,.memory-composer-dialog,.memory-album-editor,.memory-photo-info-dialog,#roomDialog,#spacePhotoDialog,dialog[open]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),textarea,select),
+html:root body #memorySelectedPreview .memory-item-caption,
+html:root body #hubPostDraft,
+html:root body .page-shell #familyHubPage #hubComposeEditor #hubPostDraft{
+  font-size:13.5px!important;
+  line-height:1.62!important;
+}
+html:root body :is(#loginPage,#familyHubPage,#familyRoomPage,#familySettingsPage,.memory-composer-dialog,.memory-album-editor,.memory-photo-info-dialog,#roomDialog) :is(input,textarea)::placeholder{
+  font-size:13px!important;
+}

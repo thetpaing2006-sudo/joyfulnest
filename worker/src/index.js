@@ -29,6 +29,8 @@ import {handleMemoryInteractions} from './memory-interactions.js';
 import {registrationHandlers} from "./registration.js";
 import {validCrop} from "./photo-crop.js";
 import { handleFamilyRooms } from "./family-rooms.js";
+import { handleFamilyWhiteboard } from "./family-whiteboard.js";
+import { handleFamilyWeather } from "./family-weather.mjs";
 import { handlePlatformAppearance } from "./platform-appearance.js";
 import {storageConsistencyAudit} from "./storage-audit.js";
 import {handlePortalCopy,handleSpaceCustomization,memberProfilePhotos,readProfileAsset,saveUploadedProfile} from "./space-customization.js";
@@ -43,7 +45,7 @@ import {attachPhotoV2Feed,photoV2AlbumCounts} from "./photo-v2-gallery.mjs";
 import {PHOTO_V2_PRODUCTION_ORIGIN,handleProductionPhotoV2} from "./photo-v2-production-bridge.mjs";
 import {handleRecoveryHistoryReview} from "./photo-v2-history-review.mjs";
 import {handleRecoveryReconciliation} from "./photo-v2-recovery-cleanup.mjs";
-import {createOwnerReviewRequest,listOwnerReviewRequests,getOwnerReviewRequest,decideOwnerReview} from "./secure-owner-review.mjs";
+import {createOwnerReviewRequest,listOwnerReviewRequests,getOwnerReviewRequest,decideOwnerReview,expireOwnerReviewRequests,cleanupOwnerReviewRequest} from "./secure-owner-review.mjs";
 import {createOwnerReviewStaging} from "./owner-review-staging.mjs";
 import {photoV2ModerationJpeg as sanitizeOwnerReviewPreview} from "./photo-v2-production-bridge.mjs";
 import {attachDevicePosts} from "../pilots/hub-device-photos/hub-device-posts.mjs";
@@ -2661,6 +2663,25 @@ async function handleSecureOwnerReview(request,env,session){
   }
 }
 
+async function processOwnerReviewCleanup(env){
+  if(env.OWNER_REVIEW_ENABLED!=='true'||!env.DB||!env.PHOTOS)return;
+  const ready=await env.DB.prepare(
+    "SELECT CASE WHEN COUNT(*)=2 THEN 1 ELSE 0 END AS ok FROM sqlite_schema WHERE type='table' AND name IN ('owner_review_requests','owner_review_staging_intents')"
+  ).first();
+  if(ready?.ok!==1)return;
+  await expireOwnerReviewRequests({db:env.DB,limit:50});
+  const rows=await env.DB.prepare(
+    "SELECT request_id FROM owner_review_requests WHERE (status IN ('rejected','expired') AND cleaned_at IS NULL) OR (status='cleaned' AND EXISTS(SELECT 1 FROM owner_review_staging_intents i WHERE i.request_id=owner_review_requests.request_id AND i.state='cleanup_pending' AND i.writer_token IS NULL)) ORDER BY expires_at ASC LIMIT 20"
+  ).all();
+  const list=rows?.results||[];
+  if(!list.length)return;
+  const staging=createOwnerReviewStaging(env.PHOTOS);
+  for(const row of list){
+    try{await cleanupOwnerReviewRequest({db:env.DB,requestId:row.request_id,staging});}
+    catch{console.warn("Owner review cleanup deferred");}
+  }
+}
+
 export default {
   async scheduled(controller, env, ctx) {
     if (env.JN_MAINTENANCE_MODE === "true") return;
@@ -2668,6 +2689,7 @@ export default {
     const minute = Math.floor(controller.scheduledTime / 60000);
     const jobs = [processMemoryDeleteJobs(env),dispatchEvents(env.DB,20,(ids,signals)=>notifyDeliveredEvents(env,ids,signals))];
     if (minute % 15 === 0) jobs.push(expireCache(env,minute % 60 === 0));
+    if (minute % 15 === 0 && env.OWNER_REVIEW_ENABLED === "true") jobs.push(processOwnerReviewCleanup(env));
     if (minute % 60 === 0) jobs.push(expireDriveBudget(env),recoverCompletedMemoryUploads(env,ctx),recoverPendingCache(env));
     // Explicit opt-in after D1 migration and sender verification.
     if (env.EMAIL_GATEWAY_ENABLED === "true" && env.TOKEN_ENCRYPTION_KEY) jobs.push(processEmailQueue(env,{decrypt:async value=>JSON.parse(await decryptSecret(value,env))}));
@@ -2722,7 +2744,7 @@ export default {
       // Member-specific restrictions only subtract access; they never grant a role new privileges.
       if(!["GET","HEAD","OPTIONS"].includes(request.method)){
         const p=url.pathname;
-        const permission=p.startsWith("/api/family/rooms/calendar")?"calendarWrite":p.startsWith("/api/family/rooms/kitchen")?"kitchenWrite":p.startsWith("/api/family/hub/posts")&&request.method==="POST"?"hubPost":p==="/api/memories/upload"||p.startsWith("/api/memories/upload-sessions")?"memoryUpload":null;
+        const permission=p.startsWith("/api/family/rooms/calendar")?"calendarWrite":p.startsWith("/api/family/rooms/kitchen")?"kitchenWrite":p.startsWith("/api/family/whiteboard")?"whiteboardWrite":p.startsWith("/api/family/hub/posts")&&request.method==="POST"?"hubPost":p==="/api/memories/upload"||p.startsWith("/api/memories/upload-sessions")?"memoryUpload":null;
         if(permission){const member=await getSession(request,env);if(member&&["parent","child"].includes(member.role)){const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform'").bind("auth.permissions."+member.family_id+"."+member.user_id).first();let denied=[];try{denied=JSON.parse(row?.value_json||"{}").denied||[]}catch{}if(Array.isArray(denied)&&denied.includes(permission))return json({error:"Your family owner has restricted this action."},403);}}
       }
       if (url.pathname === "/api/platform/appearance") return await handlePlatformAppearance(request,env);
@@ -2759,6 +2781,14 @@ export default {
       if (url.pathname.startsWith("/api/family/rooms/")) {
         const session = await getSession(request, env);
         return await handleFamilyRooms(request, env, session, ctx);
+      }
+      if (url.pathname === "/api/family/whiteboard" || url.pathname.startsWith("/api/family/whiteboard/")) {
+        const session = await getSession(request, env);
+        return await handleFamilyWhiteboard(request, env, session, ctx);
+      }
+      if (url.pathname === "/api/family/weather") {
+        const session = await getSession(request, env);
+        return await handleFamilyWeather(request, env, session);
       }
       if (url.pathname === "/api/family/home" && request.method === "GET") {
         const session = await getSession(request, env);

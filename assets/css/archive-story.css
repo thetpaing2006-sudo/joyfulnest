@@ -321,18 +321,18 @@ html:root body #memoriesPage #memoryAlbumsOverview .manus-album-layout{display:g
 html:root body #memoriesPage #memoryAlbumsOverview .manus-family-aside{border-top:2px solid var(--jn-ink);padding:16px 0 0;min-width:0;color:var(--jn-ink)}
 html:root body #memoriesPage #memoryAlbumsOverview .manus-family-aside h3{font-size:clamp(20px,2vw,24px);color:var(--jn-ink)}
 html:root body #memoriesPage #memoryAlbumsOverview .manus-family-aside>p{font-size:13px;color:var(--jn-muted-ink);line-height:1.65}
-html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero::before{background:linear-gradient(100deg,rgba(30,43,36,.98) 0%,rgba(30,43,36,.91) 37%,rgba(30,43,36,.55) 65%,rgba(30,43,36,.15) 100%),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1600&q=86") center/cover}
-html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero :is(h2,p,.mnf-kicker){color:#ecf0e7}
-html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero::after{border-color:#e8eddf40}
+html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero::before{background:linear-gradient(100deg,rgba(17,21,28,.96) 0%,rgba(23,28,36,.88) 37%,rgba(23,28,36,.52) 65%,rgba(17,21,28,.16) 100%),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1600&q=86") center/cover}
+html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero :is(h2,p,.mnf-kicker){color:#E8E3D7}
+html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero::after{border-color:rgba(223,233,245,.22)}
 html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-primary-button{background:var(--portal-accent);border-color:var(--portal-accent);color:var(--portal-on-accent)}
-html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-quiet-button{background:#24372bdd;color:#ecf0e7;border-color:#ecf0e760}
+html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-quiet-button{background:rgba(37,45,56,.88);color:#E8E3D7;border-color:rgba(223,233,245,.24)}
 @media(max-width:900px){html:root body #memoriesPage #memoryAlbumsOverview .manus-album-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){
  html:root body #memoriesPage #memoryAlbumsHeading:not([hidden]){margin-bottom:28px!important}
  html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero{min-height:360px;align-items:flex-end;padding:24px 20px;border-radius:20px}
  html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero-copy{max-width:100%}
  html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero::before{background:linear-gradient(180deg,rgba(236,242,229,.14),rgba(236,242,229,.86) 46%,rgba(236,242,229,.98) 87%),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1000&q=86") center/cover}
- html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero::before{background:linear-gradient(180deg,rgba(30,43,36,.30),rgba(30,43,36,.90) 49%,rgba(30,43,36,.98) 86%),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1000&q=86") center/cover}
+ html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero::before{background:linear-gradient(180deg,rgba(17,21,28,.28),rgba(23,28,36,.88) 49%,rgba(23,28,36,.96) 86%),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1000&q=86") center/cover}
  html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero h2{font-size:clamp(32px,9.1vw,44px)!important;line-height:1.06!important}
  html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero p{font-size:13px}
  html:root body #memoriesPage #memoryAlbumsHeading .mnf-hero-actions{gap:8px;margin-top:18px}

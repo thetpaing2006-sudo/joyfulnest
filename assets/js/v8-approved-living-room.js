@@ -7,8 +7,7 @@ const production=url.origin==="https://joyfulnest.life";
 const local=["localhost","127.0.0.1","[::1]"].includes(url.hostname);
 const version=url.searchParams.get("jnv8");
 const living=url.searchParams.get("jnliving");
-if(!(production&&(version===null||version==="2")&&(living===null||living==="1"))&&
-   !(local&&version==="2"&&living==="1"))return;
+if(!(production||local)||version==="1"||version==="0"||living==="0")return;
 const page=document.getElementById("familyHubPage");
 const layout=page?.querySelector(".hub-layout");
 const column=layout?.querySelector(".hub-feed-column");

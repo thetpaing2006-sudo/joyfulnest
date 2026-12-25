@@ -126,6 +126,28 @@ function jnClockDate() {
   return date;
 }
 
+// JN-UI-001B: use the same astronomical phase as the automatic theme.
+function jnRenderSkyHeading(phase) {
+  const title = document.getElementById('celestial-title');
+  if (!title) return;
+  const headings = {
+    morning: ['A peaceful ', 'morning', 'သာယာသော ', 'နံနက်ခင်း'],
+    daylight: ['A gentle ', 'day', 'သာယာသော ', 'နေ့ခင်း'],
+    twilight: ['A golden ', 'evening', 'လှပသော ', 'ညနေခင်း'],
+    night: ['A quiet ', 'night', 'အေးချမ်းသော ', 'ညချမ်း']
+  };
+  const words = headings[phase];
+  if (!words) return;
+  const my = state.language === 'my', offset = my ? 2 : 0;
+  const key = phase + ':' + state.language;
+  if (title.dataset.skyHeading === key) return;
+  const emphasis = document.createElement('em');
+  emphasis.textContent = words[offset + 1];
+  title.replaceChildren(document.createTextNode(words[offset]), emphasis);
+  title.lang = my ? 'my' : 'en';
+  title.dataset.skyHeading = key;
+}
+
 function updateCelestial() {
   const date = jnClockDate();
 
@@ -140,6 +162,7 @@ function updateCelestial() {
     jnResolveAstronomicalTheme(astro);
 
   jnRenderCelestialBase();
+  jnRenderSkyHeading(jnAstronomicalTheme);
   const sky = $('#jn-sky');
 
   const sunrise = astro.times.sunrise.getTime();
@@ -316,18 +339,31 @@ function updateCelestial() {
     'important'
   );
 
+  const isMM = document.documentElement.lang === 'my';
+  const localHour = new Date(now).getHours();
+  const moonName = astro.illumination?.name || '';
+  const nightLabel = moonName === 'Full Moon'
+    ? (isMM ? 'လပြည့်ည' : 'Full Moon')
+    : moonName === 'New Moon'
+      ? (isMM ? 'လကွယ်ည' : 'New Moon')
+      : localHour >= 0 && localHour < 4
+        ? (isMM ? 'တိတ်ဆိတ်သော ည' : 'Quiet Midnight')
+        : localHour >= 4 && localHour < 6
+          ? (isMM ? 'အာရုဏ်ဦး' : 'Early Dawn')
+          : (isMM ? 'ကြယ်စုံသော ည' : 'Starry Night');
+
   const label = altitude < -6
-    ? 'Slate Night'
+    ? nightLabel
     : altitude < 0
-      ? 'Blue Hour'
+      ? (isMM ? 'ညနေဆည်းဆာ' : 'Blue Hour')
       : altitude < 6
-        ? 'Golden Hour'
+        ? (isMM ? 'ရွှေရောင်ချိန်' : 'Golden Hour')
         : now < astro.times.solarNoon.getTime()
-          ? 'Fresh Morning'
-          : 'Warm Daylight';
+          ? (isMM ? 'မနက်ခင်း' : 'Fresh Morning')
+          : (isMM ? 'နေ့လယ်ခင်း' : 'Warm Daylight');
 
   $('#jn-landscape-phase').textContent =
-    label.toUpperCase();
+    isMM ? label : label.toUpperCase();
 
   $('#celestial-label').textContent = label;
 
@@ -476,11 +512,22 @@ function jnRenderCelestialBase() {
   $('#jn-lunar-phase').style.opacity =
     lunar.illuminated < 0.0001 ? '0' : '1';
 
+  const isMM = document.documentElement.lang === 'my';
+  const simHour = Math.floor(minutes / 60);
+  const simNight = lunar.name === 'Full Moon'
+    ? (isMM ? 'လပြည့်ည' : 'Full Moon')
+    : lunar.name === 'New Moon'
+      ? (isMM ? 'လကွယ်ည' : 'New Moon')
+      : simHour >= 0 && simHour < 4
+        ? (isMM ? 'တိတ်ဆိတ်သော ည' : 'Quiet Midnight')
+        : simHour >= 4 && simHour < 6
+          ? (isMM ? 'အာရုဏ်ဦး' : 'Early Dawn')
+          : (isMM ? 'ကြယ်စုံသော ည' : 'Starry Night');
   const labels = {
-    morning: 'Fresh Morning',
-    daylight: 'Warm Daylight',
-    twilight: 'Gentle Twilight',
-    night: 'Slate Night'
+    morning: isMM ? 'မနက်ခင်း' : 'Fresh Morning',
+    daylight: isMM ? 'နေ့လယ်ခင်း' : 'Warm Daylight',
+    twilight: isMM ? 'ညနေဆည်းဆာ' : 'Gentle Twilight',
+    night: simNight
   };
 
   const time = formatTime(minutes);
@@ -494,7 +541,7 @@ function jnRenderCelestialBase() {
     minutes >= 720 ? 'PM' : 'AM';
 
   $('#jn-landscape-phase').textContent =
-    labels[phase].toUpperCase();
+    isMM ? labels[phase] : labels[phase].toUpperCase();
 
   $('#celestial-time').textContent = time;
   $('#simulator-value').textContent = time;
@@ -556,5 +603,6 @@ function jnStartApprovedClock(){
   window.addEventListener('pagehide',jnStopClock);
   window.addEventListener('pageshow',()=>{tick();jnScheduleClock()});
   window.addEventListener('jn-location-updated',()=>{tick();jnScheduleClock()});
+  new MutationObserver(()=>{if(jnLiveTime)tick();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   jnScheduleClock();
 }

@@ -64,23 +64,23 @@ html[lang="en"] .module-card h2 {
 /* Keep the existing dark-mode preference, translated into the Manus palette. */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #202a26;
-  --surface: #29352f;
-  --surface-soft: #35413a;
-  --ink: #f0eee7;
-  --muted: #aeb8b1;
-  --sage: #a7b59f;
-  --sage-deep: #f0eee7;
-  --terracotta: #e0a35b;
-  --gold: #e6a04a;
-  --line: #465149;
-  --shadow: 0 18px 50px rgba(0, 0, 0, 0.24);
-  --jn-paper: #202a26;
-  --jn-paper-deep: #35413a;
-  --jn-cream: #29352f;
-  --jn-ink: #f0eee7;
-  --jn-muted-ink: #aeb8b1;
-  --jn-line: #465149;
+  --bg: #171C24;
+  --surface: #252D38;
+  --surface-soft: #303A48;
+  --ink: #E8E3D7;
+  --muted: #A5AFBE;
+  --sage: #8ea0b2;
+  --sage-deep: #E8E3D7;
+  --terracotta: #d0ae69;
+  --gold: #d0ae69;
+  --line: rgba(223, 233, 245, 0.13);
+  --shadow: 0 24px 70px rgba(0, 0, 0, 0.26);
+  --jn-paper: #171C24;
+  --jn-paper-deep: #11151C;
+  --jn-cream: #252D38;
+  --jn-ink: #E8E3D7;
+  --jn-muted-ink: #A5AFBE;
+  --jn-line: rgba(223, 233, 245, 0.13);
 }
 
 html[data-theme="dark"] body {

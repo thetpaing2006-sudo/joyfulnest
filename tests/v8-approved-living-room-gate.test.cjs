@@ -3,12 +3,11 @@ const root=path.resolve(__dirname,"..");
 const source=fs.readFileSync(path.join(root,"assets/js/v8-approved-living-room.js"),"utf8");
 test("Living Room shell blocks disabled routes and unknown origins",()=>{
  for(const href of [
-
-
-  "https://joyfulnest.life/?jnv8=1&jnliving=1",
-
-  "http://127.0.0.1/?jnv8=2",
+  "https://joyfulnest.life/?jnv8=1",
+  "https://joyfulnest.life/?jnv8=0",
+  "https://joyfulnest.life/?jnliving=0",
   "http://127.0.0.1/?jnv8=1&jnliving=1",
+  "http://127.0.0.1/?jnliving=0",
   "https://example.com/?jnv8=2&jnliving=1"
  ]){
   const document=new Proxy({}, {
@@ -20,13 +19,14 @@ test("Living Room shell blocks disabled routes and unknown origins",()=>{
  }
 });
 
-test("Living Room shell allows production defaults and opted-in local routes",()=>{
+test("Living Room shell allows production and local defaults without query flags",()=>{
  for(const href of [
   "https://joyfulnest.life/",
   "https://joyfulnest.life/?jnv8=2",
   "https://joyfulnest.life/?jnliving=1",
+  "http://127.0.0.1/",
   "http://127.0.0.1/?jnv8=2&jnliving=1",
-  "http://localhost/?jnv8=2&jnliving=1",
+  "http://localhost/",
   "https://joyfulnest.life/?jnv8=2&jnliving=1"
  ]){
   let accessed=false;

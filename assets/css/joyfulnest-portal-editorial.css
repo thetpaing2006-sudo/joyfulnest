@@ -27,13 +27,13 @@
   --muted: var(--jn-muted-ink);
 }
 html[data-theme="dark"] {
-  --portal-accent: #d8e0d4;
-  --portal-accent-hover: #eaf0e4;
-  --portal-on-accent: #26332f;
-  --portal-hero: #34463b;
-  --portal-border: #465149;
-  --portal-gold: #e5b16e;
-  --jn-muted-ink: #b6c0b7;
+  --portal-accent: #d0ae69;
+  --portal-accent-hover: #e5c185;
+  --portal-on-accent: #11151C;
+  --portal-hero: #303A48;
+  --portal-border: rgba(223, 233, 245, 0.13);
+  --portal-gold: #d0ae69;
+  --jn-muted-ink: #A5AFBE;
 }
 html:root, html:root body {
   font-family: var(--portal-ui) !important;

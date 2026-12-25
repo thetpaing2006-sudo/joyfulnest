@@ -1,6 +1,6 @@
 import {cropPosition,faceUnion} from './hub-framing.mjs';
 import {createHubPhotoQueue} from './hub-photo-queue.mjs';
-import {installLocalPhotoV2UI,photoV2UiEnabled,primaryRole,photoV2Error} from './photo-ui-v2.local.mjs';
+import {installLocalPhotoV2UI,photoV2UiEnabled,primaryRole,photoV2Error,createV2DraftQueue} from './photo-ui-v2.local.mjs';
 import {installProductionPhotoV2UI} from './photo-ui-v2.production.mjs';
 if(!window.JNHubPhotos){
 const fixtureV2=installLocalPhotoV2UI(),productionV2=installProductionPhotoV2UI(),galleryRuntime=fixtureV2||productionV2;
@@ -47,6 +47,15 @@ function ensure(){if(host)return true;const editor=document.querySelector('#hubC
  if(!v2&&typeof window.JN726Compress==='function')queue=createHubPhotoQueue({compress:f=>window.JN726Compress(f,'living'),onChange:draw});
  pick.addEventListener('change',()=>{if(queue&&!busy&&!locked&&identity()===owner){const r=queue.add(pick.files);if(r.rejected)notice.textContent=v2?v2.error('photo-v2-jpeg-only',localized):localized('Some files were not accepted. Maximum nine supported photos.','ပုံ ၉ ပုံအထိသာ ထည့်နိုင်ပါသည်။');}pick.value='';});
  return true;}
+let pendingReviewLink=null;
+function syncPendingReviewLink(show){
+ pendingReviewLink?.remove();pendingReviewLink=null;
+ if(!show||window.currentJoyfulnestUser?.role!=='owner'||typeof window.openFamilySettings!=='function')return;
+ const b=E('button','auth-secondary jn8-owner-review-jump',localized('Open Owner Review','ပိုင်ရှင် စစ်ဆေးရန် ဖွင့်မည်'));
+ b.type='button';b.style.cssText='margin-left:8px;min-height:36px;padding:4px 12px;font-size:12px;';
+ b.onclick=()=>window.openFamilySettings('owner-review');
+ notice?.after(b);pendingReviewLink=b;
+}
 function draw(items=queue?.snapshot()||[]){if(!host)return;
  const activeIds=new Set(items.map(p=>p.id));
  for(const id of moderationWarnings.keys()){
@@ -96,7 +105,7 @@ function openDetail(id){
  tools.append(prev,next,earlier,later,focus,fit,auto,done);d.append(title,im,caption,tools);document.body.append(d);d.addEventListener('close',()=>{d.remove();if(detail===d)detail=null;},{once:true});d.showModal();show();
 }
 function reset(force=false){if(v2&&locked&&!force){notice.textContent=localized('Publication may have succeeded. Retry the unchanged draft before closing.','ပို့စ်တင်ပြီး ဖြစ်နိုင်ပါသည်။ မူလမူကြမ်းအတိုင်း ပြန်ကြိုးစားပါ။');return false;}
- ++epoch;moderationWarnings.clear();framing.clear();if(detail?.open)detail.close();clearDrag();busy=false;locked=false;requestId=null;publication?.dispose();publication=null;queue?.clear();signature='';draw();return true;}
+ ++epoch;moderationWarnings.clear();framing.clear();syncPendingReviewLink(false);if(detail?.open)detail.close();clearDrag();busy=false;locked=false;requestId=null;publication?.dispose();publication=null;queue?.clear();signature='';draw();return true;}
 async function refresh(){
  if(!ensure())return;
  const who=identity(),seq=++refreshSequence;
@@ -176,6 +185,7 @@ async function publish(body,audience){
    });
    if(operation===epoch){
     locked=!!publication?.locked;
+    syncPendingReviewLink(error?.code==='photo-owner-review-pending'||(error?.code==='photo-owner-review-unavailable'&&!!error?.ownerReviewRequestId));
 
     if(who===identity()&&
        diagnosticStage==='publish'&&

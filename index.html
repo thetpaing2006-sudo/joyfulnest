@@ -9,38 +9,46 @@
   <link rel="manifest" href="/site.webmanifest">
   <link rel="apple-touch-icon" href="/assets/brand/joyfulnest-logo.png">
   <link rel="icon" type="image/svg+xml" href="/assets/brand/joyfulnest-app-icon.svg">
-  <meta name="theme-color" content="#f7f3e9">
+  <meta name="theme-color" content="#171C24">
   <script>
   (()=>{const root=document.documentElement;try{
     const mode=localStorage.getItem("joyfulnest-theme")||"system";
-    root.dataset.theme=mode==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):(mode==="dark"?"dark":"light");
+    const resolved=mode==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):(mode==="dark"?"dark":"light");
+    root.dataset.theme=resolved;
+    root.dataset.jnUnifiedTheme=resolved==="dark"?"night":"daylight";
+    const meta=document.querySelector('meta[name="theme-color"]');
+    if(meta)meta.content=resolved==="dark"?"#171C24":"#eee9df";
     const saved=JSON.parse(localStorage.getItem("jn-theme-startup-v1")||"null");
-    if(!saved||typeof saved!=="object")return;
-    if(["standard","crystal"].includes(saved.surface))root.dataset.surfaceStyle=saved.surface;
-    for(const mode of ["light","dark"])for(const key of ["paper","surface","raised","ink","muted","line","accent","on-accent","gold","moss"]){const value=saved.colors?.[mode+"-"+key];if(typeof value==="string"&&/^#[0-9a-f]{6}$/i.test(value))root.style.setProperty("--"+mode+"-"+key,value);}
-    const paper=saved.colors?.[root.dataset.theme+"-paper"];if(/^#[0-9a-f]{6}$/i.test(paper||""))document.querySelector('meta[name="theme-color"]').content=paper;
+    if(saved&&["standard","crystal"].includes(saved.surface))root.dataset.surfaceStyle=saved.surface;
   }catch{}})();
   </script>
+  <style id="jn-no-flash-critical">
+    html[data-theme="dark"],html[data-theme="dark"] body,html[data-theme="dark"] body.app-auth-pending .app-startup{background:#171C24!important;color:#E8E3D7!important}
+    html[data-theme="light"],html[data-theme="light"] body,html[data-theme="light"] body.app-auth-pending .app-startup{background:#eee9df!important;color:#2a3634!important}
+  </style>
   <meta name="description" content="Joyfulnest — a warm, private space for your family to share memories and everyday life.">
   <title>Joyfulnest — Your Family, Together</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=DM+Serif+Display&family=Playfair+Display:wght@500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Serif+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=jn-clean-001">
+  <link rel="stylesheet" href="./styles.css?v=jn-ui004de-r43">
   <link rel="stylesheet" href="./memory-book.css?v=20261210-preview-refresh-v2">
-  <link rel="stylesheet" href="./assets/css/manus-design-tokens.css?v=20261210-preview-refresh-v2">
+  <link rel="stylesheet" href="./assets/css/manus-design-tokens.css?v=jn-ui004de-r43">
   <link rel="stylesheet" href="./assets/css/manus-album-portal.css?v=hero-only-3">
-  <link rel="stylesheet" href="./assets/css/joyfulnest-portal-editorial.css?v=20261210-portal-editorial-v2-pauklay">
+  <link rel="stylesheet" href="./assets/css/joyfulnest-portal-editorial.css?v=jn-ui004de-r43">
   <link rel="stylesheet" href="./assets/css/family-space-home.css?v=home-feed-1">
   <link rel="stylesheet" href="./assets/css/room-artwork.css?v=1">
   <link rel="stylesheet" href="./assets/css/family-rooms.css?v=activity-row-1">
   <link rel="stylesheet" href="./assets/css/portal-navigation.css?v=jn-003-3">
-  <link rel="stylesheet" href="./assets/css/archive-story.css?v=collection-action-left-7">
-  <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=cover-no-flash-2">
+  <link rel="stylesheet" href="./assets/css/archive-story.css?v=jn-ui004de-r43">
+  <link rel="stylesheet" href="./assets/css/portal-appearance.css?v=jn-ui004de-r43">
   <link rel="stylesheet" href="./assets/css/portal-typography.css?v=album-language-4">
-  <link rel="stylesheet" href="./assets/css/mobile-viewport.css?v=jn-002-4">
+  <link rel="stylesheet" href="./assets/css/mobile-viewport.css?v=jn-002-10">
   <link rel="stylesheet" href="./assets/css/portal-shared-controls.css?v=account-settings-3">
   <link rel="stylesheet" href="./assets/css/home-refinement.css?v=1">
+  <link rel="stylesheet" href="./assets/css/jn-unified-system.css?v=jn-ui004de-r49">
+  <script defer src="./assets/js/jn-unified-shell.js?v=jn-ui004de-r49"></script>
+  <script defer src="./assets/js/jn-hub-composer.js?v=jn-ui004de-r27"></script>
 <style>.memory-original-status{padding:10px 12px;border:1px solid rgba(211,153,73,.4);border-radius:10px;color:inherit;background:rgba(211,153,73,.12);font-size:.85rem;line-height:1.75;overflow-wrap:anywhere}.memory-original-status[hidden]{display:none!important}.drive-reconnect-warning{color:inherit!important;background:rgba(211,153,73,.18)!important;border-color:rgba(211,153,73,.5)!important}.memory-preview-unavailable{padding:12px;text-align:center;max-width:100%;overflow-wrap:anywhere}</style>
 <style>
 .jn-startup-logo{display:block;width:min(210px,65vw);height:auto;max-height:106px;object-fit:contain}
@@ -111,10 +119,12 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
   <script>
   (() => {
     const url = new URL(location.href);
-    if (url.origin !== "https://joyfulnest.life") return;
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    const production = url.origin === "https://joyfulnest.life";
     const version = url.searchParams.get("jnv8");
-    if (version !== null && version !== "2") return;
-    if (!matchMedia("(min-width:1200px)").matches) return;
+    const v8Enabled = (production || local) && version !== "1" && version !== "0";
+    if (!v8Enabled) return;
+    if (url.hash && url.hash !== "#family/home") return;
     const root = document.documentElement;
     root.setAttribute("data-jn-home-startup", "");
     window.JNReleaseHomeStartup = () => {
@@ -124,10 +134,9 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
   })();
   </script>
   <style>
-  @media (min-width:1200px) {
-    html[data-jn-home-startup] #dashboard:not([hidden]):has(#familyHomeContent:not([hidden]) #familyHomePrivate:not([hidden])):not(:has(#familySettingsPage:not([hidden]))) {
-      visibility: hidden !important;
-    }
+  html[data-jn-home-startup] #dashboard:not([hidden]):has(#familyHomeContent:not([hidden]) #familyHomePrivate:not([hidden])):not(:has(#familySettingsPage:not([hidden]))),
+  html[data-jn-v8-active] #dashboard:not([hidden]):has(#familyHomeContent:not([hidden]) #familyHomePrivate:not([hidden])):not(:has(#familySettingsPage:not([hidden]))) {
+    visibility: hidden !important;
   }
   </style>
 
@@ -272,7 +281,7 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
  #familySettingsPage .family-tree ul{list-style:none;padding-inline-start:18px;border-inline-start:1px solid currentColor;margin:5px 0 5px 12px}
  #familySettingsPage .family-tree button{display:flex;align-items:center;gap:8px;max-width:100%;text-align:start;white-space:normal}
  #familySettingsPage .invite-qr{width:min(230px,100%);height:auto;background:white;border-radius:10px;padding:8px;align-self:center}
- #settingsToast{position:fixed;z-index:2147483647;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100vw - 28px);padding:12px 18px;border-radius:16px;background:#1c3930;color:#fff;box-shadow:0 8px 30px #0005;text-align:center;line-height:1.7;overflow-wrap:anywhere;pointer-events:none}#settingsToast[data-type="error"]{background:#782f35}#settingsToast[data-type="busy"]{background:#33475b}#settingsToast[hidden]{display:none!important}#familySettingsPage button:disabled{opacity:.43!important;cursor:not-allowed!important;filter:none!important}#familySettingsPage button.is-dirty{outline:1px solid currentColor;outline-offset:2px}
+ #settingsToast{position:fixed;z-index:2147483647;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100vw - 28px);padding:12px 18px;border-radius:16px;background:#252D38;color:#E8E3D7;box-shadow:0 8px 30px #0005;text-align:center;line-height:1.7;overflow-wrap:anywhere;pointer-events:none}#settingsToast[data-type="error"]{background:#782f35}#settingsToast[data-type="busy"]{background:#33475b}#settingsToast[hidden]{display:none!important}#familySettingsPage button:disabled{opacity:.43!important;cursor:not-allowed!important;filter:none!important}#familySettingsPage button.is-dirty{outline:1px solid currentColor;outline-offset:2px}
  </style>
  <button type="button" id="albumScrollReturn" class="jn-album-return" hidden aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span data-jn-en="All albums" data-jn-my="အယ်လ်ဘမ်များ">All albums</span></button>
  <nav id="familyFloatingNav" hidden aria-label="Family shortcuts">
@@ -287,7 +296,7 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
           <section class="family-setting-card family-card-photos"><div><strong data-i18n="cardPhotosTitle">Dashboard Card Photos</strong><p data-custom-en="Choose or reset each room photo." data-custom-my="အခန်းတစ်ခုချင်းစီအတွက် ပုံရွေးနိုင်ပါသည်။">Choose or reset each room photo.</p></div><div class="family-card-photo-list"><div><span>Family Hub</span><button type="button" data-photo-pick="roomPhoto0">Change</button><button type="button" data-photo-clear="roomPhoto0">Reset</button></div><div><span>Memories</span><button type="button" data-photo-pick="roomPhoto1">Change</button><button type="button" data-photo-clear="roomPhoto1">Reset</button></div><div><span>Family Finance</span><button type="button" data-photo-pick="roomPhoto2">Change</button><button type="button" data-photo-clear="roomPhoto2">Reset</button></div><div><span>Family Calendar</span><button type="button" data-photo-pick="roomPhoto3">Change</button><button type="button" data-photo-clear="roomPhoto3">Reset</button></div><div><span>Dining &amp; Kitchen</span><button type="button" data-photo-pick="roomPhoto4">Change</button><button type="button" data-photo-clear="roomPhoto4">Reset</button></div><div><span>Personal Spaces</span><button type="button" data-photo-pick="roomPhoto5">Change</button><button type="button" data-photo-clear="roomPhoto5">Reset</button></div><div><span>My Family</span><button type="button" data-photo-pick="roomPhoto6">Change</button><button type="button" data-photo-clear="roomPhoto6">Reset</button></div></div></section>
         </div>
       </section>
-      <div class="family-home-content" id="familyHomeContent"><header class="family-home-intro"><p class="card-kicker">MADE FOR YOUR FAMILY</p><h2 data-portal-copy="homeTitle" data-home-en="Your family space" data-home-my="သင့်မိသားစုအိမ်">Your family space</h2><p data-portal-copy="homeIntro" data-home-en="Everything your family needs, gathered in one place." data-home-my="မိသားစုအတွက် လိုအပ်သမျှ တစ်နေရာတည်းမှာ။">Everything your family needs, gathered in one place.</p><small id="familyHomeDate"></small></header><section id="familyHomePrivate" class="family-home-private"><div class="family-space-top"><section class="family-home-panel" id="homeTodayCard" data-private-home><div class="family-home-panel-heading"><div><p class="card-kicker">TODAY</p><h3 data-home-en="A little togetherness" data-home-my="ယနေ့ အစီအစဉ်များ">What’s happening today</h3></div><button type="button" class="family-home-link" data-room-open="calendar" data-home-en="Calendar" data-home-my="ပြက္ခဒိန်">Calendar</button></div><div id="homeDateSummary"></div><div id="homeTodayEvents" aria-live="polite" tabindex="0" aria-label="Today’s plans"></div><div id="homeWeekStrip"></div><button type="button" class="family-home-link" data-room-open="calendar" data-room-create="true" data-home-en="+ Add a plan" data-home-my="+ အစီအစဉ်ထည့်ရန်">+ Add a plan</button></section>
+      <div class="family-home-content" id="familyHomeContent"><header class="family-home-intro"><p class="card-kicker">MADE FOR YOUR FAMILY</p><h2 data-portal-copy="homeTitle" data-home-en="Your family space" data-home-my="သင့်မိသားစုအိမ်">Your family space</h2><p data-portal-copy="homeIntro" data-home-en="Everything your family needs, gathered in one place." data-home-my="မိသားစုအတွက် လိုအပ်သမျှ တစ်နေရာတည်းမှာ။">Everything your family needs, gathered in one place.</p><small id="familyHomeDate"></small></header><section id="familyHomePrivate" class="family-home-private"><div class="family-space-top"><section class="jn-ui001-weather jn-ui001-mobile-weather" data-private-home><div class="jn-ui001-weather-icon" aria-hidden="true">☁</div><div class="jn-ui001-weather-copy"><h2><span data-home-en="Today's weather" data-home-my="ယနေ့ မိုးလေဝသ">Today's weather</span></h2><p><span data-home-en="Weather data unavailable" data-home-my="မိုးလေဝသ အချက်အလက် မရရှိသေးပါ">Weather data unavailable</span></p></div></section><section class="family-home-panel" id="homeTodayCard" data-private-home><div class="family-home-panel-heading"><div><p class="card-kicker">TODAY</p><h3 data-home-en="A little togetherness" data-home-my="ယနေ့ အစီအစဉ်များ">What’s happening today</h3></div><button type="button" class="family-home-link" data-room-open="calendar" data-home-en="Calendar" data-home-my="ပြက္ခဒိန်">Calendar</button></div><div id="homeDateSummary"></div><div id="homeTodayEvents" aria-live="polite" tabindex="0" aria-label="Today’s plans"></div><div id="homeWeekStrip"></div><button type="button" class="family-home-link" data-room-open="calendar" data-room-create="true" data-home-en="+ Add a plan" data-home-my="+ အစီအစဉ်ထည့်ရန်">+ Add a plan</button></section>
             <article class="family-home-feature">
               <div id="familyHomeFeatureArt" class="family-home-art" aria-hidden="true">✿</div>
               <div class="family-home-feature-copy"><p class="card-kicker" id="familyHomeFeatureLabel">MEMORIES</p><h3 id="familyHomeFeatureTitle" data-home-en="Our family memories" data-home-my="မိသားစုအမှတ်တရများ">Our family memories</h3><p id="familyHomeFeatureStory" role="status"></p><button type="button" class="family-home-action" id="familyHomeFeatureOpen">Explore memories</button></div>
@@ -555,15 +564,15 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
             </div>
           </section>
 <script src="./assets/js/portal-api.js?v=jn-v8-007-local1"></script>
-  <script src="./assets/js/rooms/room-client.js?v=jn-v8-006-7"></script>
-  <script src="./assets/js/portal-appearance.js?v=theme-first-paint-6"></script>
+  <script src="./assets/js/rooms/room-client.js?v=jn-ui004de-r18"></script>
+  <script src="./assets/js/portal-appearance.js?v=jn-ui004de-r43"></script>
   <script src="./assets/js/portal-copy-catalog.js?v=landing-copy-2"></script>
   <script src="./assets/js/photo-crop.js?v=1"></script>
   <script src="./assets/js/space-customization.js?v=hero-only-3"></script>
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=jn-perf-001-r1"></script>
   <script src="./assets/js/dynamic-album-covers.js?v=hero-only-3"></script>
-  <script src="./app.js?v=jn-v8-008c2-08f"></script>
+  <script src="./app.js?v=jn-ui004de-r47"></script>
 
   <script src="./assets/js/registration.js?v=jn-pfa-001b"></script>
   <script src="./assets/js/mobile-viewport.js?v=ux-003-6"></script>
@@ -963,7 +972,7 @@ html:root body #publicContent.mobile-story-view :is(.welcome-strip,#our-space,.j
 </style><script>(()=>{const host=document.getElementById("install-joyfulnest"),ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/Android/i.test(ua),device=ios?"ios":android?"android":"desktop";host.dataset.device=device;const options=host.querySelector(".jn-install-options");if(android)options.prepend(options.querySelector('[data-platform="android"]'));if(device!=="desktop"&&matchMedia("(max-width:767px)").matches)options.querySelector('[data-platform="'+(ios?"android":"ios")+'"]').open=false;})();</script>  <script src="./assets/js/v8/v726-photo.js?v=jn-v8-010"></script>
 <script src="./assets/js/v8-home.js?v=jn-v8-002"></script>
 <script type="module" src="./assets/js/v8/hub-device-ui.mjs?v=08h887-7m-diag1"></script>
-<script src="./assets/js/v8-approved-home.js?v=jn-v8-render-fix1"></script>
+<script src="./assets/js/v8-approved-home.js?v=jn-ui004de-r49"></script>
 <script src="./assets/js/v8-approved-living-room.js?v=jn-v8-008a-prod1"></script>
 </body>
 </html>

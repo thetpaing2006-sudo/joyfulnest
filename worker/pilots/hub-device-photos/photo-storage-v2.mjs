@@ -113,89 +113,147 @@ export function createLocalPhotoStorageExecutor({enabled=false,resolveContext,dr
 
     // An explicitly installed moderation adapter receives only the validated
     // archive image. Private TIFF/suffix data and cache assets are never sent.
+    // Two-pass design: Pass 1 evaluates all photos & existing owner proofs with
+    // zero staging writes (fail closed on blocked/unavailable/terminal reviews);
+    // Pass 2 stages every remaining review-eligible photo in a single batch so
+    // multi-photo uploads do not force N separate review-retry round trips.
     if(approveArchive!==null){
      check(typeof approveArchive==='function','moderation-unavailable');
-     for(const [photoIndex,p] of plan.planned.entries()){
-     await gate();
-     const archive=p.drive.find(a=>a.role==='archive');
-     check(archive&&/^[0-9a-f]{64}$/.test(archive.sha256),'invalid-publication-proof');
-     const reviewInput={session:s,input,photoIndex,archiveSha256:archive.sha256,archiveBytes:archive.bytes.length,mimeType:archive.mime,manifestHash:plan.manifestHash,routeHash:await sha(new TextEncoder().encode(pinned),cryptoProvider),destination:m.destination,stagedBatchId:input.requestId,position:photoIndex};
-     let verdict=null;
-     try{
-      verdict=await approveArchive(
-       new Uint8Array(p.drive[0].bytes),
-       p.drive[0].mime
-      );
-     }catch{}
-     const approved=verdict===true||
-      (verdict?.approved===true&&verdict?.status==='approved');
      const reasons=new Set(['sexual-content','graphic-violence','child-protection','child-protection-review','uncertain-content','moderation-unavailable','unsupported-image','unsafe-content']);
-     const status=['blocked','review','unavailable'].includes(verdict?.status)?verdict.status:verdict===false?'review':'unavailable';
-     const reason=verdict===false?'uncertain-content':reasons.has(verdict?.reason)?verdict.reason:'moderation-unavailable';
-     const reviewEligible=status==='review'&&['uncertain-content','child-protection-review'].includes(reason);
-     let ownerProof={state:'absent'};
-     if(typeof ownerReviewApproval==='function'){
-      try{ownerProof=await ownerReviewApproval({...reviewInput,allowApproval:approved||reviewEligible});}catch{ownerProof=null;}
+     const evaluated=[];
+     let hasExistingReview=false;
+     let firstPending=null;
+     for(const [photoIndex,p] of plan.planned.entries()){
+      await gate();
+      const archive=p.drive.find(a=>a.role==='archive');
+      check(archive&&/^[0-9a-f]{64}$/.test(archive.sha256),'invalid-publication-proof');
+      const reviewInput={session:s,input,photoIndex,archiveSha256:archive.sha256,archiveBytes:archive.bytes.length,mimeType:archive.mime,manifestHash:plan.manifestHash,routeHash:await sha(new TextEncoder().encode(pinned),cryptoProvider),destination:m.destination,stagedBatchId:input.requestId,position:photoIndex};
+      let verdict=null;
+      try{
+       verdict=await approveArchive(
+        new Uint8Array(p.drive[0].bytes),
+        p.drive[0].mime
+       );
+      }catch{}
+      const approved=verdict===true||
+       (verdict?.approved===true&&verdict?.status==='approved');
+      const status=['blocked','review','unavailable'].includes(verdict?.status)?verdict.status:verdict===false?'review':'unavailable';
+      const reason=verdict===false?'uncertain-content':reasons.has(verdict?.reason)?verdict.reason:'moderation-unavailable';
+      const reviewEligible=status==='review'&&['uncertain-content','child-protection-review'].includes(reason);
+      let ownerProof={state:'absent'};
+      if(typeof ownerReviewApproval==='function'){
+       try{ownerProof=await ownerReviewApproval({...reviewInput,allowApproval:approved||reviewEligible});}catch{ownerProof=null;}
+      }
+      if(ownerProof?.approved===true&&(approved||reviewEligible)){
+       hasExistingReview=true;
+       ownerReviewProofs.set(photoIndex,ownerProof);
+       evaluated.push({photoIndex,archive,reviewInput,approved,status,reason,reviewEligible,ownerProof,handled:true});
+       continue;
+      }
+      if(ownerProof?.state!=='absent'){
+       hasExistingReview=true;
+       const pending=ownerProof?.state==='pending'&&!!ownerProof.requestId&&(approved||reviewEligible);
+       if(pending){
+        firstPending||={photoIndex,reason:'uncertain-content',status:'review',requestId:ownerProof.requestId};
+        evaluated.push({photoIndex,archive,reviewInput,approved,status,reason,reviewEligible,ownerProof,handled:true});
+        continue;
+       }
+       throw Object.assign(new Error('archive-moderation-required'),{
+        code:'archive-moderation-required',photoIndex,
+        reason:approved||reviewEligible?'uncertain-content':reason,
+        moderationStatus:approved||reviewEligible?'review':status,
+        draftUnlockAllowed:false
+       });
+      }
+      if(!approved&&!reviewEligible){
+       let draftUnlockAllowed=false;
+       if(!hasExistingReview&&typeof journal?.rejectUnstarted==='function'){
+        try{
+         await gate();
+         draftUnlockAllowed=
+          await journal.rejectUnstarted(
+           s,r,
+           typeof rejectionFingerprint==='function'?{
+            payloadHash:await rejectionFingerprint(),
+            photoIndex,
+            reason
+           }:null
+          )===true;
+        }catch{
+         draftUnlockAllowed=false;
+        }
+       }
+       throw Object.assign(
+        new Error('archive-moderation-required'),
+        {
+         code:'archive-moderation-required',
+         photoIndex,
+         reason,
+         moderationStatus:status,
+         draftUnlockAllowed
+        }
+       );
+      }
+      evaluated.push({photoIndex,archive,reviewInput,approved,status,reason,reviewEligible,ownerProof,handled:false});
      }
-     if(ownerProof?.approved===true&&(approved||reviewEligible)){
-      ownerReviewProofs.set(photoIndex,ownerProof);
-      continue;
-     }
-     if(ownerProof?.state!=='absent'){
-      const pending=ownerProof?.state==='pending'&&!!ownerProof.requestId&&(approved||reviewEligible);
-      throw Object.assign(new Error('archive-moderation-required'),{
-       code:'archive-moderation-required',photoIndex,
-       reason:approved||reviewEligible?'uncertain-content':reason,
-       moderationStatus:approved||reviewEligible?'review':status,
-       draftUnlockAllowed:false,
-       ...(pending?{ownerReviewRequestId:ownerProof.requestId}:{})
-      });
-     }
-     if(!approved){
-      // 7M.67C: unlock only after durable request retirement.
+     for(const entry of evaluated){
+      if(entry.handled||entry.approved||!entry.reviewEligible)continue;
       let draftUnlockAllowed=false;
-
-      if(reviewEligible&&typeof onOwnerReviewRequired==='function'){
+      if(typeof onOwnerReviewRequired==='function'){
        try{
         await gate();
         const created=await onOwnerReviewRequired({
-         ...reviewInput,reason,moderationStatus:status,
-         reviewBytes:new Uint8Array(archive.bytes)
+         ...entry.reviewInput,reason:entry.reason,moderationStatus:entry.status,
+         reviewBytes:new Uint8Array(entry.archive.bytes)
         });
-        if(created?.requestId)ownerReviewProofs.set(photoIndex,{...created,approved:false});
+        if(created?.requestId){
+         ownerReviewProofs.set(entry.photoIndex,{...created,approved:false});
+         firstPending||={photoIndex:entry.photoIndex,reason:entry.reason,status:entry.status,requestId:created.requestId};
+        }
        }catch{}
       }
-      if(!ownerReviewProofs.get(photoIndex)?.requestId&&
-         typeof journal?.rejectUnstarted==='function'){
-       try{
-        await gate();
-        draftUnlockAllowed=
-         await journal.rejectUnstarted(
-          s,r,
-          typeof rejectionFingerprint==='function'?{
-           payloadHash:await rejectionFingerprint(),
-           photoIndex,
-           reason
-          }:null
-         )===true;
-       }catch{
-        draftUnlockAllowed=false;
+      if(!ownerReviewProofs.get(entry.photoIndex)?.requestId){
+       if(!hasExistingReview&&!firstPending&&typeof journal?.rejectUnstarted==='function'){
+        try{
+         await gate();
+         draftUnlockAllowed=
+          await journal.rejectUnstarted(
+           s,r,
+           typeof rejectionFingerprint==='function'?{
+            payloadHash:await rejectionFingerprint(),
+            photoIndex:entry.photoIndex,
+            reason:entry.reason
+           }:null
+          )===true;
+        }catch{
+         draftUnlockAllowed=false;
+        }
        }
+       throw Object.assign(
+        new Error('archive-moderation-required'),
+        {
+         code:'archive-moderation-required',
+         photoIndex:entry.photoIndex,
+         reason:entry.reason,
+         moderationStatus:entry.status,
+         draftUnlockAllowed
+        }
+       );
       }
-
+     }
+     if(firstPending){
       throw Object.assign(
        new Error('archive-moderation-required'),
        {
         code:'archive-moderation-required',
-        photoIndex,
-        reason,
-        moderationStatus:status,
-        draftUnlockAllowed,
-        ...(ownerReviewProofs.get(photoIndex)?.requestId?{ownerReviewRequestId:ownerReviewProofs.get(photoIndex).requestId}: {})
+        photoIndex:firstPending.photoIndex,
+        reason:firstPending.reason,
+        moderationStatus:firstPending.status,
+        draftUnlockAllowed:false,
+        ownerReviewRequestId:firstPending.requestId
        }
       );
      }
-    }
      await gate();
     }
     const reservation=ledger.reserve(plan);

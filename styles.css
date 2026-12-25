@@ -3560,10 +3560,10 @@ html[data-theme="dark"] #memoriesPage .memory-album-stack-photo{border-color:#20
  -webkit-backdrop-filter:blur(18px) saturate(145%)!important;backdrop-filter:blur(18px) saturate(145%)!important
 }
 html[data-theme="dark"] #memoriesPage{
- --journal-paper:#1b2821;--journal-card:#29382f;--journal-ink:#f1f1e8;--journal-muted:#b7c2b5;
- --journal-line:rgba(221,235,220,.16);--journal-accent:#d9bd83;--journal-sage:#a9c1a7;
- --memory-glass:rgba(220,238,222,.075);--memory-glass-border:rgba(226,240,225,.22);
- --memory-glass-highlight:rgba(255,255,255,.18);--memory-card-shadow:0 14px 38px rgba(0,0,0,.30);
+ --journal-paper:#171C24;--journal-card:#252D38;--journal-ink:#E8E3D7;--journal-muted:#A5AFBE;
+ --journal-line:rgba(223,233,245,.13);--journal-accent:#d0ae69;--journal-sage:#8ea0b2;
+ --memory-glass:rgba(223,239,250,.075);--memory-glass-border:rgba(223,239,250,.18);
+ --memory-glass-highlight:rgba(255,255,255,.14);--memory-card-shadow:0 14px 38px rgba(0,0,0,.32);
  color:var(--journal-ink)!important
 }
 html[data-theme="dark"] #memoriesPage .memories-content{background:transparent!important;border-color:transparent!important;box-shadow:none!important}

@@ -1,13 +1,13 @@
 /* Canonical dark palette aliases. Light mode remains unchanged. */
 html[data-theme="dark"]{
  color-scheme:dark;
- --bg:var(--dark-paper,#202a26);--surface:var(--dark-surface,#29352f);--surface-soft:var(--dark-raised,#35463b);
- --ink:var(--dark-ink,#f0eee7);--muted:var(--dark-muted,#b6c0b7);--line:var(--dark-line,#465149);
- --sage:var(--dark-moss,#a7b59f);--sage-deep:var(--dark-ink,#f0eee7);--terracotta:var(--dark-gold,#e5b16e);--gold:var(--dark-gold,#e5b16e);
+ --bg:var(--dark-paper,#171C24);--surface:var(--dark-surface,#252D38);--surface-soft:var(--dark-raised,#303A48);
+ --ink:var(--dark-ink,#E8E3D7);--muted:var(--dark-muted,#A5AFBE);--line:var(--dark-line,rgba(223,233,245,.13));
+ --sage:var(--dark-moss,#8ea0b2);--sage-deep:var(--dark-ink,#E8E3D7);--terracotta:var(--dark-gold,#d0ae69);--gold:var(--dark-gold,#d0ae69);
  --jn-paper:var(--bg);--jn-paper-deep:var(--surface-soft);--jn-cream:var(--surface);--jn-ink:var(--ink);--jn-muted-ink:var(--muted);--jn-line:var(--line);
  --jn-moss:var(--sage);--jn-saffron:var(--gold);--jn-saffron-dark:var(--gold);
  --portal-hero:var(--surface-soft);--portal-border:var(--line);--portal-gold:var(--gold);
- --portal-accent:var(--dark-accent,#d8e0d4);--portal-on-accent:var(--dark-on-accent,#26332f);
+ --portal-accent:var(--dark-accent,#d0ae69);--portal-on-accent:var(--dark-on-accent,#11151C);
  --portal-accent-hover:color-mix(in srgb,var(--portal-accent) 85%,white);
 }
 html:root[data-theme="dark"] body #memoriesPage #memoryAlbumsHeading .mnf-hero::before{
@@ -334,7 +334,7 @@ html:root body .memory-selected-item{background:var(--jn-paper)!important;border
 html:root body .memory-draft-add{border:1px dashed var(--jn-moss)!important;background:var(--jn-paper)!important;color:var(--jn-ink)!important;font-size:13px!important;min-height:110px}
 html:root body .memory-draft-info{border:0!important;background:transparent!important;color:var(--jn-ink)!important;font-weight:600;border-radius:8px}
 html:root body .memory-draft-info:hover{background:var(--jn-paper-deep)!important}
-html:root body .memory-draft-remove{background:#26332fe6!important;color:white!important}
+html:root body .memory-draft-remove{background:#171C24e6!important;color:white!important}
 html:root body :is(.memory-composer-close,.memory-album-editor-close){background:var(--jn-paper)!important;color:var(--jn-ink)!important;border:1px solid var(--jn-line)!important;border-radius:50%!important}
 html:root body :is(.memory-share-button,.memory-album-editor-save,.memory-info-save){background:var(--portal-accent,#71826b)!important;color:var(--portal-on-accent,#fffdf8)!important;border:0!important;border-radius:12px!important;padding:12px 20px!important;font-weight:600!important;min-height:44px}
 html:root body .memory-composer-footer{display:flex!important;align-items:center!important;justify-content:space-between;gap:12px!important;border-top:1px solid var(--jn-line)!important;margin:0!important;padding:14px 0 0!important}

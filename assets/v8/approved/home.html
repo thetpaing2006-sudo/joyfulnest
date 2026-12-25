@@ -1,13 +1,17 @@
 <!DOCTYPE html>
 
-<html data-motion="normal" data-theme="daylight" lang="en">
+<html data-motion="cinematic" data-theme="daylight" lang="en">
 <head>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
-<meta content="#eee9df" name="theme-color">
+<meta content="#171C24" name="theme-color">
+<script>
+(()=>{try{const r=document.documentElement;const p=parent!==window?parent.document.documentElement.dataset.theme:null;const m=p||(localStorage.getItem("joyfulnest-theme")||"system");const dark=m==="dark"||(m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);r.dataset.theme=dark?"night":"daylight";const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=dark?"#171C24":"#eee9df";}catch{}})();
+</script>
+<style>html[data-theme="night"],html[data-theme="night"] body{background:#171C24!important;color:#E8E3D7!important}html[data-theme="daylight"],html[data-theme="daylight"] body{background:#eee9df!important;color:#253130!important}</style>
 <meta content="Joyfulnest — your family, your space, your memories." name="description">
 <title>Joyfulnest — Family Home</title>
-<link href="./styles.css" rel="stylesheet">
+<link href="./styles.css?v=jn-ui004de-r46" rel="stylesheet">
 <link rel="stylesheet" href="./v720-navigation.css">
 <link rel="stylesheet" href="./v719-artwork.css">
 <link rel="stylesheet" href="./v721-living-room.css">
@@ -16,7 +20,7 @@
 <link rel="stylesheet" href="./v725-family-feed.css">
 <link rel="stylesheet" href="./v727-responsive.css">
 <link rel="stylesheet" href="./hm02-mobile.css">
-<link rel="stylesheet" href="./bindings.css?v=jn-v8-007-local1"></head>
+<link rel="stylesheet" href="./bindings.css?v=jn-ui004de-r49"></head>
 <body data-awaiting-session="">
 <div aria-hidden="true" class="ambient-glow ambient-glow-one"></div>
 <div aria-hidden="true" class="ambient-glow ambient-glow-two"></div>
@@ -47,7 +51,7 @@
 <span class="jn-switch-option" data-option="my">MM</span>
 </span>
 </button>
-<button aria-label="Theme: Auto. Switch to Dark" class="jn-slide-switch jn-theme-toggle" data-current="auto" id="jn-theme-toggle" type="button"><span aria-hidden="true" class="jn-switch-track"><span class="jn-switch-thumb"></span><span class="jn-switch-option" data-option="light"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"></path></svg></span><span class="jn-switch-option" data-option="auto"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><rect height="13" rx="2" width="18" x="3" y="4"></rect><path d="M8 21h8M12 17v4"></path></svg></span><span class="jn-switch-option" data-option="dark"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z"></path></svg></span></span></button></div>
+<div class="jn-theme-picker"><button id="jn-theme-toggle" type="button" aria-label="Appearance" aria-expanded="false" aria-controls="jn-theme-menu"><span id="jn-theme-icon" aria-hidden="true">◐</span><span id="jn-theme-label">Auto</span><span aria-hidden="true">⌄</span></button><div id="jn-theme-menu" hidden role="group" aria-label="Appearance options"><button type="button" data-theme-choice="light" aria-pressed="false">☀ Light</button><button type="button" data-theme-choice="auto" aria-pressed="true">◐ Auto</button><button type="button" data-theme-choice="dark" aria-pressed="false">☾ Dark</button></div></div></div>
 <button aria-expanded="false" class="space-selector" data-action="toggle-popover" data-popover="space-popover" type="button">
 <span class="space-dot"></span><span></span><span class="chevron">⌄</span>
 </button>
@@ -71,11 +75,12 @@
 <h1 data-copy="welcome-title"></h1>
 <p data-copy="welcome-body"></p>
 </div>
+<section class="jn-ui001-weather"><div class="jn-ui001-weather-icon" aria-hidden="true">☁</div><div class="jn-ui001-weather-copy"><h2><span class="jn-weather-en">Today's weather</span><span class="jn-weather-my">ယနေ့ မိုးလေဝသ</span></h2><p><span class="jn-weather-en">Weather data unavailable</span><span class="jn-weather-my">မိုးလေဝသ အချက်အလက် မရရှိသေးပါ</span></p></div></section>
 <section aria-labelledby="celestial-title" class="celestial-panel reveal-in reveal-delay-2">
 <div class="celestial-top"><div><p class="eyebrow">LOCAL SKY</p><h2 id="celestial-title">A gentle <em>day</em></h2></div><span class="celestial-label" id="celestial-label">Daylight</span></div>
 
 <div class="jn-celestial-landscape" id="jn-sky">
-<svg aria-hidden="true" viewbox="0 0 320 238" xmlns="http://www.w3.org/2000/svg">
+<svg aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewbox="0 0 320 238" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <lineargradient id="jn-sky-gradient" x1="0" x2="0" y1="0" y2="1">
 <stop class="jn-sky-top" offset="0%"></stop>
@@ -121,7 +126,7 @@
              T213 200 T320 190 V238 H0Z"></path>
 <text id="jn-landscape-clock" text-anchor="middle" x="160" y="99">08:42</text>
 <text id="jn-landscape-period" text-anchor="middle" x="160" y="116">AM</text>
-<text id="jn-landscape-phase" text-anchor="middle" x="160" y="222">
+<text id="jn-landscape-phase" text-anchor="middle" x="160" y="218">
       FRESH MORNING
     </text>
 </svg>
@@ -280,5 +285,7 @@ Today</button></div>
 
 
 
-<script defer="" src="./greeting-library.js"></script><script defer="" src="./greeting-engine.js"></script><script defer="" src="./vendor/suncalc.js"></script><script defer="" src="./astronomy-engine.js"></script><script defer="" src="./calendar-engine.js"></script><script defer="" src="./vendor/mmcal/ceMmDateTime.core.js"></script><script defer="" src="./myanmar-calendar-engine.js"></script><script defer="" src="./calendar-runtime.js?v=jn-v8-006-5"></script><script defer="" src="./upcoming-engine.js?v=jn-v8-006-5"></script><script defer="" src="./clock-source.js?v=jn-v8-006-5"></script><script defer="" src="./presence-engine.js"></script><script defer="" src="./bindings.js?v=jn-v8-007-local1"></script></body>
+<script defer="" src="./greeting-library.js"></script><script defer="" src="./greeting-engine.js?v=jn-ui004de-r34"></script><script defer="" src="./vendor/suncalc.js"></script><script defer="" src="./astronomy-engine.js"></script><script defer="" src="./calendar-engine.js"></script><script defer="" src="./vendor/mmcal/ceMmDateTime.core.js"></script><script defer="" src="./myanmar-calendar-engine.js"></script><script defer="" src="./calendar-runtime.js?v=jn-v8-006-5"></script><script defer="" src="./upcoming-engine.js?v=jn-v8-006-5"></script><script defer="" src="./clock-source.js?v=jn-ui004de-r35"></script><script defer="" src="./presence-engine.js"></script><script defer="" src="./bindings.js?v=jn-ui004de-r46"></script><script defer src="./hm032-native-mobile.js?v=jn-ui004de-r27"></script>
+<script defer src="./jn-mobile-floating.js?v=jn-ui004de-r45"></script>
+</body>
 </html>
