@@ -610,6 +610,32 @@ async function ensureProductionPhotoUI(){
  await productionPhotoUILoad;
  return window.JNPhotoV2UI?.mode==="production"?window.JNPhotoV2UI:null;
 }
+let hubMemberPhotoKey="",hubMemberPhotoMap=new Map(),hubMemberPhotoPromise=null;
+function hubMemberPhotoUrl(authorId){
+ if(!authorId)return null;
+ const u=window.currentJoyfulnestUser;
+ if(u?.id&&authorId===u.id){
+  const mine=window.JoyfulnestSpace?.profilePhotoUrl?.();
+  if(mine)return mine;
+ }
+ const key=hubIdentity();
+ if(key&&key===hubMemberPhotoKey)return hubMemberPhotoMap.get(authorId)||null;
+ return null;
+}
+function ensureHubMemberPhotos(){
+ const key=hubIdentity(),u=window.currentJoyfulnestUser;
+ if(!key||!u||u.role==="guest")return;
+ if(hubMemberPhotoKey!==key){hubMemberPhotoKey=key;hubMemberPhotoMap=new Map();hubMemberPhotoPromise=null;}
+ if(hubMemberPhotoPromise)return;
+ hubMemberPhotoPromise=(window.JoyfulnestAPI?.listFamilyMembers?.()||Promise.resolve([])).then(list=>{
+  if(hubIdentity()!==key||!Array.isArray(list))return;
+  for(const m of list){if(m?.id&&m.profilePhoto)hubMemberPhotoMap.set(m.id,m.profilePhoto);}
+  document.querySelectorAll("#hubFeed .hub-avatar[data-author-id]").forEach(el=>{
+   const url=hubMemberPhotoUrl(el.dataset.authorId);
+   if(url&&!el.querySelector("img"))window.JoyfulnestSpace?.media(el,url,el.dataset.initial||"J");
+  });
+ }).catch(()=>{hubMemberPhotoPromise=null;});
+}
 function renderFamilyHubPosts(posts,host=document.getElementById("hubFeed")){
  if(!host)return;
  host.replaceChildren();
@@ -624,6 +650,7 @@ function renderFamilyHubPosts(posts,host=document.getElementById("hubFeed")){
   host.append(empty);
   return;
  }
+ ensureHubMemberPhotos();
  posts.forEach(post=>{
   const article=document.createElement("article");
   article.className="hub-post";
@@ -632,8 +659,14 @@ function renderFamilyHubPosts(posts,host=document.getElementById("hubFeed")){
   header.className="hub-post-header";
   const avatar=document.createElement("div");
   avatar.className="hub-avatar";
-  avatar.textContent=(post.authorName||"J").trim().charAt(0).toUpperCase();
+  const initial=(post.authorName||"J").trim().charAt(0).toUpperCase();
+  avatar.dataset.authorId=post.authorId||"";
+  avatar.dataset.initial=initial;
+  const photoUrl=hubMemberPhotoUrl(post.authorId);
+  if(window.JoyfulnestSpace?.media)window.JoyfulnestSpace.media(avatar,photoUrl,initial);
+  else avatar.textContent=initial;
   const author=document.createElement("div");
+  author.className="hub-post-author";
   const name=document.createElement("strong");
   name.textContent=post.authorName||"Family member";
   const date=document.createElement("small");
@@ -816,7 +849,7 @@ async function loadFamilyHubPosts(postId=null){
   notice.className="hub-feed-empty is-error";
   notice.textContent=error.status===401
    ?(language==="my"?"ပြန်လည်ဝင်ရောက်ရန် လိုအပ်ပါသည်။":"Please sign in again.")
-   :(language==="my"?"Family Hub ကို ယခုဖွင့်၍မရသေးပါ။ ပြန်ကြိုးစားပါ။":"Family Hub could not be loaded. Please try again.");
+   :(language==="my"?"Living Room ကို ယခုဖွင့်၍မရသေးပါ။ ပြန်ကြိုးစားပါ။":"Living Room could not be loaded. Please try again.");
   host.append(notice);
   return false;
  }finally{
@@ -863,7 +896,7 @@ function showFamilyFinance(){
   }
 }
 function shareMemoryToHub(record){
- const d=document.createElement("dialog");d.className="registration-dialog";const h=document.createElement("h2");h.textContent=homeText("Share memory to Family Hub","အမှတ်တရကို Family Hub သို့ မျှဝေရန်");const form=document.createElement("form"),text=document.createElement("textarea"),audience=document.createElement("select"),submit=document.createElement("button"),close=document.createElement("button"),status=document.createElement("p");text.required=true;text.maxLength=5000;text.value=record.caption||"";text.placeholder=homeText("Write a post…","စာရေးရန်…");for(const [k,n] of [["family",homeText("Primary family only","အဓိကမိသားစုသာ")],["guests",homeText("Family & guests","မိသားစုနှင့် Guest")]]){const o=document.createElement("option");o.value=k;o.textContent=n;audience.append(o)}submit.type="submit";submit.textContent=homeText("Post to Family Hub","Family Hub သို့ တင်ရန်");close.type="button";close.textContent=homeText("Cancel","ပယ်ဖျက်ရန်");close.onclick=()=>d.close();form.append(text,audience,submit,status,close);d.append(h,form);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{await window.JoyfulnestAPI.request("/family/hub/posts",{method:"POST",body:{body:text.value,audience:audience.value,memoryId:record.id}});status.textContent=homeText("Shared successfully.","မျှဝေပြီးပါပြီ။");submit.textContent=homeText("Posted","တင်ပြီး");void syncVisibleHub();}catch(e){status.textContent=e.message;submit.disabled=false}};
+ const d=document.createElement("dialog");d.className="registration-dialog";const h=document.createElement("h2");h.textContent=homeText("Share memory to Living Room","အမှတ်တရကို Living Room သို့ မျှဝေရန်");const form=document.createElement("form"),text=document.createElement("textarea"),audience=document.createElement("select"),submit=document.createElement("button"),close=document.createElement("button"),status=document.createElement("p");text.required=true;text.maxLength=5000;text.value=record.caption||"";text.placeholder=homeText("Write a post…","စာရေးရန်…");for(const [k,n] of [["family",homeText("Primary family only","အဓိကမိသားစုသာ")],["guests",homeText("Family & guests","မိသားစုနှင့် Guest")]]){const o=document.createElement("option");o.value=k;o.textContent=n;audience.append(o)}submit.type="submit";submit.textContent=homeText("Post to Living Room","Living Room သို့ တင်ရန်");close.type="button";close.textContent=homeText("Cancel","ပယ်ဖျက်ရန်");close.onclick=()=>d.close();form.append(text,audience,submit,status,close);d.append(h,form);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{await window.JoyfulnestAPI.request("/family/hub/posts",{method:"POST",body:{body:text.value,audience:audience.value,memoryId:record.id}});status.textContent=homeText("Shared successfully.","မျှဝေပြီးပါပြီ။");submit.textContent=homeText("Posted","တင်ပြီး");void syncVisibleHub();}catch(e){status.textContent=e.message;submit.disabled=false}};
 }
 function mountMemoryConversation(record, host){
  if(host._memoryConversationId===record?.id)return;
@@ -3964,7 +3997,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     const updateDetails=()=>{
     viewer.querySelector(".memory-lightbox-count").textContent="MEMORY "+String(activeIndex+1).padStart(2,"0")+" / "+String(items.length).padStart(2,"0");
     viewer.querySelector(".memory-lightbox-privacy").textContent=homeText("Shared privately with your family","မိသားစုအတွင်း သီးသန့်မျှဝေထားပါသည်");
-    const metaHost=viewer.querySelector(".memory-lightbox-meta");let conversation=metaHost.querySelector(".jn-memory-inline-host");if(!conversation){conversation=document.createElement("div");conversation.className="jn-memory-inline-host";metaHost.append(conversation);}mountMemoryConversation(record,conversation);let share=viewer.querySelector(".jn-memory-share");if(!share){share=document.createElement("button");share.type="button";share.className="auth-secondary jn-memory-share";conversation.before(share)}const fromHub=activeGallery.dataset.source==="hub";share.hidden=fromHub&&!record?.albumId;share.textContent=fromHub?homeText("View original album","မူရင်းအယ်လ်ဘမ် ကြည့်ရန်"):homeText("Share to Family Hub","Family Hub သို့ မျှဝေရန်");share.onclick=()=>{if(fromHub){closeViewer();if(viewer)closeViewer();void showMemories({albumId:record.albumId});}else shareMemoryToHub(record);};
+    const metaHost=viewer.querySelector(".memory-lightbox-meta");let conversation=metaHost.querySelector(".jn-memory-inline-host");if(!conversation){conversation=document.createElement("div");conversation.className="jn-memory-inline-host";metaHost.append(conversation);}mountMemoryConversation(record,conversation);let share=viewer.querySelector(".jn-memory-share");if(!share){share=document.createElement("button");share.type="button";share.className="auth-secondary jn-memory-share";conversation.before(share)}const fromHub=activeGallery.dataset.source==="hub";share.hidden=fromHub&&!record?.albumId;share.textContent=fromHub?homeText("View original album","မူရင်းအယ်လ်ဘမ် ကြည့်ရန်"):homeText("Share to Living Room","Living Room သို့ မျှဝေရန်");share.onclick=()=>{if(fromHub){closeViewer();if(viewer)closeViewer();void showMemories({albumId:record.albumId});}else shareMemoryToHub(record);};
     const title=viewer.querySelector(".memory-lightbox-caption");fitMemoryTitle(title,record?.caption||"",18,24,false);title.hidden=!title.textContent;
     const story=viewer.querySelector(".memory-lightbox-story");story.textContent=record?.story||"";story.hidden=!story.textContent;
     const meta=viewer.querySelector(".memory-lightbox-context");meta.replaceChildren();

@@ -198,7 +198,9 @@ function syncTopbar(u,page,showBar){
   topbar.querySelector('.jn-ut-space-name').textContent=famName;
   const displayName=u?.displayName||u?.name||'Member';
   const initial=displayName.trim().charAt(0).toUpperCase()||'J';
-  utAvatarBtn.textContent=initial;
+  const photoUrl=window.JoyfulnestSpace?.profilePhotoUrl?.()||null;
+  if(window.JoyfulnestSpace?.media)window.JoyfulnestSpace.media(utAvatarBtn,photoUrl,initial);
+  else utAvatarBtn.textContent=initial;
   topbar.querySelector('.jn-ut-pop-name').textContent=displayName;
   topbar.querySelector('.jn-ut-pop-role').textContent=u?.role==='owner'?(my?'မိသားစုပိုင်ရှင်':'Family Owner'):u?.role==='family_admin'?(my?'စီမံခန့်ခွဲသူ':'Admin'):(my?'မိသားစုဝင်':'Member');
   topbar.querySelector('[data-pop-label="lang"]').textContent=my?'ဘာသာစကား':'Language';

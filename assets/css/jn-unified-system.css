@@ -633,10 +633,14 @@ html:not([data-theme="dark"]):not([data-jn-unified-theme="night"]) #jn-unified-t
 #jn-unified-topbar .jn-ut-chev{opacity:.65;font-size:11px;flex:0 0 auto}
 #jn-unified-topbar .jn-ut-avatar{
   appearance:none;width:34px;height:34px;min-width:34px;flex:0 0 34px;border-radius:50%;padding:0;
+  overflow:hidden;
   border:1.5px solid var(--jn-u-rim);
   background:var(--jn-u-cta-bg);color:var(--jn-u-ink);
   font-size:13px;font-weight:600;display:inline-grid;place-items:center;cursor:pointer;
   box-shadow:var(--jn-u-highlight),0 2px 10px rgba(0,0,0,.16);
+}
+#jn-unified-topbar .jn-ut-avatar img{
+  width:100%;height:100%;object-fit:cover;display:block;border-radius:50%;
 }
 /* Profile / Language / Theme Popover */
 #jn-unified-topbar .jn-ut-popover{
@@ -847,11 +851,88 @@ html:root body .page-shell #familyHubPage .hub-family-chip{
   box-shadow:none!important;color:var(--jn-u-ink)!important;font-size:12px!important;
 }
 html:root body .page-shell #familyHubPage .hub-avatar{
+  flex:0 0 40px!important;
+  width:40px!important;min-width:40px!important;max-width:40px!important;
+  height:40px!important;min-height:40px!important;max-height:40px!important;
+  aspect-ratio:1/1!important;
   border-radius:50%!important;
+  overflow:hidden!important;
+  padding:0!important;
+  box-sizing:border-box!important;
+  display:inline-grid!important;
+  place-items:center!important;
+  font-size:14px!important;
+  font-weight:600!important;
+  line-height:1!important;
   background:var(--jn-u-cta-bg)!important;
-  border:1px solid var(--jn-u-cta-border)!important;
+  border:1.5px solid var(--jn-u-cta-border)!important;
   color:var(--jn-u-ink)!important;
   box-shadow:var(--jn-u-highlight)!important;
+}
+html:root body .page-shell #familyHubPage .hub-avatar img{
+  width:100%!important;height:100%!important;object-fit:cover!important;display:block!important;border-radius:50%!important;
+}
+html:root body .page-shell #familyHubPage .hub-post{
+  padding:16px!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:12px!important;
+}
+html:root body .page-shell #familyHubPage .hub-post-header{
+  display:flex!important;
+  align-items:center!important;
+  gap:11px!important;
+  flex-wrap:nowrap!important;
+  min-width:0!important;
+}
+html:root body .page-shell #familyHubPage .hub-post-header > div:nth-child(2){
+  flex:1 1 auto!important;
+  min-width:0!important;
+  display:grid!important;
+  gap:2px!important;
+}
+html:root body .page-shell #familyHubPage .hub-post-header strong{
+  font-size:13.5px!important;
+  line-height:1.3!important;
+  color:var(--jn-u-ink)!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+html:root body .page-shell #familyHubPage .hub-post-header small{
+  font-size:11.5px!important;
+  line-height:1.35!important;
+  color:var(--jn-u-muted)!important;
+}
+html:root body .page-shell #familyHubPage .hub-post-privacy{
+  flex:0 0 auto!important;
+  white-space:nowrap!important;
+  font-size:10.5px!important;
+  line-height:1.25!important;
+  padding:4px 10px!important;
+  border-radius:999px!important;
+  background:var(--jn-u-glass-soft)!important;
+  border:1px solid var(--jn-u-line)!important;
+  color:var(--jn-u-muted)!important;
+}
+html:root body .page-shell #familyHubPage .hub-post-text{
+  margin:0!important;
+  font-size:14px!important;
+  line-height:1.65!important;
+  color:var(--jn-u-ink)!important;
+  overflow-wrap:anywhere!important;
+}
+html:root body .page-shell #familyHubPage .hub-post > img,
+html:root body .page-shell #familyHubPage .hub-post > video{
+  width:100%!important;
+  max-width:100%!important;
+  max-height:440px!important;
+  border-radius:14px!important;
+  object-fit:cover!important;
+  display:block!important;
+}
+html:root body .page-shell #familyHubPage .hub-feed{
+  padding-bottom:calc(108px + env(safe-area-inset-bottom))!important;
 }
 html:root body .page-shell #familyHubPage .hub-compose-button{
   border-radius:999px!important;
@@ -1915,6 +1996,54 @@ html:root body dialog.jn-owner-review-preview[open] .jn-owner-review-actions[hid
   display:none!important;
 }
 @media(max-width:640px){
+  html:root body .page-shell #familyHubPage .hub-heading{
+    padding:18px 18px 16px!important;
+    margin:0 0 14px!important;
+  }
+  html:root body .page-shell #familyHubPage .hub-heading h1{
+    font-size:30px!important;
+    line-height:1.15!important;
+    margin:4px 0 6px!important;
+  }
+  html:root body .page-shell #familyHubPage .hub-composer-wrap{
+    padding:14px!important;
+    margin:0 0 18px!important;
+  }
+  html:root body .page-shell #familyHubPage .hub-composer{
+    display:grid!important;
+    grid-template-columns:40px minmax(0,1fr)!important;
+    gap:11px 12px!important;
+    align-items:center!important;
+    padding:0!important;
+    margin:0!important;
+  }
+  html:root body .page-shell #familyHubPage .hub-composer-copy{
+    gap:3px!important;
+  }
+  html:root body .page-shell #familyHubPage .hub-composer-copy strong{
+    font-size:13.5px!important;
+    line-height:1.3!important;
+    color:var(--jn-u-ink)!important;
+  }
+  html:root body .page-shell #familyHubPage .hub-composer-copy span{
+    font-size:12.5px!important;
+    line-height:1.5!important;
+    color:var(--jn-u-muted)!important;
+  }
+  html:root body .page-shell #familyHubPage .hub-compose-button{
+    grid-column:1/-1!important;
+    width:100%!important;
+    min-height:42px!important;
+    height:42px!important;
+    padding:0 18px!important;
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:6px!important;
+    font-size:13px!important;
+    font-weight:600!important;
+    border-radius:999px!important;
+  }
   html:root body #memoryUploadNote .memory-composer-actions{
     flex-direction:column!important;
     align-items:stretch!important;
