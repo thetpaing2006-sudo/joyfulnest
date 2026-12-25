@@ -463,6 +463,8 @@ let hubInteractionLiveTimer;
 
 function refreshVisibleHubInteractions(){
  if(!window.currentJoyfulnestUser)return;
+ const hubPage=document.getElementById("familyHubPage");
+ if(hubPage&&hubPage.hidden)return;
  if(document.hidden){
   document.querySelectorAll(".jn-hub-interactions").forEach(el=>{
    el.dataset.refreshPending="true";

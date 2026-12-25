@@ -8,13 +8,26 @@ export function validatePolicy(input){
  if(out.familyMB>out.r2MB||out.thumbnailMB>=out.r2MB||out.familyMinute>out.globalMinute||out.familyDay>out.globalDay||out.familyMinute>out.familyDay||out.globalMinute>out.globalDay)throw Error("Family and partition limits must fit within global limits.");
  return out;
 }
+const POLICY_CACHE_TTL_MS=60000;
+const policyCache=new WeakMap();
+const inWorkersRuntime=()=>typeof globalThis.caches?.default==="object";
 export async function storagePolicy(env){
+ const useCache=inWorkersRuntime()&&env?.DB&&typeof env.DB==="object";
+ if(useCache){
+  const cached=policyCache.get(env.DB);
+  if(cached&&cached.until>Date.now())return {...cached.value};
+ }
  const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform' AND family_id IS NULL").bind(KEY).first();
- if(!row)return {...defaults};
- const saved=JSON.parse(row.value_json);
- // Upgrade only the exact former default budget, preserving customized policies.
- if(saved.familyMinute===120&&saved.globalMinute===1200&&saved.familyDay===2000&&saved.globalDay===100000){Object.assign(saved,{familyMinute:300,globalMinute:2000,familyDay:20000,globalDay:500000});}
- return validatePolicy({...defaults,...saved});
+ let result;
+ if(!row)result={...defaults};
+ else{
+  const saved=JSON.parse(row.value_json);
+  // Upgrade only the exact former default budget, preserving customized policies.
+  if(saved.familyMinute===120&&saved.globalMinute===1200&&saved.familyDay===2000&&saved.globalDay===100000){Object.assign(saved,{familyMinute:300,globalMinute:2000,familyDay:20000,globalDay:500000});}
+  result=validatePolicy({...defaults,...saved});
+ }
+ if(useCache)policyCache.set(env.DB,{value:{...result},until:Date.now()+POLICY_CACHE_TTL_MS});
+ return result;
 }
 // UTC calendar-month counters, conservative attempted operations; no provider billing claims.
 export function r2MonthBucket(now=Date.now()){const d=new Date(now);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1);}
@@ -71,6 +84,7 @@ export async function storageAdmin(request,env,session){
   if(request.headers.get("Origin")!==new URL(request.url).origin)return reply({error:"Invalid origin."},403);
   let policy;try{const input=await request.json();if(!input||typeof input!=="object"||Array.isArray(input))throw Error("Invalid settings.");policy=validatePolicy({...await storagePolicy(env),...input});}catch(e){return reply({error:e.message},400);}
   await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_at) VALUES (?,?,'platform',NULL,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at WHERE scope='platform' AND family_id IS NULL").bind(KEY,JSON.stringify(policy),new Date().toISOString()).run();
+  if(env?.DB&&typeof env.DB==="object")policyCache.delete(env.DB);
   return reply({policy});
  }
  if(request.method!=="GET")return reply({error:"Method not allowed."},405);

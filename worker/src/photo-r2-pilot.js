@@ -1,21 +1,82 @@
-import {storagePolicy,reserveR2Operation} from "./storage-policy.js";
+import {storagePolicy,reserveR2Operation,r2MonthBucket} from "./storage-policy.js";
 import {countKpis} from './drive-budget.js';
 // Private, Drive-backed, byte-bounded cache. Never stores the only copy.
-const MAX=2*1024*1024, DAY=86400000, CACHE_LEASE=2*3600000;
+const MAX=2*1024*1024, DAY=86400000, CACHE_LEASE=2*3600000, EDGE_TTL_SEC=300;
+const inWorkersRuntime=()=>typeof globalThis.caches?.default==="object";
+const r2EdgeKey=key=>new Request("https://joyfulnest.internal/__jn_r2_edge/"+encodeURIComponent(key));
+const r2ReadBuffer={reads:0,hits:0,misses:0,flushedAt:0,bucket:0,knownTotal:0};
+async function flushR2ReadCounters(env,cap,force=false){
+ const now=Date.now(),bucket=r2MonthBucket(now);
+ if(r2ReadBuffer.bucket!==bucket){r2ReadBuffer.bucket=bucket;r2ReadBuffer.reads=0;r2ReadBuffer.hits=0;r2ReadBuffer.misses=0;r2ReadBuffer.knownTotal=0;}
+ if(!force&&r2ReadBuffer.reads<50&&(r2ReadBuffer.hits+r2ReadBuffer.misses)<50&&now-r2ReadBuffer.flushedAt<60000)return true;
+ const reads=r2ReadBuffer.reads,hits=r2ReadBuffer.hits,misses=r2ReadBuffer.misses;
+ if(!reads&&!hits&&!misses)return true;
+ r2ReadBuffer.reads=0;r2ReadBuffer.hits=0;r2ReadBuffer.misses=0;r2ReadBuffer.flushedAt=now;
+ const day=Math.floor(now/DAY)*DAY;
+ const stmts=[];
+ if(reads>0)stmts.push(env.DB.prepare("INSERT INTO drive_request_budget(scope,bucket,period,requests) VALUES('r2:read',?,?,?) ON CONFLICT(scope,bucket,period) DO UPDATE SET requests=requests+excluded.requests WHERE requests+excluded.requests<=?").bind(bucket,32*DAY,reads,cap));
+ if(hits>0)stmts.push(env.DB.prepare("INSERT INTO drive_request_budget(scope,bucket,period,requests) VALUES('kpi:r2:hit',?,?,?) ON CONFLICT(scope,bucket,period) DO UPDATE SET requests=requests+excluded.requests").bind(day,DAY,hits));
+ if(misses>0)stmts.push(env.DB.prepare("INSERT INTO drive_request_budget(scope,bucket,period,requests) VALUES('kpi:r2:miss',?,?,?) ON CONFLICT(scope,bucket,period) DO UPDATE SET requests=requests+excluded.requests").bind(day,DAY,misses));
+ try{
+  const res=await env.DB.batch(stmts);
+  if(reads>0){
+   r2ReadBuffer.knownTotal+=reads;
+   if(Number(res?.[0]?.meta?.changes)!==1)return false;
+  }
+ }catch{}
+ return true;
+}
 export const enabled=env=>!!env.PHOTOS&&env.PHOTO_R2_PILOT==="true";
 export function photoKey(family,id,kind,driveId){return ["families",family,id,kind,driveId].map(encodeURIComponent).join("/");}
-// Exact counters replaced the redundant 1-in-16 sample writes.
-async function sampleLookup(env,hit){await countKpis(env,[hit?'r2:hit':'r2:miss']);}
+// Exact counters replaced the redundant 1-in-16 sample writes; coalesce in Workers runtime to avoid per-thumbnail D1 write storms.
+async function sampleLookup(env,hit,cap=500000){
+ if(inWorkersRuntime()){
+  if(hit)r2ReadBuffer.hits++;else r2ReadBuffer.misses++;
+  await flushR2ReadCounters(env,cap);
+  return;
+ }
+ await countKpis(env,[hit?'r2:hit':'r2:miss']);
+}
 export async function readPhoto(env,family,id,kind,driveId){
  if(!enabled(env)||!driveId||!["thumbnail","viewer"].includes(kind))return null;
  const key=photoKey(family,id,kind,driveId);
+ const useEdge=inWorkersRuntime();
+ if(useEdge){
+  try{
+   const hit=await caches.default.match(r2EdgeKey(key));
+   if(hit){
+    const exp=Number(hit.headers.get("X-JN-R2-Exp")||0);
+    if(exp>Date.now()){
+     return new Response(hit.body,{headers:{"Content-Type":hit.headers.get("Content-Type")||"image/jpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
+    }
+    void hit.body?.cancel?.().catch(()=>{});
+    await caches.default.delete(r2EdgeKey(key)).catch(()=>{});
+   }
+  }catch{}
+ }
  const row=await env.DB.prepare("SELECT object_key,expires_at FROM photo_r2_pilot_objects WHERE object_key=? AND state='ready' AND expires_at>?").bind(key,Date.now()).first();
  if(!row){await sampleLookup(env,false);return null;}
- const policy=await storagePolicy(env);if(!await reserveR2Operation(env,"read",policy)){await sampleLookup(env,false);return null;}
- const obj=await env.PHOTOS.get(key);await sampleLookup(env,!!obj);if(!obj)return null;
+ const policy=await storagePolicy(env);
+ if(useEdge){
+  if(r2ReadBuffer.knownTotal+r2ReadBuffer.reads+1>policy.r2ReadMonth){await sampleLookup(env,false,policy.r2ReadMonth);return null;}
+  r2ReadBuffer.reads++;
+  if(!await flushR2ReadCounters(env,policy.r2ReadMonth)){await sampleLookup(env,false,policy.r2ReadMonth);return null;}
+ }else{
+  if(!await reserveR2Operation(env,"read",policy)){await sampleLookup(env,false);return null;}
+ }
+ const obj=await env.PHOTOS.get(key);await sampleLookup(env,!!obj,policy.r2ReadMonth);if(!obj)return null;
  const ttl=(kind==="thumbnail"?policy.thumbnailHours:policy.viewerHours)*3600000;
- if(row.expires_at-Date.now()<ttl/2)await env.DB.prepare("UPDATE photo_r2_pilot_objects SET expires_at=? WHERE object_key=? AND state=\'ready\' AND expires_at>?").bind(Date.now()+ttl,key,Date.now()).run().catch(()=>{});
- return new Response(obj.body,{headers:{"Content-Type":obj.httpMetadata?.contentType||"image/jpeg","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
+ if(row.expires_at-Date.now()<ttl/2)await env.DB.prepare("UPDATE photo_r2_pilot_objects SET expires_at=? WHERE object_key=? AND state='ready' AND expires_at>?").bind(Date.now()+ttl,key,Date.now()).run().catch(()=>{});
+ const contentType=obj.httpMetadata?.contentType||"image/jpeg";
+ const response=new Response(obj.body,{headers:{"Content-Type":contentType,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
+ if(useEdge){
+  try{
+   const edgeExp=Math.min(row.expires_at,Date.now()+EDGE_TTL_SEC*1000);
+   const edgeSec=Math.max(1,Math.floor((edgeExp-Date.now())/1000));
+   await caches.default.put(r2EdgeKey(key),new Response(response.clone().body,{headers:{"Content-Type":contentType,"Cache-Control":"public, max-age="+edgeSec,"X-JN-R2-Exp":String(edgeExp)}}));
+  }catch{}
+ }
+ return response;
 }
 export async function savePhoto(env,family,id,kind,file,driveId){
  if(!enabled(env)||!driveId||!file||!["thumbnail","viewer"].includes(kind)||!["image/jpeg","image/webp"].includes(file.type)||file.size>MAX||!file.size)return false;
@@ -69,6 +130,7 @@ async function release(env,row,recovery=false,guard=null){
    :await env.DB.prepare("UPDATE photo_r2_pilot_objects SET state='deleting',expires_at=? WHERE object_key=? AND state='ready'").bind(lease,row.object_key).run();
  if(!claimed?.meta?.changes)return false;
  try{
+  if(inWorkersRuntime())await caches.default.delete(r2EdgeKey(row.object_key)).catch(()=>{});
   await env.PHOTOS.delete(row.object_key);
   await env.DB.prepare("DELETE FROM photo_r2_pilot_objects WHERE object_key=? AND state='deleting' AND expires_at=?").bind(row.object_key,lease).run();
   return true;

@@ -86,7 +86,8 @@ async function clearFamilyMediaCache(request, familyId, mediaId) {
   try {
     await Promise.all([
       caches.default.delete(familyMediaCacheKey(request, familyId, mediaId, "content")),
-      caches.default.delete(familyMediaCacheKey(request, familyId, mediaId, "thumbnail"))
+      caches.default.delete(familyMediaCacheKey(request, familyId, mediaId, "thumbnail")),
+      caches.default.delete(familyMediaCacheKey(request, familyId, mediaId, "viewer"))
     ]);
   } catch (_) {}
 }
@@ -328,24 +329,51 @@ async function handleFamilyHome(request, env, session) {
 }
 
 async function guestAllowed(env,session,permission){if(session.role!=="guest"||["living_room_read","living_room_post","memories_read","memories_comment","memories_react"].includes(permission))return true;const row=await env.DB.prepare("SELECT enabled FROM family_guest_permissions WHERE family_id=? AND user_id=? AND permission=?").bind(session.family_id,session.user_id,permission).first();return row?.enabled===1;}
+async function hubPostVisibleForInteractions(env, session, postId) {
+  const row = await env.DB.prepare(`
+    SELECT p.id, CASE WHEN a.key IS NULL THEN 'family' ELSE 'guests' END AS audience
+    FROM family_hub_posts p
+    JOIN users u ON u.id = p.author_user_id AND u.status = 'active'
+    JOIN family_members fm ON fm.user_id = u.id AND fm.family_id = p.family_id AND fm.status = 'active'
+    LEFT JOIN app_settings a ON a.key = 'hub.audience.' || p.id AND a.family_id = p.family_id AND a.scope = 'family' AND a.value_json = 'true'
+    LEFT JOIN app_settings l ON l.key = 'hub.memory.' || p.id AND l.family_id = p.family_id AND l.scope = 'family'
+    LEFT JOIN family_media m ON l.value_json = json_quote(m.id) AND m.family_id = p.family_id AND m.moderation_status = 'approved'
+    WHERE p.id = ? AND p.family_id = ? AND p.deleted_at IS NULL AND p.visibility = 'family'
+      AND (? = 0 OR (a.key IS NOT NULL AND (l.key IS NULL OR m.id IS NOT NULL)))
+    LIMIT 1
+  `).bind(postId, session.family_id, session.role === "guest" ? 1 : 0).first();
+  return row?.id ? row : null;
+}
 async function handleListFamilyHubPosts(env, session, postId = null, after = null, device = false, v2Ui = false) {
   if(!await familyFeedAllowed(env,session))return feedDenied();
-  const rows = await env.DB.prepare(`
-    SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
-           u.id AS authorId, u.display_name AS authorName, CASE WHEN a.key IS NULL THEN 'family' ELSE 'guests' END AS audience, m.id AS memoryId, m.media_type AS memoryType
-    FROM family_hub_posts p
-    LEFT JOIN app_settings a ON a.key='hub.audience.'||p.id AND a.family_id=p.family_id AND a.scope='family' AND a.value_json='true'
-    LEFT JOIN app_settings l ON l.key='hub.memory.'||p.id AND l.family_id=p.family_id AND l.scope='family'
-    LEFT JOIN family_media m ON l.value_json=json_quote(m.id) AND m.family_id=p.family_id AND m.moderation_status='approved'
-    LEFT JOIN app_settings ma ON ma.key='album.audience.'||m.album_id AND ma.family_id=p.family_id AND ma.scope='family' AND ma.value_json='true'
-    JOIN users u ON u.id = p.author_user_id
-    JOIN family_members fm ON fm.user_id = u.id AND fm.family_id = p.family_id AND fm.status = 'active'
-    WHERE p.family_id = ? AND p.deleted_at IS NULL AND p.visibility = 'family' AND u.status = 'active' AND (?=0 OR (a.key IS NOT NULL AND (l.key IS NULL OR m.id IS NOT NULL)))
-    AND (? IS NULL OR p.id = ?)
-    ${after?`AND p.created_at >= COALESCE((SELECT created_at FROM family_hub_posts WHERE id=? AND family_id=?),'') AND p.id<>?`:''}
-    ORDER BY p.created_at DESC
-    LIMIT 100
-  `).bind(session.family_id,session.role==='guest'?1:0,postId,postId,...(after?[after,session.family_id,after]:[])).all();
+  const rows = postId
+    ? await env.DB.prepare(`
+        SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
+               u.id AS authorId, u.display_name AS authorName, CASE WHEN a.key IS NULL THEN 'family' ELSE 'guests' END AS audience, m.id AS memoryId, m.media_type AS memoryType
+        FROM family_hub_posts p
+        LEFT JOIN app_settings a ON a.key='hub.audience.'||p.id AND a.family_id=p.family_id AND a.scope='family' AND a.value_json='true'
+        LEFT JOIN app_settings l ON l.key='hub.memory.'||p.id AND l.family_id=p.family_id AND l.scope='family'
+        LEFT JOIN family_media m ON l.value_json=json_quote(m.id) AND m.family_id=p.family_id AND m.moderation_status='approved'
+        JOIN users u ON u.id = p.author_user_id
+        JOIN family_members fm ON fm.user_id = u.id AND fm.family_id = p.family_id AND fm.status = 'active'
+        WHERE p.id = ? AND p.family_id = ? AND p.deleted_at IS NULL AND p.visibility = 'family' AND u.status = 'active' AND (?=0 OR (a.key IS NOT NULL AND (l.key IS NULL OR m.id IS NOT NULL)))
+        LIMIT 1
+      `).bind(postId, session.family_id, session.role === 'guest' ? 1 : 0).all()
+    : await env.DB.prepare(`
+        SELECT p.id, p.body, p.created_at AS createdAt, p.updated_at AS updatedAt,
+               u.id AS authorId, u.display_name AS authorName, CASE WHEN a.key IS NULL THEN 'family' ELSE 'guests' END AS audience, m.id AS memoryId, m.media_type AS memoryType
+        FROM family_hub_posts p
+        LEFT JOIN app_settings a ON a.key='hub.audience.'||p.id AND a.family_id=p.family_id AND a.scope='family' AND a.value_json='true'
+        LEFT JOIN app_settings l ON l.key='hub.memory.'||p.id AND l.family_id=p.family_id AND l.scope='family'
+        LEFT JOIN family_media m ON l.value_json=json_quote(m.id) AND m.family_id=p.family_id AND m.moderation_status='approved'
+        LEFT JOIN app_settings ma ON ma.key='album.audience.'||m.album_id AND ma.family_id=p.family_id AND ma.scope='family' AND ma.value_json='true'
+        JOIN users u ON u.id = p.author_user_id
+        JOIN family_members fm ON fm.user_id = u.id AND fm.family_id = p.family_id AND fm.status = 'active'
+        WHERE p.family_id = ? AND p.deleted_at IS NULL AND p.visibility = 'family' AND u.status = 'active' AND (?=0 OR (a.key IS NOT NULL AND (l.key IS NULL OR m.id IS NOT NULL)))
+        ${after?`AND p.created_at >= COALESCE((SELECT created_at FROM family_hub_posts WHERE id=? AND family_id=?),'') AND p.id<>?`:''}
+        ORDER BY p.created_at DESC
+        LIMIT 100
+      `).bind(session.family_id,session.role==='guest'?1:0,...(after?[after,session.family_id,after]:[])).all();
   const posts=hubPhotosEnabled(env)?await attachVisibleHubPhotos(env.DB,session,rows.results||[]):(rows.results||[]);
   let visible=device?await attachDevicePosts(env.DB,session,posts):posts;
   if(v2Ui){
@@ -450,18 +478,20 @@ async function purgeFamilyMediaWorkerCache(ctx, familyId, mediaIds = null) {
   }
 }
 
-async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kind, expiresAt, signature) {
-  const now = Math.floor(Date.now() / 1000);
-  const expiry = Number(expiresAt);
-  if (!Number.isSafeInteger(expiry) || expiry <= now || expiry > now + 15 * 60 + 30) {
-    return json({ error: "This private media link has expired." }, 403);
+async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kind, expiresAt, signature, verifiedMedia = null) {
+  if (!verifiedMedia) {
+    const now = Math.floor(Date.now() / 1000);
+    const expiry = Number(expiresAt);
+    if (!Number.isSafeInteger(expiry) || expiry <= now || expiry > now + 15 * 60 + 30) {
+      return json({ error: "This private media link has expired." }, 403);
+    }
+    if (!env.TOKEN_ENCRYPTION_KEY) return json({ error: "Private media is unavailable." }, 503);
+    const key = await getFamilyMediaSigningKey(env);
+    if (!await verifyFamilyMediaPath(key, familyId, mediaId, kind, expiry, signature)) {
+      return json({ error: "Invalid private media link." }, 403);
+    }
   }
-  if (!env.TOKEN_ENCRYPTION_KEY) return json({ error: "Private media is unavailable." }, 503);
-  const key = await getFamilyMediaSigningKey(env);
-  if (!await verifyFamilyMediaPath(key, familyId, mediaId, kind, expiry, signature)) {
-    return json({ error: "Invalid private media link." }, 403);
-  }
-  const media = await env.DB.prepare(`
+  const media = verifiedMedia || await env.DB.prepare(`
     SELECT album_id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, mime_type, file_name, moderation_status, media_type
     FROM family_media WHERE id = ? AND family_id = ?
   `).bind(mediaId, familyId).first();
@@ -472,6 +502,15 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     if(!session||session.family_id!==familyId||session.role==="guest")return json({error:"Video not available."},404);
     return serveApprovedDriveVideo(request,env,session,mediaId,media,true);
   }
+  const range = request.headers.get("Range");
+  if (!range && ["thumbnail", "viewer"].includes(kind)) {
+    const edgeHit = await readFamilyMediaCache(request, familyId, mediaId, kind);
+    if (edgeHit) {
+      const h = new Headers(edgeHit.headers);
+      h.set("Cache-Control", "private, no-store");
+      return new Response(edgeHit.body, { status: edgeHit.status, headers: h });
+    }
+  }
   const isDriveGeneratedThumbnail = kind === "thumbnail" && !media.thumbnail_drive_file_id;
   const driveFileId = kind === "thumbnail"
     ? (media.thumbnail_drive_file_id || media.drive_file_id)
@@ -479,11 +518,16 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
   if (!driveFileId) return json({ error: "Media file not found." }, 404);
   // Legacy variant IDs remain readable; new previews are keyed by the original Drive ID.
   const canonicalVariant=["thumbnail","viewer"].includes(kind)?driveFileId:null;
-  if(!request.headers.get("Range")&&canonicalVariant&&photoPilotEnabled(env)){const pilot=await readPilotPhoto(env,familyId,mediaId,kind,canonicalVariant).catch(()=>null);if(pilot)return pilot;}else await countKpis(env,['media:r2-bypass']);
+  if(!range&&canonicalVariant&&photoPilotEnabled(env)){
+    const pilot=await readPilotPhoto(env,familyId,mediaId,kind,canonicalVariant).catch(()=>null);
+    if(pilot){
+      await writeFamilyMediaCache(request, familyId, mediaId, kind, pilot, 3600);
+      return pilot;
+    }
+  }
   await countKpis(env,['media:upstream-path']);
   const token = await getDriveAccessToken(env, familyId,media.album_id);
   const driveHeaders = { Authorization: "Bearer " + token };
-  const range = request.headers.get("Range");
   let response;
   let thumbnailMimeType = "image/webp";
   if (isDriveGeneratedThumbnail) {
@@ -519,7 +563,10 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
   }
   headers.set("Cache-Control", "private, no-store");
   const result=new Response(response.body,{status:response.status,headers});
-  if(photoPilotEnabled(env)&&canonicalVariant&&response.status===200&&!range)await cacheResponse(env,familyId,mediaId,kind,canonicalVariant,result.clone()).catch(()=>{});
+  if(canonicalVariant&&response.status===200&&!range){
+    await writeFamilyMediaCache(request, familyId, mediaId, kind, result, 3600);
+    if(photoPilotEnabled(env))await cacheResponse(env,familyId,mediaId,kind,canonicalVariant,result.clone()).catch(()=>{});
+  }
   return result;
 }
 
@@ -2835,8 +2882,7 @@ export default {
         if(!await familyFeedAllowed(env,session))return feedDenied();
         const id=url.searchParams.get("postId");
         if(!id||id.length>128)return json({error:"Invalid post."},400);
-        const visible=await (await handleListFamilyHubPosts(env,session,id,null,deviceFamilyAllowed(env,request,session))).json();
-        const interactionPost=visible.posts?.find(p=>p.id===id);
+        const interactionPost=await hubPostVisibleForInteractions(env,session,id);
         if(!interactionPost)return json({error:"Post not found."},404);
         let interactionChanged=false;
         if(request.method==="POST"){
@@ -3056,13 +3102,9 @@ export default {
         const session = await getSession(request, env);
         if (!session) return json({error:"Unauthorized."},401);
         if (session.role === "guest") return json({error:"Forbidden."},403);
-        const media = await env.DB.prepare("SELECT id FROM family_media WHERE id=? AND family_id=? AND moderation_status='approved' AND media_type='image'").bind(viewerImageMatch[1],session.family_id).first();
+        const media = await env.DB.prepare("SELECT id, album_id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, mime_type, file_name, moderation_status, media_type FROM family_media WHERE id=? AND family_id=? AND moderation_status='approved' AND media_type='image'").bind(viewerImageMatch[1],session.family_id).first();
         if (!media) return json({error:"Memory not found."},404);
-        const expiry=Math.floor(Date.now()/1000)+300;
-        const key=await getFamilyMediaSigningKey(env);
-        const signed=await signFamilyMediaPath(key,session.family_id,media.id,"viewer",expiry);
-        const signature=signed.split("/").pop();
-        return await handleServeSignedFamilyMedia(request,env,session.family_id,media.id,"viewer",expiry,signature);
+        return await handleServeSignedFamilyMedia(request,env,session.family_id,media.id,"viewer",0,"",media);
       }
       if (viewerImageMatch && request.method === "POST") {
         const session = await getSession(request, env);
@@ -3173,11 +3215,9 @@ export default {
       if(memoryThumbnailMatch && request.method==="GET"){
         const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);
         if(session.role==="guest")return json({error:"Forbidden."},403);
-        const media=await env.DB.prepare("SELECT id FROM family_media WHERE id=? AND family_id=? AND moderation_status='approved'").bind(memoryThumbnailMatch[1],session.family_id).first();
+        const media=await env.DB.prepare("SELECT id, album_id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, mime_type, file_name, moderation_status, media_type FROM family_media WHERE id=? AND family_id=? AND moderation_status='approved'").bind(memoryThumbnailMatch[1],session.family_id).first();
         if(!media)return json({error:"Memory not found."},404);
-        const expiry=Math.floor(Date.now()/1000)+300;
-        const signed=await signFamilyMediaPath(await getFamilyMediaSigningKey(env),session.family_id,media.id,"thumbnail",expiry);
-        return await handleServeSignedFamilyMedia(request,env,session.family_id,media.id,"thumbnail",expiry,signed.split("/").pop());
+        return await handleServeSignedFamilyMedia(request,env,session.family_id,media.id,"thumbnail",0,"",media);
       }
       const originalStatusMatch=url.pathname.match(/^\/api\/memories\/([^/]+)\/original-status$/);
       if(originalStatusMatch&&request.method==="GET"){const session=await getSession(request,env);if(!session)return json({error:"Unauthorized."},401);return await handleOriginalStatus(env,session,originalStatusMatch[1]);}

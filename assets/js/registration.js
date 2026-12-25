@@ -74,7 +74,9 @@
    deadline=setTimeout(()=>{if(socket===ws)reconnect()},12000);
    ws.onopen=()=>{
     if(socket!==ws)return;
-    clearTimeout(deadline);delay=2000;pong=Date.now();update();if(!inline){window.dispatchEvent(new Event("jn-live-hub"));window.dispatchEvent(new CustomEvent("jn-live-room",{detail:"all"}));}
+    clearTimeout(deadline);delay=2000;pong=Date.now();
+    try{ws.send("ping")}catch{}
+    update();if(!inline){window.dispatchEvent(new Event("jn-live-hub"));window.dispatchEvent(new CustomEvent("jn-live-room",{detail:"all"}));}
     heartbeat=setInterval(()=>{
      if(document.hidden)return;
      if(!active()||key!==identity()){start();return}
@@ -92,6 +94,17 @@
     }
     if(e.data==="hub-interactions-v1"&&!inline){
      interactionCapability=true;
+     pong=Date.now();
+     if(connectionUserId&&connectionFamilyId){
+      window.JoyfulnestHubLiveHealth={
+       userId:connectionUserId,
+       familyId:connectionFamilyId,
+       role:connectionRole,
+       pongAt:pong,
+       interactionCapability:true,
+       socket:ws
+      };
+     }
      window.dispatchEvent(new Event("jn-live-hub-interactions"));
     }
     if(e.data==="pong"){
