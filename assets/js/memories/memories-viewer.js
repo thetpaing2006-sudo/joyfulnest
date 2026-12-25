@@ -92,7 +92,7 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
   const overlay = el("div", "jn-mem-viewer-overlay");
   root.append(top, stage, overlay);
   document.body.append(root);
-  const prevOverflow = document.body.style.overflow;
+  const prevOverflow = document.body.style.overflow === "hidden" ? "" : document.body.style.overflow;
   document.body.style.overflow = "hidden";
 
   function applyTransform(){
@@ -316,7 +316,7 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
 
   stage.addEventListener("pointerdown", (e) => {
     if (e.target.tagName === "VIDEO") return;
-    stage.setPointerCapture?.(e.pointerId);
+    try { stage.setPointerCapture?.(e.pointerId); } catch {}
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) dragStart = { x: e.clientX, y: e.clientY, tx, ty };
     else if (pointers.size === 2) { pinchStart = { scale, d: dist() }; dragStart = null; }

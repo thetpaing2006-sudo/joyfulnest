@@ -24,12 +24,12 @@ function park(){
   frame.style.opacity="0";
   frame.style.pointerEvents="none";
   frame.style.visibility="hidden";
-  document.body.style.overflow=oldBodyOverflow.value||"";
+  document.body.style.overflow="";
  }
 }
 function dispose(){
  if(frame){frame.remove();frame=null;}
- if(frameVisible){document.body.style.overflow=oldBodyOverflow.value||"";frameVisible=false;}
+ if(frameVisible){document.body.style.overflow="";frameVisible=false;}
  frameIdentity="";
  document.documentElement.removeAttribute("data-jn-home-ready");
 }
@@ -65,7 +65,8 @@ function sync(){
  if(frame&&frameIdentity!==curIdentity)dispose();
  if(!frame){
   document.documentElement.removeAttribute("data-jn-home-ready");
-  frameIdentity=curIdentity;oldBodyOverflow.value=document.body.style.overflow;
+  frameIdentity=curIdentity;
+  if(document.body.style.overflow!=="hidden")oldBodyOverflow.value=document.body.style.overflow;
   frame=document.createElement("iframe");frame.id="jn-approved-home";frame.title="Joyfulnest approved Family Home";
   frame.src="./assets/v8/approved/home.html?v=jn-v8-prod-1";
   frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:40;background:transparent;visibility:hidden;opacity:0;pointer-events:none;transition:opacity 180ms cubic-bezier(.22,1,.36,1)";
@@ -78,14 +79,12 @@ function sync(){
    frame.contentWindow.JoyfulnestApprovedRender(capture());
    frame.dataset.jnHydrated="1";
    if(wasParked){
-    oldBodyOverflow.value=document.body.style.overflow;
     frameVisible=true;
     frame.style.transition="none";
     frame.style.visibility="visible";
     frame.style.pointerEvents="auto";
     frame.style.opacity="1";
    }else if(!frameVisible){
-    oldBodyOverflow.value=document.body.style.overflow;
     frameVisible=true;
     frame.style.visibility="visible";
     frame.style.pointerEvents="auto";

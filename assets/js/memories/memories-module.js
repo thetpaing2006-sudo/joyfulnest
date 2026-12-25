@@ -897,6 +897,9 @@ function showMemoriesPageShell(){
   }
   const page = pageEl();
   if (page) page.hidden = false;
+  // Never inherit Home iframe's body overflow:hidden lock on mobile Safari.
+  document.body.style.overflow = "";
+  document.documentElement.style.overflow = "";
   window.JoyfulnestSpace?.apply?.();
 }
 
