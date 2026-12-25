@@ -820,6 +820,25 @@ function renderAlbumDetailView(host){
     const grid = el("div", "jn-mem-album-photos");
     sorted.forEach((p, i) => grid.append(createMediaTile(p, sorted, i, album, { albumOverlay: true })));
     host.append(grid);
+    // Gently backfill missing V2 EXIF/location metadata (2 concurrent, once per photo, saved in D1).
+    const missing = sorted.filter(p => p.storageAdapter === "v2" && (!p.photoDate || !p.photoLocation));
+    if (missing.length && store()?.fetchPhotoMetadata) {
+      const myAlbum = album.id;
+      let cursor = 0;
+      const runWorker = async () => {
+        while (cursor < missing.length && ui.albumId === myAlbum) {
+          const item = missing[cursor++];
+          const meta = await store().fetchPhotoMetadata(item);
+          if (meta && ui.albumId === myAlbum && (meta.photoDate || meta.placeName)) {
+            const tile = grid.children[sorted.indexOf(item)];
+            const oldOv = tile?.querySelector(".jn-mem-photo-overlay");
+            if (oldOv) oldOv.replaceWith(buildPhotoOverlay(item));
+          }
+        }
+      };
+      void runWorker();
+      void runWorker();
+    }
   }
 
   if (page.nextOffset !== null) {

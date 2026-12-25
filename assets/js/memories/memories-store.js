@@ -81,6 +81,9 @@ class ImageLoaderQueue {
   }
 }
 
+const metaAttempted = new Set();
+const metaInFlight = new Map();
+
 const state = {
   identity: "",
   albums: [],
@@ -109,6 +112,8 @@ function emit(){
 }
 
 function reset(){
+  metaAttempted.clear();
+  metaInFlight.clear();
   state.epoch++;
   for (const c of state.controllers) {
     try { c.abort(); } catch {}
@@ -383,8 +388,37 @@ const store = {
   },
   async fetchPhotoMetadata(item){
     if (!item) return null;
-    // Canonical worker query already LEFT JOINs photo_v2_metadata; avoid 404 calls when
-    // the standalone PHOTO_V2_METADATA_ENABLED endpoint is not enabled in the Worker env.
+    if (item.storageAdapter === "v2" && item.albumId && (!item.photoDate || !item.photoLocation)) {
+      const key = item.albumId + ":" + item.id;
+      if (metaAttempted.has(key)) return metaInFlight.get(key) || null;
+      metaAttempted.add(key);
+      const who = currentIdentity();
+      const myEpoch = state.epoch;
+      const job = (async () => {
+        try {
+          const res = await apiGet(
+            "/family/photo-v2/metadata?scope=album&scopeId=" +
+            encodeURIComponent(item.albumId) + "&photoId=" + encodeURIComponent(item.id)
+          );
+          if (myEpoch !== state.epoch || who !== currentIdentity()) return null;
+          const m = res?.metadata;
+          if (!m || typeof m !== "object") return null;
+          if (m.photoDate) item.photoDate = m.photoDate;
+          if (m.photoTime) item.photoTime = m.photoTime;
+          if (m.placeName && !item.locationHidden) item.photoLocation = m.placeName;
+          if (m.cameraMake) item.cameraMake = m.cameraMake;
+          if (m.cameraModel) item.cameraModel = m.cameraModel;
+          if (Number.isInteger(m.iso)) item.iso = m.iso;
+          return m;
+        } catch {
+          return null;
+        } finally {
+          metaInFlight.delete(key);
+        }
+      })();
+      metaInFlight.set(key, job);
+      return job;
+    }
     return {
       photoDate: item.photoDate,
       photoTime: item.photoTime,

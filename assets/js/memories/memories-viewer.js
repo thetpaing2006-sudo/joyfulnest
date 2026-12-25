@@ -298,6 +298,14 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
       stage.append(im);
     }
     renderOverlay(item);
+    if (item.storageAdapter === "v2" && (!item.photoDate || !item.photoLocation)) {
+      const targetId = item.id;
+      window.JNMemoriesStore?.fetchPhotoMetadata?.(item)?.then(meta => {
+        if (meta && activeViewer && items[index]?.id === targetId) {
+          renderOverlay(items[index]);
+        }
+      }).catch(() => {});
+    }
     window.JNMemoriesStore?.saveContinue?.(item.albumId || album?.id, item.id);
     preload((index + 1) % items.length);
     preload((index - 1 + items.length) % items.length);
