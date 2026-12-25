@@ -129,9 +129,22 @@ function renderMemoryTitle(animate=false){
  }
  queueMicrotask(jnSyncMemoryMotion);
 }
+function startLayerKenBurns(layer, driftIndex){
+  if(!layer||typeof layer.animate!=="function")return;
+  layer.getAnimations().forEach(a=>a.cancel());
+  if(state.motion!=="cinematic"||jnMotionPreference.matches)return;
+  const presets=[
+    [{transform:"scale(1.02) translate3d(0%, 0%, 0)"},{transform:"scale(1.15) translate3d(-2.2%, -1.4%, 0)"}],
+    [{transform:"scale(1.14) translate3d(2.0%, -1.0%, 0)"},{transform:"scale(1.03) translate3d(-1.0%, 0.6%, 0)"}],
+    [{transform:"scale(1.04) translate3d(-1.8%, 0.8%, 0)"},{transform:"scale(1.15) translate3d(2.0%, -1.2%, 0)"}]
+  ];
+  const frames=presets[driftIndex%presets.length];
+  const anim=layer.animate(frames,{duration:22000,easing:"linear",fill:"forwards"});
+  if(document.hidden||!jnMotionVisible)anim.pause();
+}
 function resetMemoryLayers(){
  ++photoRequest;clearTimeout(fadeTimer);activeLayer=-1;displayedIndex=-1;displayedURL="";pendingURL="";
- for(const layer of layers){layer.classList.remove("is-active");layer.style.transition="none";layer.style.opacity="0";layer.style.animation="none";layer.style.removeProperty("background-image");layer.style.removeProperty("z-index")}
+ for(const layer of layers){layer.getAnimations?.().forEach(a=>a.cancel());layer.classList.remove("is-active");layer.style.transition="none";layer.style.opacity="0";layer.style.removeProperty("background-image");layer.style.removeProperty("z-index")}
 }
 function memoryDetails(){
  const f=presentedMemory(),photo=displayedMemory(),isV2=model?.memoryFrame?.version===2;
@@ -195,13 +208,14 @@ async function showMemoryPhoto(url,crop,index){
  }
  if(version!==photoRequest||!model)return;
  clearTimeout(fadeTimer);const first=activeLayer<0,next=first?0:1-activeLayer,incoming=layers[next],outgoing=layers[activeLayer];
- incoming.classList.remove("is-active");incoming.style.animation="none";incoming.style.transition="none";incoming.style.opacity=first?"1":"0";incoming.style.zIndex="0";incoming.dataset.jnDrift=String(index%3);incoming.style.backgroundImage='url("'+url+'")';
+ incoming.getAnimations?.().forEach(a=>a.cancel());incoming.classList.remove("is-active");incoming.style.transition="none";incoming.style.opacity=first?"1":"0";incoming.style.zIndex="0";incoming.dataset.jnDrift=String(index%3);incoming.style.backgroundImage='url("'+url+'")';
  const settings=cropSettings(crop,incoming.clientWidth/Math.max(1,incoming.clientHeight));incoming.style.backgroundPosition=settings.position;incoming.style.backgroundSize=settings.size;
  if(outgoing){outgoing.style.transition="none";outgoing.style.opacity="1";outgoing.style.zIndex="-1"}
- incoming.getBoundingClientRect();incoming.style.transition="";incoming.style.animation="";incoming.classList.add("is-active");incoming.style.opacity="1";
- if(outgoing)fadeTimer=setTimeout(()=>{outgoing.classList.remove("is-active");outgoing.style.transition="none";outgoing.style.opacity="0";outgoing.style.animation="none"},1450);
+ incoming.getBoundingClientRect();incoming.style.transition="";incoming.classList.add("is-active");incoming.style.opacity="1";
+ startLayerKenBurns(incoming,index);
+ if(outgoing)fadeTimer=setTimeout(()=>{outgoing.getAnimations?.().forEach(a=>a.cancel());outgoing.classList.remove("is-active");outgoing.style.transition="none";outgoing.style.opacity="0"},1450);
  activeLayer=next;displayedURL=url;displayedIndex=index;pendingURL="";
- renderMemoryPresentation(true);renderMemoryIndicators();
+ renderMemoryPresentation(true);renderMemoryIndicators();jnSyncMemoryMotion();
 }
 function nextSlide(dir){const ids=memoryIds();if(ids.length>1){memoryIndex=(memoryIndex+dir+ids.length)%ids.length;renderMemory();scheduleRotation()}}
 function jnRestoreMemoryChevrons() {
@@ -253,11 +267,11 @@ function jnSyncMemoryMotion() {
   frame.dataset.motionPaused =
     visible ? 'false' : 'true';
 
-  const layers = frame.querySelectorAll(
-    '.jn-memory-lens, .jn-memory-drift, .memory-meta'
+  const animatedLayers = frame.querySelectorAll(
+    '.jn-memory-layer, .jn-memory-lens, .jn-memory-drift, .memory-meta'
   );
 
-  layers.forEach(layer => {
+  animatedLayers.forEach(layer => {
     layer.getAnimations().forEach(animation => {
       if (!enabled) {
         animation.cancel();
@@ -268,6 +282,9 @@ function jnSyncMemoryMotion() {
       }
     });
   });
+  if (enabled && visible && activeLayer >= 0 && layers[activeLayer] && !layers[activeLayer].getAnimations().length) {
+    startLayerKenBurns(layers[activeLayer], Math.max(0, displayedIndex));
+  }
 }
 
 function jnInitMemoryMotion() {

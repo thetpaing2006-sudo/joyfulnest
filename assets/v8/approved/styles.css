@@ -796,7 +796,6 @@ html[data-theme='night'] .ambient-glow-one { opacity: .06; background: #c6a96d; 
 }
 
 /* END JN-STEP-02-R02-ADAPTIVE-LOGO */
-\n
 
 
 
@@ -808,28 +807,28 @@ html[data-theme='night'] .ambient-glow-one { opacity: .06; background: #c6a96d; 
 
 @keyframes jnSlowMemoryZoom {
   from {
-    transform: scale(1.01) translate3d(0, 0, 0);
+    transform: scale(1.02) translate3d(0, 0, 0);
   }
   to {
-    transform: scale(1.11) translate3d(-1.8%, -0.8%, 0);
+    transform: scale(1.15) translate3d(-2.2%, -1.4%, 0);
   }
 }
 
 @keyframes jnSlowMemoryDriftB {
   from {
-    transform: scale(1.09) translate3d(1.5%, -0.6%, 0);
+    transform: scale(1.14) translate3d(2.0%, -1.0%, 0);
   }
   to {
-    transform: scale(1.01) translate3d(-0.6%, 0.4%, 0);
+    transform: scale(1.03) translate3d(-1.0%, 0.6%, 0);
   }
 }
 
 @keyframes jnSlowMemoryDriftC {
   from {
-    transform: scale(1.02) translate3d(-1.2%, 0.6%, 0);
+    transform: scale(1.04) translate3d(-1.8%, 0.8%, 0);
   }
   to {
-    transform: scale(1.10) translate3d(1.4%, -0.9%, 0);
+    transform: scale(1.15) translate3d(2.0%, -1.2%, 0);
   }
 }
 
@@ -838,27 +837,6 @@ html[data-motion="cinematic"]
   transform-origin: center center;
   transition: opacity 1400ms cubic-bezier(.22, 1, .36, 1);
   will-change: opacity, transform;
-}
-
-html[data-motion="cinematic"]
-#memory .jn-memory-layer.is-active,
-html[data-motion="cinematic"]
-#memory .jn-memory-layer[style*="opacity: 1"] {
-  animation: jnSlowMemoryZoom 22s linear both;
-}
-
-html[data-motion="cinematic"]
-#memory .jn-memory-layer.is-active[data-jn-drift="1"],
-html[data-motion="cinematic"]
-#memory .jn-memory-layer[data-jn-drift="1"][style*="opacity: 1"] {
-  animation: jnSlowMemoryDriftB 22s linear both;
-}
-
-html[data-motion="cinematic"]
-#memory .jn-memory-layer.is-active[data-jn-drift="2"],
-html[data-motion="cinematic"]
-#memory .jn-memory-layer[data-jn-drift="2"][style*="opacity: 1"] {
-  animation: jnSlowMemoryDriftC 22s linear both;
 }
 
 @media (prefers-reduced-motion: reduce) {
