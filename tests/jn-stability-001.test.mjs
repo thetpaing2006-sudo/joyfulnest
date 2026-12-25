@@ -79,3 +79,11 @@ test("UAT moderation skip is wired across Photo V2 and legacy upload/moderate pa
   assert.match(workerIndex, /await uatModerationSkipped\(env, session\.family_id\)/);
   assert.match(workerIndex, /approveHubDevicePhoto\(env,bytes,"image\/webp",session\?\.family_id\)/);
 });
+
+test("Production Memory V2 uploader enables allowMetadataReview and maps size errors", () => {
+  const prodUi = fs.readFileSync("assets/js/v8/photo-ui-v2.production.mjs", "utf8");
+  assert.match(prodUi, /runtime\.memory=createV2MemoryUpload\(\{clientFactory:\(\)=>runtime\.client\(\),allowMetadataReview:true\}\);/);
+  assert.match(prodUi, /code==='photo-v2-batch-limit'/);
+  assert.match(prodUi, /code==='source-size'/);
+  assert.doesNotMatch(appJs, /hub-device-ui\.mjs\?v=jn-hotfix-20261225/);
+});

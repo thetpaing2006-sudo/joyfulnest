@@ -1,7 +1,7 @@
 import {cropPosition,faceUnion} from './hub-framing.mjs';
 import {createHubPhotoQueue} from './hub-photo-queue.mjs';
 import {installLocalPhotoV2UI,photoV2UiEnabled,primaryRole,photoV2Error,createV2DraftQueue} from './photo-ui-v2.local.mjs';
-import {installProductionPhotoV2UI} from './photo-ui-v2.production.mjs';
+import {installProductionPhotoV2UI} from './photo-ui-v2.production.mjs?v=jn-stability-20261225b';
 if(!window.JNHubPhotos){
 const fixtureV2=installLocalPhotoV2UI(),productionV2=installProductionPhotoV2UI(),galleryRuntime=fixtureV2||productionV2;
 let v2=fixtureV2,refreshSequence=0;

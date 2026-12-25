@@ -71,8 +71,13 @@ export function installProductionPhotoV2UI(){
    code==='photo-v2-jpeg-only'?t('Choose JPEG photos for this uploader.','ဤနေရာတွင် JPEG ပုံများသာ ရွေးပါ။'):
    code==='photo-v2-primary-only'?t('Choose Family only for these photos.','ဤပုံများအတွက် မိသားစုဝင်များသာ ရွေးပါ။'):
    code==='photo-v2-not-ready'?t('Photo uploads are paused. Your draft is kept.','ဓာတ်ပုံတင်ခြင်း ခေတ္တပိတ်ထားပါသည်။ မူကြမ်းကို ထိန်းထားပါသည်။'):
+   code==='photo-v2-batch-limit'?t('Selected photos exceed the 32 MB upload batch limit. Upload fewer photos at once.','ရွေးထားသော ပုံများသည် တစ်ကြိမ်တင်နိုင်သည့် 32 MB ကန့်သတ်ချက် ကျော်နေပါသည်။ ပုံအရေအတွက် လျှော့၍ တင်ပါ။'):
+   code==='source-size'?t('This photo exceeds the 25 MB file size limit.','ဤဓာတ်ပုံသည် 25 MB ဖိုင်အရွယ်အစား ကန့်သတ်ချက် ကျော်နေပါသည်။'):
+   code==='pixel-limit'?t('This photo resolution is larger than supported.','ဤဓာတ်ပုံ၏ Resolution သည် ခွင့်ပြုထားသည်ထက် ကြီးနေပါသည်။'):
+   code==='archive-size-review-required'?t('This photo could not be compressed under the 2 MB archive limit.','ဤဓာတ်ပုံကို 2 MB အောက် ချုံ့၍ မရနိုင်ပါ။'):
+   code==='local-jpeg-only'?t('This file is not a valid JPEG photo.','ဤဖိုင်သည် မှန်ကန်သော JPEG ဓာတ်ပုံ မဟုတ်ပါ။'):
  photoV2Error(code,t)};
- runtime.memory=createV2MemoryUpload({clientFactory:()=>runtime.client()});
+ runtime.memory=createV2MemoryUpload({clientFactory:()=>runtime.client(),allowMetadataReview:true});
  let who=photoV2Identity();
  for(const event of ['jn-session-change','jn-session-expired','pagehide'])window.addEventListener(event,()=>{
   const next=photoV2Identity();if(event!=='jn-session-change'||who!==next){runtime.memory.reset();gate.invalidate();}who=next;
