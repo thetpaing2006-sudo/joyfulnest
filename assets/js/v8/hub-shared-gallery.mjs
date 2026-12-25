@@ -193,7 +193,7 @@ export function mountSharedAlbumGallery({anchor,albumId,isActive,guest=false,v2C
     data=await r.json();
    }if(!check())return;
    if(!Array.isArray(data.photos)||data.photos.length>50||typeof data.hasMore!=='boolean'||data.hasMore&&!data.photos.length||data.photos.some(p=>!id(p?.photoId)||typeof p.caption!=='string'||p.caption.length>300))throw Error('Invalid gallery');
-   if(!offset&&!data.photos.length){dispose();return;}
+   if(!offset&&!data.photos.length){if(v2Client){root.hidden=false;copy(status,'failure');copy(more,'retry');more.hidden=false;return;}dispose();return;}
    root.hidden=false;for(const p of data.photos)addPhoto(p);syncEmpty();offset+=data.photos.length;
    delete status.dataset.jnSharedText;status.textContent='';more.hidden=!data.hasMore||offset>5000;copy(more,'more');
   }catch{if(check()){root.hidden=false;copy(status,'failure');copy(more,'retry');more.hidden=false;}}
