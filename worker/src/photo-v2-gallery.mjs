@@ -6,7 +6,7 @@ import {automaticMetadataStatement,metadataBindings} from './photo-v2-metadata-p
 import {verifyPhotoV2Schema} from './photo-v2-schema-readiness.mjs';
 import {photoKey} from './photo-r2-pilot.js';
 import {validV2DisplayProof} from './photo-v2-edge-cache.mjs';
-import {storagePolicy} from './storage-policy.js';
+import {parseStoragePolicyRow} from './storage-policy.js';
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 const primary=x=>['owner','family_admin','parent','child'].includes(x);
 const check=(ok,code)=>{if(!ok)throw Object.assign(Error(code),{code});};
@@ -68,9 +68,11 @@ export function createPhotoV2Gallery({enabled=false,db,familyId,readCache,readRe
   if(!['post','album'].includes(q?.scope)||!id(q.scopeId)||!id(q.photoId)||!['viewer','thumbnail'].includes(q.kind)||!await ready(s))return null;
   const kind=q.kind;
   const row=await first(`${identity} SELECT p.id AS photoId,p.archive_ref AS driveFileId,p.${kind}_ref AS key,p.${kind}_mime AS mime,p.${kind}_sha256 AS sha256,
-   (SELECT bytes FROM photo_r2_pilot_objects o WHERE o.object_key=p.${kind}_ref AND o.family_id=p.family_id AND o.media_id=p.id AND o.kind=? AND o.drive_file_id=p.archive_ref AND o.state='ready' AND (?=1 OR o.expires_at>?)) AS size,
-   (SELECT expires_at FROM photo_r2_pilot_objects o WHERE o.object_key=p.${kind}_ref AND o.family_id=p.family_id AND o.media_id=p.id AND o.kind=? AND o.drive_file_id=p.archive_ref AND o.state='ready') AS expiresAt
-   ${from} AND ${q.scope==='album'?albumScope:postScope} AND p.id=?`,...args(s),kind,allowExpired?1:0,Date.now(),kind,q.scopeId,q.photoId);
+   CASE WHEN ?=1 OR o.expires_at>? THEN o.bytes ELSE NULL END AS size,
+   o.expires_at AS expiresAt
+   FROM actor a JOIN photo_v2_batches b ON b.family_id=a.f JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
+   LEFT JOIN photo_r2_pilot_objects o ON o.object_key=p.${kind}_ref AND o.family_id=p.family_id AND o.media_id=p.id AND o.kind=? AND o.drive_file_id=p.archive_ref AND o.state='ready'
+   WHERE ${route} AND ${full} AND ${q.scope==='album'?albumScope:postScope} AND p.id=?`,...args(s),allowExpired?1:0,Date.now(),kind,q.scopeId,q.photoId);
   if(!row)return null;
   const p={...row,familyId,kind};
   return validV2DisplayProof(p)&&(allowExpired||p.expiresAt>Date.now())&&p.key===photoKey(familyId,p.photoId,kind,p.driveFileId)?p:null;
@@ -90,7 +92,7 @@ export function createPhotoV2Gallery({enabled=false,db,familyId,readCache,readRe
   const raw=await policyRaw();
   // Validate the same captured row using the existing policy parser. A later
   // policy change cannot produce a TTL from a different policy snapshot.
-  const policy=await storagePolicy({DB:{prepare:()=>({bind:()=>({first:async()=>raw===null?null:{value_json:raw}})})}});
+  const policy=parseStoragePolicyRow(raw===null?null:{value_json:raw});
   if(!policy.cacheWrites||raw!==await policyRaw())return null;
   // Check permission/state again before the provider read.
   if(!same(old,await proof(s,q,true)))return null;
@@ -111,7 +113,7 @@ export function createPhotoV2Gallery({enabled=false,db,familyId,readCache,readRe
   if(changed?.success!==true||changed.meta?.changes!==1)return null;
   const fresh=await proof(s,q);return same(fresh,{...old,expiresAt:expiry})?blob:null;
  };
- const metadataScope=q=>`${identity} SELECT p.id AS photoId,p.family_id AS familyId,p.archive_sha256 AS archiveSha256 ${from} AND a.role IN ${roleSQL} AND ${q.scope==='album'?albumScope:postScope} AND p.id=?`;
+ const metadataScope=q=>`${identity} SELECT p.id AS photoId,p.family_id AS familyId,p.archive_sha256 AS archiveSha256 ${from} AND ${q.scope==='album'?albumScope:`a.role IN ${roleSQL} AND ${postScope}`} AND p.id=?`;
  const metadataReady=async(s,q)=>primary(s?.role)&&['album','post'].includes(q?.scope)&&id(q.scopeId)&&id(q.photoId)&&await ready(s);
  return Object.freeze({
   async editMetadata(s,q,edit){

@@ -37,12 +37,16 @@ export function extractDriveMetadata(raw){
  const gps=typeof lat==="number"&&typeof lon==="number"&&Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180?{latitude:lat,longitude:lon}:null;
  return {date:validDate(date)?date:null,time:validDate(date)&&validTime(match?.[4])?match[4]:null,gps};
 }
+const META_CACHE_TTL_MS=60000;
+const metaCache=new Map();
+const inWorkersRuntime=()=>typeof globalThis.caches?.default==="object";
 async function getSetting(env,family,key){
  const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='family' AND family_id=?").bind(key,family).first();
  try{return JSON.parse(row?.value_json||"null")}catch{return null}
 }
 async function writeSetting(env,family,key,value){
  await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_at) VALUES (?,?,'family',?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at WHERE scope='family' AND family_id=excluded.family_id").bind(key,JSON.stringify(value),family,new Date().toISOString()).run();
+ metaCache.delete(family+":"+key);
 }
 export async function memoryIntelligenceEnabled(env,family){
  const flag=await getSetting(env,family,featureKey(family));
@@ -54,8 +58,33 @@ export async function readMemoryMetadata(env,family,kind,id){return await getSet
 export async function writeMemoryMetadata(env,family,kind,id,value){await writeSetting(env,family,prefix(kind,family)+id,value)}
 export async function readMemoryMetadataMap(env,family,kind,ids){
  const result=new Map();const base=prefix(kind,family);
- for(let i=0;i<ids.length;i+=75){const chunk=ids.slice(i,i+75);const rows=await env.DB.prepare("SELECT key,value_json FROM app_settings WHERE family_id=? AND scope='family' AND key IN ("+chunk.map(()=>"?").join(",")+")").bind(family,...chunk.map(id=>base+id)).all();
- for(const row of rows.results||[]){try{result.set(row.key.slice(base.length),JSON.parse(row.value_json))}catch{}}}
+ const useCache=inWorkersRuntime(),now=Date.now(),missing=[];
+ for(const id of ids){
+  const ck=family+":"+base+id;
+  if(useCache){
+   const hit=metaCache.get(ck);
+   if(hit&&hit.until>now){if(hit.value!==null)result.set(id,hit.value);continue;}
+  }
+  missing.push(id);
+ }
+ for(let i=0;i<missing.length;i+=75){
+  const chunk=missing.slice(i,i+75);
+  const rows=await env.DB.prepare("SELECT key,value_json FROM app_settings WHERE family_id=? AND scope='family' AND key IN ("+chunk.map(()=>"?").join(",")+")").bind(family,...chunk.map(id=>base+id)).all();
+  const found=new Set();
+  for(const row of rows.results||[]){
+   const id=row.key.slice(base.length);
+   found.add(id);
+   try{
+    const parsed=JSON.parse(row.value_json);
+    result.set(id,parsed);
+    if(useCache)metaCache.set(family+":"+row.key,{value:parsed,until:now+META_CACHE_TTL_MS});
+   }catch{}
+  }
+  if(useCache){
+   for(const id of chunk){if(!found.has(id))metaCache.set(family+":"+base+id,{value:null,until:now+META_CACHE_TTL_MS});}
+   if(metaCache.size>2000){for(const [k,v] of metaCache){if(v.until<=now)metaCache.delete(k);}}
+  }
+ }
  return result;
 }
 // Preserve platform/family opt-in. Central Geo D1 owns cache and no legacy

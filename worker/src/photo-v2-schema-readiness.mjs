@@ -16,7 +16,7 @@ const baselineManifest = Object.freeze({
 const historyManifest = Object.freeze({...baselineManifest,...photoV2HistoryManifest});
 const encode = new TextEncoder();
 const SCHEMA_CACHE_TTL_MS = 300000;
-const schemaCache = new WeakMap();
+const verifiedManifests = new Map();
 const inWorkersRuntime = () => typeof globalThis.caches?.default === 'object';
 
 const hex = bytes =>
@@ -35,8 +35,7 @@ async function verify(db, manifest) {
 
     const useCache = inWorkersRuntime();
     if (useCache) {
-      const byManifest = schemaCache.get(db);
-      const hit = byManifest?.get(manifest);
+      const hit = verifiedManifests.get(manifest);
       if (hit && hit.until > Date.now()) return true;
     }
 
@@ -78,12 +77,7 @@ async function verify(db, manifest) {
 
     const ok = seen.size === names.length;
     if (ok && useCache) {
-      let byManifest = schemaCache.get(db);
-      if (!byManifest) {
-        byManifest = new Map();
-        schemaCache.set(db, byManifest);
-      }
-      byManifest.set(manifest, { until: Date.now() + SCHEMA_CACHE_TTL_MS });
+      verifiedManifests.set(manifest, { until: Date.now() + SCHEMA_CACHE_TTL_MS });
     }
     return ok;
 

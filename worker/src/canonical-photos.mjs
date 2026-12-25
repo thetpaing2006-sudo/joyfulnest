@@ -27,12 +27,17 @@ const ROUTE_SQL = `EXISTS(SELECT 1 FROM photo_v2_private_folders r WHERE r.famil
  OR (r.drive_account_id IS NOT NULL AND EXISTS(SELECT 1 FROM family_drive_accounts c WHERE c.family_id=r.family_id AND c.id=r.drive_account_id AND c.root_folder_id=r.root_folder_id AND c.refresh_token_encrypted<>'')))
  AND (b.destination='memory' OR EXISTS(SELECT 1 FROM hub_device_folders h WHERE h.family_id=b.family_id AND h.drive_account_id IS b.drive_account_id AND h.root_folder_id=r.root_folder_id AND h.folder_id=b.archive_folder_id AND h.state='ready')))`;
 
-const FULL_BATCH_SQL = `b.photo_count=(SELECT count(*) FROM photo_v2_photos x WHERE x.batch_id=b.id AND x.family_id=b.family_id)`;
+const BATCH_COUNTS_CTE = `batch_counts AS (
+ SELECT x.batch_id, COUNT(*) AS actual_count
+ FROM photo_v2_photos x
+ WHERE x.family_id = ?
+ GROUP BY x.batch_id
+)`;
 
+// Drive connection check is already satisfied by ROUTE_SQL + al.drive_account_id IS b.drive_account_id.
+// Album reference / destination folder check is enforced once in the JOIN family_memory_albums clause.
 const ALBUM_SCOPE_SQL = `a.role IN ${ROLE_SQL} AND al.family_id=a.f AND al.deletion_state='active'
- AND al.drive_account_id IS b.drive_account_id AND ${CONNECTION_SQL("al.family_id", "al.drive_account_id")}
- AND ((b.destination='memory' AND b.album_id=al.id AND b.archive_folder_id=al.drive_folder_id)
- OR EXISTS(SELECT 1 FROM photo_v2_album_refs r WHERE r.family_id=a.f AND r.album_id=al.id AND r.photo_id=p.id AND r.album_folder_id=al.drive_folder_id))`;
+ AND al.drive_account_id IS b.drive_account_id`;
 
 function parseCapturedAt(value) {
   if (typeof value !== "string") return { photoDate: null, photoTime: null };
@@ -51,17 +56,13 @@ function v2MediaUrl(albumId, photoId, kind) {
     "&kind=" + encodeURIComponent(kind);
 }
 
-const metadataTableCache = new WeakMap();
-const METADATA_TABLE_TTL_MS = 300000;
+let metadataTableVerified = false;
 const inWorkersRuntime = () => typeof globalThis.caches?.default === "object";
 
 async function checkMetadataTable(db) {
   if (!db || typeof db.prepare !== "function") return false;
   const useCache = inWorkersRuntime();
-  if (useCache) {
-    const hit = metadataTableCache.get(db);
-    if (hit && hit.until > Date.now()) return hit.exists;
-  }
+  if (useCache && metadataTableVerified) return true;
   let exists = false;
   try {
     const stmt = db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name='photo_v2_metadata'");
@@ -76,7 +77,7 @@ async function checkMetadataTable(db) {
   } catch {
     exists = false;
   }
-  if (useCache && exists) metadataTableCache.set(db, { exists: true, until: Date.now() + METADATA_TABLE_TTL_MS });
+  if (useCache && exists) metadataTableVerified = true;
   return exists;
 }
 
@@ -111,24 +112,26 @@ async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = n
     ? `LEFT JOIN photo_v2_metadata m ON m.photo_id=p.id AND m.family_id=p.family_id AND m.archive_sha256=p.archive_sha256 AND m.metadata_status='extracted'`
     : "";
 
-  const sql = `${IDENTITY_CTE}
+  const sql = `${IDENTITY_CTE}, ${BATCH_COUNTS_CTE}
     SELECT p.id, al.id AS albumId, p.caption, p.position, p.viewer_mime AS mimeType,
            b.created_at AS createdAt, b.user_id AS contributorId,
-           (SELECT display_name FROM users uu WHERE uu.id=b.user_id) AS contributorName,
+           COALESCE(uu.display_name, '') AS contributorName,
            ${metaSelect}
     FROM actor a
     JOIN photo_v2_batches b ON b.family_id=a.f
+    JOIN batch_counts bc ON bc.batch_id=b.id AND bc.actual_count=b.photo_count
     JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
     JOIN family_memory_albums al ON al.family_id=a.f
-      AND ((b.destination='memory' AND b.album_id=al.id)
-           OR EXISTS(SELECT 1 FROM photo_v2_album_refs ar WHERE ar.family_id=a.f AND ar.album_id=al.id AND ar.photo_id=p.id))
+      AND ((b.destination='memory' AND b.album_id=al.id AND b.archive_folder_id=al.drive_folder_id)
+           OR EXISTS(SELECT 1 FROM photo_v2_album_refs ar WHERE ar.family_id=a.f AND ar.album_id=al.id AND ar.photo_id=p.id AND ar.album_folder_id=al.drive_folder_id))
+    LEFT JOIN users uu ON uu.id=b.user_id
     ${metaJoin}
-    WHERE ${ROUTE_SQL} AND ${FULL_BATCH_SQL} AND ${ALBUM_SCOPE_SQL}
+    WHERE ${ROUTE_SQL} AND ${ALBUM_SCOPE_SQL}
     ${extraFilters.length ? "AND " + extraFilters.join(" AND ") : ""}
     ORDER BY b.created_at DESC, b.id ASC, p.position ASC, p.id ASC`;
 
   const res = await env.DB.prepare(sql)
-    .bind(session.family_id, session.user_id, session.session_id, session.role, ...extraBinds)
+    .bind(session.family_id, session.user_id, session.session_id, session.role, session.family_id, ...extraBinds)
     .all();
 
   if (res?.success === false || !Array.isArray(res?.results)) return [];
@@ -213,35 +216,38 @@ export async function listCanonicalMemories(env, request, session, {
   const safeOffset = Number.isSafeInteger(offset) && offset >= 0 ? offset : 0;
   const safeLimit = Number.isSafeInteger(limit) && limit >= 1 && limit <= 200 ? limit : 200;
 
-  const legacyFilters = ["family_id = ?", "moderation_status = 'approved'"];
+  const legacyFilters = ["m.family_id = ?", "m.moderation_status = 'approved'"];
   const legacyBinds = [session.family_id];
   if (mediaId) {
-    legacyFilters.push("id = ?");
+    legacyFilters.push("m.id = ?");
     legacyBinds.push(mediaId);
   }
   if (albumId) {
-    legacyFilters.push("album_id = ?");
+    legacyFilters.push("m.album_id = ?");
     legacyBinds.push(albumId);
   }
   if (mediaType === "image" || mediaType === "video") {
-    legacyFilters.push("media_type = ?");
+    legacyFilters.push("m.media_type = ?");
     legacyBinds.push(mediaType);
   }
   if (anniversary) {
-    legacyFilters.push("media_type = 'image'", "substr(photo_date,6,5) = ?", "substr(photo_date,1,4) < ?");
+    legacyFilters.push("m.media_type = 'image'", "substr(m.photo_date,6,5) = ?", "substr(m.photo_date,1,4) < ?");
     legacyBinds.push(anniversary.slice(5), anniversary.slice(0, 4));
   }
 
+  const legacyLimit = mediaId ? 1 : anniversary ? 12 : safeOffset + safeLimit + 1;
   const legacyQuery = env.DB.prepare(`
-    SELECT id, drive_file_id AS driveFileId, thumbnail_drive_file_id AS thumbnailDriveFileId,
-           viewer_drive_file_id AS viewerDriveFileId, album_id AS albumId, file_name AS fileName, caption, story,
-           photo_date AS photoDate, mime_type AS mimeType,
-           media_type AS mediaType, created_at AS createdAt, uploaded_by AS contributorId,
-           (SELECT display_name FROM users WHERE id=family_media.uploaded_by) AS contributorName
-    FROM family_media
+    SELECT m.id, m.drive_file_id AS driveFileId, m.thumbnail_drive_file_id AS thumbnailDriveFileId,
+           m.viewer_drive_file_id AS viewerDriveFileId, m.album_id AS albumId, m.file_name AS fileName, m.caption, m.story,
+           m.photo_date AS photoDate, m.mime_type AS mimeType,
+           m.media_type AS mediaType, m.created_at AS createdAt, m.uploaded_by AS contributorId,
+           u.display_name AS contributorName
+    FROM family_media m
+    LEFT JOIN users u ON u.id = m.uploaded_by
     WHERE ${legacyFilters.join(" AND ")}
-    ORDER BY ${anniversary || sort === "date" ? "COALESCE(photo_date, substr(created_at,1,10)) DESC, created_at DESC" : "created_at DESC"}, id DESC
-  `).bind(...legacyBinds).all();
+    ORDER BY ${anniversary || sort === "date" ? "COALESCE(m.photo_date, substr(m.created_at,1,10)) DESC, m.created_at DESC" : "m.created_at DESC"}, m.id DESC
+    LIMIT ?
+  `).bind(...legacyBinds, legacyLimit).all();
 
   const v2Allowed = !mediaType || mediaType === "image";
   const v2Query = v2Allowed
@@ -250,6 +256,13 @@ export async function listCanonicalMemories(env, request, session, {
 
   const [legacyRes, v2Rows] = await Promise.all([legacyQuery, v2Query]);
   const legacyRaw = Array.isArray(legacyRes?.results) ? legacyRes.results : [];
+  let legacyTotal = legacyRaw.length;
+  if (legacyRaw.length === legacyLimit && !mediaId && !anniversary) {
+    try {
+      const cnt = await env.DB.prepare(`SELECT COUNT(*) AS n FROM family_media m WHERE ${legacyFilters.join(" AND ")}`).bind(...legacyBinds).first();
+      if (Number.isSafeInteger(cnt?.n) && cnt.n > legacyTotal) legacyTotal = cnt.n;
+    } catch {}
+  }
 
   const details = legacyRaw.length
     ? await readMemoryMetadataMap(env, session.family_id, "photo", legacyRaw.map(item => item.id))
@@ -307,7 +320,7 @@ export async function listCanonicalMemories(env, request, session, {
   const combined = [...legacyItems, ...filteredV2];
   combined.sort((a, b) => compareCanonicalItems(a, b, anniversary || sort === "date" ? "date" : "created"));
 
-  const total = combined.length;
+  const total = legacyTotal + filteredV2.length;
   const pageLimit = mediaId ? 1 : anniversary ? 12 : safeLimit;
   const slice = combined.slice(safeOffset, safeOffset + pageLimit);
   const hasMore = safeOffset + slice.length < total;

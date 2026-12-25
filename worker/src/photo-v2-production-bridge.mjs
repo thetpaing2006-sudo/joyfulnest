@@ -33,6 +33,7 @@ const primary=x=>['owner','family_admin','parent','child'].includes(x);
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'}});
 const unavailable=()=>json({error:'Photo V2 unavailable.'},404);
 const notReady=()=>json({error:'Photo V2 not ready. Retry safely.'},503);
+let ownerReviewSchemaCount=null;
 const denied=()=>json({error:'Photo access not permitted.'},403);
 
 // The canonical archive, not a client-supplied derivative, must be moderated.
@@ -305,7 +306,9 @@ const activeFamilyId=familyId||session.family_id;
     ownerReviewApproval:async({session:reviewSession,photoIndex,archiveSha256,archiveBytes,mimeType,manifestHash,routeHash,destination,stagedBatchId,position,input:reviewInput,allowApproval=true})=>{
      const requestId=ownerReviewId(reviewInput.requestId,photoIndex),identity={destination:destination==='memory'?'photo-v2':'living-room',stagedBatchId,stagedPhotoId:'photo-'+photoIndex,position,archiveSha256,archiveBytes,mimeType,policyVersion:'photo-v2-moderation-v1',routeHash,manifestHash,payloadHash:await rejectionPayloadHash(reviewInput,body)};
      const enabled=env.OWNER_REVIEW_ENABLED==='true';
-     const schema=await env.DB.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('owner_review_requests','owner_review_staging_intents')").bind().first();
+     const useSchemaCache=typeof globalThis.caches?.default==='object';
+     const schema=useSchemaCache&&ownerReviewSchemaCount===2?{n:2}:await env.DB.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('owner_review_requests','owner_review_staging_intents')").bind().first();
+     if(useSchemaCache&&schema?.n===2)ownerReviewSchemaCount=2;
      if(!enabled&&schema?.n===0)return {state:'absent',approved:false};
      if(schema?.n!==2)return {state:'invalid',approved:false};
      const current=await inspectOwnerReviewState({db:env.DB,session:reviewSession,requestId});

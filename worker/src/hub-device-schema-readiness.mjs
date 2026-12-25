@@ -5,7 +5,10 @@ import {sharedSchemaManifest} from './hub-device-schema-manifest.mjs';
 const names=Object.keys(sharedSchemaManifest);
 const encode=new TextEncoder();
 const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+const inWorkersRuntime=()=>typeof globalThis.caches?.default==='object';
+let sharedSchemaVerified=false;
 export async function verifySharedSchema(db){
+ if(inWorkersRuntime()&&sharedSchemaVerified)return true;
  try{
   const {results=[]}=await db.prepare(`SELECT type,name,tbl_name,sql FROM sqlite_schema
    WHERE name IN (SELECT value FROM json_each(?)) ORDER BY name`).bind(JSON.stringify(names)).all();
@@ -17,6 +20,7 @@ export async function verifySharedSchema(db){
    const definition=JSON.stringify([r.type,r.name,r.tbl_name,r.sql.replace(/\r\n/g,'\n').trim()]);
    if(hex(await crypto.subtle.digest('SHA-256',encode.encode(definition)))!==sharedSchemaManifest[r.name])return false;
   }
+  if(inWorkersRuntime())sharedSchemaVerified=true;
   return true;
  }catch{return false;}
 }

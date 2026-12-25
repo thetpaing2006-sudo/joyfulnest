@@ -3163,25 +3163,30 @@ export default {
         const rows = await env.DB.prepare("SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate, a.book_style AS bookStyle, a.created_by AS creatorId, EXISTS (SELECT 1 FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.uploaded_by IS NOT a.created_by) AS hasOtherContributors, EXISTS (SELECT 1 FROM memory_upload_sessions u WHERE u.family_id=a.family_id AND u.album_id=a.id AND u.status='pending') AS hasPendingUploads, a.created_at AS createdAt, a.updated_at AS updatedAt FROM family_memory_albums a WHERE a.family_id = ? AND a.deletion_state=\'active\' AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
           .bind(session.family_id).all();
         const configPrefix = "memory_album_config:" + session.family_id + ":";
-        const configRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND key >= ? AND key < ?")
-          .bind(session.family_id, configPrefix,configPrefix.slice(0,-1)+";").all();
-        const bookConfigs = new Map();
-        for (const row of configRows.results || []) {
-          const albumId = row.key.slice(configPrefix.length);
-          try { bookConfigs.set(albumId, normalizeMemoryBookConfig(JSON.parse(row.value_json))); } catch (_) {}
-        }
         const albumBookPrefix = "memory_album_book:" + session.family_id + ":";
-        const prepRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND key >= ? AND key < ?")
-          .bind(session.family_id, albumBookPrefix,albumBookPrefix.slice(0,-1)+";").all();
+        const coverPrefix = "album_cover:" + session.family_id + ":";
+        const settingRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND ((key >= ? AND key < ?) OR (key >= ? AND key < ?) OR (key >= ? AND key < ?))")
+          .bind(
+            session.family_id,
+            configPrefix, configPrefix.slice(0, -1) + ";",
+            albumBookPrefix, albumBookPrefix.slice(0, -1) + ";",
+            coverPrefix, coverPrefix.slice(0, -1) + ";"
+          ).all();
+        const bookConfigs = new Map();
         const preparations = new Map();
-        for (const row of prepRows.results || []) {
-          const albumId = row.key.slice(("memory_album_book:" + session.family_id + ":").length);
-          try { preparations.set(albumId, JSON.parse(row.value_json)); } catch (_) {}
+        const covers = new Map();
+        for (const row of settingRows.results || []) {
+          try {
+            if (row.key.startsWith(configPrefix)) {
+              bookConfigs.set(row.key.slice(configPrefix.length), normalizeMemoryBookConfig(JSON.parse(row.value_json)));
+            } else if (row.key.startsWith(albumBookPrefix)) {
+              preparations.set(row.key.slice(albumBookPrefix.length), JSON.parse(row.value_json));
+            } else if (row.key.startsWith(coverPrefix)) {
+              covers.set(row.key.slice(coverPrefix.length), JSON.parse(row.value_json));
+            }
+          } catch (_) {}
         }
         const locationDetails=await readMemoryMetadataMap(env,session.family_id,"album",(rows.results||[]).map(album=>album.id));
-        const coverPrefix="album_cover:"+session.family_id+":";
-        const coverRows=await env.DB.prepare("SELECT key,value_json FROM app_settings WHERE family_id=? AND scope='family' AND key>=? AND key<?").bind(session.family_id,coverPrefix,coverPrefix.slice(0,-1)+";").all();
-        const covers=new Map();for(const row of coverRows.results||[]){try{covers.set(row.key.slice(coverPrefix.length),JSON.parse(row.value_json));}catch{}}
         const albums = (rows.results || []).map(album => {
           const stored = preparations.get(album.id) || { status: "not_bound", activeVersion: 0, activeManifest: null };
           // Recover legacy auto-preparation records written before the explicit Bind workflow.
