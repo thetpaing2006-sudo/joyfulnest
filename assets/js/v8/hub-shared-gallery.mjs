@@ -64,7 +64,7 @@ export function mountSharedAlbumGallery({anchor,albumId,isActive,guest=false,v2C
  function dispose(){
   if(disposed)return;disposed=true;controller.abort();v2Client?.dispose();observer.disconnect();langObserver.disconnect();lazy?.disconnect();
   closeViewer();
-  for(const card of integratedCards)card.remove();
+  for(const card of integratedCards){for(const im of card.querySelectorAll('img')){im.onload=null;im.onerror=null;im.removeAttribute('src');}card.remove();}
   integratedCards.clear();
   if(v2Client)window.dispatchEvent(new Event("jn-v2-gallery-disposed"));
   root.remove();for(const el of hiddenEmpty)if(el.isConnected)el.hidden=false;hiddenEmpty.clear();for(const url of urls)URL.revokeObjectURL(url);urls.clear();
@@ -180,7 +180,25 @@ export function mountSharedAlbumGallery({anchor,albumId,isActive,guest=false,v2C
     };
    }catch{if(check()){copy(wait,'unavailable');open.disabled=false;open.onclick=()=>{started=false;open.disabled=true;copy(wait,'loading');card._loadSharedPhoto();};}}
   };
-  if(lazy)lazy.observe(card);else card._loadSharedPhoto();
+  // Production thumbnails use the same authenticated image endpoint as Safari.
+  // Native image loading avoids observer and streamed Blob decoding dependencies.
+  if(v2Client&&location.origin==='https://joyfulnest.life'){
+   const src='/api/family/photo-v2/media?'+new URLSearchParams({scope:'album',scopeId:albumId,photoId:p.photoId,kind:'thumbnail'});
+   const loadNative=()=>{
+    if(!check())return;
+    copy(wait,'loading');wait.hidden=false;open.disabled=true;
+    im.hidden=false;im.loading='lazy';
+    im.onload=()=>{if(!check())return;wait.hidden=true;open.disabled=false;open.onclick=async()=>{
+     if(anchor.closest('#memoryAlbumDetailGallery'))return;
+     const seq=++viewSequence;
+     try{const full=await v2Client.media('album',albumId,p.photoId,'viewer');if(check()&&seq===viewSequence)openV2Photo(URL.createObjectURL(full),p.caption);}
+     catch{if(check()){wait.hidden=false;copy(wait,'unavailable');}}
+    };};
+    im.onerror=()=>{if(!check())return;im.hidden=true;copy(wait,'unavailable');open.disabled=false;open.onclick=()=>{im.removeAttribute('src');loadNative();};};
+    im.src=src;
+   };
+   loadNative();
+  }else if(lazy)lazy.observe(card);else card._loadSharedPhoto();
  }
  async function load(){
   if(busy||!check())return;busy=true;more.disabled=true;delete status.dataset.jnSharedText;status.textContent='';
