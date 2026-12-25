@@ -4406,7 +4406,7 @@ async function uploadThroughWorkerRelay(file,uploadSession,onProgress){
 async function extractLegacyUploadCaptureMeta(file){
  try{
   if(!file||!memoryFileMime(file).startsWith("image/")||file.size>32*1024*1024)return null;
-  const {extractPhotoExif}=await import("/assets/js/v8/photo-exif.mjs");
+  const {extractPhotoExif}=await import("/assets/js/v8/photo-exif.mjs?v=jn-mem-009");
   const r=extractPhotoExif(new Uint8Array(await file.arrayBuffer()));
   if(!r?.hasExif||!r.metadata?.dirs)return null;
   const {dirs,littleEndian}=r.metadata;

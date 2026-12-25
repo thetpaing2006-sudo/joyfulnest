@@ -192,8 +192,17 @@ function heifExif(b){
  }
  if(exifId===null)return null;
  const primary=full(one(children,'pitm'));check(primary.version===0||primary.version===1,'heif-pitm-version');const primaryId=integer(primary.p,primary.version===0?2:4,primary.end);check(ids.has(primaryId)&&primaryId!==exifId,'heif-primary-item');
- const refs=full(one(children,'iref'));check(refs.version===0||refs.version===1,'heif-iref-version');const n=refs.version===0?2:4;let referenceCount=0;
- for(const r of boxes(refs.p,refs.end)){if(r.type!=='cdsc')continue;const id=integer(r.start,n,r.end),num=integer(r.start+n,2,r.end);check(r.start+n+2+num*n===r.end,'heif-reference-bounds');if(id===exifId){check(num===1&&integer(r.start+n+2,n,r.end)===primaryId,'heif-exif-not-primary');referenceCount++;}}
+ const refs=full(one(children,'iref'));check(refs.version===0||refs.version===1,'heif-iref-version');const n=refs.version===0?2:4;
+ const irefBoxes=boxes(refs.p,refs.end);
+ const primaryDerived=new Set();
+ for(const r of irefBoxes){
+  if(r.type!=='dimg')continue;
+  const id=integer(r.start,n,r.end),num=integer(r.start+n,2,r.end);
+  if(r.start+n+2+num*n!==r.end)continue;
+  for(let k=0;k<num;k++)if(integer(r.start+n+2+k*n,n,r.end)===primaryId)primaryDerived.add(id);
+ }
+ let referenceCount=0;
+ for(const r of irefBoxes){if(r.type!=='cdsc')continue;const id=integer(r.start,n,r.end),num=integer(r.start+n,2,r.end);check(r.start+n+2+num*n===r.end,'heif-reference-bounds');if(id===exifId){const tos=[];for(let k=0;k<num;k++)tos.push(integer(r.start+n+2+k*n,n,r.end));check(tos.includes(primaryId)&&tos.every(t=>t===primaryId||primaryDerived.has(t)),'heif-exif-not-primary');referenceCount++;}}
  check(referenceCount===1,'heif-exif-relation');
  const l=full(one(children,'iloc'));check(l.version<=2,'heif-iloc-version');let p=l.p;
  const read=n=>{const v=integer(p,n,l.end);p+=n;return v;};const sizes=read(1),extra=read(1),offsetSize=sizes>>4,lengthSize=sizes&15,baseSize=extra>>4,indexSize=l.version?extra&15:0;
