@@ -841,15 +841,21 @@ html[data-motion="cinematic"]
 }
 
 html[data-motion="cinematic"]
+#memory .jn-memory-layer.is-active,
+html[data-motion="cinematic"]
 #memory .jn-memory-layer[style*="opacity: 1"] {
   animation: jnSlowMemoryZoom 22s linear both;
 }
 
 html[data-motion="cinematic"]
+#memory .jn-memory-layer.is-active[data-jn-drift="1"],
+html[data-motion="cinematic"]
 #memory .jn-memory-layer[data-jn-drift="1"][style*="opacity: 1"] {
   animation: jnSlowMemoryDriftB 22s linear both;
 }
 
+html[data-motion="cinematic"]
+#memory .jn-memory-layer.is-active[data-jn-drift="2"],
 html[data-motion="cinematic"]
 #memory .jn-memory-layer[data-jn-drift="2"][style*="opacity: 1"] {
   animation: jnSlowMemoryDriftC 22s linear both;
@@ -864,16 +870,6 @@ html[data-motion="cinematic"]
 }
 
 /* END JN-STEP-04-08-07-SLOW-ZOOM */
-
-
-
-\n
-
-
-
-
-
-
 
 
 /* JN-STEP-04-08-12-LENS-FOCUS */

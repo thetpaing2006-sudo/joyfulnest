@@ -113,13 +113,13 @@ html[data-jn-mobile-screen=home] #top[data-jn-living-compact=ready] .family-card
 @media(max-width:1199px){
 html[data-jn-mobile-screen=home] #site-header{grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;min-height:54px!important;padding:6px 10px 6px 14px!important}
 /* Restore exact original approved Home wreath symbol + Joyfulnest wordmark (mobile & desktop) */
-#site-header>.brand{display:inline-flex!important;align-items:center!important;gap:7px!important;min-width:0!important}
-#site-header>.brand .jn-desktop-lockup{display:inline-flex!important;align-items:center!important;gap:7px!important}
-#site-header>.brand .jn-brand-symbol{width:30px!important;height:30px!important;object-fit:contain!important;display:block!important}
-#site-header>.brand .jn-brand-wordmark{height:21px!important;width:auto!important;max-width:118px!important;object-fit:contain!important;display:block!important}
+html #site-header>.brand{display:inline-flex!important;align-items:center!important;gap:7px!important;min-width:0!important}
+html #site-header>.brand .jn-desktop-lockup{display:inline-flex!important;align-items:center!important;gap:7px!important}
+html #site-header>.brand .jn-brand-symbol{width:30px!important;height:30px!important;object-fit:contain!important;display:block!important;flex-shrink:0!important}
+html #site-header>.brand .jn-brand-wordmark{height:21px!important;width:auto!important;max-width:118px!important;object-fit:contain!important;display:block!important}
 html:not([data-theme="night"]) #site-header>.brand .jn-brand-wordmark{filter:brightness(.55) saturate(1.15)!important}
-#site-header>.brand .brand-mark,
-#site-header>.brand .brand-wordmark{display:none!important}
+html #site-header>.brand .brand-mark,
+html #site-header>.brand .brand-wordmark{display:none!important}
 html[data-jn-mobile-screen=home] #site-header>.brand .jn-brand-symbol{width:28px!important;height:28px!important}
 html[data-jn-mobile-screen=home] #site-header>.brand .jn-brand-wordmark{height:19px!important;max-width:110px!important}
 html[data-jn-mobile-screen=home] #site-header>.brand{grid-column:1!important;grid-row:1!important;justify-self:start!important}

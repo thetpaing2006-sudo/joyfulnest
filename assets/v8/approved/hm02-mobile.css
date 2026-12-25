@@ -130,9 +130,9 @@ html[data-theme=night] #jn-mobile-dock #jn-hm-actions svg{color:#C7A66F;}
     grid-column:1;grid-row:1;min-width:44px;max-width:100%;min-height:44px;
     margin:0!important;gap:5px;justify-self:start;
   }
-  html[data-jn-mobile-screen] #site-header .jn-desktop-lockup{display:none!important}
-  html[data-jn-mobile-screen] #site-header .brand-mark{display:inline-block!important;flex-shrink:0}
-  html[data-jn-mobile-screen] #site-header .brand-wordmark{font-size:18px;white-space:nowrap}
+  html[data-jn-mobile-screen] #site-header .jn-desktop-lockup{display:inline-flex!important;align-items:center!important;gap:7px!important}
+  html[data-jn-mobile-screen] #site-header .brand-mark{display:none!important}
+  html[data-jn-mobile-screen] #site-header .brand-wordmark{display:none!important}
   html[data-jn-mobile-screen] #site-header > .header-actions{
     grid-column:2;grid-row:1;min-width:0;max-width:100%;justify-self:end;gap:3px!important;margin:0!important;
   }

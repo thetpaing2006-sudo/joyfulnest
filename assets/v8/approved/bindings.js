@@ -131,7 +131,7 @@ function renderMemoryTitle(animate=false){
 }
 function resetMemoryLayers(){
  ++photoRequest;clearTimeout(fadeTimer);activeLayer=-1;displayedIndex=-1;displayedURL="";pendingURL="";
- for(const layer of layers){layer.style.transition="none";layer.style.opacity="0";layer.style.removeProperty("background-image");layer.style.removeProperty("z-index")}
+ for(const layer of layers){layer.classList.remove("is-active");layer.style.transition="none";layer.style.opacity="0";layer.style.animation="none";layer.style.removeProperty("background-image");layer.style.removeProperty("z-index")}
 }
 function memoryDetails(){
  const f=presentedMemory(),photo=displayedMemory(),isV2=model?.memoryFrame?.version===2;
@@ -195,11 +195,11 @@ async function showMemoryPhoto(url,crop,index){
  }
  if(version!==photoRequest||!model)return;
  clearTimeout(fadeTimer);const first=activeLayer<0,next=first?0:1-activeLayer,incoming=layers[next],outgoing=layers[activeLayer];
- incoming.style.transition="none";incoming.style.opacity=first?"1":"0";incoming.style.zIndex="0";incoming.dataset.jnDrift=String(index%3);incoming.style.backgroundImage='url("'+url+'")';
+ incoming.classList.remove("is-active");incoming.style.animation="none";incoming.style.transition="none";incoming.style.opacity=first?"1":"0";incoming.style.zIndex="0";incoming.dataset.jnDrift=String(index%3);incoming.style.backgroundImage='url("'+url+'")';
  const settings=cropSettings(crop,incoming.clientWidth/Math.max(1,incoming.clientHeight));incoming.style.backgroundPosition=settings.position;incoming.style.backgroundSize=settings.size;
  if(outgoing){outgoing.style.transition="none";outgoing.style.opacity="1";outgoing.style.zIndex="-1"}
- incoming.getBoundingClientRect();incoming.style.transition="";incoming.style.opacity="1";
- if(outgoing)fadeTimer=setTimeout(()=>{outgoing.style.transition="none";outgoing.style.opacity="0"},1450);
+ incoming.getBoundingClientRect();incoming.style.transition="";incoming.style.animation="";incoming.classList.add("is-active");incoming.style.opacity="1";
+ if(outgoing)fadeTimer=setTimeout(()=>{outgoing.classList.remove("is-active");outgoing.style.transition="none";outgoing.style.opacity="0";outgoing.style.animation="none"},1450);
  activeLayer=next;displayedURL=url;displayedIndex=index;pendingURL="";
  renderMemoryPresentation(true);renderMemoryIndicators();
 }
@@ -279,16 +279,22 @@ function jnInitMemoryMotion() {
 
   frame.dataset.motionReady = 'true';
 
+  const checkInView = () => {
+    const r = frame.getBoundingClientRect();
+    return r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+  };
+  jnMotionVisible = checkInView();
+
   const observer = new IntersectionObserver(entries => {
     const entry = entries[0];
 
     jnMotionVisible =
       entry.isIntersecting &&
-      entry.intersectionRatio >= 0.25;
+      entry.intersectionRatio >= 0.05;
 
     jnSyncMemoryMotion();
 
-  }, { threshold: [0, 0.25] });
+  }, { threshold: [0, 0.05, 0.25] });
 
   observer.observe(frame);
 
@@ -372,12 +378,14 @@ function startMemoryRotation() {
 
       visible =
         entry.isIntersecting &&
-        entry.intersectionRatio >= 0.25;
+        entry.intersectionRatio >= 0.05;
 
       schedule();
     },
-    { threshold: [0, 0.25] }
+    { threshold: [0, 0.05, 0.25] }
   );
+  const initRect = frame.getBoundingClientRect();
+  visible = initRect.height > 0 && initRect.bottom > 0 && initRect.top < window.innerHeight;
 
   observer.observe(frame);
   scheduleRotation = schedule;

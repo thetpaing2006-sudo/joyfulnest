@@ -14,7 +14,9 @@ function syncTheme(){
   else{
     let pref='system';
     try{pref=localStorage.getItem('joyfulnest-theme')||'system';}catch{}
-    resolved=pref==='dark'?'dark':pref==='light'?'light':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    const h=new Date().getHours();
+    const autoDark=h<5||h>=19;
+    resolved=pref==='dark'?'dark':pref==='light'?'light':(autoDark?'dark':'light');
     root.dataset.theme=resolved;
   }
   root.dataset.jnUnifiedTheme=resolved==='dark'?'night':'daylight';

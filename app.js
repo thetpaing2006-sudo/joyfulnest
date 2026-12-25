@@ -145,7 +145,8 @@ window.JoyfulnestGuestLanguage=applyLanguage;
 window.JoyfulnestGuestTheme=next=>applyTheme(next);
 function applyTheme(next){
   theme=next;localStorage.setItem("joyfulnest-theme",next);syncPersonalPreferences();
-  const resolved=next==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):(next==="dark"?"dark":"light");
+  const h=new Date().getHours();
+  const resolved=next==="system"?(h<5||h>=19?"dark":"light"):(next==="dark"?"dark":"light");
   root.dataset.theme=resolved;
   root.dataset.jnUnifiedTheme=resolved==="dark"?"night":"daylight";
   const themeMeta=document.querySelector('meta[name="theme-color"]');

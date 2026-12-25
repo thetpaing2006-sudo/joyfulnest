@@ -13,7 +13,8 @@
   <script>
   (()=>{const root=document.documentElement;try{
     const mode=localStorage.getItem("joyfulnest-theme")||"system";
-    const resolved=mode==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):(mode==="dark"?"dark":"light");
+    const h=new Date().getHours();
+    const resolved=mode==="system"?(h<5||h>=19?"dark":"light"):(mode==="dark"?"dark":"light");
     root.dataset.theme=resolved;
     root.dataset.jnUnifiedTheme=resolved==="dark"?"night":"daylight";
     const meta=document.querySelector('meta[name="theme-color"]');
@@ -48,7 +49,7 @@
   <link rel="stylesheet" href="./assets/css/home-refinement.css?v=1">
   <link rel="stylesheet" href="./assets/css/jn-unified-system.css?v=jn-stability-20261225">
   <link rel="stylesheet" href="./assets/css/jn-memories-v2.css?v=jn-mem-007">
-  <script defer src="./assets/js/jn-unified-shell.js?v=jn-ui004de-r49"></script>
+  <script defer src="./assets/js/jn-unified-shell.js?v=jn-ui004de-r50"></script>
   <script defer src="./assets/js/jn-hub-composer.js?v=jn-stability-20261225"></script>
 <style>.memory-original-status{padding:10px 12px;border:1px solid rgba(211,153,73,.4);border-radius:10px;color:inherit;background:rgba(211,153,73,.12);font-size:.85rem;line-height:1.75;overflow-wrap:anywhere}.memory-original-status[hidden]{display:none!important}.drive-reconnect-warning{color:inherit!important;background:rgba(211,153,73,.18)!important;border-color:rgba(211,153,73,.5)!important}.memory-preview-unavailable{padding:12px;text-align:center;max-width:100%;overflow-wrap:anywhere}</style>
 <style>
@@ -122,7 +123,8 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
     const root = document.documentElement;
     try {
       const savedTheme = localStorage.getItem("joyfulnest-theme") || "system";
-      const isDark = savedTheme === "dark" || (savedTheme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      const h = new Date().getHours();
+      const isDark = savedTheme === "dark" || (savedTheme !== "light" && (h < 5 || h >= 19));
       root.dataset.theme = isDark ? "dark" : "light";
       const savedLang = localStorage.getItem("joyfulnest-language");
       if (savedLang === "my" || savedLang === "en") root.lang = savedLang;
@@ -626,7 +628,7 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=jn-perf-002"></script>
   <script src="./assets/js/dynamic-album-covers.js?v=hero-only-3"></script>
-  <script src="./app.js?v=jn-mem-010"></script>
+  <script src="./app.js?v=jn-ui004de-r50"></script>
 
   <script src="./assets/js/registration.js?v=jn-perf-002"></script>
   <script src="./assets/js/mobile-viewport.js?v=ux-003-6"></script>
@@ -1026,7 +1028,7 @@ html:root body #publicContent.mobile-story-view :is(.welcome-strip,#our-space,.j
 </style><script>(()=>{const host=document.getElementById("install-joyfulnest"),ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/Android/i.test(ua),device=ios?"ios":android?"android":"desktop";host.dataset.device=device;const options=host.querySelector(".jn-install-options");if(android)options.prepend(options.querySelector('[data-platform="android"]'));if(device!=="desktop"&&matchMedia("(max-width:767px)").matches)options.querySelector('[data-platform="'+(ios?"android":"ios")+'"]').open=false;})();</script>  <script src="./assets/js/v8/v726-photo.js?v=jn-stability-20261225"></script>
 <script src="./assets/js/v8-home.js?v=jn-v8-002"></script>
 <script type="module" src="./assets/js/v8/hub-device-ui.mjs?v=jn-stability-20261225b"></script>
-<script src="./assets/js/v8-approved-home.js?v=jn-mem-005"></script>
+<script src="./assets/js/v8-approved-home.js?v=jn-ui004de-r50"></script>
 <script src="./assets/js/v8-approved-living-room.js?v=jn-v8-008a-prod1"></script>
 <script src="./assets/js/memories/memories-store.js?v=jn-mem-010"></script>
 <script src="./assets/js/memories/memories-viewer.js?v=jn-mem-007"></script>

@@ -41,8 +41,9 @@ function capture(){
  const u=user(),members=[...home.querySelectorAll("#familyHomeMembers .family-home-member")].map(row=>({id:row.dataset.memberId||"",name:text(row.querySelector(":scope>span:not(.family-home-avatar)"))||row.querySelector(".jn-member-avatar-trigger")?.getAttribute("aria-label")||text(row.querySelector("strong")),relationship:text(row.querySelector(":scope>small")),photo:photo(row.querySelector("img")),online:row.dataset.active==="true"}));
  const activePosts=data.posts?.length?data.posts:(data.activity||[]).filter(e=>e.kind==="post").slice(0,3).map(e=>({id:e.id,name:e.contributorName||"",text:e.text||"",time:e.createdAt?new Date(e.createdAt).toLocaleDateString():""}));
  const finance=$("familyHomeFinance");
- const resolvedParentTheme=document.documentElement.dataset.theme;
- const syncedTheme=resolvedParentTheme==='dark'||resolvedParentTheme==='light'?resolvedParentTheme:(localStorage.getItem("joyfulnest-theme")||"system");
+ let savedTheme="system";
+ try{savedTheme=localStorage.getItem("joyfulnest-theme")||"system";}catch{}
+ const syncedTheme=savedTheme==="dark"?"dark":savedTheme==="light"?"light":"system";
  return {identity:identity(),userId:u?.id||"",role:u?.role,familyId:u?.familyId,name:text($("dashboardMemberName"))||u?.displayName||"",familyName:text($("familyName"))||u?.familyName||"",avatar:photo($("dashboardMemberAvatar")?.querySelector("img")),language:document.documentElement.lang,theme:syncedTheme,unread:!!q(".jn-notification-launch")?.dataset.unread,finance:!!finance&&!finance.hidden,members,featured:data.featured,memoryFrame:data.memoryFrame,memoryActivity:(data.activity||[]).filter(e=>e.kind==="memory"&&data.featured?.id&&e.albumId===data.featured.id&&[data.featured.coverId,...(data.featured.coverPhotoIds||[])].includes(e.id)).map(e=>({id:e.id,albumId:e.albumId,contributorId:e.contributorId,contributorName:e.contributorName,createdAt:e.createdAt})),coverURL:safeURL($("familyHomeFeatureArt")?.querySelector("img:not(.jn-cover-slide)")?.src),roomPhotos:[...home.querySelectorAll("#familyHomeRooms .family-space-room-art")].map(e=>photo(e.querySelector("img"))),events:data.events||[],calendarLoaded:!!data.calendarLoaded,calendarRanges:data.calendarRanges||[],failedCalendarRanges:data.failedCalendarRanges||[],calendarStatus:data.calendarStatus||'loading',personalTasks:data.personalTasks||[],personalLoaded:!!data.personalLoaded,calendarMembers:data.calendarMembers||[],mealNames:data.mealNames||[],mealStatus:data.mealStatus||"loading",posts:activePosts,postsStatus:data.postsStatus||"loading",notes:data.notes||[],notesStatus:data.notesStatus||"loading",whiteboard:data.whiteboard||[],whiteboardStatus:data.whiteboardStatus||"loading",weather:data.weather||null,weatherStatus:data.weatherStatus||"idle",weatherLocation:data.weatherLocation||null};
 }
 function sync(){
@@ -68,7 +69,7 @@ function sync(){
   frameIdentity=curIdentity;
   if(document.body.style.overflow!=="hidden")oldBodyOverflow.value=document.body.style.overflow;
   frame=document.createElement("iframe");frame.id="jn-approved-home";frame.title="Joyfulnest approved Family Home";
-  frame.src="./assets/v8/approved/home.html?v=jn-v8-prod-1";
+  frame.src="./assets/v8/approved/home.html?v=jn-v8-prod-2";
   frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:40;background:transparent;visibility:hidden;opacity:0;pointer-events:none;transition:opacity 180ms cubic-bezier(.22,1,.36,1)";
   // Same-origin owned UI; all authenticated data/actions come from this parent.
   document.body.append(frame);
