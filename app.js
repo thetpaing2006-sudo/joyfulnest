@@ -4767,9 +4767,13 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
     if(uploaded){
       await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);
       const uploadedAlbum=(document.getElementById("approvedMemoryGallery")._memoryAlbums||[]).find(album=>album.name===albumName);
-      if(uploadedAlbum&&activeMemoryAlbumId===uploadedAlbum.id)openUploadedMemoryAlbum(uploadedAlbum.id);
       if(albumSelect.value==="__new__")albumSelect.value=albumName;
       document.getElementById("newMemoryAlbumName").hidden=true;
+      if(window.JNMemoriesApp?.refresh){
+        try{await window.JNMemoriesApp.refresh({albumId:uploadedAlbum?.id||memoryComposerAlbum?.id||null});}catch{}
+      }else if(uploadedAlbum&&activeMemoryAlbumId===uploadedAlbum.id){
+        openUploadedMemoryAlbum(uploadedAlbum.id);
+      }
     }
     if(!failed)meter.value=100;
     if(uploaded>0&&failed===0&&pendingReviewCount>0){

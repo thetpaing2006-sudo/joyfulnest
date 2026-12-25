@@ -787,7 +787,14 @@ function renderAlbumDetailView(host){
   }
   host.append(modeBar);
 
-  if (!page || (page.loading && !items.length)) {
+  if (!page) {
+    host.append(renderLoadingState());
+    void store()?.loadAlbum(album.id, { offset: 0, limit: 60, fresh: false }).finally(() => {
+      if (ui.albumId === album.id) render();
+    });
+    return;
+  }
+  if (page.loading && !items.length) {
     host.append(renderLoadingState());
     return;
   }
@@ -936,8 +943,11 @@ async function openAlbum(albumId, { photoId = null, mode = null, replace = false
   syncUrl(replace);
   render();
   try {
-    await store().loadOverview({ fresh: false });
-    const page = await store().loadAlbum(albumId, { offset: 0, limit: 60, fresh: false });
+    await Promise.allSettled([
+      store().loadOverview({ fresh: false }),
+      store().loadAlbum(albumId, { offset: 0, limit: 60, fresh: false })
+    ]);
+    const page = store().state.albumPages.get(albumId);
     store().saveContinue(albumId, photoId);
     render();
     if (photoId && page?.items?.length) {
@@ -950,7 +960,7 @@ async function openAlbum(albumId, { photoId = null, mode = null, replace = false
         });
       }
     }
-  } catch {
+  } finally {
     render();
   }
 }
@@ -994,10 +1004,15 @@ function handleHash(){
 window.JNMemoriesApp = {
   open,
   openAlbum,
-  refresh: async () => {
-    await store()?.loadOverview({ fresh: true });
-    if (ui.albumId) await store()?.loadAlbum(ui.albumId, { fresh: true });
-    render();
+  refresh: async ({ albumId = null } = {}) => {
+    const targetAlbumId = albumId || ui.albumId;
+    try {
+      const jobs = [store()?.loadOverview({ fresh: true })];
+      if (targetAlbumId) jobs.push(store()?.loadAlbum(targetAlbumId, { offset: 0, limit: 60, fresh: true }));
+      await Promise.allSettled(jobs);
+    } finally {
+      render();
+    }
   },
   handleHash
 };

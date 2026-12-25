@@ -262,7 +262,9 @@ const store = {
     const myEpoch = state.epoch;
     const controller = new AbortController();
     state.controllers.add(controller);
-    const entry = existing && offset > 0 ? { ...existing, loading: true, error: null } : { items: [], total: 0, nextOffset: null, loading: true, loaded: false, error: null };
+    const entry = existing
+      ? { ...existing, loading: true, error: null }
+      : { items: [], total: 0, nextOffset: null, loading: true, loaded: false, error: null };
     state.albumPages.set(albumId, entry);
     emit();
     try {
