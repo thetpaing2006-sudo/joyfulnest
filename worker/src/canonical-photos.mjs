@@ -51,6 +51,35 @@ function v2MediaUrl(albumId, photoId, kind) {
     "&kind=" + encodeURIComponent(kind);
 }
 
+const metadataTableCache = new WeakMap();
+const METADATA_TABLE_TTL_MS = 300000;
+const inWorkersRuntime = () => typeof globalThis.caches?.default === "object";
+
+async function checkMetadataTable(db) {
+  if (!db || typeof db.prepare !== "function") return false;
+  const useCache = inWorkersRuntime();
+  if (useCache) {
+    const hit = metadataTableCache.get(db);
+    if (hit && hit.until > Date.now()) return hit.exists;
+  }
+  let exists = false;
+  try {
+    const stmt = db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name='photo_v2_metadata'");
+    const target = typeof stmt.bind === "function" ? stmt.bind() : stmt;
+    if (typeof target.first === "function") {
+      const metaCheck = await target.first();
+      exists = metaCheck?.ok === 1;
+    } else if (typeof target.all === "function") {
+      const metaRes = await target.all();
+      exists = metaRes?.results?.[0]?.ok === 1;
+    }
+  } catch {
+    exists = false;
+  }
+  if (useCache && exists) metadataTableCache.set(db, { exists: true, until: Date.now() + METADATA_TABLE_TTL_MS });
+  return exists;
+}
+
 async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = null, verifySchema = verifyPhotoV2Schema } = {}) {
   if (!PRIMARY_ROLES.has(session?.role) || !validId(session?.family_id) || !validId(session?.user_id) || !validId(session?.session_id)) {
     return [];
@@ -59,20 +88,7 @@ async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = n
   try { schemaOk = await verifySchema(env.DB); } catch { schemaOk = false; }
   if (!schemaOk) return [];
 
-  let hasMetadataTable = false;
-  try {
-    const stmt = env.DB.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name='photo_v2_metadata'");
-    const target = typeof stmt.bind === "function" ? stmt.bind() : stmt;
-    if (typeof target.first === "function") {
-      const metaCheck = await target.first();
-      hasMetadataTable = metaCheck?.ok === 1;
-    } else if (typeof target.all === "function") {
-      const metaRes = await target.all();
-      hasMetadataTable = metaRes?.results?.[0]?.ok === 1;
-    }
-  } catch {
-    hasMetadataTable = false;
-  }
+  const hasMetadataTable = await checkMetadataTable(env.DB);
 
   const extraFilters = [];
   const extraBinds = [];
