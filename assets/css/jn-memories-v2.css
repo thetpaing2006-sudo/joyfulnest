@@ -982,6 +982,79 @@ html:root body #memoriesPage.jn-mem-v2-mounted .jn-mem-mode-btn.is-active{
   padding:8px 0 4px;
 }
 
+/* ---------- Clean Album Photo Cards & 5-Line Cinematic Overlay ---------- */
+.jn-mem-album-photos{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:16px;
+}
+@media(min-width:600px){
+  .jn-mem-album-photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+}
+@media(min-width:980px){
+  .jn-mem-album-photos{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+}
+.jn-mem-photo-card{
+  position:relative;
+  aspect-ratio:4 / 5;
+  border-radius:12px;
+  overflow:hidden;
+  border:0;
+  background:var(--mem-surface);
+  padding:0;
+}
+.jn-mem-photo-card:hover img{transform:none!important}
+.jn-mem-photo-overlay{
+  position:absolute;
+  inset:auto 0 0 0;
+  padding:64px 18px 16px;
+  background:linear-gradient(180deg,rgba(10,13,18,0) 0%,rgba(10,13,18,.56) 38%,rgba(10,13,18,.90) 100%);
+  color:#F7F2E8;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  text-align:left;
+  pointer-events:none;
+}
+.jn-mem-ov-caption{
+  margin:0;
+  font-family:"Marcellus","MyanmarPauklay",serif;
+  font-weight:400;
+  font-size:1.06rem;
+  line-height:1.4;
+  color:#FAF5EC;
+  display:-webkit-box;
+  -webkit-line-clamp:1;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+html:lang(my) .jn-mem-ov-caption{font-size:1rem;line-height:1.6}
+.jn-mem-ov-story{
+  margin:2px 0 0;
+  font-size:12.8px;
+  line-height:1.54;
+  color:rgba(247,242,232,.82);
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+html:lang(my) .jn-mem-ov-story{font-size:12.5px;line-height:1.72}
+.jn-mem-ov-divider{
+  width:28px;
+  height:1px;
+  background:rgba(208,174,105,.58);
+  margin:7px 0 6px;
+}
+.jn-mem-ov-line{
+  margin:0;
+  font-size:11.5px;
+  line-height:1.48;
+  color:rgba(247,242,232,.74);
+  letter-spacing:.02em;
+}
+.jn-mem-ov-line.is-loc{color:rgba(226,198,140,.94);font-weight:500}
+
 /* ---------- Unified Fullscreen Photo Viewer ---------- */
 .jn-mem-viewer{
   --mem-ink:#F6F0E4;
@@ -992,141 +1065,154 @@ html:root body #memoriesPage.jn-mem-v2-mounted .jn-mem-mode-btn.is-active{
   position:fixed;
   inset:0;
   z-index:100020;
-  background:rgba(10,14,20,.96);
-  backdrop-filter:blur(22px) saturate(130%);
-  -webkit-backdrop-filter:blur(22px) saturate(130%);
-  color:#F2ECE1;
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-  grid-template-rows:56px minmax(0,1fr) 64px;
+  background:#0C1016;
+  color:#F5EFE4;
+  display:flex;
+  align-items:center;
+  justify-content:center;
   font-family:"Manrope","MyanmarPauklay",system-ui,sans-serif;
   touch-action:pan-y;
 }
-.jn-mem-viewer.has-info{
-  grid-template-columns:minmax(0,1fr) 368px;
-  grid-template-rows:56px minmax(0,1fr) 64px;
-}
-@media(max-width:860px){
-  .jn-mem-viewer.has-info{grid-template-columns:minmax(0,1fr)}
-}
 .jn-mem-viewer-top{
-  grid-column:1;
-  grid-row:1;
+  position:fixed;
+  inset:0 0 auto 0;
+  z-index:5;
   display:flex;
   align-items:center;
   justify-content:space-between;
-  padding:0 16px;
-  gap:12px;
-  min-width:0;
+  padding:max(14px,env(safe-area-inset-top)) clamp(16px,3vw,28px) 18px;
+  background:linear-gradient(180deg,rgba(10,13,18,.68) 0%,transparent 100%);
+  pointer-events:none;
 }
+.jn-mem-viewer-top > *{pointer-events:auto}
 .jn-mem-viewer-count{
-  font-size:12.5px;
-  letter-spacing:.12em;
-  color:#D0AE69;
-  font-weight:600;
+  font-size:12px;
+  letter-spacing:.14em;
+  color:rgba(208,174,105,.90);
+  font-weight:500;
 }
-.jn-mem-viewer-top-actions{display:flex;gap:8px;align-items:center}
 .jn-mem-icon-btn{
   appearance:none;
-  width:40px;
-  height:40px;
+  width:38px;
+  height:38px;
   border-radius:999px;
-  border:1px solid rgba(255,255,255,.20);
-  background:rgba(23,28,36,.68);
-  color:#F2ECE1;
+  border:1px solid rgba(255,255,255,.22);
+  background:rgba(16,20,27,.48);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  color:#FAF5EC;
   display:grid;
   place-items:center;
   cursor:pointer;
-  transition:background .16s ease,border-color .16s ease;
 }
-.jn-mem-icon-btn:hover{background:rgba(208,174,105,.24);border-color:#D0AE69}
-.jn-mem-icon-btn:disabled{opacity:.35;cursor:not-allowed}
+.jn-mem-icon-btn:hover{border-color:#D0AE69}
 .jn-mem-viewer-stage{
-  grid-column:1;
-  grid-row:2;
   position:relative;
+  width:100vw;
+  height:100dvh;
   display:flex;
   align-items:center;
   justify-content:center;
   overflow:hidden;
-  padding:8px clamp(10px,3vw,28px);
-  min-width:0;
-  min-height:0;
   touch-action:none;
 }
 .jn-mem-viewer-stage img,.jn-mem-viewer-stage video{
-  max-width:100%;
-  max-height:calc(100dvh - 140px);
+  max-width:100vw;
+  max-height:100dvh;
   width:auto;
   height:auto;
   object-fit:contain;
-  border-radius:10px;
   transition:transform .2s ease;
   user-select:none;
   -webkit-user-drag:none;
 }
-@media(max-width:860px){
-  .jn-mem-viewer-stage{
-    padding:8px 12px 132px;
-  }
-  .jn-mem-viewer-stage img,.jn-mem-viewer-stage video{
-    max-height:calc(100dvh - 260px);
-  }
+.jn-mem-viewer-overlay{
+  position:fixed;
+  inset:auto 0 0 0;
+  z-index:4;
+  padding:96px clamp(20px,5vw,56px) max(26px,env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(10,13,18,0) 0%,rgba(10,13,18,.62) 34%,rgba(10,13,18,.92) 100%);
+  color:#FAF5EC;
+  pointer-events:none;
 }
-.jn-mem-viewer-nav{
-  grid-column:1;
-  grid-row:3;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:14px;
-  padding:0 16px max(8px,env(safe-area-inset-bottom));
-  min-width:0;
-}
-.jn-mem-viewer-caption-bar{
-  max-width:52vw;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  font-size:13px;
-  color:rgba(242,236,225,.86);
-}
-.jn-mem-viewer-info[hidden],
-.jn-mem-mobile-story-strip[hidden]{
-  display:none!important;
-}
-.jn-mem-viewer-info{
-  grid-column:2;
-  grid-row:1 / 4;
-  background:rgba(20,25,33,.96);
-  border-left:1px solid rgba(208,174,105,.22);
-  padding:20px 22px 28px;
-  overflow-y:auto;
+.jn-mem-viewer-overlay-inner{
+  max-width:680px;
   display:flex;
   flex-direction:column;
-  gap:14px;
-  min-width:0;
+  gap:3px;
 }
-@media(max-width:860px){
-  .jn-mem-viewer.has-info .jn-mem-mobile-story-strip{display:none!important}
-  .jn-mem-viewer-info{
-    grid-column:1;
-    grid-row:auto;
-    position:fixed;
-    left:0;
-    right:0;
-    bottom:0;
-    top:auto;
-    max-height:76dvh;
-    background:#141921;
-    border-left:0;
-    border-top:1px solid rgba(208,174,105,.38);
-    border-radius:22px 22px 0 0;
-    z-index:10;
-    padding:18px 18px max(24px,env(safe-area-inset-bottom));
-    box-shadow:0 -18px 48px rgba(0,0,0,.55);
-  }
+.jn-mem-viewer-overlay .jn-mem-ov-caption{
+  font-size:clamp(1.26rem,3.2vw,1.9rem);
+  -webkit-line-clamp:unset;
 }
+.jn-mem-viewer-overlay .jn-mem-ov-story{
+  font-size:clamp(13.5px,1.5vw,15px);
+  line-height:1.72;
+  -webkit-line-clamp:unset;
+  margin-top:4px;
+  color:rgba(247,242,232,.88);
+  white-space:pre-line;
+}
+html:lang(my) .jn-mem-viewer-overlay .jn-mem-ov-story{line-height:1.92}
+.jn-mem-viewer-overlay .jn-mem-ov-divider{margin:10px 0 8px;width:34px}
+.jn-mem-ov-meta-row{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:16px;
+}
+.jn-mem-ov-meta-lines{display:flex;flex-direction:column;gap:2px}
+.jn-mem-viewer-overlay .jn-mem-ov-line{font-size:12.5px;line-height:1.56}
+.jn-mem-ov-edit{
+  pointer-events:auto;
+  appearance:none;
+  background:rgba(16,20,27,.45);
+  border:1px solid rgba(208,174,105,.38);
+  color:#EBD49E;
+  border-radius:999px;
+  padding:6px 14px;
+  font:inherit;
+  font-size:12px;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.jn-mem-ov-edit:hover{border-color:#D0AE69;background:rgba(208,174,105,.18)}
+
+.jn-mem-edit-sheet{
+  position:fixed;
+  inset:0;
+  z-index:20;
+  background:rgba(8,11,16,.66);
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+}
+@media(min-width:720px){.jn-mem-edit-sheet{align-items:center}}
+.jn-mem-edit-sheet-form{
+  width:min(480px,100%);
+  background:#141921;
+  border:1px solid rgba(208,174,105,.32);
+  border-radius:20px 20px 0 0;
+  padding:20px 20px max(24px,env(safe-area-inset-bottom));
+  display:grid;
+  gap:9px;
+  color:#F6F0E4;
+}
+@media(min-width:720px){.jn-mem-edit-sheet-form{border-radius:16px}}
+.jn-mem-edit-sheet-form input,.jn-mem-edit-sheet-form textarea{
+  width:100%;
+  box-sizing:border-box;
+  border-radius:10px;
+  border:1px solid rgba(208,174,105,.28);
+  background:rgba(10,13,18,.68);
+  color:#F6F0E4;
+  padding:9px 12px;
+  font:inherit;
+  font-size:14px;
+  line-height:1.55;
+  resize:vertical;
+}
+.jn-mem-edit-status{font-size:12.5px;color:#EBD49E;min-height:1em}
 .jn-mem-viewer .jn-mem-btn.is-ghost{
   border:1px solid rgba(208,174,105,.34);
   background:rgba(208,174,105,.10);

@@ -1169,8 +1169,11 @@ function closeMemoryComposer(){
   if(window.JNPhotoV2UI?.memory.locked){
     document.getElementById("memoryUploadStatus").textContent=homeText("Upload may already be saved. Reopen Add memory to retry the original draft.","သိမ်းပြီး ဖြစ်နိုင်ပါသည်။ အမှတ်တရ ထည့်ရန်ကို ပြန်ဖွင့်ပြီး မူလအတိုင်း ပြန်တင်ပါ။");
     memoryComposer.hidden=true;memoryComposer.dataset.origin="";document.body.classList.remove("memory-composer-open");
-    if(fromHome&&window.currentJoyfulnestUser&&typeof showDashboard==="function")showDashboard(window.currentJoyfulnestUser);
-    else if(memoryComposerReturnFocus?.isConnected)memoryComposerReturnFocus.focus();
+    if(fromHome&&window.currentJoyfulnestUser&&typeof showDashboard==="function"){
+      const memPage=document.getElementById("memoriesPage");if(memPage)memPage.hidden=true;
+      showDashboard(window.currentJoyfulnestUser);
+      if(location.hash!=="#family/home")try{history.replaceState(null,"","#family/home");}catch{}
+    }else if(memoryComposerReturnFocus?.isConnected)memoryComposerReturnFocus.focus();
     return;
   }
   const finish=()=>{
@@ -1181,7 +1184,9 @@ function closeMemoryComposer(){
     memoryComposer.dataset.origin="";
     document.body.classList.remove("memory-composer-open");
     if(fromHome&&window.currentJoyfulnestUser&&typeof showDashboard==="function"){
-      if(document.getElementById("dashboard").hidden)showDashboard(window.currentJoyfulnestUser);
+      const memPage=document.getElementById("memoriesPage");if(memPage)memPage.hidden=true;
+      showDashboard(window.currentJoyfulnestUser);
+      if(location.hash!=="#family/home")try{history.replaceState(null,"","#family/home");}catch{}
     }else if(memoryComposerReturnFocus?.isConnected){
       memoryComposerReturnFocus.focus();
     }
@@ -1680,8 +1685,10 @@ function showAlbumEditor(album,options={}){
     }
     const slot=overlay.querySelector(".album-editor-media");
     if(slot){const composer=document.querySelector(".memory-composer-dialog");const footer=composer.querySelector(".memory-composer-footer");while(slot.firstChild)composer.insertBefore(slot.firstChild,footer);slot.remove();}
-    if(fromHome&&window.currentJoyfulnestUser&&typeof showDashboard==="function"&&document.getElementById("dashboard").hidden){
+    if(fromHome&&window.currentJoyfulnestUser&&typeof showDashboard==="function"){
+     const memPage=document.getElementById("memoriesPage");if(memPage)memPage.hidden=true;
      showDashboard(window.currentJoyfulnestUser);
+     if(location.hash!=="#family/home")try{history.replaceState(null,"","#family/home");}catch{}
     }
    };
    if(closeOptions.cancelled&&!matchMedia("(prefers-reduced-motion: reduce)").matches){

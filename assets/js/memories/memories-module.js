@@ -88,8 +88,35 @@ function syncUrl(replace = false){
   } catch {}
 }
 
-function createMediaTile(item, allItems, idx, album = null, { compact = false } = {}){
-  const tile = el("button", "jn-mem-tile is-loading");
+function formatTimeLabel(t){
+  if (typeof t !== "string" || !/^\d{1,2}:\d{2}/.test(t)) return "";
+  const [hh, mm] = t.split(":").map(Number);
+  if (!Number.isFinite(hh) || !Number.isFinite(mm)) return "";
+  try {
+    return new Intl.DateTimeFormat(isMM() ? "my-MM" : "en-US", { hour: "numeric", minute: "2-digit" })
+      .format(new Date(2026, 0, 1, hh, mm));
+  } catch { return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`; }
+}
+
+function buildPhotoOverlay(item){
+  const ov = el("div", "jn-mem-photo-overlay");
+  if (item.caption) ov.append(el("p", "jn-mem-ov-caption", item.caption));
+  if (item.story) ov.append(el("p", "jn-mem-ov-story", item.story));
+  const locText = !item.locationHidden && item.photoLocation ? item.photoLocation : "";
+  const rawDate = item.photoDate || (typeof item.createdAt === "string" ? item.createdAt.slice(0, 10) : "");
+  const dateText = rawDate ? formatDateLabel(rawDate) : "";
+  const timeText = formatTimeLabel(item.photoTime);
+  if (locText || dateText || timeText) {
+    if (item.caption || item.story) ov.append(el("div", "jn-mem-ov-divider"));
+    if (locText) ov.append(el("p", "jn-mem-ov-line is-loc", locText));
+    if (dateText) ov.append(el("p", "jn-mem-ov-line", dateText));
+    if (timeText) ov.append(el("p", "jn-mem-ov-line", timeText));
+  }
+  return ov;
+}
+
+function createMediaTile(item, allItems, idx, album = null, { compact = false, albumOverlay = false } = {}){
+  const tile = el("button", (albumOverlay ? "jn-mem-tile jn-mem-photo-card" : "jn-mem-tile") + " is-loading");
   tile.type = "button";
   tile.setAttribute("aria-label", item.caption || (item.mediaType === "video" ? T("Play video", "ဗီဒီယိုဖွင့်ရန်") : T("View photo", "ဓာတ်ပုံကြည့်ရန်")));
 
@@ -130,7 +157,9 @@ function createMediaTile(item, allItems, idx, album = null, { compact = false } 
       im.src = src;
       tile.append(im);
     }
-    if (!compact && item.caption) {
+    if (albumOverlay) {
+      tile.append(buildPhotoOverlay(item));
+    } else if (!compact && item.caption) {
       tile.append(el("span", "jn-mem-tile-caption", item.caption));
     }
   };
@@ -323,10 +352,10 @@ function renderNav(){
     ["timeline", T("Timeline", "အချိန်မှတ်တမ်း")]
   ];
   for (const [key, label] of defs) {
-    const btn = el("button", "jn-mem-tab" + (!ui.albumId && ui.tab === key ? " is-active" : ""));
+    const btn = el("button", "jn-mem-tab" + (((ui.albumId && key === "albums") || (!ui.albumId && ui.tab === key)) ? " is-active" : ""));
     btn.type = "button";
     btn.setAttribute("role", "tab");
-    btn.setAttribute("aria-selected", String(!ui.albumId && ui.tab === key));
+    btn.setAttribute("aria-selected", String((ui.albumId && key === "albums") || (!ui.albumId && ui.tab === key)));
     btn.append(svg(key), el("span", "", label));
     btn.onclick = () => {
       ui.albumId = null;
@@ -786,8 +815,8 @@ function renderAlbumDetailView(host){
   if (ui.albumMode === "editorial") renderEditorialMode(host, items, album);
   else if (ui.albumMode === "book") renderBookMode(host, items, album);
   else {
-    const grid = el("div", "jn-mem-grid");
-    items.forEach((p, i) => grid.append(createMediaTile(p, items, i, album)));
+    const grid = el("div", "jn-mem-album-photos");
+    items.forEach((p, i) => grid.append(createMediaTile(p, items, i, album, { albumOverlay: true })));
     host.append(grid);
   }
 
