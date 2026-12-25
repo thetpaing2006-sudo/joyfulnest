@@ -386,14 +386,8 @@ const store = {
   },
   async fetchPhotoMetadata(item){
     if (!item) return null;
-    if (item.storageAdapter === "v2" && item.albumId) {
-      try {
-        const res = await apiGet("/family/photo-v2/metadata?scope=album&scopeId=" + encodeURIComponent(item.albumId) + "&photoId=" + encodeURIComponent(item.id));
-        return res?.metadata || null;
-      } catch {
-        return null;
-      }
-    }
+    // Canonical worker query already LEFT JOINs photo_v2_metadata; avoid 404 calls when
+    // the standalone PHOTO_V2_METADATA_ENABLED endpoint is not enabled in the Worker env.
     return {
       photoDate: item.photoDate,
       photoTime: item.photoTime,

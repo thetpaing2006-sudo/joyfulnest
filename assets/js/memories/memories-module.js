@@ -11,6 +11,10 @@ const ICONS = {
   library: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   albums: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M9 5v5"/>',
   timeline: '<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  back: '<path d="m15 18-6-6 6-6"/>',
+  more: '<circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
   play: '<path d="m9 7 8 5-8 5V7Z" fill="currentColor" stroke="none"/>'
 };
 
@@ -111,14 +115,19 @@ function createMediaTile(item, allItems, idx, album = null, { compact = false } 
       im.loading = "lazy";
       im.decoding = "async";
       const src = retryUrl(item.thumbnailUrl || item.viewerUrl || item.contentUrl, attempts);
-      store()?.imageQueue?.enqueue(im, src, {
-        onLoad: () => {
-          tile.classList.remove("is-loading");
-          const w = im.naturalWidth, h = im.naturalHeight;
-          if (w && h) tile.dataset.orient = w > h * 1.15 ? "landscape" : h > w * 1.15 ? "portrait" : "square";
-        },
-        onError: () => showTileError()
-      });
+      im.onload = () => {
+        tile.classList.remove("is-loading");
+        const w = im.naturalWidth, h = im.naturalHeight;
+        if (w && h) tile.dataset.orient = w > h * 1.15 ? "landscape" : h > w * 1.15 ? "portrait" : "square";
+      };
+      im.onerror = () => {
+        if (item.viewerUrl && im.src !== new URL(item.viewerUrl, location.origin).href && attempts === 0) {
+          im.src = item.viewerUrl;
+        } else {
+          showTileError();
+        }
+      };
+      im.src = src;
       tile.append(im);
     }
     if (!compact && item.caption) {
@@ -799,7 +808,6 @@ function renderAlbumDetailView(host){
 
 function renderStageBody(){
   if (!ui.stage) return;
-  store()?.imageQueue?.clear();
   ui.stage.replaceChildren();
   const s = store()?.state;
   if (!s) return;

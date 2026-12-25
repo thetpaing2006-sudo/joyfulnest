@@ -246,6 +246,8 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
       prompt.type = "button";
       prompt.onclick = () => openEditForm(item);
       info.append(prompt);
+    } else if (item.storageAdapter === "v2" && !item.canEdit) {
+      info.append(el("p", "jn-mem-story-empty", T("Caption & story editing for newer uploaded photos is coming soon.", "ပုံအသစ်များအတွက် ပုံစာနှင့် ဇာတ်လမ်း ပြင်ဆင်မှုကို မကြာမီ ထည့်ပေးပါမည်။")));
     } else {
       info.append(el("p", "jn-mem-story-empty", T("No story written yet for this moment.", "ဒီအမှတ်တရအတွက် ဇာတ်လမ်း မရေးရသေးပါ။")));
     }

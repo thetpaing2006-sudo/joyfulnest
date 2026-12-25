@@ -50,7 +50,8 @@ html:lang(my) .jn-mem-viewer{
 }
 
 /* Hide superseded legacy Memories chrome while preserving shared modals (#memoryUploadNote, #driveConnectOverlay, #memory-book-modal). */
-#memoriesPage.jn-mem-v2-mounted > :is(.memories-topbar,.memories-heading,.jn-mobile-memory-bar,.memories-toolbar,.memories-content){
+#memoriesPage.jn-mem-v2-mounted > :is(.memories-topbar,.memories-heading,.jn-mobile-memory-bar,.memories-toolbar,.memories-content),
+html:root body .page-shell #memoriesPage.jn-mem-v2-mounted #openDriveSettings{
   display:none!important;
 }
 #jnMemoriesV2Root{

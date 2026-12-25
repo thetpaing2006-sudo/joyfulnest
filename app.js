@@ -893,6 +893,9 @@ let memoryIntelligenceAccess=false;
 async function showMemories(target={}){
   const user=window.currentJoyfulnestUser;
   if(!user||user.role==="guest")return;
+  if(!window.JNMemoriesApp?.open&&document.readyState==="loading"){
+    await new Promise(resolve=>document.addEventListener("DOMContentLoaded",resolve,{once:true}));
+  }
   if(window.JNMemoriesApp?.open){
     refreshDriveConnectionStatus();
     return await window.JNMemoriesApp.open(target);

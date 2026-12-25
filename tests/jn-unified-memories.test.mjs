@@ -203,8 +203,8 @@ test("MEM-001 & MEM-002: unified Memories module wired and obsolete gallery impo
   const room = fs.readFileSync("assets/js/rooms/room-client.js", "utf8");
   assert.doesNotMatch(appJs, /hub-shared-gallery\.mjs/);
   assert.doesNotMatch(appJs, /liveItems\.length - videos\+\(album\.photoV2Count\|\|0\)/);
-  assert.match(html, /jn-memories-v2\.css\?v=jn-mem-002/);
-  assert.match(html, /memories-module\.js\?v=jn-mem-002/);
+  assert.match(html, /jn-memories-v2\.css\?v=jn-mem-003/);
+  assert.match(html, /memories-module\.js\?v=jn-mem-003/);
   assert.doesNotMatch(html, /memories-theatre\.js/);
   assert.equal(fs.existsSync("assets/js/memories/memories-theatre.js"), false);
   assert.match(mod, /JNMemoriesApp/);
