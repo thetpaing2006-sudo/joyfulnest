@@ -83,7 +83,7 @@ export async function handleProductionPhotoV2(request,env,{getSession,decrypt,ap
  if(url.origin!==PHOTO_V2_PRODUCTION_ORIGIN||env?.APP_ORIGIN!==PHOTO_V2_PRODUCTION_ORIGIN||
   env.PHOTO_V2_HISTORY_REVIEW_ENABLED==='true'||(familyId&&!id(familyId))||!url.pathname.startsWith(BASE))return unavailable();
  const action=url.pathname.slice(BASE.length);
- if(action==='capability'&&env.PHOTO_V2_EARLY_ACCESS!=='true'&&!(env.PHOTO_V2_EARLY_ACCESS==='false'&&env.PHOTO_V2_UI_ENABLED==='true'))return unavailable();
+ if(action==='capability'&&env.PHOTO_V2_UI_ENABLED!=='true')return unavailable();
  const uiCapability=action==='ui-capability';
  const provisioning=['provision-plan','provision'].includes(action);
  const editing=action==='metadata-edit';
