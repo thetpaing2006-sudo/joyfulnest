@@ -10,7 +10,7 @@ const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const primary=x=>['owner','family_admin','parent','child'].includes(x);
 const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
-const ascii=e=>e?.type===2&&e.raw.length===e.count&&e.raw.at(-1)===0?String.fromCharCode(...e.raw.subarray(0,-1)):null;
+const ascii=e=>{if(e?.type!==2||e.raw.length!==e.count||e.raw.at(-1)!==0)return null;let end=e.raw.length;while(end>0&&e.raw[end-1]===0)end--;return String.fromCharCode(...e.raw.subarray(0,end)).trim()||null;};
 const noControls=x=>typeof x==='string'&&x.length>0&&x.length<=250&&x.trim()===x&&!/[\u0000-\u001f\u007f]/.test(x);
 // Reuse the bounded and validated TIFF reader, not a second EXIF parser.
 // Coordinates from the canonical archive only; never from request fields,

@@ -32,3 +32,25 @@ function jpeg(tiff){const data=Buffer.concat([Buffer.from('Exif\0\0'),tiff]);ret
 
 for(const le of [true,false])test('allowlisted metadata only '+le,()=>assert.deepEqual(photoDisplayMetadata(jpeg(fixture(le))),{photoDate:'2026-12-20',photoTime:'08:15:00',cameraMake:'Fixture Camera',cameraModel:'Fixture Model',iso:100}));
 test('missing and malformed fail closed',()=>{assert.equal(photoDisplayMetadata(JPEG),null);assert.equal(photoDisplayMetadata(new Uint8Array(4)),null);assert.equal(photoDisplayMetadata(new Uint8Array(2000001)),null);});
+test('trailing NUL padding and CreateDate/DateTime fallbacks work',()=>{
+ const mk=(hasOrig,hasCreate,pad)=>{
+  const u16=v=>{const b=Buffer.alloc(2);b.writeUInt16LE(v);return b;};
+  const u32=v=>{const b=Buffer.alloc(4);b.writeUInt32LE(v);return b;};
+  const txt=v=>Buffer.from(v+(pad?'\0\0':'\0'));
+  const e=(tag,type,raw)=>({tag,type,raw,count:raw.length/(size[type]||1)});
+  const a=[e(0x010f,2,txt('Apple')),e(0x0110,2,txt('iPhone 16')),e(0x0132,2,txt('2026:11:10 09:30:00')),e(0x8769,4,u32(0))];
+  const ex=[e(0x8827,3,u16(400))];
+  if(hasOrig)ex.push(e(0x9003,2,txt('2026:12:20 08:15:00')));
+  if(hasCreate)ex.push(e(0x9004,2,txt('2026:11:15 10:45:00')));
+  const dirs=[a,ex],offsets=[];let pos=8;
+  for(const d of dirs){d.sort((x,y)=>x.tag-y.tag);offsets.push(pos);pos+=6+12*d.length;}
+  a.find(x=>x.tag===0x8769).raw=u32(offsets[1]);
+  const tail=pos;for(const d of dirs)for(const x of d)if(x.raw.length>4)pos+=x.raw.length+(x.raw.length%2);
+  const b=Buffer.alloc(pos);b.write('II');u16(42).copy(b,2);u32(8).copy(b,4);let data=tail;
+  dirs.forEach((d,idx)=>{let p=offsets[idx];u16(d.length).copy(b,p);p+=2;for(const x of d){u16(x.tag).copy(b,p);u16(x.type).copy(b,p+2);u32(x.count).copy(b,p+4);if(x.raw.length<=4)x.raw.copy(b,p+8);else{u32(data).copy(b,p+8);x.raw.copy(b,data);data+=x.raw.length+(x.raw.length%2);}p+=12;}});
+  return jpeg(b);
+ };
+ assert.deepEqual(photoDisplayMetadata(mk(true,true,true)),{photoDate:'2026-12-20',photoTime:'08:15:00',cameraMake:'Apple',cameraModel:'iPhone 16',iso:400});
+ assert.deepEqual(photoDisplayMetadata(mk(false,true,true)),{photoDate:'2026-11-15',photoTime:'10:45:00',cameraMake:'Apple',cameraModel:'iPhone 16',iso:400});
+ assert.deepEqual(photoDisplayMetadata(mk(false,false,true)),{photoDate:'2026-11-10',photoTime:'09:30:00',cameraMake:'Apple',cameraModel:'iPhone 16',iso:400});
+});

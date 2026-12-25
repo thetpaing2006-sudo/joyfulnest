@@ -4403,8 +4403,60 @@ async function uploadThroughWorkerRelay(file,uploadSession,onProgress){
  if(state.complete&&state.driveFileId)return state.driveFileId;
  throw new Error("Google Drive has not confirmed the completed upload.");
 }
-async function finalizeDriveUpload(sessionId,driveFileId,thumbnail,viewerImage,story="",batchId=null){
+async function extractLegacyUploadCaptureMeta(file){
+ try{
+  if(!file||!memoryFileMime(file).startsWith("image/")||file.size>32*1024*1024)return null;
+  const {extractPhotoExif}=await import("/assets/js/v8/photo-exif.mjs");
+  const r=extractPhotoExif(new Uint8Array(await file.arrayBuffer()));
+  if(!r?.hasExif||!r.metadata?.dirs)return null;
+  const {dirs,littleEndian}=r.metadata;
+  const ascii=(dir,tag)=>{
+   const e=dirs[dir]?.find(x=>x.tag===tag);
+   if(e?.type!==2||e.count!==e.raw.length||e.count>128||e.raw.at(-1)!==0)return null;
+   let end=e.raw.length;while(end>0&&e.raw[end-1]===0)end--;
+   const s=String.fromCharCode(...e.raw.subarray(0,end)).trim();
+   return /^[\x20-\x7e]+$/.test(s)?s:null;
+  };
+  const out={};
+  const stamp=ascii("exif",0x9003)||ascii("exif",0x9004)||ascii("ifd0",0x0132);
+  const m=stamp?.match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/);
+  if(m){
+   const [,y,mo,d,h,mi,s]=m,iso=`${y}-${mo}-${d}T${h}:${mi}:${s}Z`,dt=new Date(iso);
+   if(Number(y)>=1&&Number.isFinite(+dt)&&dt.toISOString().slice(0,19)===iso.slice(0,19)){
+    out.photoDate=`${y}-${mo}-${d}`;out.photoTime=`${h}:${mi}:${s}`;
+   }
+  }
+  const gps=dirs.gps||[];
+  const get=tag=>gps.find(x=>x.tag===tag);
+  const gstatus=get(9)?ascii("gps",9):null,gdatum=get(18)?ascii("gps",18):null;
+  if((!gstatus||gstatus==="A")&&(!gdatum||["WGS-84","WGS 84","WGS84"].includes(gdatum))){
+   const dms=(rt,vt,pos,neg,lim)=>{
+    const ref=ascii("gps",rt),e=get(vt);
+    if(![pos,neg].includes(ref)||e?.type!==5||e.count!==3||e.raw.length!==24)return null;
+    const v=new DataView(e.raw.buffer,e.raw.byteOffset,e.raw.byteLength),a=[];
+    for(let i=0;i<3;i++){const den=v.getUint32(i*8+4,littleEndian);if(!den)return null;a.push(v.getUint32(i*8,littleEndian)/den);}
+    const val=a[0]+a[1]/60+a[2]/3600;
+    if(a[0]>lim||a[1]>=60||a[2]>=60||val>lim)return null;
+    return ref===neg?-val:val;
+   };
+   const lat=dms(1,2,"N","S",90),lon=dms(3,4,"E","W",180);
+   if(Number.isFinite(lat)&&Number.isFinite(lon)){out.latitude=lat;out.longitude=lon;}
+  }
+  return Object.keys(out).length?out:null;
+ }catch{return null;}
+}
+function appendCaptureMeta(form,meta){
+ if(!meta)return;
+ if(meta.photoDate)form.append("captureDate",meta.photoDate);
+ if(meta.photoTime)form.append("captureTime",meta.photoTime);
+ if(Number.isFinite(meta.latitude)&&Number.isFinite(meta.longitude)){
+  form.append("captureLat",String(meta.latitude));
+  form.append("captureLon",String(meta.longitude));
+ }
+}
+async function finalizeDriveUpload(sessionId,driveFileId,thumbnail,viewerImage,story="",batchId=null,captureMeta=null){
  const form=new FormData();form.append("driveFileId",driveFileId);form.append("story",story);if(batchId)form.append("uploadBatchId",batchId);
+ appendCaptureMeta(form,captureMeta);
  if(thumbnail)form.append("thumbnail",thumbnail,thumbnail.name||"thumbnail.jpg");
  if(viewerImage)form.append("viewerImage",viewerImage,viewerImage.name||"viewer.jpg");
  let response,result;
@@ -4422,8 +4474,9 @@ async function finalizeDriveUpload(sessionId,driveFileId,thumbnail,viewerImage,s
  );
  return result;
 }
-async function uploadMemoryViaWorker(file,albumName,caption,thumbnail,viewerImage,story="",batchId=null){
+async function uploadMemoryViaWorker(file,albumName,caption,thumbnail,viewerImage,story="",batchId=null,captureMeta=null){
  const form=new FormData();const mime=memoryFileMime(file);const normalizedFile=file.type===mime?file:new File([file],file.name,{type:mime,lastModified:file.lastModified});form.append("file",normalizedFile,file.name);form.append("albumName",albumName);form.append("caption",caption);form.append("story",story);if(batchId)form.append("uploadBatchId",batchId);
+ appendCaptureMeta(form,captureMeta);
  if(thumbnail)form.append("thumbnail",thumbnail,thumbnail.name);
  if(viewerImage)form.append("viewerImage",viewerImage,viewerImage.name||"viewer.jpg");
  const response=await fetch("/api/memories/upload",{method:"POST",credentials:"same-origin",body:form});
@@ -4588,6 +4641,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
   };
   const uploadOne=async(file,index)=>{
     try{
+      const captureMeta=memoryFileMime(file).startsWith("image/")?await extractLegacyUploadCaptureMeta(file):null;
       if(memoryFileMime(file).startsWith("image/") &&
          window.JN_V8_MEMORY_COMPRESSION_READY === true){
         status.textContent=homeText(
@@ -4632,7 +4686,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
         if(file.size>16*1024*1024)throw new Error(startError.message||"Could not start a large-file Drive upload.");
         const thumbnail=await thumbnailPromise;
         const viewerImage=await viewerPromise;
-        const workerRes=await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail,viewerImage,stories[index],batchId);
+        const workerRes=await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail,viewerImage,stories[index],batchId,captureMeta);
         if(workerRes?.visibleInGallery===false||["manual_review","pending_review"].includes(workerRes?.moderationStatus))pendingReviewCount++;
         progress[index]=file.size;
         uploaded++;
@@ -4649,7 +4703,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       }
       const thumbnail=await thumbnailPromise;
       const viewerImage=await viewerPromise;
-      const finalizeRes=await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail,viewerImage,stories[index],batchId);
+      const finalizeRes=await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail,viewerImage,stories[index],batchId,captureMeta);
       if(finalizeRes?.visibleInGallery===false||["manual_review","pending_review"].includes(finalizeRes?.moderationStatus))pendingReviewCount++;
       progress[index]=file.size;
       uploaded++;
@@ -5003,6 +5057,7 @@ hubPostButton?.addEventListener("click",async()=>{
    const files=window.JNComposerMedia.getFiles();
    let firstMemoryId="",pendingReview=0;
    for(const original of files){
+    const captureMeta=memoryFileMime(original).startsWith("image/")?await extractLegacyUploadCaptureMeta(original):null;
     let f=original;
     if(memoryFileMime(f).startsWith("image/")&&window.JN_V8_MEMORY_COMPRESSION_READY===true&&typeof window.JN726Compress==="function"){
      const optimized=await window.JN726Compress(original,"memory");
@@ -5011,7 +5066,7 @@ hubPostButton?.addEventListener("click",async()=>{
      }
     }
     const [thumb,viewerImg]=await Promise.all([createMemoryThumbnail(f).catch(()=>null),createMemoryViewerImage(f).catch(()=>null)]);
-    const uploaded=await uploadMemoryViaWorker(f,albumName,body.slice(0,280),thumb,viewerImg,"",null);
+    const uploaded=await uploadMemoryViaWorker(f,albumName,body.slice(0,280),thumb,viewerImg,"",null,captureMeta);
     if(uploaded?.visibleInGallery===false||["manual_review","pending_review"].includes(uploaded?.moderationStatus))pendingReview++;
     if(!firstMemoryId&&uploaded?.visibleInGallery!==false)firstMemoryId=uploaded?.mediaId||uploaded?.memory?.id||uploaded?.id||"";
    }

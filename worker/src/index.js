@@ -34,7 +34,7 @@ import { handleFamilyWeather } from "./family-weather.mjs";
 import { handlePlatformAppearance } from "./platform-appearance.js";
 import {storageConsistencyAudit} from "./storage-audit.js";
 import {handlePortalCopy,handleSpaceCustomization,memberProfilePhotos,readProfileAsset,saveUploadedProfile} from "./space-customization.js";
-import { cleanLocation,validTime,readMemoryMetadata,writeMemoryMetadata,readMemoryMetadataMap,importDriveMetadata,memoryIntelligenceEnabled,getAdminMemoryAccess,publicMemoryLocation,setManualPhotoLocation,resolvePhotoPlace } from "./memory-metadata.js";
+import { cleanLocation,validDate,validTime,readMemoryMetadata,writeMemoryMetadata,readMemoryMetadataMap,importDriveMetadata,memoryIntelligenceEnabled,getAdminMemoryAccess,publicMemoryLocation,setManualPhotoLocation,resolvePhotoPlace } from "./memory-metadata.js";
 import {pickFamilyFeaturedMemory} from "./featured-memory.js";
 import {pickMemoryFrameV2} from "./memory-election-v2.js";
 import {hubPhotosEnabled,prepareHubPhotoLinks,hubPhotoLinksStatement,attachVisibleHubPhotos,hubPhotoMediaId,remapHubPhotoLinksStatement} from "./hub-photos.js";
@@ -51,6 +51,18 @@ import {createOwnerReviewStaging} from "./owner-review-staging.mjs";
 import {photoV2ModerationJpeg as sanitizeOwnerReviewPreview} from "./photo-v2-production-bridge.mjs";
 import {attachDevicePosts} from "../pilots/hub-device-photos/hub-device-posts.mjs";
 const SESSION_COOKIE = "jn_session";
+function mergeClientCaptureMetadata(driveRaw,form){
+ const raw=driveRaw&&typeof driveRaw==="object"?{...driveRaw}:{};
+ const d=String(form?.get?.("captureDate")||"").trim();
+ const t=String(form?.get?.("captureTime")||"").trim();
+ if(!raw.time&&validDate(d)){const base=d.replaceAll("-",":");raw.time=validTime(t)?base+" "+t:base;}
+ const latRaw=form?.get?.("captureLat"),lonRaw=form?.get?.("captureLon");
+ if(!raw.location&&latRaw!==null&&latRaw!==undefined&&lonRaw!==null&&lonRaw!==undefined&&String(latRaw).trim()!==""&&String(lonRaw).trim()!==""){
+  const lat=Number(latRaw),lon=Number(lonRaw);
+  if(Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180){raw.location={latitude:lat,longitude:lon};}
+ }
+ return raw;
+}
 const SESSION_DAYS = 7;
 const PBKDF2_ITERATIONS = 100000;
 
@@ -859,7 +871,7 @@ async function handleCompleteMemoryUploadSession(request, env, session, sessionI
   }
   const avoided=[...(thumbnail instanceof File&&thumbnail.size>0&&thumbnail.size<=700*1024&&["image/jpeg","image/webp"].includes(thumbnail.type)?["drive:avoided-thumbnail-upload"]:[]),...(viewerImage instanceof File&&viewerImage.size>0&&viewerImage.size<=1024*1024&&viewerImage.type==="image/jpeg"?["drive:avoided-viewer-upload"]:[])];if(avoided.length)await countKpis(env,avoided);
   if(photoPilotEnabled(env)){await Promise.allSettled([savePilotPhoto(env,session.family_id,mediaId,"thumbnail",thumbnail,driveFileId),savePilotPhoto(env,session.family_id,mediaId,"viewer",viewerImage,driveFileId)]);}
-  if(uploadSession.mime_type.startsWith("image/"))try{await importDriveMetadata(env,session,{id:mediaId,photo_date:null},metadata.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
+  if(uploadSession.mime_type.startsWith("image/"))try{await importDriveMetadata(env,session,{id:mediaId,photo_date:null},mergeClientCaptureMetadata(metadata.imageMediaMetadata,form),{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
   await markMemoryAlbumNeedsBinding(env, session.family_id, uploadSession.album_id, "New photos or videos were added");
   await clearFamilyMemoryListCaches(request, session.family_id);
   if(!batchId)ctx.waitUntil(dispatchEvents(env.DB,20,(ids,signals)=>notifyDeliveredEvents(env,ids,signals)).catch(()=>console.warn("Memory event dispatch deferred")));
@@ -1069,7 +1081,7 @@ async function handleMemoryUpload(request, env, session, ctx) {
   }
   const avoided=[...(thumbnail instanceof File&&thumbnail.size>0&&thumbnail.size<=700*1024&&["image/jpeg","image/webp"].includes(thumbnail.type)?["drive:avoided-thumbnail-upload"]:[]),...(viewerImage instanceof File&&viewerImage.size>0&&viewerImage.size<=1024*1024&&viewerImage.type==="image/jpeg"?["drive:avoided-viewer-upload"]:[])];if(avoided.length)await countKpis(env,avoided);
   if(photoPilotEnabled(env)){await Promise.allSettled([savePilotPhoto(env,session.family_id,id,"thumbnail",thumbnail,uploaded.id),savePilotPhoto(env,session.family_id,id,"viewer",viewerImage,uploaded.id)]);}
-  if(mediaType==="image")try{await importDriveMetadata(env,session,{id,photo_date:null},uploaded.imageMediaMetadata,{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
+  if(mediaType==="image")try{await importDriveMetadata(env,session,{id,photo_date:null},mergeClientCaptureMetadata(uploaded.imageMediaMetadata,form),{allowLocation:await memoryIntelligenceEnabled(env,session.family_id)});}catch(error){console.warn("Optional capture metadata unavailable",{name:error?.name});}
   await markMemoryAlbumNeedsBinding(env, session.family_id, album.albumId, "New photos or videos were added");
   await clearFamilyMemoryListCaches(request, session.family_id);
   if(!batchId)ctx.waitUntil(dispatchEvents(env.DB,20,(ids,signals)=>notifyDeliveredEvents(env,ids,signals)).catch(()=>console.warn("Memory event dispatch deferred")));
