@@ -599,7 +599,7 @@ let productionPhotoUILoad=null;
 async function ensureProductionPhotoUI(){
  if(location.origin!=="https://joyfulnest.life"||!["owner","family_admin","parent","child"].includes(window.currentJoyfulnestUser?.role))return null;
  if(window.JNPhotoV2UI?.mode==="production")return window.JNPhotoV2UI;
- productionPhotoUILoad||=import("/assets/js/v8/hub-device-ui.mjs?v=jn-stability-20261225b").catch(()=>{productionPhotoUILoad=null;});
+ productionPhotoUILoad||=import("/assets/js/v8/photo-ui-v2.production.mjs?v=jn-gallery-20261225c").then(m=>{if(window.JNPhotoV2UI?.mode!=="production"){const runtime=m.installProductionPhotoV2UI();if(runtime)window.JNPhotoV2UI=runtime;}}).catch(()=>{productionPhotoUILoad=null;});
  await productionPhotoUILoad;
  return window.JNPhotoV2UI?.mode==="production"?window.JNPhotoV2UI:null;
 }
@@ -3631,6 +3631,7 @@ function openUploadedMemoryAlbum(albumId){
  if(location.origin==="https://joyfulnest.life"||window.JNPhotoV2UI?.enabled||new URLSearchParams(location.search).get("jngallery")==="1"){
   const who=hubIdentity(),anchor=document.getElementById("memoryAlbumPhotoGrid");
   const isActive=()=>who===hubIdentity()&&activeMemoryAlbumId===albumId&&!detail.hidden&&!document.getElementById("memoriesPage").hidden;
+  const showRetry=()=>{if(!isActive()||anchor.querySelector("[data-v2-gallery-retry]"))return;const notice=document.createElement("p");notice.dataset.v2GalleryRetry="1";notice.className="memory-empty-state";notice.textContent=homeText("Some photos could not be loaded.","ဓာတ်ပုံအချို့ ရယူ၍မရပါ။");const retry=document.createElement("button");retry.type="button";retry.className="auth-secondary";retry.textContent=homeText("Retry","ပြန်ကြိုးစားရန်");retry.onclick=()=>{if(isActive())openUploadedMemoryAlbum(albumId);};notice.append(retry);anchor.append(notice);};
   void (async()=>{
    let runtime=window.JNPhotoV2UI;
    if(location.origin==="https://joyfulnest.life"){
@@ -3639,12 +3640,12 @@ function openUploadedMemoryAlbum(albumId){
    }
    if(!isActive())return;
    if(!runtime&&new URLSearchParams(location.search).get("jngallery")!=="1"){
-    if(album.photoV2Count>0){const notice=document.createElement("p");notice.className="memory-empty-state";notice.textContent=homeText("Some photos could not be loaded. Tap to retry.","ဓာတ်ပုံအချို့ ရယူ၍မရပါ။ ပြန်ကြိုးစားပါ။");const retry=document.createElement("button");retry.type="button";retry.className="auth-secondary";retry.textContent=homeText("Retry","ပြန်ကြိုးစားရန်");retry.onclick=()=>{if(isActive())openUploadedMemoryAlbum(albumId);};notice.append(retry);anchor.append(notice);}
+    if(album.photoV2Count>0)showRetry();
     return;
    }
-   const m=await import("/assets/js/v8/hub-shared-gallery.mjs?v=stab003c");
+   const m=await import("/assets/js/v8/hub-shared-gallery.mjs?v=jn-gallery-20261225c");
    if(isActive())m.mountSharedAlbumGallery({anchor,albumId,isActive,v2Client:runtime?.client()});
-  })().catch(()=>{});
+  })().catch(()=>{showRetry();});
  }
 }
 document.getElementById("memoryAlbumDetailInlineBack").addEventListener("click",()=>{
