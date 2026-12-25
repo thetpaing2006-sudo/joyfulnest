@@ -11,11 +11,6 @@ const ICONS = {
   library: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   albums: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M9 5v5"/>',
   timeline: '<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/>',
-  theatre: '<rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="m10 9 5 3-5 3V9Z"/>',
-  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  back: '<path d="m15 18-6-6 6-6"/>',
-  more: '<circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
   play: '<path d="m9 7 8 5-8 5V7Z" fill="currentColor" stroke="none"/>'
 };
 
@@ -62,9 +57,9 @@ function retryUrl(url, attempt){
 }
 
 const ui = {
-  tab: "library",          // library | albums | timeline | theatre
+  tab: "library",          // library | albums | timeline
   albumId: null,
-  albumMode: "classic",    // classic | editorial | book | theatre
+  albumMode: "classic",    // classic | editorial | book
   bookSpread: 0,
   search: "",
   year: "all",
@@ -241,19 +236,11 @@ function renderFeaturedHero(){
     openBtn.onclick = () => openAlbum(featAlbum.id);
     actions.append(openBtn);
   }
-  if (s?.library?.length) {
-    const playBtn = el("button", "jn-mem-btn is-ghost", T("Play Theatre", "ရုပ်ရှင် ဖွင့်ရန်"));
-    playBtn.type = "button";
-    playBtn.prepend(svg("theatre"));
-    playBtn.onclick = () => {
-      window.JNMemoriesTheatre?.open({
-        title: featAlbum?.name || T("Our Memories", "မိသားစု အမှတ်တရများ"),
-        story: featAlbum?.aboutNotes || "",
-        items: s.library.slice(0, 40),
-        albumId: featAlbum?.id || null
-      });
-    };
-    actions.append(playBtn);
+  if (featAlbum && Number(featAlbum.totalCount ?? featAlbum.photoCount ?? 0) > 0) {
+    const bookBtn = el("button", "jn-mem-btn is-ghost", T("Memory Book", "စာအုပ် ဖတ်ရန်"));
+    bookBtn.type = "button";
+    bookBtn.onclick = () => openAlbum(featAlbum.id, { mode: "book" });
+    actions.append(bookBtn);
   }
   hero.append(actions);
   return hero;
@@ -324,8 +311,7 @@ function renderNav(){
   const defs = [
     ["library", T("Library", "စာကြည့်တိုက်")],
     ["albums", T("Albums", "အယ်လ်ဘမ်")],
-    ["timeline", T("Timeline", "အချိန်မှတ်တမ်း")],
-    ["theatre", T("Theatre", "ရုပ်ရှင်")]
+    ["timeline", T("Timeline", "အချိန်မှတ်တမ်း")]
   ];
   for (const [key, label] of defs) {
     const btn = el("button", "jn-mem-tab" + (!ui.albumId && ui.tab === key ? " is-active" : ""));
@@ -569,51 +555,6 @@ function renderTimelineView(host){
   }
 }
 
-function renderTheatreHub(host){
-  const s = store().state;
-  const hero = el("section", "jn-mem-hero");
-  hero.append(
-    el("p", "jn-mem-kicker", "MEMORY THEATRE"),
-    el("h2", "", T("Turn family albums into cinema.", "မိသားစုအယ်လ်ဘမ်များကို ရုပ်ရှင်အဖြစ် ကြည့်ရှုပါ။")),
-    el("p", "", T("Choose a visual mood — Nostalgia, Adventure, Celebration, or Quiet Moments — right inside your browser.", "Nostalgia, Adventure, Celebration သို့မဟုတ် Quiet Moments စတိုင်များဖြင့် ချောမွေ့စွာ ကြည့်ရှုနိုင်ပါသည်။"))
-  );
-  const actions = el("div", "jn-mem-hero-actions");
-  if (s.library.length) {
-    for (const [k, p] of Object.entries(window.JNMemoriesTheatre?.PRESETS || {})) {
-      const b = el("button", "jn-mem-btn" + (k === "nostalgia" ? " is-primary" : " is-ghost"), isMM() ? p.labelMy : p.labelEn);
-      b.type = "button";
-      b.style.width = "auto";
-      b.onclick = () => window.JNMemoriesTheatre?.open({
-        title: T("Family Highlights", "မိသားစု အမှတ်တရများ"),
-        items: s.library.slice(0, 50),
-        preset: k
-      });
-      actions.append(b);
-    }
-  }
-  hero.append(actions);
-  host.append(hero);
-
-  const playable = s.albums.filter(a => Number(a.totalCount ?? a.photoCount ?? 0) > 0);
-  if (playable.length) {
-    const head = el("div", "jn-mem-section-head");
-    head.append(el("h3", "", T("Play an album", "အယ်လ်ဘမ် ရုပ်ရှင်ဖွင့်ရန်")));
-    host.append(head);
-    const grid = el("div", "jn-mem-album-grid");
-    for (const a of playable) {
-      const card = createAlbumCard(a);
-      card.onclick = async () => {
-        const page = await store().loadAlbum(a.id, { limit: 120 });
-        if (page?.items?.length) {
-          window.JNMemoriesTheatre?.open({ title: a.name, story: a.aboutNotes || "", items: page.items, albumId: a.id });
-        }
-      };
-      grid.append(card);
-    }
-    host.append(grid);
-  }
-}
-
 function renderEditorialMode(host, items, album){
   const grid = el("div", "jn-mem-editorial");
   items.forEach((item, i) => {
@@ -639,9 +580,11 @@ function renderEditorialMode(host, items, album){
       frame.append(im);
     }
     fig.append(frame);
-    if (item.caption || item.photoDate) {
+    if (item.caption || item.story || item.photoDate) {
       const cap = el("figcaption", "jn-mem-ed-caption");
-      cap.append(el("strong", "", item.caption || album?.name || ""), el("span", "", item.photoDate || ""));
+      cap.append(el("strong", "", item.caption || album?.name || ""));
+      if (item.story) cap.append(el("p", "jn-mem-ed-story", item.story));
+      if (item.photoDate) cap.append(el("span", "", item.photoDate));
       fig.append(cap);
     }
     fig.onclick = () => window.JNMemoriesViewer?.open({ items, startIndex: i, album });
@@ -784,7 +727,7 @@ function renderAlbumDetailView(host){
   hero.append(top, info);
   host.append(hero);
 
-  // 4 Presentation Modes bar
+  // 3 Presentation Modes bar
   const modeBar = el("div", "jn-mem-mode-bar");
   const group = el("div", "jn-mem-mode-group");
   group.setAttribute("role", "tablist");
@@ -792,20 +735,13 @@ function renderAlbumDetailView(host){
   for (const [m, label] of [
     ["classic", T("Classic", "ပုံမှန်")],
     ["editorial", T("Editorial", "မဂ္ဂဇင်း")],
-    ["book", T("Memory Book", "စာအုပ်")],
-    ["theatre", T("Theatre", "ရုပ်ရှင်")]
+    ["book", T("Memory Book", "စာအုပ်")]
   ]) {
     const b = el("button", "jn-mem-mode-btn" + (ui.albumMode === m ? " is-active" : ""), label);
     b.type = "button";
     b.setAttribute("role", "tab");
     b.setAttribute("aria-selected", String(ui.albumMode === m));
     b.onclick = () => {
-      if (m === "theatre") {
-        if (items.length) {
-          window.JNMemoriesTheatre?.open({ title: album.name, story: album.aboutNotes || "", items, albumId: album.id });
-        }
-        return;
-      }
       ui.albumMode = m;
       renderStageBody();
     };
@@ -880,7 +816,6 @@ function renderStageBody(){
   if (ui.albumId) renderAlbumDetailView(ui.stage);
   else if (ui.tab === "albums") renderAlbumsView(ui.stage);
   else if (ui.tab === "timeline") renderTimelineView(ui.stage);
-  else if (ui.tab === "theatre") renderTheatreHub(ui.stage);
   else renderLibraryView(ui.stage);
 }
 
@@ -890,7 +825,7 @@ function render(){
   const toolbarHost = ui.root.querySelector(".jn-mem-toolbar-host");
   if (toolbarHost) {
     toolbarHost.replaceChildren();
-    if (!ui.albumId && ui.tab !== "theatre") toolbarHost.append(renderToolbar());
+    if (!ui.albumId) toolbarHost.append(renderToolbar());
   }
   renderStageBody();
 }
@@ -969,7 +904,7 @@ async function open(target = {}){
   }
   ui.albumId = null;
   if (target.tab === "all") ui.tab = "library";
-  else if (["library", "albums", "timeline", "theatre"].includes(target.tab)) ui.tab = target.tab;
+  else if (["library", "albums", "timeline"].includes(target.tab)) ui.tab = target.tab;
   else if (target.tab === "videos") { ui.tab = "library"; ui.mediaType = "video"; }
   else ui.tab = "library";
   if (target.year) ui.year = target.year;
@@ -990,7 +925,7 @@ function handleHash(){
     return true;
   }
   const seg = h.replace("#family/memories", "").replace(/^\//, "");
-  const tab = seg === "all" ? "library" : seg === "videos" ? "library" : ["library", "albums", "timeline", "theatre"].includes(seg) ? seg : "library";
+  const tab = ["library", "albums", "timeline"].includes(seg) ? seg : "library";
   void open({ tab, restore: true });
   return true;
 }
@@ -998,14 +933,6 @@ function handleHash(){
 window.JNMemoriesApp = {
   open,
   openAlbum,
-  openTheatre: async (albumId = null) => {
-    await open({ tab: "theatre" });
-    if (albumId) {
-      const page = await store().loadAlbum(albumId, { limit: 120 });
-      const album = store().getAlbumById(albumId);
-      if (page?.items?.length) window.JNMemoriesTheatre?.open({ title: album?.name || "", items: page.items, albumId });
-    }
-  },
   refresh: async () => {
     await store()?.loadOverview({ fresh: true });
     if (ui.albumId) await store()?.loadAlbum(ui.albumId, { fresh: true });
@@ -1029,13 +956,11 @@ window.addEventListener("jn-session-change", () => {
   ui.year = "all";
   ui.mediaType = "all";
   window.JNMemoriesViewer?.close?.();
-  window.JNMemoriesTheatre?.close?.();
   if (ui.mounted && ui.stage) ui.stage.replaceChildren();
 });
 window.addEventListener("jn-session-expired", () => {
   ui.albumId = null;
   window.JNMemoriesViewer?.close?.();
-  window.JNMemoriesTheatre?.close?.();
   if (ui.mounted && ui.stage) ui.stage.replaceChildren();
 });
 })();

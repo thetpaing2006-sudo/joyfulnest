@@ -1,6 +1,7 @@
-/* MEM-001: Unified Fullscreen Photo & Video Viewer for Memories.
+/* MEM-001: Story & Caption-First Unified Photo & Video Viewer for Memories.
  * Supports Legacy & Photo V2 seamlessly, pinch/double-tap zoom, swipe,
- * keyboard nav, adjacent preloading, metadata sheet, conversation & edit.
+ * keyboard nav, adjacent preloading, Story reading panel & mobile strip,
+ * Caption/Story editing, EXIF details, and family conversation.
  */
 (()=>{
 "use strict";
@@ -37,14 +38,23 @@ function icon(path){
   return s;
 }
 
+function formatKicker(item, album){
+  const datePart = item.photoDate
+    ? [item.photoDate, item.photoTime].filter(Boolean).join(" · ")
+    : (item.createdAt ? item.createdAt.slice(0, 10) : "");
+  const locPart = !item.locationHidden && item.photoLocation ? item.photoLocation : "";
+  return [datePart, locPart, album?.name].filter(Boolean).join("  ·  ");
+}
+
 function open({ items = [], startIndex = 0, album = null, onChanged = null, onClose = null } = {}){
   close();
   if (!Array.isArray(items) || !items.length) return null;
   const restoreScrollY = window.scrollY;
   const restoreFocus = document.activeElement;
   const startIdentity = window.JNMemoriesStore?.currentIdentity?.() || "";
+  const isDesktop = () => window.matchMedia("(min-width: 861px)").matches;
   let index = Math.max(0, Math.min(items.length - 1, startIndex));
-  let showInfo = false;
+  let showInfo = isDesktop();
   let scale = 1, tx = 0, ty = 0;
   let lastTap = 0;
   const pointers = new Map();
@@ -54,17 +64,19 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
   const root = el("div", "jn-mem-viewer");
   root.setAttribute("role", "dialog");
   root.setAttribute("aria-modal", "true");
-  root.setAttribute("aria-label", T("Photo viewer", "ဓာတ်ပုံကြည့်ရန်"));
+  root.setAttribute("aria-label", T("Memory viewer", "အမှတ်တရ ကြည့်ရန်"));
   root.tabIndex = -1;
+  if (showInfo) root.classList.add("has-info");
 
   const top = el("div", "jn-mem-viewer-top");
   const counter = el("span", "jn-mem-viewer-count");
   const topActions = el("div", "jn-mem-viewer-top-actions");
   const infoBtn = el("button", "jn-mem-icon-btn");
   infoBtn.type = "button";
-  infoBtn.title = T("Details", "အချက်အလက်");
-  infoBtn.setAttribute("aria-label", T("Photo details", "ဓာတ်ပုံအချက်အလက်"));
-  infoBtn.append(icon('<circle cx="12" cy="12" r="9"/><path d="M12 10v6M12 7h.01"/>'));
+  infoBtn.title = T("Story & details", "ပုံစာနှင့် ဇာတ်လမ်း");
+  infoBtn.setAttribute("aria-label", T("Toggle story and details", "ပုံစာနှင့် ဇာတ်လမ်း အဖွင့်/အပိတ်"));
+  infoBtn.setAttribute("aria-pressed", String(showInfo));
+  infoBtn.append(icon('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5Z"/><path d="M4 5.5v16M8 8h7M8 12h7M8 16h4"/>'));
   const closeBtn = el("button", "jn-mem-icon-btn");
   closeBtn.type = "button";
   closeBtn.title = T("Close", "ပိတ်ရန်");
@@ -74,8 +86,12 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
   top.append(counter, topActions);
 
   const stage = el("div", "jn-mem-viewer-stage");
+  const mobileStory = el("button", "jn-mem-mobile-story-strip");
+  mobileStory.type = "button";
+  mobileStory.setAttribute("aria-label", T("Read full story and details", "ဇာတ်လမ်းနှင့် အချက်အလက် အပြည့်ဖတ်ရန်"));
+
   const info = el("aside", "jn-mem-viewer-info");
-  info.hidden = true;
+  info.hidden = !showInfo;
 
   const nav = el("div", "jn-mem-viewer-nav");
   const prevBtn = el("button", "jn-mem-icon-btn");
@@ -89,7 +105,7 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
   nextBtn.append(icon('<path d="m9 5 7 7-7 7"/>'));
   nav.append(prevBtn, captionBar, nextBtn);
 
-  root.append(top, stage, info, nav);
+  root.append(top, stage, mobileStory, info, nav);
   document.body.append(root);
   const prevOverflow = document.body.style.overflow;
   document.body.style.overflow = "hidden";
@@ -109,90 +125,148 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
     if (src) { const im = new Image(); im.src = src; }
   }
 
+  function updateMobileStory(item){
+    mobileStory.replaceChildren();
+    const kickerText = formatKicker(item, album);
+    const hasContent = !!(item.caption || item.story || kickerText);
+    mobileStory.hidden = !hasContent && !item.canEdit;
+    if (mobileStory.hidden) return;
+    if (kickerText) mobileStory.append(el("span", "jn-mem-story-kicker", kickerText));
+    if (item.caption) mobileStory.append(el("strong", "jn-mem-mobile-story-cap", item.caption));
+    if (item.story) mobileStory.append(el("p", "jn-mem-mobile-story-txt", item.story));
+    const hint = el("span", "jn-mem-mobile-story-more",
+      item.story
+        ? T("Read full story ›", "ဇာတ်လမ်း အပြည့်ဖတ်ရန် ›")
+        : item.canEdit
+          ? T("Add a story or details ›", "ဇာတ်လမ်းနှင့် အချက်အလက် ထည့်ရန် ›")
+          : T("View memory details ›", "အမှတ်တရ အချက်အလက် ကြည့်ရန် ›")
+    );
+    mobileStory.append(hint);
+  }
+
+  function openEditForm(item, renderMetaRows){
+    const existing = info.querySelector(".jn-mem-viewer-edit-form");
+    if (existing) { existing.remove(); return; }
+    const form = el("form", "jn-mem-viewer-edit-form");
+    const isLegacy = item.storageAdapter === "legacy";
+    let capInput = null, storyInput = null;
+    if (isLegacy) {
+      form.append(el("label", "jn-mem-edit-label", T("Caption", "ပုံစာ")));
+      capInput = el("textarea");
+      capInput.rows = 2;
+      capInput.maxLength = 500;
+      capInput.value = item.caption || "";
+      capInput.placeholder = T("A short memory title…", "အမှတ်တရ ပုံစာတိုလေး…");
+      form.append(capInput);
+
+      form.append(el("label", "jn-mem-edit-label", T("Story", "ဇာတ်လမ်း")));
+      storyInput = el("textarea");
+      storyInput.rows = 5;
+      storyInput.maxLength = 5000;
+      storyInput.value = item.story || "";
+      storyInput.placeholder = T("Write the moment behind this photo so your family can always remember it…", "ဒီပုံလေးရဲ့ နောက်ကွယ်က အမှတ်တရ ဇာတ်လမ်းကို ရေးထားလိုက်ပါ…");
+      form.append(storyInput);
+    }
+
+    form.append(el("label", "jn-mem-edit-label", T("Location", "တည်နေရာ")));
+    const locInput = el("input");
+    locInput.maxLength = 250;
+    locInput.value = item.photoLocation || "";
+    locInput.placeholder = T("Where was this taken?", "ဘယ်နေရာမှာ ရိုက်ခဲ့တာလဲ?");
+    const hideLabel = el("label", "jn-mem-edit-check");
+    const hideChk = el("input");
+    hideChk.type = "checkbox";
+    hideChk.checked = item.locationHidden === true;
+    hideLabel.append(hideChk, el("span", "", T("Hide location", "တည်နေရာ ဖျောက်ရန်")));
+    const saveMsg = el("small", "");
+    saveMsg.setAttribute("role", "status");
+    const btnRow = el("div", "jn-mem-edit-btns");
+    const saveBtn = el("button", "jn-mem-btn is-primary", T("Save", "သိမ်းရန်"));
+    saveBtn.type = "submit";
+    const cancelBtn = el("button", "jn-mem-btn is-ghost", T("Cancel", "မလုပ်တော့ပါ"));
+    cancelBtn.type = "button";
+    cancelBtn.onclick = () => form.remove();
+    btnRow.append(saveBtn, cancelBtn);
+    form.append(locInput, hideLabel, btnRow, saveMsg);
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      saveBtn.disabled = true;
+      saveMsg.textContent = "";
+      try {
+        const patch = { photoLocation: locInput.value.trim(), locationHidden: hideChk.checked };
+        if (capInput) patch.caption = capInput.value.trim();
+        if (storyInput) patch.story = storyInput.value.trim();
+        await window.JNMemoriesStore.updatePhotoMetadata(item, patch);
+        if (capInput) item.caption = capInput.value.trim();
+        if (storyInput) item.story = storyInput.value.trim();
+        item.photoLocation = locInput.value.trim();
+        item.locationHidden = hideChk.checked;
+        captionBar.textContent = item.caption || "";
+        updateMobileStory(item);
+        renderInfo(item);
+        renderMetaRows?.();
+        onChanged?.();
+      } catch (err) {
+        saveMsg.textContent = err?.message || T("Could not save.", "သိမ်း၍မရပါ။");
+      } finally {
+        saveBtn.disabled = false;
+      }
+    };
+    const anchor = info.querySelector(".jn-mem-viewer-actions");
+    if (anchor) anchor.after(form);
+    else info.append(form);
+    (storyInput && !item.story && item.caption ? storyInput : (capInput || locInput)).focus?.();
+  }
+
   function renderInfo(item){
     info.replaceChildren();
     const myMetaSeq = ++metaSeq;
-    const title = el("h3", "", item.caption || album?.name || T("Family memory", "မိသားစုအမှတ်တရ"));
+
+    // Sheet header with close button for mobile convenience
+    const sheetHead = el("div", "jn-mem-sheet-head");
+    const kickerText = formatKicker(item, album);
+    const kicker = el("p", "jn-mem-story-kicker", kickerText || T("FAMILY MEMORY", "မိသားစု အမှတ်တရ"));
+    sheetHead.append(kicker);
+    const hideSheetBtn = el("button", "jn-mem-sheet-close", T("Done", "ပြီးပါပြီ"));
+    hideSheetBtn.type = "button";
+    hideSheetBtn.onclick = () => toggleInfo(false);
+    sheetHead.append(hideSheetBtn);
+    info.append(sheetHead);
+
+    // Caption heading
+    const title = el("h3", "jn-mem-story-title", item.caption || album?.name || T("Untitled memory", "အမည်မဲ့ အမှတ်တရ"));
     info.append(title);
-    if (item.story) info.append(el("p", "", item.story));
 
-    const list = el("div", "jn-mem-meta-list");
-    const addRow = (k, v) => {
-      if (!v) return;
-      const row = el("div", "jn-mem-meta-row");
-      row.append(el("span", "", k), el("span", "", String(v)));
-      list.append(row);
-    };
-    const renderMetaRows = (meta = {}) => {
-      list.replaceChildren();
-      addRow(T("Album", "အယ်လ်ဘမ်"), album?.name || "");
-      addRow(T("Captured", "ရိုက်ကူးရက်"), [meta.photoDate || item.photoDate, meta.photoTime || item.photoTime].filter(Boolean).join(" · "));
-      if (!item.photoDate && item.createdAt) addRow(T("Uploaded", "တင်သည့်ရက်"), item.createdAt.slice(0, 10));
-      addRow(T("Camera", "ကင်မရာ"), [meta.cameraMake || item.cameraMake, meta.cameraModel || item.cameraModel].filter(Boolean).join(" "));
-      addRow("ISO", Number.isInteger(meta.iso || item.iso) ? String(meta.iso || item.iso) : "");
-      addRow(T("Location", "တည်နေရာ"), item.locationHidden ? T("Hidden", "ဖျောက်ထားသည်") : (meta.placeName || item.photoLocation || ""));
-      addRow(T("By", "တင်သူ"), item.contributorName || "");
-    };
-    renderMetaRows();
-    info.append(list);
-
-    if (item.storageAdapter === "v2") {
-      window.JNMemoriesStore?.fetchPhotoMetadata?.(item).then(meta => {
-        if (meta && myMetaSeq === metaSeq && activeViewer) renderMetaRows(meta);
-      }).catch(() => {});
+    // Warm nostalgic Story block
+    if (item.story) {
+      info.append(el("p", "jn-mem-story-text", item.story));
+    } else if (item.canEdit && item.storageAdapter === "legacy") {
+      const prompt = el("button", "jn-mem-story-prompt", T("+ Write the story behind this photo…", "+ ဒီပုံလေးရဲ့ အမှတ်တရ ဇာတ်လမ်းလေး ရေးထားမလား…"));
+      prompt.type = "button";
+      prompt.onclick = () => openEditForm(item);
+      info.append(prompt);
+    } else {
+      info.append(el("p", "jn-mem-story-empty", T("No story written yet for this moment.", "ဒီအမှတ်တရအတွက် ဇာတ်လမ်း မရေးရသေးပါ။")));
     }
 
-    const actions = el("div", "");
-    actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+    if (item.contributorName) {
+      info.append(el("p", "jn-mem-story-byline", T("Shared by ", "မျှဝေသူ · ") + item.contributorName));
+    }
+
+    // Actions row
+    const actions = el("div", "jn-mem-viewer-actions");
+    let renderMetaRowsRef = null;
     if (item.canEdit && window.JNMemoriesStore) {
-      const editBtn = el("button", "jn-mem-btn is-ghost", T("Edit details", "အချက်အလက် ပြင်ရန်"));
+      const editBtn = el("button", "jn-mem-btn is-ghost",
+        item.storageAdapter === "legacy"
+          ? (item.story ? T("Edit caption & story", "ပုံစာနှင့် ဇာတ်လမ်း ပြင်ရန်") : T("Write story", "ဇာတ်လမ်း ရေးရန်"))
+          : T("Edit location", "တည်နေရာ ပြင်ရန်")
+      );
       editBtn.type = "button";
-      editBtn.onclick = () => {
-        const existing = info.querySelector(".jn-mem-viewer-edit-form");
-        if (existing) { existing.remove(); return; }
-        const form = el("form", "jn-mem-viewer-edit-form");
-        const capInput = item.storageAdapter === "legacy" ? el("textarea") : null;
-        if (capInput) { capInput.rows = 2; capInput.maxLength = 500; capInput.value = item.caption || ""; capInput.placeholder = T("Caption", "ပုံစာ"); form.append(capInput); }
-        const locInput = el("input");
-        locInput.maxLength = 250;
-        locInput.value = item.photoLocation || "";
-        locInput.placeholder = T("Location", "တည်နေရာ");
-        const hideLabel = el("label", "");
-        hideLabel.style.cssText = "display:flex;gap:8px;align-items:center;font-size:12.5px";
-        const hideChk = el("input");
-        hideChk.type = "checkbox";
-        hideChk.checked = item.locationHidden === true;
-        hideLabel.append(hideChk, el("span", "", T("Hide location", "တည်နေရာ ဖျောက်ရန်")));
-        const saveMsg = el("small", "");
-        saveMsg.setAttribute("role", "status");
-        const saveBtn = el("button", "jn-mem-btn is-primary", T("Save", "သိမ်းရန်"));
-        saveBtn.type = "submit";
-        form.append(locInput, hideLabel, saveBtn, saveMsg);
-        form.onsubmit = async (e) => {
-          e.preventDefault();
-          saveBtn.disabled = true;
-          try {
-            const patch = { photoLocation: locInput.value.trim(), locationHidden: hideChk.checked };
-            if (capInput) patch.caption = capInput.value.trim();
-            await window.JNMemoriesStore.updatePhotoMetadata(item, patch);
-            if (capInput) item.caption = capInput.value.trim();
-            item.photoLocation = locInput.value.trim();
-            item.locationHidden = hideChk.checked;
-            saveMsg.textContent = T("Saved.", "သိမ်းပြီးပါပြီ။");
-            captionBar.textContent = item.caption || "";
-            renderMetaRows();
-            onChanged?.();
-          } catch (err) {
-            saveMsg.textContent = err?.message || T("Could not save.", "သိမ်း၍မရပါ။");
-          } finally {
-            saveBtn.disabled = false;
-          }
-        };
-        info.append(form);
-      };
+      editBtn.onclick = () => openEditForm(item, () => renderMetaRowsRef?.());
       actions.append(editBtn);
     }
-
     if (item.canDelete && window.JNMemoriesStore) {
       const delBtn = el("button", "jn-mem-btn is-danger", T("Delete", "ဖျက်ရန်"));
       delBtn.type = "button";
@@ -215,6 +289,43 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
     }
     if (actions.children.length) info.append(actions);
 
+    // Collapsible EXIF / technical details so Story stays front & center
+    const details = document.createElement("details");
+    details.className = "jn-mem-meta-details";
+    details.append(el("summary", "", T("Photo details", "ဓာတ်ပုံ အချက်အလက်")));
+    const list = el("div", "jn-mem-meta-list");
+    const addRow = (k, v) => {
+      if (!v) return;
+      const row = el("div", "jn-mem-meta-row");
+      row.append(el("span", "", k), el("span", "", String(v)));
+      list.append(row);
+    };
+    const renderMetaRows = (meta = {}) => {
+      list.replaceChildren();
+      addRow(T("Album", "အယ်လ်ဘမ်"), album?.name || "");
+      addRow(T("Captured", "ရိုက်ကူးရက်"), [meta.photoDate || item.photoDate, meta.photoTime || item.photoTime].filter(Boolean).join(" · "));
+      if (!item.photoDate && item.createdAt) addRow(T("Uploaded", "တင်သည့်ရက်"), item.createdAt.slice(0, 10));
+      addRow(T("Camera", "ကင်မရာ"), [meta.cameraMake || item.cameraMake, meta.cameraModel || item.cameraModel].filter(Boolean).join(" "));
+      addRow("ISO", Number.isInteger(meta.iso || item.iso) ? String(meta.iso || item.iso) : "");
+      addRow(T("Location", "တည်နေရာ"), item.locationHidden ? T("Hidden", "ဖျောက်ထားသည်") : (meta.placeName || item.photoLocation || ""));
+      addRow(T("By", "တင်သူ"), item.contributorName || "");
+      if (meta.placeName && !item.photoLocation) {
+        item.photoLocation = meta.placeName;
+        kicker.textContent = formatKicker(item, album) || T("FAMILY MEMORY", "မိသားစု အမှတ်တရ");
+        updateMobileStory(item);
+      }
+    };
+    renderMetaRowsRef = renderMetaRows;
+    renderMetaRows();
+    details.append(list);
+    info.append(details);
+
+    if (item.storageAdapter === "v2") {
+      window.JNMemoriesStore?.fetchPhotoMetadata?.(item).then(meta => {
+        if (meta && myMetaSeq === metaSeq && activeViewer) renderMetaRows(meta);
+      }).catch(() => {});
+    }
+
     if (item.storageAdapter === "legacy" && typeof window.JoyfulnestMountMemoryConversation === "function") {
       const convoHost = el("div", "jn-memory-conversation");
       info.append(convoHost);
@@ -222,12 +333,20 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
     }
   }
 
+  function toggleInfo(next){
+    showInfo = typeof next === "boolean" ? next : !showInfo;
+    info.hidden = !showInfo;
+    root.classList.toggle("has-info", showInfo);
+    infoBtn.setAttribute("aria-pressed", String(showInfo));
+    if (showInfo) renderInfo(items[index]);
+  }
+
   function render(){
     if (startIdentity && window.JNMemoriesStore?.currentIdentity?.() !== startIdentity) { close(); return; }
     resetZoom();
     const item = items[index];
     counter.textContent = `${index + 1} / ${items.length}`;
-    captionBar.textContent = item.caption || "";
+    captionBar.textContent = item.caption || album?.name || "";
     prevBtn.disabled = items.length < 2;
     nextBtn.disabled = items.length < 2;
     stage.replaceChildren();
@@ -253,6 +372,7 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
       im.src = src;
       stage.append(im);
     }
+    updateMobileStory(item);
     window.JNMemoriesStore?.saveContinue?.(item.albumId || album?.id, item.id);
     if (showInfo) renderInfo(item);
     preload((index + 1) % items.length);
@@ -320,12 +440,8 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
   stage.addEventListener("pointerup", endPointer);
   stage.addEventListener("pointercancel", endPointer);
 
-  infoBtn.onclick = () => {
-    showInfo = !showInfo;
-    info.hidden = !showInfo;
-    root.classList.toggle("has-info", showInfo);
-    if (showInfo) renderInfo(items[index]);
-  };
+  infoBtn.onclick = () => toggleInfo();
+  mobileStory.onclick = () => toggleInfo(true);
   prevBtn.onclick = () => step(-1);
   nextBtn.onclick = () => step(1);
   closeBtn.onclick = () => close();
@@ -335,7 +451,7 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
     if (e.key === "Escape") close();
     else if (e.key === "ArrowLeft") step(-1);
     else if (e.key === "ArrowRight") step(1);
-    else if (e.key === "i" || e.key === "I") infoBtn.click();
+    else if (e.key === "i" || e.key === "I") toggleInfo();
   };
   const onSessionKill = () => close();
   document.addEventListener("keydown", onKey);
