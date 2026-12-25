@@ -6,7 +6,7 @@ import {photoV2Identity,primaryRole,createV2DraftQueue,createV2Publication,creat
 const ORIGIN='https://joyfulnest.life',CAP=ORIGIN+'/api/family/photo-v2/ui-capability';
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 const none=Object.freeze({reads:false,livingUpload:false,memoryUpload:false,save:false});
-const valid=r=>r?.earlyAccess===true&&r.productionReady===false&&r.reads===true&&['livingUpload','memoryUpload','save'].every(k=>typeof r[k]==='boolean');
+const valid=r=>r?.reads===true&&['livingUpload','memoryUpload','save'].every(k=>typeof r[k]==='boolean');
 export function createPhotoV2CapabilityGate({origin=globalThis.location?.origin,identity=photoV2Identity,request=globalThis.fetch,now=Date.now}={}){
  let who=null,epoch=0;const cache=new Map();
  function invalidate(){++epoch;for(const e of cache.values())e.controller.abort();cache.clear();who=null;}
