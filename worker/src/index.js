@@ -2201,6 +2201,7 @@ async function handleReviewMemory(request, env, session, mediaId) {
     WHERE id = ? AND family_id = ? AND moderation_status IN ('pending_review', 'manual_review')
   `).bind(decision, reason || null, session.user_id, now, now, mediaId, session.family_id).run();
   if (!result.meta?.changes) return json({ error: "Pending memory not found." }, 404);
+  await clearFamilyMemoryListCaches(request, session.family_id);
   return json({ ok: true, mediaId, moderationStatus: decision });
 }
 

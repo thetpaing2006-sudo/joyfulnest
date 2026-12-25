@@ -869,6 +869,7 @@ function mountMemoryConversation(record, host){
  heart.onclick=()=>mutate("PUT",{active:!mine});form.onsubmit=e=>{e.preventDefault();mutate("POST",{body:input.value,parentId})};const refresh=()=>{if(disposed)return;if(busy||loading){pending=true;return;}if(!document.hidden)load().then(()=>{send.disabled=false;status.textContent="";}).catch(e=>{status.textContent=e.message;heart.disabled=send.disabled=true;});};let liveTimer;const onLive=e=>{if(e.detail!=="all"&&e.detail!=="memories")return;clearTimeout(liveTimer);liveTimer=setTimeout(refresh,350);};function dispose(){disposed=true;clearTimeout(liveTimer);window.removeEventListener("jn-live-room",onLive);document.removeEventListener("visibilitychange",refresh);}host._disposeMemoryConversation=dispose;window.addEventListener("jn-live-room",onLive);document.addEventListener("visibilitychange",refresh);refresh();
 }
 window.JoyfulnestMountMemoryConversation=mountMemoryConversation;
+window.loadApprovedMemories=loadApprovedMemories;
 function showFamilyHub(postId=null){
   if(!window.currentJoyfulnestUser||window.currentJoyfulnestUser.role==="guest")return;
   window.JoyfulnestRooms.hide();window.JoyfulnestRooms.setURL("notes");
@@ -968,9 +969,13 @@ document.querySelectorAll("[data-memory-tab]").forEach(tab=>{
 async function loadMemoryAlbums(){
   const select=document.getElementById("memoryAlbumSelect");
   if(!select)return;
+  const locked=!!window.JNPhotoV2UI?.memory?.locked;
+  const currentBefore=select.value;
+  const currentOptionBefore=currentBefore&&[...select.options].find(o=>o.value===currentBefore);
+  const currentAlbumIdBefore=currentOptionBefore?.dataset?.albumId||memoryComposerAlbum?.id||"";
   try{
     const result=await window.JoyfulnestAPI.request("/memory-albums");
-    const current=select.value;
+    const current=locked?currentBefore:select.value;
     select.replaceChildren();
     const createOption=document.createElement("option");
     createOption.value="__new__";createOption.textContent=homeText("+ Create a new album","+ အယ်လ်ဘမ်အသစ် ဖန်တီးရန်");
@@ -979,8 +984,14 @@ async function loadMemoryAlbums(){
       const option=document.createElement("option");option.value=album.name;option.dataset.albumId=album.id;option.textContent=album.name;select.append(option);
     });
     if(current&&[...select.options].some(option=>option.value===current))select.value=current;
+    else if(locked&&current&&current!=="__new__"){
+      const fallbackOption=document.createElement("option");
+      fallbackOption.value=current;if(currentAlbumIdBefore)fallbackOption.dataset.albumId=currentAlbumIdBefore;fallbackOption.textContent=current;
+      select.append(fallbackOption);select.value=current;
+    }
     else if((result.albums||[]).length)select.value=result.albums[0].name;
     else select.value="__new__";
+    if(locked)select.disabled=true;
     document.getElementById("newMemoryAlbumName").hidden=select.value!=="__new__";
   }catch(error){
     const status=document.getElementById("memoryUploadStatus");
@@ -1015,6 +1026,98 @@ if(memoryComposer)document.body.appendChild(memoryComposer);
 const memoryComposerDialog=memoryComposer.querySelector(".memory-composer-dialog");
 let memoryComposerReturnFocus=null;
 let memoryComposerAlbum=null;
+let pausedUploadForOwnerReview=null;
+function clearMemoryReviewJump(){
+ document.getElementById("jnMemoryOwnerReviewJump")?.remove();
+ document.getElementById("memoryUploadStatus")?.classList.remove("is-review-pending");
+}
+function setMemoryPendingReviewUI(status,message,{allowJump=true,editorStatus=null}={}){
+ clearMemoryReviewJump();
+ status.textContent=message;
+ status.classList.add("is-review-pending");
+ if(allowJump&&window.currentJoyfulnestUser?.role==="owner"&&typeof window.openFamilySettings==="function"){
+  const jump=document.createElement("button");
+  jump.id="jnMemoryOwnerReviewJump";jump.type="button";jump.className="memory-owner-review-jump";
+  jump.textContent=homeText("Open Owner Review","ပိုင်ရှင် စစ်ဆေးရန် ဖွင့်မည်");
+  jump.onclick=()=>{
+   if(editorStatus){window.JoyfulnestPauseUploadForOwnerReview?.("memory");return;}
+   window.JoyfulnestPauseUploadForOwnerReview?.("memory");
+  };
+  const actions=document.getElementById("memoryUploadActions");
+  const shareButton=document.getElementById("uploadMemoryNow");
+  if(!editorStatus&&actions&&shareButton)actions.insertBefore(jump,shareButton);
+  else if(!editorStatus&&actions)actions.append(jump);
+  else status.after(jump);
+ }
+ status.scrollIntoView?.({block:"nearest",behavior:"smooth"});
+}
+window.JoyfulnestPauseUploadForOwnerReview=(source="memory")=>{
+ const who=hubIdentity();
+ if(!who||typeof window.openFamilySettings!=="function")return false;
+ if(source==="living"){
+  pausedUploadForOwnerReview={source:"living",who,locked:!!window.JNHubPhotos?.has?.()};
+  window.openFamilySettings("owner-review");
+  return true;
+ }
+ const albumSelect=document.getElementById("memoryAlbumSelect");
+ const selectedOption=albumSelect?.value&&albumSelect.value!=="__new__"?[...albumSelect.options].find(o=>o.value===albumSelect.value):null;
+ pausedUploadForOwnerReview={
+  source:"memory",
+  who,
+  origin:memoryComposer.dataset.origin||"memories",
+  albumId:memoryComposerAlbum?.id||selectedOption?.dataset?.albumId||null,
+  albumName:memoryComposerAlbum?.name||albumSelect?.value||"",
+  locked:!!window.JNPhotoV2UI?.memory?.locked
+ };
+ memoryComposer.style.removeProperty("transition");
+ memoryComposer.style.removeProperty("opacity");
+ memoryComposer.hidden=true;
+ document.body.classList.remove("memory-composer-open");
+ window.openFamilySettings("owner-review");
+ return true;
+};
+window.JoyfulnestHasPausedUpload=()=>{
+ if(!pausedUploadForOwnerReview)return null;
+ const who=hubIdentity();
+ if(!who||pausedUploadForOwnerReview.who!==who){pausedUploadForOwnerReview=null;return null;}
+ if(pausedUploadForOwnerReview.source==="living"){
+  return window.JNHubPhotos?.has?.()?pausedUploadForOwnerReview:null;
+ }
+ return (memoryDrafts.length>0||window.JNPhotoV2UI?.memory?.locked)?pausedUploadForOwnerReview:null;
+};
+window.JoyfulnestReturnToPendingUpload=()=>{
+ const paused=window.JoyfulnestHasPausedUpload();
+ if(!paused)return false;
+ if(paused.source==="living"){
+  void showFamilyHub();
+  window.JNHubPhotos?.notifyReviewComplete?.();
+  document.getElementById("hubComposeEditor")?.scrollIntoView?.({block:"nearest",behavior:"smooth"});
+  return true;
+ }
+ if(paused.origin==="home"&&window.currentJoyfulnestUser&&typeof showDashboard==="function"){
+  showDashboard(window.currentJoyfulnestUser,true);
+ }else{
+  void showMemories({restore:true});
+ }
+ const reopened=resumeLockedMemoryComposer();
+ if(!reopened){
+  memoryComposer.style.removeProperty("transition");
+  memoryComposer.style.removeProperty("opacity");
+  memoryComposer.hidden=false;
+  document.body.classList.add("memory-composer-open");
+ }
+ clearMemoryReviewJump();
+ const status=document.getElementById("memoryUploadStatus");
+ if(status){
+  status.textContent=homeText(
+   "Owner Review complete. Tap Share memory to publish your approved photos.",
+   "ပိုင်ရှင် စစ်ဆေးမှု ပြီးပါပြီ။ ခွင့်ပြုပြီးသော ဓာတ်ပုံများကို တင်ရန် အမှတ်တရ မျှဝေရန် ကို နှိပ်ပါ။"
+  );
+  status.classList.add("is-review-pending");
+ }
+ document.getElementById("uploadMemoryNow")?.focus?.();
+ return true;
+};
 function setMemoryComposerContext(album){
  const row=memoryComposer.querySelector(".memory-composer-album"), context=document.getElementById("memoryComposerAlbumContext");
  row.hidden=Boolean(album);context.hidden=!album;context.textContent=album?.name||"";
@@ -1023,7 +1126,10 @@ function setMemoryComposerContext(album){
 function resumeLockedMemoryComposer(){
  if(!window.JNPhotoV2UI?.memory.locked)return false;
  memoryComposerReturnFocus=document.activeElement;
+ memoryComposer.style.removeProperty("transition");
+ memoryComposer.style.removeProperty("opacity");
  memoryComposer.hidden=false;document.body.classList.add("memory-composer-open");
+ const select=document.getElementById("memoryAlbumSelect");if(select)select.disabled=true;
  memoryComposerDialog.focus();return true;
 }
 async function openAlbumMemoryComposer(album){
@@ -1035,6 +1141,7 @@ async function openAlbumMemoryComposer(album){
  const select=document.getElementById("memoryAlbumSelect");select.disabled=true;
  const status=document.getElementById("memoryUploadStatus");
  resetMemoryDrafts();
+ clearMemoryReviewJump();
  status.textContent="";
  await loadMemoryAlbums();
  if(memoryComposerAlbum!==album)return;
@@ -1080,6 +1187,7 @@ function openMemoryComposerWithOrigin(origin="memories"){
   memoryComposer.style.removeProperty("opacity");
   memoryComposer.hidden=false;
   document.body.classList.add("memory-composer-open");
+  clearMemoryReviewJump();
   document.getElementById("memoryUploadStatus").textContent="";
   resetMemoryDrafts();
   memoryComposerDialog.focus();
@@ -4288,10 +4396,13 @@ const memoryFileInput=document.getElementById("memoryFileInput");
 let memoryDrafts=[];
 let memoryPhotoSession=null;
 for(const event of ["jn-session-change","jn-session-expired"])window.addEventListener(event,()=>{
+ const who=hubIdentity();
+ if(event==="jn-session-expired"||pausedUploadForOwnerReview?.who!==who)pausedUploadForOwnerReview=null;
  if(!(location.origin==="https://photo-v2.fixture.test"&&window.JN_PHOTO_V2_UI_FIXTURE===true)&&window.JNPhotoV2UI?.mode!=="production")return;
- const who=hubIdentity();if(event==="jn-session-expired"||memoryPhotoSession!==who){memoryPhotoSession=who;resetMemoryDrafts();}
+ if(event==="jn-session-expired"||memoryPhotoSession!==who){memoryPhotoSession=who;resetMemoryDrafts();}
 });
 function resetMemoryDrafts(){
+ clearMemoryReviewJump();
  memoryDrafts=[];memoryFileInput.value="";renderMemoryDrafts();
 }
 function renderMemoryDrafts(){
@@ -4348,6 +4459,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
   const status=editorStatus||document.getElementById("memoryUploadStatus");
   const button=document.getElementById("uploadMemoryNow");
   const albumSelect=document.getElementById("memoryAlbumSelect");
+  clearMemoryReviewJump();
   const albumName=memoryComposerAlbum?.name||lockedAlbumName||(albumSelect.value==="__new__"?document.getElementById("newMemoryAlbumName").value.trim():albumSelect.value);
   if(!files.length){status.textContent=homeText("Please choose one or more photos or videos first.","ဓာတ်ပုံ သို့မဟုတ် ဗီဒီယို အရင်ရွေးပါ။");if(editorStatus)throw new Error(status.textContent);return;}
   if(!albumName){status.textContent=homeText("Please enter a name for your new album.","အယ်လ်ဘမ်အသစ် အမည်ထည့်ပါ။");if(editorStatus)throw new Error(status.textContent);return;}
@@ -4378,10 +4490,12 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
     const wasDisabled=albumSelect.disabled;
     button.disabled=true;albumSelect.disabled=true;status.classList.add("is-uploading");
     const meter=document.createElement("progress");meter.className="memory-transfer-progress";meter.max=files.length;meter.value=0;meter.setAttribute("aria-label",homeText("Photo preparation progress","ပုံပြင်ဆင်မှု တိုးတက်မှု"));status.parentElement.before(meter);
-    const cancel=document.createElement("button");cancel.type="button";cancel.className="auth-secondary";cancel.textContent=homeText("Cancel preparation","ပြင်ဆင်မှု ပယ်ဖျက်ရန်");meter.after(cancel);cancel.onclick=()=>runtime.memory.cancel();
+    const cancel=document.createElement("button");cancel.type="button";cancel.className="memory-composer-secondary-btn";cancel.textContent=homeText("Cancel preparation","ပြင်ဆင်မှု ပယ်ဖျက်ရန်");meter.after(cancel);cancel.onclick=()=>runtime.memory.cancel();
     try{
       await runtime.memory.upload({albumId,drafts:memoryDrafts,onProgress:p=>{if(who!==runtime.identity())return;cancel.disabled=p.phase!=="preparing";if(p.phase==="preparing"){meter.value=p.completed;status.textContent=homeText("Preparing photos…","ဓာတ်ပုံများ ပြင်ဆင်နေပါသည်…");}else{meter.removeAttribute("value");status.textContent=homeText("Saving memories…","အမှတ်တရများ သိမ်းနေပါသည်…");}}});
       if(who!==runtime.identity())return;
+      pausedUploadForOwnerReview=null;
+      clearMemoryReviewJump();
       status.textContent=homeText("Memories saved successfully.","အမှတ်တရများ သိမ်းပြီးပါပြီ။");
       resetMemoryDrafts();settingsNotice(status.textContent);
       if(runtime.mode==="production"){try{await Promise.all([loadApprovedMemories(),loadMemoryAlbums()]);}catch{}if(who!==runtime.identity())return;}
@@ -4393,18 +4507,15 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       }
       if(who===runtime.identity()){
        const isPendingReview=error.code==="photo-owner-review-pending"||(error.code==="photo-owner-review-unavailable"&&!!error.ownerReviewRequestId);
-       status.textContent=error.code==="duplicate-publication-archive"&&Array.isArray(error.duplicateIndices)?homeText("Already saved in your family: photo(s) ","မိသားစုထဲတွင် သိမ်းထားပြီးသော ပုံနံပါတ်များ - ")+error.duplicateIndices.map(i=>i+1).join(", ")+(error.draftUnlockAllowed===true&&!runtime.memory.locked?homeText(". Remove the marked photos and retry.","။ အမှတ်အသားပြထားသော ပုံများကို ဖယ်ပြီး ပြန်တင်နိုင်ပါသည်။"):homeText(". Upload recovery is still pending.","။ တင်ခြင်း ပြန်လည်စစ်ဆေးရန် ကျန်ရှိပါသည်။")):runtime.error(
+       const message=error.code==="duplicate-publication-archive"&&Array.isArray(error.duplicateIndices)?homeText("Already saved in your family: photo(s) ","မိသားစုထဲတွင် သိမ်းထားပြီးသော ပုံနံပါတ်များ - ")+error.duplicateIndices.map(i=>i+1).join(", ")+(error.draftUnlockAllowed===true&&!runtime.memory.locked?homeText(". Remove the marked photos and retry.","။ အမှတ်အသားပြထားသော ပုံများကို ဖယ်ပြီး ပြန်တင်နိုင်ပါသည်။"):homeText(". Upload recovery is still pending.","။ တင်ခြင်း ပြန်လည်စစ်ဆေးရန် ကျန်ရှိပါသည်။")):runtime.error(
         isPendingReview?"photo-owner-review-pending":error.code,
         homeText
        );
-       document.getElementById("jnMemoryOwnerReviewJump")?.remove();
-       if(isPendingReview&&window.currentJoyfulnestUser?.role==="owner"&&typeof window.openFamilySettings==="function"){
-        const jump=document.createElement("button");
-        jump.id="jnMemoryOwnerReviewJump";jump.type="button";jump.className="auth-secondary";
-        jump.style.cssText="margin-left:8px;min-height:36px;padding:4px 12px;font-size:12px;";
-        jump.textContent=homeText("Open Owner Review","ပိုင်ရှင် စစ်ဆေးရန် ဖွင့်မည်");
-        jump.onclick=()=>window.openFamilySettings("owner-review");
-        status.after(jump);
+       if(isPendingReview){
+        setMemoryPendingReviewUI(status,message,{allowJump:true,editorStatus});
+       }else{
+        clearMemoryReviewJump();
+        status.textContent=message;
        }
        if(editorStatus)throw Error(status.textContent);
       }
@@ -4420,7 +4531,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
   button.disabled=true;
   const meter=document.createElement("progress");meter.className="memory-transfer-progress";meter.max=100;meter.value=0;meter.setAttribute("aria-label","Upload transfer progress");status.parentElement.before(meter);Object.assign(meter.style,{display:"block",width:"100%",maxWidth:"100%"});status.classList.add("is-uploading");
   const batchId=crypto.randomUUID();
-  let uploaded=0,failed=0,completed=0,driveBlocked=false;
+  let uploaded=0,failed=0,completed=0,pendingReviewCount=0,driveBlocked=false;
   const errors=[],progress=files.map(()=>0);
   const transferSizes=files.map(file=>file.size);
   let totalBytes=transferSizes.reduce((sum,size)=>sum+size,0);
@@ -4477,7 +4588,8 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
         if(file.size>16*1024*1024)throw new Error(startError.message||"Could not start a large-file Drive upload.");
         const thumbnail=await thumbnailPromise;
         const viewerImage=await viewerPromise;
-        await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail,viewerImage,stories[index],batchId);
+        const workerRes=await uploadMemoryViaWorker(file,albumName,captions[index],thumbnail,viewerImage,stories[index],batchId);
+        if(workerRes?.visibleInGallery===false||["manual_review","pending_review"].includes(workerRes?.moderationStatus))pendingReviewCount++;
         progress[index]=file.size;
         uploaded++;
         return;
@@ -4493,7 +4605,8 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       }
       const thumbnail=await thumbnailPromise;
       const viewerImage=await viewerPromise;
-      await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail,viewerImage,stories[index],batchId);
+      const finalizeRes=await finalizeDriveUpload(uploadSession.sessionId,driveFileId,thumbnail,viewerImage,stories[index],batchId);
+      if(finalizeRes?.visibleInGallery===false||["manual_review","pending_review"].includes(finalizeRes?.moderationStatus))pendingReviewCount++;
       progress[index]=file.size;
       uploaded++;
     }catch(error){
@@ -4559,7 +4672,16 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       document.getElementById("newMemoryAlbumName").hidden=true;
     }
     if(!failed)meter.value=100;
-    if(uploaded>0&&failed===0){
+    if(uploaded>0&&failed===0&&pendingReviewCount>0){
+      resetMemoryDrafts();
+      const reviewMsg=homeText(
+        "Uploaded photos are awaiting Owner Review before appearing in the album.",
+        "တင်ထားသော ဓာတ်ပုံများသည် အယ်လ်ဘမ်တွင် မပေါ်မီ မိသားစုပိုင်ရှင်၏ စစ်ဆေးမှုကို စောင့်ဆိုင်းနေပါသည်။"
+      );
+      setMemoryPendingReviewUI(status,reviewMsg,{allowJump:true,editorStatus});
+      settingsNotice(reviewMsg);
+    }else if(uploaded>0&&failed===0){
+      pausedUploadForOwnerReview=null;
       settingsNotice(homeText("Memories saved successfully.","အမှတ်တရများ သိမ်းပြီးပါပြီ။"));
       resetMemoryDrafts();
       if(!editorStatus){button.disabled=false;closeMemoryComposer();}

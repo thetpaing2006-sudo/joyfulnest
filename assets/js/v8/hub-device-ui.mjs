@@ -51,10 +51,14 @@ let pendingReviewLink=null;
 function syncPendingReviewLink(show){
  pendingReviewLink?.remove();pendingReviewLink=null;
  if(!show||window.currentJoyfulnestUser?.role!=='owner'||typeof window.openFamilySettings!=='function')return;
- const b=E('button','auth-secondary jn8-owner-review-jump',localized('Open Owner Review','ပိုင်ရှင် စစ်ဆေးရန် ဖွင့်မည်'));
- b.type='button';b.style.cssText='margin-left:8px;min-height:36px;padding:4px 12px;font-size:12px;';
- b.onclick=()=>window.openFamilySettings('owner-review');
+ const b=E('button','jn8-owner-review-jump',localized('Open Owner Review','ပိုင်ရှင် စစ်ဆေးရန် ဖွင့်မည်'));
+ b.type='button';
+ b.onclick=()=>{if(typeof window.JoyfulnestPauseUploadForOwnerReview==='function')window.JoyfulnestPauseUploadForOwnerReview('living');else window.openFamilySettings('owner-review');};
  notice?.after(b);pendingReviewLink=b;
+}
+function notifyReviewComplete(){
+ syncPendingReviewLink(false);
+ if(notice)notice.textContent=localized('Owner Review complete. Tap Post to publish your approved photos.','ပိုင်ရှင် စစ်ဆေးမှု ပြီးပါပြီ။ ခွင့်ပြုပြီးသော ဓာတ်ပုံများကို တင်ရန် Post ကို နှိပ်ပါ။');
 }
 function draw(items=queue?.snapshot()||[]){if(!host)return;
  const activeIds=new Set(items.map(p=>p.id));
@@ -289,7 +293,7 @@ function render(post){if(!Array.isArray(post.photos)||!post.photos.length)return
  }
  return grid;
 }
-window.JNHubPhotos={refresh,has,ready,publish,reset,render};
+window.JNHubPhotos={refresh,has,ready,publish,reset,render,notifyReviewComplete};
 if(galleryRuntime){
  for(const event of ['jn-session-change','jn-session-expired','pagehide'])window.addEventListener(event,()=>{if(event!=='jn-session-change'||owner!==identity()){++refreshSequence;reset(true);queue?.dispose();queue=null;v2=fixtureV2;owner=null;enabled=false;if(host)host.hidden=true;for(const r of [...liveCards])r.cleanup();}});
 }

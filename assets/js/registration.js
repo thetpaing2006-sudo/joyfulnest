@@ -433,8 +433,18 @@ async function renderOwnerReview(tab){
 
   ownerReviewPreview=preview;
 
-  for(const review of requests){
-   const item=E("div","family-setting-card");
+  const hasPaused=typeof window.JoyfulnestHasPausedUpload==="function"&&window.JoyfulnestHasPausedUpload();
+  if(hasPaused&&typeof window.JoyfulnestReturnToPendingUpload==="function"){
+   const back=E("button","jn-owner-review-return",
+    T("Return to upload & publish","ဓာတ်ပုံတင်ရန် ပြန်သွားမည်"));
+   back.type="button";
+   back.onclick=()=>{if(active())window.JoyfulnestReturnToPendingUpload();};
+   list.append(back);
+  }
+
+  for(let idx=0;idx<requests.length;idx++){
+   const review=requests[idx];
+   const item=E("div","family-setting-card jn-owner-review-item");
    const title=E("strong","",T(
     "Photo awaiting review",
     "စစ်ဆေးရန် စောင့်ဆိုင်းနေသော ဓာတ်ပုံ"
@@ -444,15 +454,79 @@ async function renderOwnerReview(tab){
      ?T("Living Room","ဧည့်ခန်း")
      :T("Family memories","မိသားစုအမှတ်တရများ")
    );
-   const previewButton=E("button","auth-secondary",
+   const previewButton=E("button","jn-owner-review-btn",
     T("Preview","ကြိုတင်ကြည့်ရန်"));
    previewButton.type="button";
    previewButton.onclick=()=>{
     if(active())void preview.open(review.requestId);
    };
-   item.append(title,destination,previewButton);
+   item.append(title,destination);
+   if(requests.length>1){
+    item.append(E("small","",(idx+1)+" / "+requests.length));
+   }
+   item.append(previewButton);
    list.append(item);
   }
+
+  // Non-blocking legacy album upload review queue (for Standard Families / legacy uploads).
+  try{
+   const legacyRes=await fetch("/api/memories/moderation",{credentials:"same-origin",cache:"no-store"});
+   if(legacyRes.ok&&active()){
+    const legacyData=await legacyRes.json().catch(()=>({}));
+    const legacyItems=Array.isArray(legacyData.items)?legacyData.items:[];
+    if(legacyItems.length>0&&active()){
+     const section=E("div","jn-legacy-owner-review-section");
+     section.append(E("h4","",T("Album uploads awaiting review","အယ်လ်ဘမ် ဓာတ်ပုံ စစ်ဆေးရန်")));
+     const legacyStatus=E("p","",T("Pending album items: ","စစ်ဆေးရန် အယ်လ်ဘမ်ပုံ: ")+legacyItems.length);
+     legacyStatus.setAttribute("role","status");
+     section.append(legacyStatus);
+     for(const legacy of legacyItems){
+      const row=E("div","family-setting-card jn-owner-review-item");
+      const name=E("strong","",legacy.caption||legacy.fileName||T("Uploaded memory","တင်ထားသော အမှတ်တရ"));
+      const actions=E("div","jn-legacy-review-actions");
+      if(legacy.mediaType==="image"){
+       const thumb=E("img","jn-legacy-review-thumb");
+       thumb.src="/api/memories/"+encodeURIComponent(legacy.id)+"/thumbnail";
+       thumb.alt=legacy.caption||legacy.fileName||"";
+       thumb.loading="lazy";
+       thumb.onerror=()=>{thumb.hidden=true;};
+       row.append(thumb);
+      }
+      const decideLegacy=async(decision,btnA,btnB)=>{
+       if(!active())return;
+       btnA.disabled=true;btnB.disabled=true;
+       try{
+        const resp=await fetch("/api/memories/"+encodeURIComponent(legacy.id)+"/review",{
+         method:"PATCH",credentials:"same-origin",
+         headers:{"Content-Type":"application/json"},
+         body:JSON.stringify({decision})
+        });
+        if(!resp.ok)throw Error("review-failed");
+        if(active()){
+         if(typeof window.loadApprovedMemories==="function")void window.loadApprovedMemories();
+         void renderOwnerReview("owner-review");
+        }
+       }catch{
+        if(active()){
+         legacyStatus.textContent=T("Could not save review decision. Please retry.","စစ်ဆေးမှု ရလဒ် သိမ်း၍မရပါ။ ပြန်စမ်းပါ။");
+         btnA.disabled=false;btnB.disabled=false;
+        }
+       }
+      };
+      const approveBtn=E("button","jn-legacy-review-approve",T("Approve","ခွင့်ပြုရန်"));
+      approveBtn.type="button";
+      const rejectBtn=E("button","jn-owner-review-btn",T("Reject","ငြင်းပယ်ရန်"));
+      rejectBtn.type="button";
+      approveBtn.onclick=()=>void decideLegacy("approved",approveBtn,rejectBtn);
+      rejectBtn.onclick=()=>void decideLegacy("rejected",approveBtn,rejectBtn);
+      actions.append(approveBtn,rejectBtn);
+      row.append(name,actions);
+      section.append(row);
+     }
+     list.append(section);
+    }
+   }
+  }catch{}
  }catch{
   if(active())status.textContent=T(
    "Owner Review is unavailable. Please retry.",

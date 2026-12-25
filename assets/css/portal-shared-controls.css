@@ -401,8 +401,11 @@ html:root body #memoryUploadNote #memorySelectedPreview .memory-selected-item{gr
 html:root body #memoryUploadNote #memorySelectedPreview .memory-draft-add{display:flex!important;align-items:center!important;justify-content:center!important;aspect-ratio:auto!important;white-space:normal;text-align:center;line-height:1.6!important}
 html:root body #memoryUploadNote :is(button,select,input,textarea),html:root body .memory-photo-info-dialog :is(button,textarea){font-family:var(--jn-type-ui,inherit)!important;line-height:1.6!important;font-size:14px!important}
 html:root body #memoryUploadNote .memory-share-button{display:inline-flex!important;align-items:center;justify-content:center;min-height:44px!important}
-html:root body #memoryUploadNote #memoryUploadStatus:empty{display:none}
-html:root body #memoryUploadNote .memory-composer-footer{gap:12px}
+html:root body #memoryUploadNote #memoryUploadStatus:empty{display:none!important}
+html:root body #memoryUploadNote .memory-composer-footer{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:12px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important}
+html:root body #memoryUploadNote #memoryUploadStatus{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;flex:none!important;margin:0!important;white-space:normal!important;word-break:normal!important;overflow-wrap:break-word!important;line-height:1.7!important;text-align:start!important;box-sizing:border-box!important}
+html:root body #memoryUploadNote .memory-composer-actions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-end!important;gap:10px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important}
+html:root body #memoryUploadNote .memory-composer-actions>button{width:auto!important;flex:0 1 auto!important;max-width:100%!important;min-height:44px!important;white-space:normal!important;text-align:center!important;line-height:1.5!important}
 @media(min-width:760px){html:root body #memoryUploadNote #memorySelectedPreview:not(.is-empty){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 
 /* A single modal scroll surface: no sticky footer or nested media scroller can cover a tile. */
@@ -411,7 +414,7 @@ html:root body #memoryUploadNote .memory-composer-dialog>*{flex:0 0 auto!importa
 html:root body #memoryUploadNote :is(.memory-composer-heading,.memory-composer-footer){position:static!important;inset:auto!important;z-index:auto!important}
 html:root body #memoryUploadNote #memorySelectedPreview{max-height:none!important;min-height:0!important;overflow:visible!important;padding-bottom:8px!important}
 html:root body #memoryUploadNote .memory-composer-footer{margin-top:0!important;padding-bottom:max(8px,env(safe-area-inset-bottom))!important}
-@media(max-width:640px){html:root body #memoryUploadNote .memory-composer-dialog{height:auto!important;max-height:100dvh!important;padding-bottom:max(16px,env(safe-area-inset-bottom))!important}}
+@media(max-width:640px){html:root body #memoryUploadNote .memory-composer-dialog{height:auto!important;max-height:100dvh!important;padding-bottom:max(16px,env(safe-area-inset-bottom))!important}html:root body #memoryUploadNote .memory-composer-actions{flex-direction:column!important;align-items:stretch!important}html:root body #memoryUploadNote .memory-composer-actions>button{width:100%!important}}
 
 html:root body .page-shell #dashboard #jnHomeHeaderGroup>.dashboard-top-controls .jn-notification-launch[data-unread="0"]::after{content:none!important;display:none!important}
 

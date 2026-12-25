@@ -1314,11 +1314,13 @@ html:root body .memory-composer-dialog .memory-draft-info{
   color:var(--jn-u-ink)!important;background:transparent!important;
 }
 html:root body .memory-composer-dialog .memory-dropzone-icon{color:var(--jn-u-gold)!important}
+html:root body :is(.memory-composer-dialog,.memory-album-editor) .memory-dropzone[hidden]{display:none!important}
 html:root body :is(.memory-composer-dialog,.memory-album-editor) .memory-choose-button,
 html:root body .memory-composer-dialog :is(#uploadMemoryNow,.memory-share-button),
 html:root body .memory-album-editor :is(.memory-album-editor-save,button[type="submit"]),
 html:root body .memory-photo-info-dialog .memory-info-save,
 html:root body :is(#roomDialog,dialog[open]) .room-primary{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
   background:var(--jn-u-cta-bg)!important;
   border:1px solid var(--jn-u-cta-border)!important;
   color:var(--jn-u-ink)!important;border-radius:999px!important;
@@ -1595,4 +1597,210 @@ html:root body .page-shell #familyHubPage #hubComposeEditor #hubPostDraft{
 }
 html:root body :is(#loginPage,#familyHubPage,#familyRoomPage,#familySettingsPage,.memory-composer-dialog,.memory-album-editor,.memory-photo-info-dialog,#roomDialog) :is(input,textarea)::placeholder{
   font-size:13px!important;
+}
+
+/* Upload modal review status banner & separated action controls */
+html:root body #memoryUploadNote .memory-composer-footer{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:12px!important;
+  width:100%!important;
+  min-width:0!important;
+  padding-top:12px!important;
+  border-top:1px solid var(--jn-u-line)!important;
+  box-sizing:border-box!important;
+}
+html:root body #memoryUploadNote #memoryUploadStatus{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  flex:none!important;
+  margin:0!important;
+  font-size:13.5px!important;
+  line-height:1.72!important;
+  white-space:normal!important;
+  word-break:normal!important;
+  overflow-wrap:break-word!important;
+  text-align:start!important;
+  box-sizing:border-box!important;
+}
+html:root body #memoryUploadNote #memoryUploadStatus:empty{
+  display:none!important;
+}
+html:root body #memoryUploadNote #memoryUploadStatus.is-review-pending{
+  background:var(--jn-u-glass-soft)!important;
+  border:1px solid color-mix(in srgb,var(--jn-u-gold) 48%,var(--jn-u-line))!important;
+  border-radius:14px!important;
+  padding:12px 14px!important;
+  color:var(--jn-u-ink)!important;
+}
+html:root body #memoryUploadNote .memory-composer-actions{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:10px!important;
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+html:root body #memoryUploadNote .memory-composer-actions>button{
+  width:auto!important;
+  flex:0 1 auto!important;
+  max-width:100%!important;
+  min-height:44px!important;
+  padding:8px 18px!important;
+  border-radius:999px!important;
+  font-size:13.5px!important;
+  line-height:1.5!important;
+  white-space:normal!important;
+  text-align:center!important;
+  box-sizing:border-box!important;
+}
+html:root body #memoryUploadNote .memory-composer-actions>.memory-owner-review-jump,
+html:root body #memoryUploadNote .memory-composer-secondary-btn,
+html:root body .jn8-owner-review-jump,
+html:root body #jnOwnerReviewCard .jn-owner-review-btn,
+html:root body dialog.jn-owner-review-preview .jn-owner-review-btn{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:6px!important;
+  width:auto!important;
+  min-height:40px!important;
+  padding:8px 16px!important;
+  border-radius:999px!important;
+  background:var(--jn-u-glass-soft)!important;
+  border:1px solid var(--jn-u-line)!important;
+  color:var(--jn-u-ink)!important;
+  font-family:var(--jn-u-sans)!important;
+  font-size:13px!important;
+  font-weight:500!important;
+  line-height:1.5!important;
+  white-space:normal!important;
+  text-align:center!important;
+  cursor:pointer!important;
+  box-shadow:none!important;
+}
+html:root body .jn8-owner-review-jump{
+  margin-top:8px!important;
+  min-height:38px!important;
+}
+html:lang(my) body :is(#memoryUploadNote .memory-composer-actions>button,.jn8-owner-review-jump,#jnOwnerReviewCard :is(button,p,strong,small),dialog.jn-owner-review-preview :is(button,p)){
+  font-family:var(--jn-u-mm)!important;
+  line-height:1.62!important;
+}
+html:root body #memoryUploadNote .memory-composer-secondary-btn{
+  align-self:flex-start!important;
+  margin:0!important;
+}
+html:root body #jnOwnerReviewCard .jn-owner-review-return,
+html:root body dialog.jn-owner-review-preview .jn-owner-review-approve,
+html:root body #jnOwnerReviewCard .jn-legacy-review-approve{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:auto!important;
+  min-height:42px!important;
+  padding:8px 18px!important;
+  border-radius:999px!important;
+  background:var(--jn-u-cta-bg)!important;
+  border:1px solid var(--jn-u-cta-border)!important;
+  color:var(--jn-u-ink)!important;
+  font-size:13px!important;
+  font-weight:500!important;
+  line-height:1.5!important;
+  white-space:normal!important;
+  cursor:pointer!important;
+}
+html:root body #jnOwnerReviewCard .jn-owner-review-return{
+  margin:10px 0!important;
+}
+html:root body #jnOwnerReviewCard .jn-owner-review-item{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  gap:8px!important;
+  margin-top:12px!important;
+  padding:14px 16px!important;
+  border-radius:16px!important;
+  background:var(--jn-u-glass-soft)!important;
+  border:1px solid var(--jn-u-line)!important;
+  box-sizing:border-box!important;
+  min-width:0!important;
+}
+html:root body #jnOwnerReviewCard .jn-owner-review-item p,
+html:root body #jnOwnerReviewCard .jn-owner-review-item small{
+  margin:0!important;
+  color:var(--jn-u-muted)!important;
+  font-size:12.5px!important;
+}
+html:root body #jnOwnerReviewCard .jn-legacy-owner-review-section{
+  margin-top:20px!important;
+  padding-top:16px!important;
+  border-top:1px solid var(--jn-u-line)!important;
+}
+html:root body #jnOwnerReviewCard .jn-legacy-owner-review-section h4{
+  margin:0 0 6px!important;
+  font-size:15px!important;
+  color:var(--jn-u-ink)!important;
+}
+html:root body #jnOwnerReviewCard .jn-legacy-review-thumb{
+  width:96px!important;
+  height:96px!important;
+  object-fit:cover!important;
+  border-radius:12px!important;
+  border:1px solid var(--jn-u-line)!important;
+}
+html:root body #jnOwnerReviewCard .jn-legacy-review-actions{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  gap:8px!important;
+}
+html:root body dialog.jn-owner-review-preview[open]{
+  width:min(560px,calc(100vw - 24px))!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  padding:18px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:12px!important;
+  align-items:stretch!important;
+}
+html:root body dialog.jn-owner-review-preview[open]>button{
+  align-self:flex-end!important;
+}
+html:root body dialog.jn-owner-review-preview[open] img{
+  align-self:center!important;
+  border-radius:14px!important;
+  max-width:100%!important;
+}
+html:root body dialog.jn-owner-review-preview[open] .jn-owner-review-actions{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:10px!important;
+  width:100%!important;
+}
+html:root body dialog.jn-owner-review-preview[open] .jn-owner-review-actions>button{
+  width:auto!important;
+  flex:0 1 auto!important;
+  min-height:42px!important;
+}
+html:root body dialog.jn-owner-review-preview[open] .jn-owner-review-actions[hidden]{
+  display:none!important;
+}
+@media(max-width:640px){
+  html:root body #memoryUploadNote .memory-composer-actions{
+    flex-direction:column!important;
+    align-items:stretch!important;
+  }
+  html:root body #memoryUploadNote .memory-composer-actions>button,
+  html:root body dialog.jn-owner-review-preview .jn-owner-review-actions>button{
+    width:100%!important;
+  }
 }

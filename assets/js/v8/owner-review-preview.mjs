@@ -61,7 +61,7 @@ export function createOwnerReviewPreview({
 
   const button=document.createElement('button');
   button.type='button';
-  button.className='auth-secondary';
+  button.className='jn-owner-review-btn';
   button.textContent=translate('Close','ပိတ်ရန်');
 
   const status=document.createElement('p');
@@ -85,13 +85,13 @@ export function createOwnerReviewPreview({
 
   const approve=document.createElement('button');
   approve.type='button';
-  approve.className='auth-secondary';
+  approve.className='jn-owner-review-approve';
   approve.textContent=translate('Approve','ခွင့်ပြုရန်');
   approve.disabled=true;
 
   const reject=document.createElement('button');
   reject.type='button';
-  reject.className='auth-secondary';
+  reject.className='jn-owner-review-btn';
   reject.textContent=translate('Reject','ငြင်းပယ်ရန်');
   reject.disabled=true;
 
