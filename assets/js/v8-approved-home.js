@@ -99,8 +99,13 @@ function requestPosts(){
   if(seq!==postRequest||key!==identity()||!eligible())return;
   data.notes=posts.filter(p=>!p.memoryId&&!p.memoryType&&!(p.photos||[]).length&&String(p.body||"").trim()).slice(0,12).map(p=>({id:p.id,name:p.authorName,text:p.body,time:p.createdAt?new Date(p.createdAt).toLocaleDateString():""}));data.notesStatus="ready";
   data.posts=posts.slice(0,3).map(p=>{
-   const photo=p.photos?.[0],photoId=photo?.id||photo?.photoId,base="/api/family/hub/post-media?postId="+encodeURIComponent(p.id);
-   return {id:p.id,name:p.authorName,text:p.body,time:p.createdAt?new Date(p.createdAt).toLocaleDateString():"",photo:p.memoryType==="image"||photoId?base+(photoId?"&photoId="+encodeURIComponent(photoId):""):null};
+   const photo=p.photos?.[0],photoId=photo?.id||photo?.photoId;
+   const photoUrl=photo?.version===2&&photoId
+    ?"/api/family/photo-v2/media?scope=post&scopeId="+encodeURIComponent(p.id)+"&photoId="+encodeURIComponent(photoId)+"&kind=thumbnail"
+    :(p.memoryType==="image"||photoId
+     ?"/api/family/hub/post-media?postId="+encodeURIComponent(p.id)+(photoId?"&photoId="+encodeURIComponent(photoId):"")
+     :null);
+   return {id:p.id,name:p.authorName,text:p.body,time:p.createdAt?new Date(p.createdAt).toLocaleDateString():"",photo:photoUrl};
   });data.postsStatus="ready";enqueue();
  }).catch(()=>{if(seq===postRequest&&key===identity()){data.notesStatus="unavailable";data.postsStatus="unavailable";enqueue()}});
 }

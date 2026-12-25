@@ -1,4 +1,4 @@
-import {handleFamilyBetaAdmin,familyFeedAllowed,feedDenied} from "./family-beta-access.mjs";
+import {handleFamilyBetaAdmin,familyFeedAllowed,feedDenied,uatModerationSkipped} from "./family-beta-access.mjs";
 import {handlePhotoV2RecoveryReview} from "./photo-v2-recovery-review-runtime.mjs";
 import { moderatePhotoV2 } from "./photo-v2-moderation-policy.mjs";
 import { moderateImageOpenAI } from "./openai-moderation.mjs";
@@ -1007,12 +1007,17 @@ async function handleMemoryUpload(request, env, session, ctx) {
   let moderationStatus = "manual_review";
   let moderationReason = "Automated video moderation is unavailable; Owner review is required.";
   if (mediaType === "image") {
-    if (!env.OPENAI_API_KEY) return json({error:"OpenAI moderation is not configured; the file remains unpublished."},503);
-    const decision = await moderateImageOpenAI(env.OPENAI_API_KEY,"data:"+mimeType+";base64,"+bytesToBase64(sourceBytes),fetch,moderationPolicyOptions(env));
-    if (decision.status === "unavailable") return json({error:"Automated moderation is unavailable; the file remains unpublished."},503);
-    if (decision.status === "blocked") return json({error:"This image cannot be uploaded.",moderationStatus:"rejected"},422);
-    moderationStatus = decision.status === "approved" ? "approved" : "manual_review";
-    moderationReason = decision.status === "approved" ? "OpenAI moderation passed; family-safe content." : "OpenAI moderation requires Owner review.";
+    if (await uatModerationSkipped(env, session.family_id)) {
+      moderationStatus = "approved";
+      moderationReason = "UAT family moderation skipped (Advanced Sharing enabled).";
+    } else {
+      if (!env.OPENAI_API_KEY) return json({error:"OpenAI moderation is not configured; the file remains unpublished."},503);
+      const decision = await moderateImageOpenAI(env.OPENAI_API_KEY,"data:"+mimeType+";base64,"+bytesToBase64(sourceBytes),fetch,moderationPolicyOptions(env));
+      if (decision.status === "unavailable") return json({error:"Automated moderation is unavailable; the file remains unpublished."},503);
+      if (decision.status === "blocked") return json({error:"This image cannot be uploaded.",moderationStatus:"rejected"},422);
+      moderationStatus = decision.status === "approved" ? "approved" : "manual_review";
+      moderationReason = decision.status === "approved" ? "OpenAI moderation passed; family-safe content." : "OpenAI moderation requires Owner review.";
+    }
   }
   const originalUpload = async () => {
     const uploadForm = new FormData();
@@ -1083,7 +1088,8 @@ async function handleMemoryUpload(request, env, session, ctx) {
 
 // Stage only: same moderation criteria as the existing Memory workflow.
 function moderationPolicyOptions(env){return {policyMode:env.MODERATION_POLICY_MODE,minConfidence:env.UAT_CONFIDENCE_THRESHOLD,minSafeProbability:env.UAT_SAFE_PROBABILITY_THRESHOLD};}
-async function approveHubDevicePhoto(env,bytes,mime="image/webp"){
+async function approveHubDevicePhoto(env,bytes,mime="image/webp",familyId=null){
+ if(familyId&&await uatModerationSkipped(env,familyId))return {approved:true,status:"approved",reason:null};
  if(!env.OPENAI_API_KEY)return {approved:false,status:"unavailable",reason:"moderation-unavailable"};
  try{
   const dataUrl="data:"+mime+";base64,"+bytesToBase64(bytes);
@@ -1105,6 +1111,12 @@ async function handleModerateMemory(request, env, session, mediaId) {
     await env.DB.prepare("UPDATE family_media SET moderation_status='manual_review', moderation_reason=?, updated_at=? WHERE id=? AND family_id=? AND moderation_status NOT IN ('approved','rejected','blocked')")
       .bind(reason, new Date().toISOString(), mediaId, session.family_id).run();
     return json({ok:true,mediaId,moderationStatus:"manual_review",visibleInGallery:false,reason},202);
+  }
+  if (media.media_type === "image" && await uatModerationSkipped(env, session.family_id)) {
+    const reason = "UAT family moderation skipped (Advanced Sharing enabled).";
+    await env.DB.prepare("UPDATE family_media SET moderation_status='approved', moderation_reason=?, updated_at=? WHERE id=? AND family_id=?")
+      .bind(reason, new Date().toISOString(), mediaId, session.family_id).run();
+    return json({ ok: true, mediaId, moderationStatus: "approved", visibleInGallery: true });
   }
   if (!env.OPENAI_API_KEY || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TOKEN_ENCRYPTION_KEY) {
     return json({ error: "OpenAI moderation or Google Drive is not configured. The file remains hidden.", moderationStatus: media.moderation_status }, 503);
@@ -2758,7 +2770,7 @@ export default {
       if(url.pathname.startsWith("/api/family/hub/device/")){
         if(!deviceStageConfigured(env,request))return json({error:"Device photo pilot unavailable."},404);
         const session=await getSession(request,env);
-        const response=await handleDeviceStage(request,env,session,{getConnection:getDriveConnection,getToken:getDriveAccessToken,request:budgetedDriveFetch,checkCapacity:uploadStorageGuard,approvePhoto:bytes=>approveHubDevicePhoto(env,bytes)});
+        const response=await handleDeviceStage(request,env,session,{getConnection:getDriveConnection,getToken:getDriveAccessToken,request:budgetedDriveFetch,checkCapacity:uploadStorageGuard,approvePhoto:bytes=>approveHubDevicePhoto(env,bytes,"image/webp",session?.family_id)});
         if(url.pathname.endsWith("/publish")&&response.status===201)ctx.waitUntil(dispatchEvents(env.DB,20,(ids,signals)=>notifyDeliveredEvents(env,ids,signals)).catch(()=>console.warn("Event dispatch deferred")));
         return response;
       }

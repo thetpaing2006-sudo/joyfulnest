@@ -112,5 +112,30 @@ window.JN726Compress=async (file,profileName='living')=>{
  if(!Object.hasOwn(PHOTO_PROFILES,profileName))
   throw Error('Unknown photo profile');
  const profile=PHOTO_PROFILES[profileName];
-const bitmap=await decodePhoto(file);try{if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>80000000)throw Error('Image dimensions');const canvas=document.createElement('canvas');let scale=Math.min(1,profile.maxEdge/Math.max(bitmap.width,bitmap.height));for(let step=0;step<8;step++){canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);for(const quality of [.82,.76,.68,.60]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(!blob||blob.type!=='image/webp')throw Error('WebP unavailable');if(blob.size<=profile.targetBytes||(quality===.60&&blob.size<=profile.maxBytes)){return clean(await blob.arrayBuffer());}}scale*=.8;}throw Error('Size limit');}finally{bitmap.close();}};
+ const bitmap=await decodePhoto(file);
+ const canvas=document.createElement('canvas');
+ try{
+  if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>80000000)throw Error('Image dimensions');
+  let scale=Math.min(1,profile.maxEdge/Math.max(bitmap.width,bitmap.height));
+  for(let step=0;step<8;step++){
+   canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+   canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   const ctx=canvas.getContext('2d');
+   ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   for(const quality of [.82,.76,.68,.60]){
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));
+    if(!blob||blob.type!=='image/webp')throw Error('WebP unavailable');
+    if(blob.size<=profile.targetBytes||(quality===.60&&blob.size<=profile.maxBytes)){
+     return clean(await blob.arrayBuffer());
+    }
+   }
+   scale*=.8;
+  }
+  throw Error('Size limit');
+ }finally{
+  canvas.width=canvas.height=1;
+  bitmap.close();
+ }
+};
+window.JN_V8_MEMORY_COMPRESSION_READY=true;
 })();

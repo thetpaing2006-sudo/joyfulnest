@@ -6,6 +6,14 @@ export async function familyBetaEnabled(env,id){
  const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform' AND family_id IS NULL").bind(key(id)).first();
  return row?.value_json==='true';
 }
+// Pre-release UAT switch: skip automated image moderation only when the
+// Worker env flag is explicitly "true" and Global Admin has enabled Advanced
+// Sharing for this family. Set UAT_SKIP_MODERATION_FOR_BETA_FAMILIES="false"
+// before Public Release to restore full moderation for all families.
+export async function uatModerationSkipped(env, familyId) {
+ if (env?.UAT_SKIP_MODERATION_FOR_BETA_FAMILIES !== 'true') return false;
+ try { return await familyBetaEnabled(env, familyId); } catch { return false; }
+}
 // Central policy for the family feed. Primary-family roles are never affected.
 // A guest (including a connected family) needs the Global Admin switch; a
 // failed lookup denies access. Shared albums do not use this policy.

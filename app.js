@@ -599,7 +599,7 @@ let productionPhotoUILoad=null;
 async function ensureProductionPhotoUI(){
  if(location.origin!=="https://joyfulnest.life"||!["owner","family_admin","parent","child"].includes(window.currentJoyfulnestUser?.role))return null;
  if(window.JNPhotoV2UI?.mode==="production")return window.JNPhotoV2UI;
- productionPhotoUILoad||=import("/assets/js/v8/hub-device-ui.mjs?v=08h887-7m-diag1").catch(()=>{productionPhotoUILoad=null;});
+ productionPhotoUILoad||=import("/assets/js/v8/hub-device-ui.mjs?v=jn-hotfix-20261225").catch(()=>{productionPhotoUILoad=null;});
  await productionPhotoUILoad;
  return window.JNPhotoV2UI?.mode==="production"?window.JNPhotoV2UI:null;
 }
@@ -864,7 +864,7 @@ function mountMemoryConversation(record, host){
  const d=document.createElement("section");d.className="jn-memory-inline";
  const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
  const title=el("h2",homeText("Memory conversation","အမှတ်တရ စကားဝိုင်း")),close=el("button",homeText("Close","ပိတ်ရန်")),heart=el("button","♡"),list=el("section"),form=el("form"),input=el("textarea"),send=el("button",homeText("Comment","မှတ်ချက်ပေးရန်")),reply=el("p"),status=el("p");close.type=heart.type="button";send.type="submit";input.maxLength=2000;input.required=true;input.placeholder=homeText("Write a comment…","မှတ်ချက် ရေးရန်…");let parentId=null;const clear=el("button",homeText("Cancel reply","ပြန်စာ ပယ်ဖျက်ရန်"));clear.type="button";clear.hidden=true;clear.onclick=()=>{parentId=null;reply.textContent="";clear.hidden=true};form.append(reply,clear,input,send);d.append(title,heart,list,form,status);host.append(d);heart.disabled=send.disabled=true;
- list.className="jn-comment-scroll";list.tabIndex=0;const path="/family/memory-interactions/"+encodeURIComponent(record.id);let busy=false,mine=false,disposed=false,loading=false,pending=false,last="";async function load(){if(disposed)return;if(loading){pending=true;return;}loading=true;try{const data=await window.JoyfulnestAPI.request(path,{cache:"no-store"});if(disposed||!d.isConnected)return;mine=data.mine;heart.textContent=(mine?"♥":"♡")+" "+data.count;heart.disabled=!data.canReact;form.hidden=!data.canComment;const signature=JSON.stringify(data.comments);if(signature===last)return;last=signature;const scroll=list.scrollTop;list.replaceChildren();const names=new Map(data.comments.map(c=>[c.id,c.authorName]));for(const c of data.comments){const item=el("article");item.className="jn-memory-comment";const author=el("strong",c.authorName),body=el("p",c.body);item.append(author);if(c.parentId)item.append(el("small",homeText("Reply to ","ပြန်စာ — ")+(names.get(c.parentId)||homeText("earlier comment","အရင်မှတ်ချက်"))));item.append(body);if(data.canComment){const b=el("button",homeText("Reply","ပြန်စာ"));b.type="button";b.onclick=()=>{parentId=c.id;reply.textContent=homeText("Reply to ","ပြန်စာ — ")+c.authorName;clear.hidden=false;input.focus()};item.append(b)}list.append(item)}if(!data.comments.length)list.append(el("p",homeText("No comments yet.","မှတ်ချက် မရှိသေးပါ။")));list.scrollTop=scroll;}finally{loading=false;if(pending&&!busy){pending=false;queueMicrotask(refresh)}}}
+ list.className="jn-comment-scroll";list.tabIndex=0;const path="/family/memory-interactions/"+encodeURIComponent(record.id);let busy=false,mine=false,disposed=false,loading=false,pending=false,last="";async function load(){if(disposed)return;if(loading){pending=true;return;}loading=true;try{const data=await window.JoyfulnestAPI.request(path,{cache:"no-store"});if(disposed||!d.isConnected)return;mine=Boolean(data?.mine);heart.textContent=(mine?"♥":"♡")+" "+(data?.count??0);heart.disabled=!data?.canReact;form.hidden=!data?.canComment;const comments=Array.isArray(data?.comments)?data.comments:[];const signature=JSON.stringify(comments);if(signature===last)return;last=signature;const scroll=list.scrollTop;list.replaceChildren();const names=new Map(comments.map(c=>[c.id,c.authorName]));for(const c of comments){const item=el("article");item.className="jn-memory-comment";const author=el("strong",c.authorName),body=el("p",c.body);item.append(author);if(c.parentId)item.append(el("small",homeText("Reply to ","ပြန်စာ — ")+(names.get(c.parentId)||homeText("earlier comment","အရင်မှတ်ချက်"))));item.append(body);if(data?.canComment){const b=el("button",homeText("Reply","ပြန်စာ"));b.type="button";b.onclick=()=>{parentId=c.id;reply.textContent=homeText("Reply to ","ပြန်စာ — ")+c.authorName;clear.hidden=false;input.focus()};item.append(b)}list.append(item)}if(!comments.length)list.append(el("p",homeText("No comments yet.","မှတ်ချက် မရှိသေးပါ။")));list.scrollTop=scroll;}finally{loading=false;if(pending&&!busy){pending=false;queueMicrotask(refresh)}}}
  async function mutate(method,body){if(busy||disposed)return;busy=true;send.disabled=heart.disabled=true;try{while(loading&&!disposed)await new Promise(resolve=>setTimeout(resolve,50));if(disposed)return;await window.JoyfulnestAPI.request(path,{method,body});if(method==="POST"){input.value="";clear.click()}await load();status.textContent=""}catch(e){status.textContent=e.message;heart.disabled=true}finally{busy=false;send.disabled=false;if(pending){pending=false;refresh()}}}
  heart.onclick=()=>mutate("PUT",{active:!mine});form.onsubmit=e=>{e.preventDefault();mutate("POST",{body:input.value,parentId})};const refresh=()=>{if(disposed)return;if(busy||loading){pending=true;return;}if(!document.hidden)load().then(()=>{send.disabled=false;status.textContent="";}).catch(e=>{status.textContent=e.message;heart.disabled=send.disabled=true;});};let liveTimer;const onLive=e=>{if(e.detail!=="all"&&e.detail!=="memories")return;clearTimeout(liveTimer);liveTimer=setTimeout(refresh,350);};function dispose(){disposed=true;clearTimeout(liveTimer);window.removeEventListener("jn-live-room",onLive);document.removeEventListener("visibilitychange",refresh);}host._disposeMemoryConversation=dispose;window.addEventListener("jn-live-room",onLive);document.addEventListener("visibilitychange",refresh);refresh();
 }
@@ -1090,8 +1090,10 @@ window.JoyfulnestReturnToPendingUpload=()=>{
  if(!paused)return false;
  if(paused.source==="living"){
   void showFamilyHub();
+  const ed=document.getElementById("hubComposeEditor");
+  if(ed)ed.hidden=false;
   window.JNHubPhotos?.notifyReviewComplete?.();
-  document.getElementById("hubComposeEditor")?.scrollIntoView?.({block:"nearest",behavior:"smooth"});
+  ed?.scrollIntoView?.({block:"nearest",behavior:"smooth"});
   return true;
  }
  if(paused.origin==="home"&&window.currentJoyfulnestUser&&typeof showDashboard==="function"){
@@ -3740,9 +3742,11 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
   function positionExpandedPhoto(){
     if(!viewer?.classList.contains("is-photo-expanded"))return;
     const img=viewer.querySelector(".memory-viewer-frame");if(!img)return;
+    const vw=window.visualViewport?.width||window.innerWidth;
+    const vh=window.visualViewport?.height||window.innerHeight;
     const ratio=img.naturalWidth/img.naturalHeight||1;
-    const w=Math.min(window.innerWidth-32,(window.innerHeight-32)*ratio),h=w/ratio;
-    viewer.style.setProperty("--expanded-w",w+"px");viewer.style.setProperty("--expanded-h",h+"px");
+    const w=Math.min(vw-32,(vh-32)*ratio),h=w/ratio;
+    viewer.style.setProperty("--expanded-w",Math.max(1,w)+"px");viewer.style.setProperty("--expanded-h",Math.max(1,h)+"px");
   }
   function animatePhotoBetween(img,from,to){
     if(matchMedia("(prefers-reduced-motion: reduce)").matches||!from.width||!to.width)return;
@@ -3758,11 +3762,13 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     const from=visiblePhotoRect(img);viewer.classList.add("is-photo-expanded");positionExpandedPhoto();
     animatePhotoBetween(img,from,visiblePhotoRect(img));
     window.addEventListener("resize",positionExpandedPhoto);
+    window.addEventListener("orientationchange",positionExpandedPhoto);
   }
   function collapseExpandedPhoto(){
     const img=viewer?.querySelector(".memory-viewer-frame");if(!img)return;
     const from=visiblePhotoRect(img);viewer.classList.remove("is-photo-expanded","is-photo-collapsing");
     window.removeEventListener("resize",positionExpandedPhoto);
+    window.removeEventListener("orientationchange",positionExpandedPhoto);
     animatePhotoBetween(img,from,visiblePhotoRect(img));
   }
   window.addEventListener("jn-session-change",()=>closeViewer(true));
@@ -3772,6 +3778,7 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
  if(viewer?.classList.contains("is-photo-expanded")){
   if(force!==true){collapseExpandedPhoto();return;}
   window.removeEventListener("resize",positionExpandedPhoto);
+  window.removeEventListener("orientationchange",positionExpandedPhoto);
  }
     if(viewer){releaseV2ViewerUrl();clearTimeout(viewerWarmTimer);clearTimeout(viewerBackfillTimer);viewerImagePreloads.clear();viewer.querySelector(".jn-memory-inline-host")?._disposeMemoryConversation?.();resetViewerCardSize();viewer.remove();viewer=null;document.removeEventListener("keydown",onKey);}
   }
@@ -4051,18 +4058,24 @@ document.getElementById("memoryAlbumPhotosBack")?.addEventListener("click",()=>d
     activeGallery=sourceGallery;
     items=[...sourceGallery.querySelectorAll(".memory-photo-card")].filter(eligibleCard);
     activeIndex=items.indexOf(card);
+    if(viewer&&!viewer.isConnected)closeViewer(true);
     if(!viewer){
       viewer=document.createElement("div");viewer.className="memory-lightbox";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Family photo viewer");
       viewer.innerHTML='<div class="memory-lightbox-content"><button class="memory-lightbox-close" type="button" aria-label="Close"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="memory-lightbox-media"></div><div class="memory-lightbox-meta"><details class="memory-editorial-menu"><summary aria-label="Photo options"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></summary><div class="memory-editorial-menu-list"><button class="memory-lightbox-update" type="button">✎ <span>Update info</span></button></div></details><button class="memory-lightbox-delete" type="button" aria-label="Delete" style="background:transparent;color:inherit;border:0;padding:10px;min-width:44px;min-height:44px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button><span class="memory-lightbox-caption"></span><span class="memory-lightbox-context"></span><p class="memory-lightbox-story" hidden></p><small class="memory-lightbox-author" hidden></small><span class="memory-lightbox-count"></span><p class="memory-original-status" role="status" hidden></p><div class="memory-lightbox-privacy"></div></div></div><small class="memory-lightbox-credit memory-map-credit" hidden></small><div class="memory-editorial-nav"><button class="jn-viewer-bottom-close" type="button" aria-label="Close" title="Close"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button class="memory-lightbox-prev" type="button" aria-label="Previous photo"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button class="memory-lightbox-next" type="button" aria-label="Next photo"><svg class="jn-control-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div><div class="memory-update-panel" hidden><form class="memory-update-form"><div class="memory-update-heading"><span class="memory-update-kicker">MEMORY DETAILS</span><strong>Update info</strong><button class="memory-update-dismiss" type="button" aria-label="Close form">×</button></div><label for="memoryUpdateCaption">Caption / Title (optional)</label><textarea id="memoryUpdateCaption" class="memory-update-caption" rows="3" maxlength="500" placeholder="Write something about this memory..."></textarea><label for="memoryUpdateStory">Story (optional)</label><textarea id="memoryUpdateStory" class="memory-update-story" rows="5" maxlength="5000" placeholder="Tell the story behind this memory..."></textarea><div class="memory-metadata-fields"><label for="memoryUpdateDate">Date taken</label><input id="memoryUpdateDate" type="date"><label for="memoryUpdateTime">Time taken (local camera time)</label><input id="memoryUpdateTime" type="time" step="1"><label for="memoryUpdateLocation">Location</label><input id="memoryUpdateLocation" maxlength="250" placeholder="Place, city, country"><button id="memoryUseGpsPlace" type="button" class="memory-update-cancel" hidden>Use automatic GPS location</button><label class="memory-location-privacy"><input id="memoryUpdateLocationHidden" type="checkbox"> Hide location from family gallery</label></div><label for="memoryUpdateAlbum">Album</label><select id="memoryUpdateAlbum" class="memory-update-album"></select><div class="memory-update-form-actions"><button type="button" class="memory-update-cancel">Cancel</button><button type="submit" class="memory-update-save">Save changes</button></div></form></div>';
       albumLocalized(viewer.querySelector(".memory-lightbox-update span"),"Update info","အချက်အလက် ပြင်ရန်");
       viewer.querySelector(".memory-lightbox-delete").setAttribute("aria-label",homeText("Delete","ဖျက်ရန်"));viewer.querySelector(".memory-lightbox-delete").title=homeText("Delete","ဖျက်ရန်");
       viewer.addEventListener("click",e=>{
-        if(viewer.classList.contains("is-editing-memory"))return;
+        if(!viewer||viewer.classList.contains("is-editing-memory"))return;
         if(e.target===viewer||e.target.closest(".memory-lightbox-close,.jn-viewer-bottom-close")){closeViewer();return;}
         if(!viewer.classList.contains("is-editing-memory")&&e.target.closest(".memory-lightbox-media")?.querySelector("img.memory-viewer-frame")){if(viewer.classList.contains("is-photo-expanded"))collapseExpandedPhoto();else expandPhoto();}
       });
       viewer.querySelector(".memory-lightbox-prev").addEventListener("click",()=>{if(viewer.classList.contains("is-editing-memory"))return;viewer.dataset.navigationDirection="prev";activeIndex=(activeIndex-1+items.length)%items.length;showItem();});
       viewer.querySelector(".memory-lightbox-next").addEventListener("click",()=>{if(viewer.classList.contains("is-editing-memory"))return;viewer.dataset.navigationDirection="next";activeIndex=(activeIndex+1)%items.length;showItem();});
+      let swipeStart=null;
+      const viewerMedia=viewer.querySelector(".memory-lightbox-media");
+      viewerMedia.addEventListener("pointerdown",e=>{if(items.length<2||viewer.classList.contains("is-editing-memory")||viewer.classList.contains("is-photo-expanded")||!e.isPrimary)return;swipeStart={x:e.clientX,y:e.clientY};});
+      viewerMedia.addEventListener("pointerup",e=>{if(!swipeStart||!e.isPrimary){swipeStart=null;return;}const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;swipeStart=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){viewer.dataset.navigationDirection=dx<0?"next":"prev";activeIndex=(activeIndex+(dx<0?1:-1)+items.length)%items.length;showItem();}});
+      viewerMedia.addEventListener("pointercancel",()=>{swipeStart=null;});
       for(const selector of [".memory-update-dismiss",".memory-update-form-actions .memory-update-cancel"]){
         viewer.querySelector(selector).addEventListener("click",event=>{event.preventDefault();event.stopPropagation();closeUpdateForm();});
       }
@@ -4101,31 +4114,34 @@ function waitForMediaEvent(element,successEvent,failureEvent,timeoutMs=8000){
  });
 }
 async function encodeMemoryThumbnail(canvas){
- const qualities=[.9,.88,.86,.82,.78];
- const maxEdges=[1280,1120,960,800,640];
- for(let i=0;i<maxEdges.length;i++){
-  const edge=maxEdges[i],scale=Math.min(1,edge/Math.max(canvas.width,canvas.height));
-  const output=document.createElement("canvas");
-  output.width=Math.max(1,Math.round(canvas.width*scale));
-  output.height=Math.max(1,Math.round(canvas.height*scale));
-  const context=output.getContext("2d",{alpha:false});
-  if(!context)return null;
-  context.drawImage(canvas,0,0,output.width,output.height);
-  const blob=await new Promise(resolve=>{
-   let settled=false;
-   const timer=setTimeout(()=>{settled=true;resolve(null);},5000);
-   try{
-    output.toBlob(result=>{if(!settled){settled=true;clearTimeout(timer);resolve(result);}},"image/jpeg",qualities[i]);
-   }catch(error){clearTimeout(timer);resolve(null);}
-  });
-  if(blob&&blob.type==="image/jpeg"&&blob.size<=450*1024)return blob;
- }
- return null;
+ const qualities=[.84,.80,.76,.72];
+ const maxEdges=[320,320,280,240];
+ const output=document.createElement("canvas");
+ try{
+  for(let i=0;i<maxEdges.length;i++){
+   const edge=maxEdges[i],scale=Math.min(1,edge/Math.max(canvas.width,canvas.height));
+   output.width=Math.max(1,Math.round(canvas.width*scale));
+   output.height=Math.max(1,Math.round(canvas.height*scale));
+   const context=output.getContext("2d",{alpha:false});
+   if(!context)return null;
+   context.drawImage(canvas,0,0,output.width,output.height);
+   const blob=await new Promise(resolve=>{
+    let settled=false;
+    const timer=setTimeout(()=>{settled=true;resolve(null);},5000);
+    try{
+     output.toBlob(result=>{if(!settled){settled=true;clearTimeout(timer);resolve(result);}},"image/jpeg",qualities[i]);
+    }catch(error){clearTimeout(timer);resolve(null);}
+   });
+   if(blob&&blob.type==="image/jpeg"&&blob.size<=450*1024)return blob;
+  }
+  return null;
+ }finally{output.width=output.height=1;}
 }
 async function createMemoryThumbnail(file){
  const fileMime=memoryFileMime(file),videoFile=fileMime.startsWith("video/");if(!videoFile&&!fileMime.startsWith("image/"))return null;
  const url=URL.createObjectURL(file);
  let el;
+ const canvas=document.createElement("canvas");
  try{
   if(videoFile){
    el=document.createElement("video");el.muted=true;el.playsInline=true;el.preload="auto";
@@ -4144,13 +4160,14 @@ async function createMemoryThumbnail(file){
   }
   const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight;
   if(!w||!h)return null;
-  const scale=Math.min(1,1280/Math.max(w,h)),canvas=document.createElement("canvas");
+  const scale=Math.min(1,320/Math.max(w,h));
   canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
   const context=canvas.getContext("2d",{alpha:false});if(!context)return null;
   context.drawImage(el,0,0,canvas.width,canvas.height);
   const blob=await encodeMemoryThumbnail(canvas);
   return blob?new File([blob],"thumbnail.jpg",{type:"image/jpeg"}):null;
  }finally{
+  canvas.width=canvas.height=1;
   if(el&&el.tagName==="VIDEO"){el.removeAttribute("src");el.load();}
   URL.revokeObjectURL(url);
  }
@@ -4159,6 +4176,7 @@ async function createMemoryViewerImage(file){
  const mime=memoryFileMime(file);
  if(!mime.startsWith("image/"))return null;
  const url=URL.createObjectURL(file);
+ const canvas=document.createElement("canvas");
  try{
   const image=new Image();
   const ready=waitForMediaEvent(image,"load","error",12000);
@@ -4166,14 +4184,13 @@ async function createMemoryViewerImage(file){
   await ready;
   const width=image.naturalWidth,height=image.naturalHeight;
   if(!width||!height)return null;
-  const scale=Math.min(1,2560/Math.max(width,height));
-  const canvas=document.createElement("canvas");
+  const scale=Math.min(1,1600/Math.max(width,height));
   canvas.width=Math.max(1,Math.round(width*scale));
   canvas.height=Math.max(1,Math.round(height*scale));
   const context=canvas.getContext("2d",{alpha:false});
   if(!context)return null;
   context.drawImage(image,0,0,canvas.width,canvas.height);
-  for(const quality of [.92,.88,.84,.8]){
+  for(const quality of [.90,.86,.82,.78]){
    const blob=await new Promise(resolve=>{
     let settled=false;
     const timer=setTimeout(()=>{settled=true;resolve(null);},6000);
@@ -4183,7 +4200,7 @@ async function createMemoryViewerImage(file){
    if(blob&&blob.type==="image/jpeg"&&blob.size<=1024*1024)return new File([blob],"viewer.jpg",{type:"image/jpeg"});
   }
   return null;
- }finally{URL.revokeObjectURL(url);}
+ }finally{canvas.width=canvas.height=1;URL.revokeObjectURL(url);}
 }
 
 
@@ -4957,10 +4974,23 @@ hubPostButton?.addEventListener("click",async()=>{
    const albumName=await window.JNComposerMedia.ensureAlbumForPublish();
    if(!albumName)throw Error(language==="my"?"သိမ်းမည့် အယ်လ်ဘမ်ကို ရွေးပါ သို့မဟုတ် အသစ်ဖန်တီးပါ။":"Please choose or create an album first.");
    const files=window.JNComposerMedia.getFiles();
-   let firstMemoryId="";
-   for(const f of files){
-    const uploaded=await uploadMemoryViaWorker(f,albumName,body.slice(0,280),null,null,"",null);
-    if(!firstMemoryId)firstMemoryId=uploaded?.memory?.id||uploaded?.id||"";
+   let firstMemoryId="",pendingReview=0;
+   for(const original of files){
+    let f=original;
+    if(memoryFileMime(f).startsWith("image/")&&window.JN_V8_MEMORY_COMPRESSION_READY===true&&typeof window.JN726Compress==="function"){
+     const optimized=await window.JN726Compress(original,"memory");
+     if(optimized.type==="image/webp"&&optimized.size>0&&optimized.size<=800000){
+      f=new File([optimized],original.name.replace(/\.[^.]+$/,"")+".webp",{type:"image/webp",lastModified:original.lastModified});
+     }
+    }
+    const [thumb,viewerImg]=await Promise.all([createMemoryThumbnail(f).catch(()=>null),createMemoryViewerImage(f).catch(()=>null)]);
+    const uploaded=await uploadMemoryViaWorker(f,albumName,body.slice(0,280),thumb,viewerImg,"",null);
+    if(uploaded?.visibleInGallery===false||["manual_review","pending_review"].includes(uploaded?.moderationStatus))pendingReview++;
+    if(!firstMemoryId&&uploaded?.visibleInGallery!==false)firstMemoryId=uploaded?.mediaId||uploaded?.memory?.id||uploaded?.id||"";
+   }
+   if(pendingReview>0&&!firstMemoryId){
+    window.JNComposerMedia.clear();
+    throw Error(language==="my"?"တင်ထားသော ဓာတ်ပုံများသည် မိသားစုပိုင်ရှင်၏ စစ်ဆေးမှုကို စောင့်ဆိုင်းနေပါသည်။ ဆက်တင် → ပိုင်ရှင် စစ်ဆေးရန် တွင် ခွင့်ပြုပေးပါ။":"Uploaded photos are awaiting Owner Review in Settings → Owner Review before they can appear in Living Room.");
    }
    result=await window.JoyfulnestAPI.request("/family/hub/posts",{method:"POST",body:{body:body||albumName,audience,...(firstMemoryId?{memoryId:firstMemoryId}:{})}});
    window.JNComposerMedia.clear();

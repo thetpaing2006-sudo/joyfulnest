@@ -54,9 +54,15 @@ function notifyChange(){
   if(typeof window.updateHubPostButton==='function')window.updateHubPostButton();
 }
 
+function syncVisibility(){
+  if(!root)return;
+  const next=productionPickerActive();
+  if(root.hidden!==next)root.hidden=next;
+}
+
 function renderPreviews(){
   if(!root)return;
-  root.hidden=productionPickerActive();
+  syncVisibility();
   grid.replaceChildren();
   grid.hidden=!state.files.length;
   state.files.forEach((item,idx)=>{
@@ -298,8 +304,16 @@ function mount(){
   draft.after(root);
 
   new MutationObserver(()=>syncLabels()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  const obs=new MutationObserver(()=>{if(root)root.hidden=productionPickerActive();});
+  const obs=new MutationObserver(records=>{
+    if(records.every(r=>r.target===root||root.contains(r.target)))return;
+    syncVisibility();
+  });
   obs.observe(editor,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+  for(const evName of ['jn-session-change','jn-session-expired','pagehide']){
+    window.addEventListener(evName,()=>{
+      if(state.files.length||state.saveToMemory||state.creatingAlbum)clear();
+    });
+  }
 
   // Ensure helper labels stay crisp and hide obsolete "future connection" note.
   const note=editor.querySelector('.hub-compose-editor-actions>span');

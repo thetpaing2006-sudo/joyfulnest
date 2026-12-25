@@ -40,7 +40,7 @@
  function themeDirty(scope){return !!themeBaseline[scope]&&JSON.stringify(themeValues(scope))!==JSON.stringify(themeBaseline[scope])}
  function syncThemeButtons(){document.querySelectorAll("[data-save-theme]").forEach(btn=>{const scope=btn.dataset.saveTheme;btn.disabled=busy||!themeDirty(scope)||scope==="family"&&!current?.canManage;btn.classList.toggle("is-dirty",!btn.disabled);for(const suffix of ["LightPalette","DarkPalette","SurfaceStyle"])$(scope+suffix).disabled=busy||!themeBaseline[scope];const reset=$(scope+"ThemeReset");if(reset)reset.disabled=busy||!themeDirty(scope)});document.querySelectorAll("[data-photo-clear]").forEach(btn=>{const field=btn.dataset.photoClear,photo=field.startsWith("roomPhoto")?current?.family.roomPhotos?.[Number(field.slice(9))]:current?.[photoScope(field)]?.[field];btn.disabled=busy||!photo});document.querySelectorAll("[data-photo-upload],[data-photo-pick]").forEach(btn=>btn.disabled=busy||!current)}
  function apply(){
-  const c=current;if(!c||identity!==userKey())return;
+  const c=current;if(!c?.family||!c?.member||identity!==userKey())return;
   const u=global.currentJoyfulnestUser;
   global.JoyfulnestAppearance?.setFamilyPalettes(null,null);
   document.documentElement.dataset.surfaceStyle="standard";

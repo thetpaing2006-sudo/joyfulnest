@@ -1,3 +1,4 @@
+import { uatModerationSkipped } from './family-beta-access.mjs';
 import {
  inspectOwnerReviewState
 } from './secure-owner-review.mjs';
@@ -187,12 +188,17 @@ const activeFamilyId=familyId||session.family_id;
     });
    }
 
+   const skipUatModeration=await uatModerationSkipped(env,activeFamilyId);
    const publication=createPhotoV2Publication({enabled:true,db:env.DB,authorizeGuestAudience:async()=>false});
    const runtime=createGuardedPhotoV2StorageRuntime({
     duplicatePreflightEnabled:true,
    enabled:true,env,familyId:activeFamilyId,journalNamespace:env.PHOTO_V2_JOURNAL,decrypt,oauthFetcher,driveRuntime,
     authorizeGuestAudience:async()=>false,publicationBody:body,
-    approveArchive:async(bytes,mime)=>await approveArchive(photoV2ModerationJpeg(bytes,mime),'image/jpeg'),
+    approveArchive:async(bytes,mime)=>{
+     const cleanJpeg=photoV2ModerationJpeg(bytes,mime);
+     if(skipUatModeration)return {approved:true,status:'approved',reason:null};
+     return await approveArchive(cleanJpeg,'image/jpeg');
+    },
     onOwnerReviewRequired:env.OWNER_REVIEW_ENABLED!=='true'?null:async({session:reviewSession,input:reviewInput,photoIndex,reason,archiveSha256,archiveBytes,mimeType,manifestHash,routeHash,destination,stagedBatchId,position,reviewBytes})=>{
      const requestId=ownerReviewId(input.requestId,photoIndex),identity={destination:destination==='memory'?'photo-v2':'living-room',stagedBatchId,stagedPhotoId:'photo-'+photoIndex,position,archiveSha256,archiveBytes,mimeType,policyVersion:'photo-v2-moderation-v1',routeHash,manifestHash,payloadHash:await rejectionPayloadHash(input,body)};
      const staging=createOwnerReviewStaging(env.PHOTOS);

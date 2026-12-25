@@ -20,6 +20,9 @@ enabled = true
 
 [vars]
 MODERATION_POLICY_MODE = "uat_family"
+# Pre-release UAT switch: skip automated image moderation for Admin-enabled (Advanced Sharing ON) families.
+# Set to "false" before Public Release.
+UAT_SKIP_MODERATION_FOR_BETA_FAMILIES = "true"
 UAT_CONFIDENCE_THRESHOLD = "0.25"
 UAT_SAFE_PROBABILITY_THRESHOLD = "0.65"
 PHOTO_V2_EARLY_ACCESS = "false"

@@ -1257,7 +1257,7 @@ html:root body :is(#memoryUploadNote,.drive-connect-overlay,.jn-modal-overlay){
   backdrop-filter:blur(10px) saturate(128%)!important;
   -webkit-backdrop-filter:blur(10px) saturate(128%)!important;
 }
-html:root body :is(.memory-composer-dialog,.drive-connect-dialog,.memory-album-editor,.memory-album-editor-dialog,.memory-photo-info-dialog,#roomDialog,#spacePhotoDialog,#profilePhotoViewer,.jn-crop-dialog,.registration-dialog,dialog[open],.jn-notification-inbox){
+html:root body :is(.memory-composer-dialog,.drive-connect-dialog,.memory-album-editor,.memory-album-editor-dialog,.memory-photo-info-dialog,#roomDialog,#spacePhotoDialog,#profilePhotoViewer,.jn-crop-dialog,.registration-dialog,dialog[open]:not(.jn8-photo-gallery),.jn-notification-inbox){
   background:var(--jn-u-glass-strong)!important;
   backdrop-filter:blur(30px) saturate(175%)!important;
   -webkit-backdrop-filter:blur(30px) saturate(175%)!important;
@@ -1506,6 +1506,126 @@ html:root body .memory-lightbox .memory-lightbox-content :is(textarea,input[type
   html:root body .memory-composer-dialog{
     border-radius:24px 24px 0 0!important;
   }
+}
+
+/* JN-STABILITY-001: Viewport-safe Photo Viewer containment (Memories + Living Room) */
+html:root body dialog.jn8-photo-gallery[open]{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100dvh!important;
+  max-width:none!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:#0e1217!important;
+  color:#f4f2ec!important;
+  box-shadow:none!important;
+  overflow:hidden!important;
+}
+html:root body dialog.jn8-photo-gallery[open] .jn8-photo-stage{
+  position:absolute!important;
+  inset:0!important;
+  box-sizing:border-box!important;
+  padding:max(56px,calc(env(safe-area-inset-top) + 44px)) max(12px,env(safe-area-inset-right)) max(64px,calc(env(safe-area-inset-bottom) + 56px)) max(12px,env(safe-area-inset-left))!important;
+  display:grid!important;
+  place-items:center!important;
+  overflow:hidden!important;
+}
+html:root body dialog.jn8-photo-gallery[open] .jn8-photo-stage img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
+  object-position:center!important;
+}
+
+@media(min-width:621px){
+  html:root body .memory-lightbox:not(.is-editing-memory):not(.is-photo-expanded){
+    --memory-avail-w:calc(100vw - 44px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    --memory-avail-h:calc(100dvh - 108px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    --memory-panel-width:clamp(220px,24vw,300px);
+    --memory-ratio:var(--memory-photo-ratio,1.5);
+    --memory-max-media-w:max(120px,calc(var(--memory-avail-w) - var(--memory-panel-width)));
+    --memory-photo-height:min(560px,var(--memory-avail-h),calc(var(--memory-max-media-w) / var(--memory-ratio)));
+    --memory-photo-width:min(var(--memory-max-media-w),calc(var(--memory-photo-height) * var(--memory-ratio)));
+    box-sizing:border-box!important;
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:minmax(0,1fr)!important;
+    gap:0!important;
+    place-items:center!important;
+    padding:max(18px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))!important;
+    height:100dvh!important;
+    overflow:hidden!important;
+  }
+  html:root body .memory-lightbox:not(.is-editing-memory):not(.is-photo-expanded) .memory-lightbox-content{
+    position:relative!important;
+    inset:auto!important;
+    grid-column:1!important;
+    grid-row:1!important;
+    justify-self:center!important;
+    align-self:center!important;
+    margin:0!important;
+    width:min(var(--memory-avail-w),calc(var(--memory-photo-width) + var(--memory-panel-width)))!important;
+    max-width:var(--memory-avail-w)!important;
+    height:min(var(--memory-avail-h),max(320px,var(--memory-photo-height)))!important;
+    max-height:var(--memory-avail-h)!important;
+    grid-template-columns:minmax(0,1fr) var(--memory-panel-width)!important;
+    grid-template-rows:minmax(0,1fr)!important;
+    box-sizing:border-box!important;
+    min-width:0!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  html:root body .memory-lightbox:not(.is-editing-memory):not(.is-photo-expanded) .memory-lightbox-media{
+    grid-column:1!important;
+    grid-row:1!important;
+    width:100%!important;
+    height:100%!important;
+    max-width:100%!important;
+    max-height:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    overflow:hidden!important;
+    display:grid!important;
+    place-items:center!important;
+  }
+  html:root body .memory-lightbox:not(.is-editing-memory):not(.is-photo-expanded) .memory-lightbox-media :is(img,video){
+    width:100%!important;
+    height:100%!important;
+    max-width:100%!important;
+    max-height:100%!important;
+    object-fit:contain!important;
+    object-position:center!important;
+  }
+}
+@media(max-width:620px){
+  html:root body .memory-lightbox:not(.is-editing-memory):not(.is-photo-expanded){
+    padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(92px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important;
+    box-sizing:border-box!important;
+  }
+  html:root body .memory-lightbox:not(.is-editing-memory):not(.is-photo-expanded)>.memory-lightbox-content{
+    width:min(calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)),380px)!important;
+    max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))!important;
+    max-height:calc(100dvh - 108px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+    box-sizing:border-box!important;
+  }
+}
+html:root body .memory-lightbox.is-photo-expanded .memory-lightbox-content{
+  max-width:calc(100vw - 24px)!important;
+  max-height:calc(100dvh - 24px)!important;
+}
+html:root body .memory-lightbox.is-photo-expanded .memory-lightbox-media :is(img,video){
+  width:100%!important;
+  height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
 }
 
 /* ---------- 9. Global Myanmar Vertical Breathing Room & Refined Input Font Scale (R15) ---------- */
