@@ -127,7 +127,9 @@ function taggedRequest(request,session,waitingHash){
  headers.set("X-JN-Live-Tags",tags.join(","));
  return new Request(request,{headers});
 }
+import {evictSessionCache} from "./session-cache.js";
 export async function revokeLiveAccess(env,{userId,familyId,sessionId,waitingHash,strict=false}){
+ evictSessionCache({userId,familyId,sessionId});
  if(!env.HUB_LIVE||!userId){
   if(strict)throw Error("Live revocation unavailable");
   return;

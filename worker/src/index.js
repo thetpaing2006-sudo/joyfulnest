@@ -180,8 +180,12 @@ async function recordFamilyActivity(env,family){
  activityDays.set(family,day);
  try{await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_at) VALUES(?,?,'platform',NULL,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at WHERE scope='platform' AND family_id IS NULL AND updated_at<excluded.updated_at AND substr(updated_at,1,10)<>substr(excluded.updated_at,1,10)").bind("platform.storage.activity:"+family,JSON.stringify(day),new Date().toISOString()).run();}catch{activityDays.delete(family);}
 }
-// Cache authentication only for the lifetime of the same Request object.
+import { getCachedSession, setCachedSession, evictSessionCache } from "./session-cache.js";
+// Cache authentication only for the lifetime of the same Request object,
+// backed by a 30s isolate cache keyed by token_hash (strict expires_at check).
 const requestSessions = new WeakMap();
+const lastSeenTouchCache = new Map();
+const LAST_SEEN_THROTTLE_MS = 600000;
 function getSession(request, env) {
   let pending = requestSessions.get(request);
   if (!pending) {
@@ -194,10 +198,13 @@ async function loadSession(request, env) {
   const token = cookieValue(request, SESSION_COOKIE);
   if (!token || token.length !== 64) return null;
   const tokenHash = await sha256(token);
-  const now = new Date().toISOString();
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
+  const cached = getCachedSession(tokenHash, now, nowMs);
+  if (cached) return cached;
   const row = await env.DB.prepare(`
     SELECT u.id AS user_id, u.email, u.display_name, fm.family_id, fm.role, f.name AS family_name,
-           s.id AS session_id
+           s.id AS session_id, s.expires_at
     FROM sessions s
     JOIN users u ON u.id = s.user_id
     JOIN family_members fm ON fm.user_id = u.id AND fm.family_id = s.family_id
@@ -205,8 +212,11 @@ async function loadSession(request, env) {
     WHERE s.token_hash = ? AND s.expires_at > ? AND u.status = 'active' AND fm.status = 'active'
     LIMIT 1
   `).bind(tokenHash, now).first();
-  if(row&&row.role!=="guest")await recordFamilyActivity(env,row.family_id);
-  return row || null;
+  if (!row) return null;
+  const { expires_at: expiresAt, ...session } = row;
+  setCachedSession(tokenHash, session, expiresAt, nowMs);
+  if (session.role !== "guest") await recordFamilyActivity(env, session.family_id);
+  return session;
 }
 async function handleBootstrap(request, env) {
   if (!env.BOOTSTRAP_TOKEN) return json({ error: "Bootstrap is not configured." }, 503);
@@ -271,9 +281,17 @@ async function handleMe(request, env) {
 async function handleFamilyPresence(request,env,session){
  if(!session)return json({error:"Unauthorized."},401);
  if(session.role==="guest")return json({error:"Presence is private."},403);
- const now=new Date().toISOString(),threshold=new Date(Date.now()-420000).toISOString();
+ const nowMs=Date.now(),now=new Date(nowMs).toISOString(),threshold=new Date(nowMs-420000).toISOString();
  const body=await readJson(request);
- if(body?.active===true)await env.DB.prepare("UPDATE sessions SET last_seen_at=? WHERE id=? AND user_id=? AND family_id=? AND (last_seen_at IS NULL OR last_seen_at<?)").bind(now,session.session_id,session.user_id,session.family_id,new Date(Date.now()-300000).toISOString()).run();
+ if(body?.active===true){
+  const useThrottle=typeof globalThis.caches?.default==="object";
+  const lastTouch=lastSeenTouchCache.get(session.session_id)||0;
+  if(!useThrottle||nowMs-lastTouch>=LAST_SEEN_THROTTLE_MS){
+   if(lastSeenTouchCache.size>=1000)lastSeenTouchCache.delete(lastSeenTouchCache.keys().next().value);
+   lastSeenTouchCache.set(session.session_id,nowMs);
+   await env.DB.prepare("UPDATE sessions SET last_seen_at=? WHERE id=? AND user_id=? AND family_id=? AND (last_seen_at IS NULL OR last_seen_at<?)").bind(now,session.session_id,session.user_id,session.family_id,new Date(nowMs-LAST_SEEN_THROTTLE_MS).toISOString()).run();
+  }
+ }
  const rows=await env.DB.prepare("SELECT DISTINCT s.user_id FROM sessions s JOIN family_members m ON m.family_id=s.family_id AND m.user_id=s.user_id JOIN users u ON u.id=s.user_id WHERE s.family_id=? AND s.last_seen_at>=? AND s.expires_at>? AND m.status='active' AND m.role<>'guest' AND u.status='active'").bind(session.family_id,threshold,now).all();
  return json({activeUserIds:(rows.results||[]).map(r=>r.user_id)});
 }
@@ -2523,8 +2541,13 @@ async function handleDriveDisconnect(env, session, ctx) {
 async function handleLogout(request, env) {
   const token = cookieValue(request, SESSION_COOKIE);
   if (token && token.length === 64) {
-    const revoked=await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ? RETURNING id,user_id,family_id").bind(await sha256(token)).first();
-    if(revoked)await revokeLiveAccess(env,{userId:revoked.user_id,familyId:revoked.family_id,sessionId:revoked.id});
+    const tokenHash = await sha256(token);
+    evictSessionCache({ tokenHash });
+    const revoked=await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ? RETURNING id,user_id,family_id").bind(tokenHash).first();
+    if(revoked){
+      lastSeenTouchCache.delete(revoked.id);
+      await revokeLiveAccess(env,{userId:revoked.user_id,familyId:revoked.family_id,sessionId:revoked.id});
+    }
   }
   return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
 }

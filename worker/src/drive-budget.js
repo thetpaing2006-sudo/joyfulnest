@@ -3,8 +3,38 @@ import {invalidateDriveToken} from "./drive-token.js";
 // Application request budget, not Google's weighted quota units.
 const MIN=60000,DAY=86400000;
 const inFlight=new Map();
+const inWorkersRuntime=()=>typeof globalThis.caches?.default==="object";
+const kpiBuffer={counts:new Map(),activeFamilies:new Set(),units:new Map(),pending:0,flushedAt:0};
+const budgetBuffer={counts:new Map(),pending:0,flushedAt:0};
+const KPI_FLUSH_COUNT=25,KPI_FLUSH_MS=60000;
+async function flushKpiBuffer(env,force=false,now=Date.now()){
+ if(!kpiBuffer.pending)return;
+ if(!force&&kpiBuffer.pending<KPI_FLUSH_COUNT&&now-kpiBuffer.flushedAt<KPI_FLUSH_MS)return;
+ const counts=new Map(kpiBuffer.counts),families=new Set(kpiBuffer.activeFamilies),units=new Map(kpiBuffer.units);
+ kpiBuffer.counts.clear();kpiBuffer.activeFamilies.clear();kpiBuffer.units.clear();kpiBuffer.pending=0;kpiBuffer.flushedAt=now;
+ try{
+  const sql="INSERT INTO drive_request_budget(scope,bucket,period,requests) VALUES(?,?,?,?) ON CONFLICT(scope,bucket,period) DO UPDATE SET requests=requests+excluded.requests";
+  const activeFamilySql="INSERT INTO drive_request_budget(scope,bucket,period,requests) VALUES(?,?,?,1) ON CONFLICT(scope,bucket,period) DO NOTHING";
+  const rows=[];
+  for(const [k,count] of counts){const [scope,bucket]=k.split("\0");rows.push(env.DB.prepare(sql).bind(scope,Number(bucket),DAY,count));}
+  for(const k of families){const [scope,bucket]=k.split("\0");rows.push(env.DB.prepare(activeFamilySql).bind(scope,Number(bucket),DAY));}
+  for(const [k,sum] of units){const [scope,bucket]=k.split("\0");rows.push(env.DB.prepare(sql).bind(scope,Number(bucket),MIN,sum));}
+  if(rows.length)await env.DB.batch(rows);
+ }catch{console.warn('Usage telemetry write failed');}
+}
 export async function countKpis(env,keys,now=Date.now(),units=null){try{
  const day=Math.floor(now/DAY)*DAY;
+ if(inWorkersRuntime()){
+  for(const key of keys){
+   const scope='kpi:'+key;
+   if(scope.startsWith('kpi:family:'))kpiBuffer.activeFamilies.add(scope+"\0"+day);
+   else{const bk=scope+"\0"+day;kpiBuffer.counts.set(bk,(kpiBuffer.counts.get(bk)||0)+1);}
+  }
+  if(units!==null){const uk='kpi:drive:estimated-units'+"\0"+(Math.floor(now/MIN)*MIN);kpiBuffer.units.set(uk,(kpiBuffer.units.get(uk)||0)+units);}
+  kpiBuffer.pending++;
+  await flushKpiBuffer(env,false,now);
+  return;
+ }
  const sql="INSERT INTO drive_request_budget(scope,bucket,period,requests) VALUES(?,?,?,?) ON CONFLICT(scope,bucket,period) DO UPDATE SET requests=requests+excluded.requests";
  // Aggregate identical counters before durable D1 writes.
  const increments=new Map();
@@ -48,6 +78,22 @@ export const driveLimits={familyMinute:120,globalMinute:1200,familyDay:2000,glob
 export async function reserveDriveRequest(env,family,now=Date.now(),policy=null){
  const driveLimits=policy||await storagePolicy(env);
  const minute=Math.floor(now/MIN)*MIN,day=Math.floor(now/DAY)*DAY;
+ // In advisory (unenforced) mode on Workers runtime, coalesce telemetry budget rows to prevent per-thumbnail D1 write storms.
+ if(inWorkersRuntime()&&!driveLimits.driveEnforced){
+  for(const [scope,bucket,period] of [["global",minute,MIN],["family:"+family,minute,MIN],["global",day,DAY],["family:"+family,day,DAY]]){
+   const bk=scope+"\0"+bucket+"\0"+period;
+   budgetBuffer.counts.set(bk,(budgetBuffer.counts.get(bk)||0)+1);
+  }
+  budgetBuffer.pending++;
+  if(budgetBuffer.pending>=KPI_FLUSH_COUNT||now-budgetBuffer.flushedAt>=KPI_FLUSH_MS){
+   const snapshot=new Map(budgetBuffer.counts);
+   budgetBuffer.counts.clear();budgetBuffer.pending=0;budgetBuffer.flushedAt=now;
+   const sql="INSERT INTO drive_request_budget(scope,bucket,period,requests) VALUES(?,?,?,?) ON CONFLICT(scope,bucket,period) DO UPDATE SET requests=requests+excluded.requests";
+   const rows=Array.from(snapshot,([k,n])=>{const [scope,bucket,period]=k.split("\0");return env.DB.prepare(sql).bind(scope,Number(bucket),Number(period),n);});
+   if(rows.length)await env.DB.batch(rows).catch(()=>{});
+  }
+  return true;
+ }
  const keys=[["global",minute,MIN,driveLimits.globalMinute],["family:"+family,minute,MIN,driveLimits.familyMinute],["global",day,DAY,driveLimits.globalDay],["family:"+family,day,DAY,driveLimits.familyDay]];
  const query="WITH budget(scope,bucket,period,cap) AS (VALUES (?,?,?,?),(?,?,?,?),(?,?,?,?),(?,?,?,?)) INSERT INTO drive_request_budget(scope,bucket,period,requests) SELECT scope,bucket,period,1 FROM budget WHERE (?=0 OR NOT EXISTS (SELECT 1 FROM budget b JOIN drive_request_budget d ON d.scope=b.scope AND d.bucket=b.bucket AND d.period=b.period WHERE d.requests>=b.cap)) ON CONFLICT(scope,bucket,period) DO UPDATE SET requests=requests+1";
  const result=await env.DB.prepare(query).bind(...keys.flat(),driveLimits.driveEnforced).run();

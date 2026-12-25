@@ -81,7 +81,7 @@ async function checkMetadataTable(db) {
   return exists;
 }
 
-async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = null, verifySchema = verifyPhotoV2Schema } = {}) {
+async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = null, maxRows = null, verifySchema = verifyPhotoV2Schema } = {}) {
   if (!PRIMARY_ROLES.has(session?.role) || !validId(session?.family_id) || !validId(session?.user_id) || !validId(session?.session_id)) {
     return [];
   }
@@ -112,6 +112,7 @@ async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = n
     ? `LEFT JOIN photo_v2_metadata m ON m.photo_id=p.id AND m.family_id=p.family_id AND m.archive_sha256=p.archive_sha256 AND m.metadata_status='extracted'`
     : "";
 
+  const v2Limit = mediaId ? 1 : (Number.isSafeInteger(maxRows) && maxRows >= 1 ? maxRows : null);
   const sql = `${IDENTITY_CTE}, ${BATCH_COUNTS_CTE}
     SELECT p.id, al.id AS albumId, p.caption, p.position, p.viewer_mime AS mimeType,
            b.created_at AS createdAt, b.user_id AS contributorId,
@@ -128,13 +129,35 @@ async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = n
     ${metaJoin}
     WHERE ${ROUTE_SQL} AND ${ALBUM_SCOPE_SQL}
     ${extraFilters.length ? "AND " + extraFilters.join(" AND ") : ""}
-    ORDER BY b.created_at DESC, b.id ASC, p.position ASC, p.id ASC`;
+    ORDER BY b.created_at DESC, b.id ASC, p.position ASC, p.id ASC${v2Limit !== null ? "\n    LIMIT ?" : ""}`;
 
+  const binds = [session.family_id, session.user_id, session.session_id, session.role, session.family_id, ...extraBinds];
+  if (v2Limit !== null) binds.push(v2Limit);
   const res = await env.DB.prepare(sql)
-    .bind(session.family_id, session.user_id, session.session_id, session.role, session.family_id, ...extraBinds)
+    .bind(...binds)
     .all();
 
   if (res?.success === false || !Array.isArray(res?.results)) return [];
+  let totalCount = null;
+  if (v2Limit !== null && res.results.length === v2Limit && !mediaId) {
+    try {
+      const cntSql = `${IDENTITY_CTE}, ${BATCH_COUNTS_CTE}
+        SELECT COUNT(*) AS n
+        FROM actor a
+        JOIN photo_v2_batches b ON b.family_id=a.f
+        JOIN batch_counts bc ON bc.batch_id=b.id AND bc.actual_count=b.photo_count
+        JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
+        JOIN family_memory_albums al ON al.family_id=a.f
+          AND ((b.destination='memory' AND b.album_id=al.id AND b.archive_folder_id=al.drive_folder_id)
+               OR EXISTS(SELECT 1 FROM photo_v2_album_refs ar WHERE ar.family_id=a.f AND ar.album_id=al.id AND ar.photo_id=p.id AND ar.album_folder_id=al.drive_folder_id))
+        WHERE ${ROUTE_SQL} AND ${ALBUM_SCOPE_SQL}
+        ${extraFilters.length ? "AND " + extraFilters.join(" AND ") : ""}`;
+      const cnt = await env.DB.prepare(cntSql)
+        .bind(session.family_id, session.user_id, session.session_id, session.role, session.family_id, ...extraBinds)
+        .first();
+      if (Number.isSafeInteger(cnt?.n) && cnt.n > res.results.length) totalCount = cnt.n;
+    } catch {}
+  }
 
   const seen = new Set();
   const canEditV2 = ["owner", "family_admin"].includes(session.role) && env.PHOTO_V2_METADATA_EDIT_ENABLED === "true";
@@ -180,6 +203,7 @@ async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = n
       canDelete: false
     });
   }
+  if (totalCount !== null) Object.defineProperty(mapped, "totalCount", { value: totalCount, enumerable: false });
   return mapped;
 }
 
@@ -250,8 +274,9 @@ export async function listCanonicalMemories(env, request, session, {
   `).bind(...legacyBinds, legacyLimit).all();
 
   const v2Allowed = !mediaType || mediaType === "image";
+  const v2MaxRows = anniversary ? null : safeOffset + safeLimit + 1;
   const v2Query = v2Allowed
-    ? queryAuthorizedV2Rows(env, session, { albumId, mediaId, verifySchema }).catch(() => [])
+    ? queryAuthorizedV2Rows(env, session, { albumId, mediaId, maxRows: v2MaxRows, verifySchema }).catch(() => [])
     : Promise.resolve([]);
 
   const [legacyRes, v2Rows] = await Promise.all([legacyQuery, v2Query]);
@@ -320,7 +345,8 @@ export async function listCanonicalMemories(env, request, session, {
   const combined = [...legacyItems, ...filteredV2];
   combined.sort((a, b) => compareCanonicalItems(a, b, anniversary || sort === "date" ? "date" : "created"));
 
-  const total = legacyTotal + filteredV2.length;
+  const v2Total = !anniversary && Number.isSafeInteger(v2Rows.totalCount) ? v2Rows.totalCount : filteredV2.length;
+  const total = legacyTotal + v2Total;
   const pageLimit = mediaId ? 1 : anniversary ? 12 : safeLimit;
   const slice = combined.slice(safeOffset, safeOffset + pageLimit);
   const hasMore = safeOffset + slice.length < total;

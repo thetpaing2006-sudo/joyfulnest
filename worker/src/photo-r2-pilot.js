@@ -5,6 +5,8 @@ const MAX=2*1024*1024, DAY=86400000, CACHE_LEASE=2*3600000, EDGE_TTL_SEC=300;
 const inWorkersRuntime=()=>typeof globalThis.caches?.default==="object";
 const r2EdgeKey=key=>new Request("https://joyfulnest.internal/__jn_r2_edge/"+encodeURIComponent(key));
 const r2ReadBuffer={reads:0,hits:0,misses:0,flushedAt:0,bucket:0,knownTotal:0};
+const recentRenewals=new Map();
+const RENEW_COOLDOWN_MS=6*3600000;
 async function flushR2ReadCounters(env,cap,force=false){
  const now=Date.now(),bucket=r2MonthBucket(now);
  if(r2ReadBuffer.bucket!==bucket){r2ReadBuffer.bucket=bucket;r2ReadBuffer.reads=0;r2ReadBuffer.hits=0;r2ReadBuffer.misses=0;r2ReadBuffer.knownTotal=0;}
@@ -66,7 +68,12 @@ export async function readPhoto(env,family,id,kind,driveId){
  }
  const obj=await env.PHOTOS.get(key);await sampleLookup(env,!!obj,policy.r2ReadMonth);if(!obj)return null;
  const ttl=(kind==="thumbnail"?policy.thumbnailHours:policy.viewerHours)*3600000;
- if(row.expires_at-Date.now()<ttl/2)await env.DB.prepare("UPDATE photo_r2_pilot_objects SET expires_at=? WHERE object_key=? AND state='ready' AND expires_at>?").bind(Date.now()+ttl,key,Date.now()).run().catch(()=>{});
+ const nowMs=Date.now();
+ if(row.expires_at-nowMs<ttl/4&&(!useEdge||nowMs-(recentRenewals.get(key)||0)>=RENEW_COOLDOWN_MS)){
+  if(recentRenewals.size>=1000)recentRenewals.delete(recentRenewals.keys().next().value);
+  recentRenewals.set(key,nowMs);
+  await env.DB.prepare("UPDATE photo_r2_pilot_objects SET expires_at=? WHERE object_key=? AND state='ready' AND expires_at>?").bind(nowMs+ttl,key,nowMs).run().catch(()=>{recentRenewals.delete(key);});
+ }
  const contentType=obj.httpMetadata?.contentType||"image/jpeg";
  const response=new Response(obj.body,{headers:{"Content-Type":contentType,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"}});
  if(useEdge){
