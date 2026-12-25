@@ -47,6 +47,7 @@
   <link rel="stylesheet" href="./assets/css/portal-shared-controls.css?v=jn-hotfix-20261225">
   <link rel="stylesheet" href="./assets/css/home-refinement.css?v=1">
   <link rel="stylesheet" href="./assets/css/jn-unified-system.css?v=jn-stability-20261225">
+  <link rel="stylesheet" href="./assets/css/jn-memories-v2.css?v=jn-mem-001">
   <script defer src="./assets/js/jn-unified-shell.js?v=jn-ui004de-r49"></script>
   <script defer src="./assets/js/jn-hub-composer.js?v=jn-stability-20261225"></script>
 <style>.memory-original-status{padding:10px 12px;border:1px solid rgba(211,153,73,.4);border-radius:10px;color:inherit;background:rgba(211,153,73,.12);font-size:.85rem;line-height:1.75;overflow-wrap:anywhere}.memory-original-status[hidden]{display:none!important}.drive-reconnect-warning{color:inherit!important;background:rgba(211,153,73,.18)!important;border-color:rgba(211,153,73,.5)!important}.memory-preview-unavailable{padding:12px;text-align:center;max-width:100%;overflow-wrap:anywhere}</style>
@@ -115,29 +116,71 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
   <link rel="stylesheet" href="./assets/css/v8-home.css?v=jn-v8-002">
   <link rel="stylesheet" href="./assets/css/hub-device-ui.css?v=jn-v8-005">
 
-  <!-- JN-V8 Initial Render Guard -->
+  <!-- JN-HOME-001: Permanent Approved Home Guard & Sync Theme/Language Bootstrap -->
   <script>
   (() => {
+    const root = document.documentElement;
+    try {
+      const savedTheme = localStorage.getItem("joyfulnest-theme") || "system";
+      const isDark = savedTheme === "dark" || (savedTheme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      root.dataset.theme = isDark ? "dark" : "light";
+      const savedLang = localStorage.getItem("joyfulnest-language");
+      if (savedLang === "my" || savedLang === "en") root.lang = savedLang;
+    } catch {}
     const url = new URL(location.href);
     const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
     const production = url.origin === "https://joyfulnest.life";
     const version = url.searchParams.get("jnv8");
     const v8Enabled = (production || local) && version !== "1" && version !== "0";
     if (!v8Enabled) return;
-    if (url.hash && url.hash !== "#family/home") return;
-    const root = document.documentElement;
+    root.setAttribute("data-jn-approved-home", "1");
     root.setAttribute("data-jn-home-startup", "");
     window.JNReleaseHomeStartup = () => {
       root.removeAttribute("data-jn-home-startup");
     };
-    setTimeout(window.JNReleaseHomeStartup, 5000);
   })();
   </script>
   <style>
-  html[data-jn-home-startup] #dashboard:not([hidden]):has(#familyHomeContent:not([hidden]) #familyHomePrivate:not([hidden])):not(:has(#familySettingsPage:not([hidden]))),
-  html[data-jn-v8-active] #dashboard:not([hidden]):has(#familyHomeContent:not([hidden]) #familyHomePrivate:not([hidden])):not(:has(#familySettingsPage:not([hidden]))) {
-    visibility: hidden !important;
+  html[data-jn-approved-home="1"]:not([data-jn-role="guest"]) #dashboard:not([hidden]):not(:has(#familySettingsPage:not([hidden]))) :is(#familyHomeContent,#jnHomeHeaderGroup),
+  html[data-jn-home-startup]:not([data-jn-role="guest"]) #dashboard:not([hidden]):has(#familyHomeContent:not([hidden]) #familyHomePrivate:not([hidden])):not(:has(#familySettingsPage:not([hidden]))),
+  html[data-jn-v8-active]:not([data-jn-role="guest"]) #dashboard:not([hidden]):has(#familyHomeContent:not([hidden]) #familyHomePrivate:not([hidden])):not(:has(#familySettingsPage:not([hidden]))) {
+    display:none!important;
+    visibility:hidden!important;
+    pointer-events:none!important;
   }
+  .jn-home-skeleton{display:none}
+  html[data-jn-approved-home="1"]:not([data-jn-role="guest"]):not([data-jn-home-ready="1"]) #dashboard:not([hidden]):not(:has(#familySettingsPage:not([hidden])))>.jn-home-skeleton{
+    position:fixed;inset:0;z-index:39;display:grid;grid-template-rows:64px 1fr;gap:18px;
+    padding:14px clamp(14px,3vw,34px) 92px;box-sizing:border-box;
+    background:#171C24;color:#E8E3D7;overflow:hidden;
+  }
+  html[data-theme="light"][data-jn-approved-home="1"]:not([data-jn-role="guest"]):not([data-jn-home-ready="1"]) #dashboard:not([hidden]):not(:has(#familySettingsPage:not([hidden])))>.jn-home-skeleton{
+    background:#EEE9DF;color:#253130;
+  }
+  .jn-home-skel-bar,.jn-home-skel-card{
+    border-radius:18px;position:relative;overflow:hidden;
+    background:rgba(208,174,105,.08);border:1px solid rgba(208,174,105,.16);
+  }
+  html[data-theme="light"] .jn-home-skel-bar,html[data-theme="light"] .jn-home-skel-card{
+    background:rgba(23,28,36,.05);border-color:rgba(208,174,105,.24);
+  }
+  .jn-home-skel-bar::after,.jn-home-skel-card::after{
+    content:"";position:absolute;inset:0;transform:translateX(-100%);
+    background:linear-gradient(90deg,transparent,rgba(208,174,105,.14),transparent);
+    animation:jnHomeSkelShimmer 1.4s ease-in-out infinite;
+  }
+  .jn-home-skel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start}
+  .jn-home-skel-card.is-wide{grid-column:1/-1;height:110px}
+  .jn-home-skel-card.is-hero{grid-column:1/-1;height:210px}
+  .jn-home-skel-card.is-tile{height:132px}
+  @media(min-width:1024px){
+    .jn-home-skel-grid{grid-template-columns:280px 1fr 280px;gap:20px}
+    .jn-home-skel-card.is-wide{grid-column:1;height:180px}
+    .jn-home-skel-card.is-hero{grid-column:2;height:360px}
+    .jn-home-skel-card.is-tile{grid-column:3;height:180px}
+  }
+  @keyframes jnHomeSkelShimmer{to{transform:translateX(100%)}}
+  @media(prefers-reduced-motion:reduce){.jn-home-skel-bar::after,.jn-home-skel-card::after{animation:none;display:none}}
   </style>
 
 </head>
@@ -218,6 +261,14 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
     </section>
 
     <section class="dashboard" id="dashboard" hidden>
+      <div id="jnHomeLoadingSkeleton" class="jn-home-skeleton" aria-hidden="true">
+        <div class="jn-home-skel-bar"></div>
+        <div class="jn-home-skel-grid">
+          <div class="jn-home-skel-card is-wide"></div>
+          <div class="jn-home-skel-card is-hero"></div>
+          <div class="jn-home-skel-card is-tile"></div>
+        </div>
+      </div>
       <div id="jnHomeHeaderGroup">
       <div class="dashboard-top-controls"><div class="portal-wordmark" aria-label="Joyfulnest Family Space"><img class="jn-space-brand-logo" src="./assets/brand/joyfulnest-logo.png?v=20261207-2" alt="" aria-hidden="true"></div><button class="theme-button dashboard-theme-button" type="button" aria-label="Toggle appearance"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">အမှောင်</span></button><div class="language-switch" role="group" aria-label="Language"><button class="language-button" type="button" data-language="my" aria-label="Myanmar">MM</button><button class="language-button" type="button" data-language="en" aria-label="English">EN</button></div></div>
       <div class="dashboard-heading"><div><p class="card-kicker" data-jn-en="YOUR FAMILY SPACE" data-jn-my="သင့်မိသားစုအိမ်">YOUR FAMILY SPACE</p><h1 id="dashboardTitle">မင်္ဂလာပါ</h1><p class="jn-desktop-greeting-date" id="jnDesktopGreetingDate" aria-hidden="true"></p><p class="intro" id="dashboardSubtitle" data-portal-copy="dashboardSubtitle">Joyfulnest မိသားစုအိမ်မှ ကြိုဆိုပါတယ်။</p></div><button class="logout-button" id="logoutButton" type="button">ထွက်မည်</button></div>
@@ -566,7 +617,7 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
             </div>
           </section>
 <script src="./assets/js/portal-api.js?v=jn-v8-007-local1"></script>
-  <script src="./assets/js/rooms/room-client.js?v=jn-ui004de-r18"></script>
+  <script src="./assets/js/rooms/room-client.js?v=jn-mem-001"></script>
   <script src="./assets/js/portal-appearance.js?v=jn-ui004de-r43"></script>
   <script src="./assets/js/portal-copy-catalog.js?v=landing-copy-2"></script>
   <script src="./assets/js/photo-crop.js?v=1"></script>
@@ -574,7 +625,7 @@ html:root body #manusFamilyMembers :is(strong,b,h3,h4){word-break:normal!importa
   <script src="./assets/js/family-biography.js?v=1"></script>
   <script src="./assets/js/family-editorial.js?v=jn-perf-001-r1"></script>
   <script src="./assets/js/dynamic-album-covers.js?v=hero-only-3"></script>
-  <script src="./app.js?v=jn-stability-20261225b"></script>
+  <script src="./app.js?v=jn-mem-001"></script>
 
   <script src="./assets/js/registration.js?v=jn-hotfix-20261225"></script>
   <script src="./assets/js/mobile-viewport.js?v=ux-003-6"></script>
@@ -974,7 +1025,11 @@ html:root body #publicContent.mobile-story-view :is(.welcome-strip,#our-space,.j
 </style><script>(()=>{const host=document.getElementById("install-joyfulnest"),ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/Android/i.test(ua),device=ios?"ios":android?"android":"desktop";host.dataset.device=device;const options=host.querySelector(".jn-install-options");if(android)options.prepend(options.querySelector('[data-platform="android"]'));if(device!=="desktop"&&matchMedia("(max-width:767px)").matches)options.querySelector('[data-platform="'+(ios?"android":"ios")+'"]').open=false;})();</script>  <script src="./assets/js/v8/v726-photo.js?v=jn-stability-20261225"></script>
 <script src="./assets/js/v8-home.js?v=jn-v8-002"></script>
 <script type="module" src="./assets/js/v8/hub-device-ui.mjs?v=jn-stability-20261225b"></script>
-<script src="./assets/js/v8-approved-home.js?v=jn-stability-20261225"></script>
+<script src="./assets/js/v8-approved-home.js?v=jn-mem-001"></script>
 <script src="./assets/js/v8-approved-living-room.js?v=jn-v8-008a-prod1"></script>
+<script defer src="./assets/js/memories/memories-store.js?v=jn-mem-001"></script>
+<script defer src="./assets/js/memories/memories-viewer.js?v=jn-mem-001"></script>
+<script defer src="./assets/js/memories/memories-theatre.js?v=jn-mem-001"></script>
+<script defer src="./assets/js/memories/memories-module.js?v=jn-mem-001"></script>
 </body>
 </html>

@@ -31,7 +31,7 @@ function dispose(){
  if(frame){frame.remove();frame=null;}
  if(frameVisible){document.body.style.overflow=oldBodyOverflow.value||"";frameVisible=false;}
  frameIdentity="";
- document.documentElement.removeAttribute("data-jn-v8-active");
+ document.documentElement.removeAttribute("data-jn-home-ready");
 }
 function safeURL(raw){try{const u=new URL(raw,location.origin);return u.origin===location.origin&&(u.pathname.startsWith("/api/")||u.pathname.startsWith("/media/family/"+encodeURIComponent(user()?.familyId)+"/"))?u.pathname+u.search:null}catch{return null}}
 function text(el){return el?.textContent?.trim()||""}
@@ -50,10 +50,13 @@ function sync(){
  const curIdentity=identity();
  if(!curIdentity||user()?.role==="guest"){
   dispose();
+  if(user()?.role==="guest")document.documentElement.dataset.jnRole="guest";
   window.JNReleaseHomeStartup?.();
   return;
  }
+ document.documentElement.setAttribute("data-jn-approved-home","1");
  document.documentElement.setAttribute("data-jn-v8-active","");
+ document.documentElement.dataset.jnRole=user()?.role||"";
  if(!eligible()||!data.validated){
   if(frame&&frameIdentity===curIdentity&&data.validated&&user()?.role!=="guest")park();
   else dispose();
@@ -61,17 +64,27 @@ function sync(){
  }
  if(frame&&frameIdentity!==curIdentity)dispose();
  if(!frame){
+  document.documentElement.removeAttribute("data-jn-home-ready");
   frameIdentity=curIdentity;oldBodyOverflow.value=document.body.style.overflow;
   frame=document.createElement("iframe");frame.id="jn-approved-home";frame.title="Joyfulnest approved Family Home";
   frame.src="./assets/v8/approved/home.html?v=jn-v8-prod-1";
-  frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:40;background:transparent;visibility:hidden;opacity:0;pointer-events:none;transition:opacity 220ms cubic-bezier(.22,1,.36,1)";
+  frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:40;background:transparent;visibility:hidden;opacity:0;pointer-events:none;transition:opacity 180ms cubic-bezier(.22,1,.36,1)";
   // Same-origin owned UI; all authenticated data/actions come from this parent.
   document.body.append(frame);
  }
  try{
   if(frame.contentWindow.JoyfulnestApprovedRender){
+   const wasParked=!frameVisible&&frameIdentity===curIdentity&&frame.dataset.jnHydrated==="1";
    frame.contentWindow.JoyfulnestApprovedRender(capture());
-   if(!frameVisible){
+   frame.dataset.jnHydrated="1";
+   if(wasParked){
+    oldBodyOverflow.value=document.body.style.overflow;
+    frameVisible=true;
+    frame.style.transition="none";
+    frame.style.visibility="visible";
+    frame.style.pointerEvents="auto";
+    frame.style.opacity="1";
+   }else if(!frameVisible){
     oldBodyOverflow.value=document.body.style.overflow;
     frameVisible=true;
     frame.style.visibility="visible";
@@ -83,6 +96,7 @@ function sync(){
     frame.style.opacity="1";
    }
    document.body.style.overflow="hidden";
+   document.documentElement.setAttribute("data-jn-home-ready","1");
    window.JNReleaseHomeStartup?.();
   }
  }catch(e){console.error("Approved Home rendering",e);dispose()}
@@ -260,9 +274,9 @@ window.JoyfulnestApprovedHome={
    case "settings":return click("#openFamilySettings");
    case "logout":return click("#logoutButton");
    case "feature":return click("#familyHomeFeatureOpen");
-   case "frame-album":{const slide=data.memoryFrame?.slides.find(p=>p.id===arg);if(!slide||typeof window.showMemories!=="function")return false;window.showMemories({albumId:slide.albumId});return true}
+   case "frame-album":{const slide=data.memoryFrame?.slides.find(p=>p.id===arg);if(!slide)return false;if(window.JNMemoriesApp?.openAlbum){window.JNMemoriesApp.openAlbum(slide.albumId,{photoId:slide.id});return true}if(typeof window.showMemories!=="function")return false;window.showMemories({albumId:slide.albumId,photoId:slide.id});return true}
    case "memory-refresh":refreshMemoryFrame();return true;
-   case "memories":return click("#familyHomeRooms [data-open-memories]");
+   case "memories":if(window.JNMemoriesApp?.open){window.JNMemoriesApp.open({tab:"library"});return true}return click("#familyHomeRooms [data-open-memories]");
    case "add-memory":{
     if(typeof window.JoyfulnestOpenAddMemory==="function"){
      window.JoyfulnestOpenAddMemory({origin:"home"});

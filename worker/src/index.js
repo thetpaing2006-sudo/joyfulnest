@@ -42,6 +42,7 @@ import {deviceStageConfigured,deviceFamilyAllowed,handleDeviceStage} from "./hub
 import {PHOTO_V2_FIXTURE_BASE,handleLocalPhotoV2Fixture} from "./photo-v2-fixture-bridge.mjs";
 import {photoV2UiConfigured} from "./photo-v2-ui-readiness.mjs";
 import {attachPhotoV2Feed,photoV2AlbumCounts} from "./photo-v2-gallery.mjs";
+import {listCanonicalMemories,enrichCanonicalAlbums} from "./canonical-photos.mjs";
 import {PHOTO_V2_PRODUCTION_ORIGIN,handleProductionPhotoV2} from "./photo-v2-production-bridge.mjs";
 import {handleRecoveryHistoryReview} from "./photo-v2-history-review.mjs";
 import {handleRecoveryReconciliation} from "./photo-v2-recovery-cleanup.mjs";
@@ -2136,54 +2137,34 @@ async function processMemoryDeleteJobs(env) {
 
 async function handleListApprovedMemories(request, env, session, anniversary=null) {
   // Listing must not change moderation decisions or expose pending items.
-  const mediaId=anniversary?null:new URL(request.url).searchParams.get("mediaId");
-  const rawOffset=Number(new URL(request.url).searchParams.get("offset")||0);
-  if(!Number.isSafeInteger(rawOffset)||rawOffset<0)return json({error:"Invalid archive offset."},400);
-  const rows = await env.DB.prepare(`
-    SELECT id, drive_file_id AS driveFileId, thumbnail_drive_file_id AS thumbnailDriveFileId,
-           viewer_drive_file_id AS viewerDriveFileId, album_id AS albumId, file_name AS fileName, caption, story,
-           photo_date AS photoDate, mime_type AS mimeType,
-           media_type AS mediaType, created_at AS createdAt, uploaded_by AS contributorId,
-           (SELECT display_name FROM users WHERE id=family_media.uploaded_by) AS contributorName
-    FROM family_media
-    WHERE family_id = ? AND moderation_status = 'approved'
-    ${mediaId?"AND id = ?":""}
-    ${anniversary?"AND media_type = 'image' AND substr(photo_date,6,5)=? AND substr(photo_date,1,4)<?":""}
-    ORDER BY ${anniversary?"photo_date DESC":"created_at DESC"}, id DESC
-    LIMIT ? OFFSET ?
-  `).bind(session.family_id,...(mediaId?[mediaId]:[]),...(anniversary?[anniversary.slice(5),anniversary.slice(0,4)]:[]),mediaId?1:anniversary?12:200,rawOffset).all();
-  const expiry = Math.floor(Date.now() / 1000) + 15 * 60;
-  // Metadata is available independently from the optional signed-media optimization.
-  // Fallback routes still require active, non-guest, same-family sessions.
+  const params = new URL(request.url).searchParams;
+  const mediaId = anniversary ? null : params.get("mediaId");
+  const albumId = anniversary ? null : params.get("albumId");
+  const mediaTypeParam = params.get("mediaType");
+  const mediaType = mediaTypeParam === "image" || mediaTypeParam === "video" ? mediaTypeParam : null;
+  const sort = params.get("sort") === "date" ? "date" : "created";
+  const rawOffset = Number(params.get("offset") || 0);
+  const rawLimit = params.has("limit") ? Number(params.get("limit")) : 200;
+  if (!Number.isSafeInteger(rawOffset) || rawOffset < 0) return json({ error: "Invalid archive offset." }, 400);
+  if (!Number.isSafeInteger(rawLimit) || rawLimit < 1 || rawLimit > 200) return json({ error: "Invalid archive limit." }, 400);
+  if (albumId && !/^[A-Za-z0-9_-]{1,128}$/.test(albumId)) return json({ error: "Invalid album ID." }, 400);
   let signingKey = null;
-  if ((rows.results || []).length && typeof env.TOKEN_ENCRYPTION_KEY === "string" && /^[0-9a-f]{64}$/i.test(env.TOKEN_ENCRYPTION_KEY)) {
+  if (typeof env.TOKEN_ENCRYPTION_KEY === "string" && /^[0-9a-f]{64}$/i.test(env.TOKEN_ENCRYPTION_KEY)) {
     try { signingKey = await getFamilyMediaSigningKey(env); }
     catch (error) { console.warn("Gallery media signing unavailable", { errorName: error?.name || "Error" }); }
   }
-  const details=await readMemoryMetadataMap(env,session.family_id,"photo",(rows.results||[]).map(item=>item.id));
-  const memories = await Promise.all((rows.results || []).map(async item => {
-    const legacyContentUrl = "/api/memories/" + encodeURIComponent(item.id) + "/content";
-    const legacyThumbnailUrl = "/api/memories/" + encodeURIComponent(item.id) + "/thumbnail";
-    let contentPath = legacyContentUrl, thumbnailPath = legacyThumbnailUrl, viewerPath = null;
-    if (signingKey) try {
-      const signed = await Promise.all([
-        signFamilyMediaPath(signingKey, session.family_id, item.id, item.mediaType === "video" ? "video" : "image", expiry),
-        signFamilyMediaPath(signingKey, session.family_id, item.id, "thumbnail", expiry),
-        item.mediaType === "image" ? signFamilyMediaPath(signingKey, session.family_id, item.id, "viewer", expiry) : null
-      ]);
-      [contentPath, thumbnailPath, viewerPath] = signed;
-    } catch (_) { /* Keep existing session-checked URLs. */ }
-    const extra=details.get(item.id)||{};
-    return {
-      ...item,photoTime:extra.photoTime||null,...publicMemoryLocation(extra),
-      contentUrl: new URL(contentPath, request.url).toString(),
-      viewerUrl: viewerPath ? new URL(viewerPath, request.url).toString() : item.mediaType==="image"?"/api/memories/"+encodeURIComponent(item.id)+"/viewer":null,
-      thumbnailUrl: thumbnailPath ? new URL(thumbnailPath, request.url).toString() : null,
-      legacyContentUrl: "/api/memories/" + encodeURIComponent(item.id) + "/content",
-      legacyThumbnailUrl: "/api/memories/" + encodeURIComponent(item.id) + "/thumbnail"
-    };
-  }));
-  return json({ memories, nextOffset:memories.length===200?rawOffset+200:null });
+  const data = await listCanonicalMemories(env, request, session, {
+    albumId,
+    mediaId,
+    anniversary,
+    offset: rawOffset,
+    limit: rawLimit,
+    mediaType,
+    sort,
+    signingKey,
+    signFamilyMediaPath
+  });
+  return json(data);
 }
 async function handleModerationQueue(request, env, session) {
   if (session.role !== "owner") return json({ error: "Only the family owner can review pending memories." }, 403);
@@ -3049,11 +3030,12 @@ export default {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
         if(session.role==="guest")return json({error:"Forbidden."},403);
-        const firstPage = !url.searchParams.has("mediaId") && (!url.searchParams.has("offset") || url.searchParams.get("offset") === "0");
-        const cached = firstPage && url.searchParams.get("fresh")!=="1" ? await readFamilyMediaCache(request, session.family_id, "all", "gallery-list-v2") : null;
+        const filtered = url.searchParams.has("mediaId") || url.searchParams.has("albumId") || url.searchParams.has("mediaType") || url.searchParams.has("sort") || url.searchParams.has("limit");
+        const firstPage = !filtered && (!url.searchParams.has("offset") || url.searchParams.get("offset") === "0");
+        const cached = firstPage && url.searchParams.get("fresh")!=="1" ? await readFamilyMediaCache(request, session.family_id, "all", "gallery-list-canonical-v1") : null;
         if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, no-store"); return new Response(cached.body, { status: cached.status, headers }); }
         const result = await handleListApprovedMemories(request, env, session);
-        if (firstPage && result.ok) await writeFamilyMediaCache(request, session.family_id, "all", "gallery-list-v2", result, 15);
+        if (firstPage && result.ok) await writeFamilyMediaCache(request, session.family_id, "all", "gallery-list-canonical-v1", result, 15);
         return result;
       }
 
@@ -3155,11 +3137,8 @@ export default {
             : stored;
           return { ...album, coverMediaId:covers.get(album.id)?.id||covers.get(album.id)||null, coverCrop:covers.get(album.id)?.crop||null, location:locationDetails.get(album.id)?.location||"", story: album.aboutNotes || "", description: album.aboutNotes || "", bookConfig: bookConfigs.get(album.id) || normalizeMemoryBookConfig({}), preparation };
         });
-        if(photoV2UiConfigured(env,request,session)){
-          const counts=await photoV2AlbumCounts(env.DB,session,albums.map(a=>a.id));
-          if(counts)for(const a of albums)a.photoV2Count=counts.get(a.id)||0;
-        }
-        const result = json({ albums });
+        const enrichedAlbums = await enrichCanonicalAlbums(env, request, session, albums);
+        const result = json({ albums: enrichedAlbums });
         // Do not cache ownership-sensitive album metadata across family members.
         return result;
       }

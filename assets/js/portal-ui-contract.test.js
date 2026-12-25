@@ -131,12 +131,14 @@ test("Family Space has a real overview and year-to-story navigation", () => {
 
 test("archive reads are paginated and never auto-approve pending memories", () => {
   const fn=worker.split("async function handleListApprovedMemories")[1].split("async function handleModerationQueue")[0];
-  assert.ok(fn.includes("LIMIT ? OFFSET ?"));
-  assert.ok(fn.includes("anniversary?12:200,rawOffset"));
-  assert.ok(fn.includes("moderation_status = 'approved'"));
-  assert.ok(fn.includes("WHERE family_id = ?"));
-  assert.ok(fn.includes("nextOffset"));
+  const canonical=readFileSync(new URL("worker/src/canonical-photos.mjs",root),"utf8");
+  assert.ok(fn.includes("listCanonicalMemories("));
+  assert.ok(canonical.includes("moderation_status = 'approved'"));
+  assert.ok(canonical.includes("family_id = ?"));
+  assert.ok(canonical.includes("combined.slice(safeOffset, safeOffset + pageLimit)"));
+  assert.ok(canonical.includes("nextOffset"));
   assert.ok(!fn.includes("UPDATE family_media"));
+  assert.ok(!canonical.includes("UPDATE family_media"));
 });
 
 test("additional rooms use the same application shell and real private/shared API", () => {
