@@ -211,7 +211,8 @@ try {
           });
           const settings=page.locator('#familySettingsPage');
           await settings.waitFor({state:'visible'});
-          assert.equal(await settings.locator('#familySettingsTabs button').count(),3);
+          assert.equal(await settings.locator('#familySettingsTabs button').count(),4);
+          assert.equal(await settings.locator('#familySettingsTabs button[aria-current="page"]').count(),1);
           assert.ok(await settings.locator('#personalPreferencesCard').isVisible());
           assert.ok(await settings.locator('#personalPreferencesCard #personalProfilePreview').isVisible());
           assert.ok(await settings.locator('#personalPreferencesCard #personalSettingsName').isVisible());
@@ -245,7 +246,8 @@ try {
           await page.evaluate(()=>{showDashboard(window.currentJoyfulnestUser);window.openFamilySettings('members')});
           await page.waitForFunction(()=>window.currentJoyfulnestUser?.role==='owner'&&document.getElementById('familySettingsPage').dataset.settingsScope==='family'&&!document.getElementById('familySettingsPage').hidden);
           assert.deepEqual(fixtureSwitches,['home']);
-          assert.equal(await settings.locator('#familySettingsTabs button').count(),3);
+          assert.equal(await settings.locator('#familySettingsTabs button').count(),4);
+          assert.equal(await settings.locator('#familySettingsTabs button[aria-current="page"]').count(),1);
           assert.ok(!(await settings.locator('.space-theme-controls').first().isVisible()));
           console.log('PASS',label);
         } catch (error) {
