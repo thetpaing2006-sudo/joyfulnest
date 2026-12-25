@@ -39,7 +39,12 @@ export function createPhotoV2CapabilityGate({origin=globalThis.location?.origin,
    return context?.destination==='living'?c.livingUpload:context?.destination==='memory'&&c.memoryUpload;
   }
   if(path==='save')return (await capability()).save;
-  return (await capability()).reads;
+  // Keep album reads on the same authenticated capability as the album mount.
+  const [action,query='']=path.split('?');
+  const params=new URLSearchParams(query);
+  const albumId=action==='album'?params.get('albumId'):
+   ['media','metadata'].includes(action)&&params.get('scope')==='album'?params.get('scopeId'):null;
+  return (await capability(albumId)).reads;
  }
  return Object.freeze({capability,authorize,invalidate});
 }
