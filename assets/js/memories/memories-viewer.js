@@ -237,7 +237,7 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
     if (item.story) inner.append(el("p", "jn-mem-ov-story", item.story));
 
     const locText = !item.locationHidden && item.photoLocation ? item.photoLocation : "";
-    const dateText = formatDate(item.photoDate || item.createdAt);
+    const dateText = formatDate(item.photoDate);
     const timeText = formatTime(item.photoTime);
     const hasMeta = !!(locText || dateText || timeText);
 

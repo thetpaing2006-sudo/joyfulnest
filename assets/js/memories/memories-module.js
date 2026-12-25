@@ -103,8 +103,7 @@ function buildPhotoOverlay(item){
   if (item.caption) ov.append(el("p", "jn-mem-ov-caption", item.caption));
   if (item.story) ov.append(el("p", "jn-mem-ov-story", item.story));
   const locText = !item.locationHidden && item.photoLocation ? item.photoLocation : "";
-  const rawDate = item.photoDate || (typeof item.createdAt === "string" ? item.createdAt.slice(0, 10) : "");
-  const dateText = rawDate ? formatDateLabel(rawDate) : "";
+  const dateText = item.photoDate ? formatDateLabel(item.photoDate) : "";
   const timeText = formatTimeLabel(item.photoTime);
   if (locText || dateText || timeText) {
     if (item.caption || item.story) ov.append(el("div", "jn-mem-ov-divider"));
@@ -580,10 +579,7 @@ function renderTimelineView(host){
       ySec.append(el("h4", "jn-mem-timeline-month-label", formatMonthLabel(mGroup.month)));
       for (const dGroup of mGroup.days) {
         const dLabel = el("div", "jn-mem-timeline-day-label");
-        dLabel.append(el("span", "", dGroup.date === "undated" ? T("Date unknown", "ရက်စွဲမသိ") : formatDateLabel(dGroup.date)));
-        if (dGroup.source === "uploaded") {
-          dLabel.append(el("small", "", T("(uploaded date)", "(တင်သည့်ရက်)")));
-        }
+        dLabel.append(el("span", "", dGroup.date === "undated" ? T("Taken date not recorded", "ရိုက်ကူးရက် မသိသေး") : formatDateLabel(dGroup.date)));
         const grid = el("div", "jn-mem-grid");
         dGroup.items.forEach((p, i) => grid.append(createMediaTile(p, photos, photos.indexOf(p))));
         ySec.append(dLabel, grid);
@@ -815,8 +811,14 @@ function renderAlbumDetailView(host){
   if (ui.albumMode === "editorial") renderEditorialMode(host, items, album);
   else if (ui.albumMode === "book") renderBookMode(host, items, album);
   else {
+    const sorted = [...items].sort((a, b) => {
+      if (a.photoDate && b.photoDate && a.photoDate !== b.photoDate) return b.photoDate.localeCompare(a.photoDate);
+      if (a.photoDate && !b.photoDate) return -1;
+      if (!a.photoDate && b.photoDate) return 1;
+      return 0;
+    });
     const grid = el("div", "jn-mem-album-photos");
-    items.forEach((p, i) => grid.append(createMediaTile(p, items, i, album, { albumOverlay: true })));
+    sorted.forEach((p, i) => grid.append(createMediaTile(p, sorted, i, album, { albumOverlay: true })));
     host.append(grid);
   }
 
