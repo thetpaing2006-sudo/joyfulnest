@@ -686,8 +686,15 @@ function renderBookMode(host, items, album){
 }
 
 function renderAlbumDetailView(host){
-  const album = store().getAlbumById(ui.albumId);
+  const s = store()?.state;
+  const targetId = ui.albumId;
+  const album = store().getAlbumById(targetId);
   if (!album) {
+    const pendingPage = targetId ? s?.albumPages?.get(targetId) : null;
+    if (s?.loading || pendingPage?.loading || (!s?.libraryLoaded && !s?.error)) {
+      host.append(renderLoadingState());
+      return;
+    }
     ui.albumId = null;
     renderAlbumsView(host);
     return;
@@ -947,6 +954,7 @@ async function openAlbum(albumId, { photoId = null, mode = null, replace = false
       store().loadOverview({ fresh: false }),
       store().loadAlbum(albumId, { offset: 0, limit: 60, fresh: false })
     ]);
+    if (ui.albumId !== albumId) return;
     const page = store().state.albumPages.get(albumId);
     store().saveContinue(albumId, photoId);
     render();
@@ -961,7 +969,7 @@ async function openAlbum(albumId, { photoId = null, mode = null, replace = false
       }
     }
   } finally {
-    render();
+    if (ui.albumId === albumId) render();
   }
 }
 
