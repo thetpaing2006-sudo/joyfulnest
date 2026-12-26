@@ -414,7 +414,7 @@ html:root body.jn-unified-topbar-visible #familyMobileNav{
   visibility:hidden!important;
   pointer-events:none!important;
 }
-html:root body:has(dialog[open],.memory-lightbox:not([hidden]),#memoryUploadNote:not([hidden]),#memory-book-modal:not([hidden]),#driveConnectOverlay:not([hidden]),#memoryAlbumEditor:not([hidden])) #jn-unified-dock{
+html:root body:has(dialog[open],.jn-mem-viewer,.memory-lightbox:not([hidden]),#memoryUploadNote:not([hidden]),#memory-book-modal:not([hidden]),#driveConnectOverlay:not([hidden]),#memoryAlbumEditor:not([hidden])) #jn-unified-dock{
   display:none!important;
 }
 #jn-unified-dock{
@@ -1995,28 +1995,43 @@ html:root body dialog.jn-owner-review-preview[open] .jn-owner-review-actions>but
 html:root body dialog.jn-owner-review-preview[open] .jn-owner-review-actions[hidden]{
   display:none!important;
 }
+@media(max-width:1023px),(pointer:coarse) and (max-width:1199px){
+  /* Native document scrolling on mobile/tablet inner pages: unlock BOTH html AND body (no nested scroll trap in iOS Safari). */
+  html:root:has(:is(#familyHubPage,#memoriesPage,#familyRoomPage,#familySettingsPage):not([hidden])):not(:has(dialog[open],.jn-mem-viewer,.memory-lightbox:not([hidden]))){
+    height:auto!important;
+    min-height:100dvh!important;
+    max-height:none!important;
+    overflow:visible!important;
+    overflow-x:clip!important;
+    overflow-y:visible!important;
+  }
+  html:root body:has(:is(#familyHubPage,#memoriesPage,#familyRoomPage,#familySettingsPage):not([hidden])):not(:has(dialog[open],.jn-mem-viewer,.memory-lightbox:not([hidden]))),
+  html:root body.jn-mobile-dock-active:has(:is(#familyHubPage,#memoriesPage,#familyRoomPage,#familySettingsPage):not([hidden])):not(:has(dialog[open],.jn-mem-viewer,.memory-lightbox:not([hidden]))){
+    height:auto!important;
+    min-height:100dvh!important;
+    max-height:none!important;
+    overflow:visible!important;
+    overflow-x:clip!important;
+    overflow-y:visible!important;
+    touch-action:pan-y;
+  }
+  html:root body:has(:is(#familyHubPage,#memoriesPage,#familyRoomPage,#familySettingsPage):not([hidden])) .page-shell,
+  html:root body.jn-mobile-dock-active:has(:is(#familyHubPage,#memoriesPage,#familyRoomPage,#familySettingsPage):not([hidden])) .page-shell{
+    display:block!important;
+    height:auto!important;
+    min-height:100dvh!important;
+    max-height:none!important;
+    overflow-y:visible!important;
+    overflow-x:clip!important;
+  }
+  html:root body .page-shell :is(#familyHubPage,#memoriesPage,#familyRoomPage,#familySettingsPage):not([hidden]){
+    height:auto!important;
+    max-height:none!important;
+    overflow-y:visible!important;
+    overflow-x:clip!important;
+  }
+}
 @media(max-width:640px){
-  html:root body:has(#familyHubPage:not([hidden])):not(:has(dialog[open])),
-  html:root body:has(#memoriesPage:not([hidden])):not(:has(dialog[open])){
-    height:auto!important;
-    min-height:100dvh!important;
-    overflow-y:auto!important;
-    overflow-x:clip!important;
-  }
-  html:root body:has(#familyHubPage:not([hidden])) .page-shell,
-  html:root body:has(#memoriesPage:not([hidden])) .page-shell{
-    height:auto!important;
-    min-height:100dvh!important;
-    max-height:none!important;
-    overflow-y:visible!important;
-    overflow-x:clip!important;
-  }
-  html:root body .page-shell :is(#familyHubPage,#memoriesPage):not([hidden]){
-    height:auto!important;
-    max-height:none!important;
-    overflow-y:visible!important;
-    overflow-x:clip!important;
-  }
   html:root body .page-shell #familyHubPage .hub-layout{
     overflow:visible!important;
     min-height:0!important;

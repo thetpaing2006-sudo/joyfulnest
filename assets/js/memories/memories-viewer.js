@@ -94,6 +94,7 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
   document.body.append(root);
   const prevOverflow = document.body.style.overflow === "hidden" ? "" : document.body.style.overflow;
   document.body.style.overflow = "hidden";
+  document.documentElement.style.overflow = "hidden";
 
   function applyTransform(){
     const media = stage.querySelector("img");
@@ -384,6 +385,7 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
     root.querySelectorAll("video").forEach(v => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch {} });
     root.remove();
     document.body.style.overflow = prevOverflow;
+    document.documentElement.style.overflow = "";
     try { window.scrollTo({ top: restoreScrollY, behavior: "instant" }); } catch {}
     try { restoreFocus?.focus?.({ preventScroll: true }); } catch {}
     onClose?.();

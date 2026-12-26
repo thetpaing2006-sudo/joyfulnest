@@ -274,7 +274,7 @@ window.JoyfulnestApprovedHome={
    case "settings":return click("#openFamilySettings");
    case "logout":return click("#logoutButton");
    case "feature":return click("#familyHomeFeatureOpen");
-   case "frame-album":{const slide=data.memoryFrame?.slides.find(p=>p.id===arg);if(!slide)return false;if(window.JNMemoriesApp?.openAlbum){window.JNMemoriesApp.openAlbum(slide.albumId,{photoId:slide.id});return true}if(typeof window.showMemories!=="function")return false;window.showMemories({albumId:slide.albumId,photoId:slide.id});return true}
+   case "frame-album":{const slide=data.memoryFrame?.slides.find(p=>p.id===arg);if(!slide)return false;if(window.JNMemoriesApp?.openAlbum){window.JNMemoriesApp.openAlbum(slide.albumId);return true}if(typeof window.showMemories!=="function")return false;window.showMemories({albumId:slide.albumId});return true}
    case "memory-refresh":refreshMemoryFrame();return true;
    case "memories":if(window.JNMemoriesApp?.open){window.JNMemoriesApp.open({tab:"library"});return true}return click("#familyHomeRooms [data-open-memories]");
    case "add-memory":{

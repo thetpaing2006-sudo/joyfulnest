@@ -3513,23 +3513,24 @@ html[data-theme="dark"] #memoriesPage .memory-album-stack-photo{border-color:#20
 }
 
 
-/* MEMORIES — restore the intended mobile scroll container */
+/* MEMORIES — restore the intended mobile scroll container (legacy mode only; V2 scrolls document cleanly) */
 @media(max-width:650px){
- html,body{width:100%!important;height:100%!important;min-height:100%!important;overflow:hidden!important}
- body:has(#memoriesPage:not([hidden])){height:100dvh!important;min-height:0!important;overflow:hidden!important}
- body:has(#memoriesPage:not([hidden])) .page-shell{
+ html:has(#memoriesPage:not(.jn-mem-v2-mounted):not([hidden])),
+ body:has(#memoriesPage:not(.jn-mem-v2-mounted):not([hidden])){width:100%!important;height:100%!important;min-height:100%!important;overflow:hidden!important}
+ body:has(#memoriesPage:not(.jn-mem-v2-mounted):not([hidden])){height:100dvh!important;min-height:0!important;overflow:hidden!important}
+ body:has(#memoriesPage:not(.jn-mem-v2-mounted):not([hidden])) .page-shell{
   display:flex!important;flex-direction:column!important;width:100%!important;height:100dvh!important;
   min-height:0!important;max-height:100dvh!important;margin:0!important;
   padding:max(8px,env(safe-area-inset-top)) 14px max(8px,env(safe-area-inset-bottom))!important;overflow:hidden!important
  }
- #memoriesPage{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;width:100%!important;
+ #memoriesPage:not(.jn-mem-v2-mounted){display:flex!important;flex:1 1 auto!important;flex-direction:column!important;width:100%!important;
   height:100%!important;min-height:0!important;max-height:100%!important;overflow:hidden!important;padding:10px 0 0!important;margin:0!important}
- #memoriesPage .memories-topbar,#memoriesPage .memories-heading,#memoriesPage .memories-toolbar{flex:0 0 auto!important}
- #memoriesPage .memories-content{display:block!important;flex:1 1 0!important;width:100%!important;min-width:0!important;
+ #memoriesPage:not(.jn-mem-v2-mounted) .memories-topbar,#memoriesPage:not(.jn-mem-v2-mounted) .memories-heading,#memoriesPage:not(.jn-mem-v2-mounted) .memories-toolbar{flex:0 0 auto!important}
+ #memoriesPage:not(.jn-mem-v2-mounted) .memories-content{display:block!important;flex:1 1 0!important;width:100%!important;min-width:0!important;
   min-height:0!important;height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;
   -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-y!important;
   padding:0 0 max(30px,env(safe-area-inset-bottom))!important}
- #memoriesPage .memories-content>*{min-width:0}
+ #memoriesPage:not(.jn-mem-v2-mounted) .memories-content>*{min-width:0}
 }
 /* Video play control is centered inside its real thumbnail */
 #memoriesPage .memory-photo-card,#memoriesPage .memory-media-preview{position:relative!important}

@@ -446,7 +446,7 @@ function syncDock(){
   syncTheme();
   const u=window.currentJoyfulnestUser;
   const page=activePage();
-  const modalOpen=!!document.querySelector('dialog[open], .memory-lightbox:not([hidden]), #memoryUploadNote:not([hidden]), #memory-book-modal:not([hidden]), #driveConnectOverlay:not([hidden]), #memoryAlbumEditor:not([hidden])');
+  const modalOpen=!!document.querySelector('dialog[open], .jn-mem-viewer, .memory-lightbox:not([hidden]), #memoryUploadNote:not([hidden]), #memory-book-modal:not([hidden]), #driveConnectOverlay:not([hidden]), #memoryAlbumEditor:not([hidden])');
   // Top header bar shows on ALL inner pages (Mobile, Tablet & Desktop).
   // Bottom dock (#jn-unified-dock) ONLY shows on Mobile/Tablet (<=1023px) — NEVER on Desktop!
   const onInnerPage=!!u&&u.role!=='guest'&&!!page&&!homeIframeVisible();
