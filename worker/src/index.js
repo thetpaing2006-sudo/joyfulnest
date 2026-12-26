@@ -35,7 +35,7 @@ import { handlePlatformAppearance } from "./platform-appearance.js";
 import {storageConsistencyAudit} from "./storage-audit.js";
 import {handlePortalCopy,handleSpaceCustomization,memberProfilePhotos,readProfileAsset,saveUploadedProfile} from "./space-customization.js";
 import { cleanLocation,validDate,validTime,readMemoryMetadata,writeMemoryMetadata,readMemoryMetadataMap,importDriveMetadata,memoryIntelligenceEnabled,getAdminMemoryAccess,publicMemoryLocation,setManualPhotoLocation,resolvePhotoPlace } from "./memory-metadata.js";
-import {pickFamilyFeaturedMemory} from "./featured-memory.js";
+import {pickFamilyFeaturedMemory,invalidateFeaturedMemoryCache} from "./featured-memory.js";
 import {pickMemoryFrameV2} from "./memory-election-v2.js";
 import {hubPhotosEnabled,prepareHubPhotoLinks,hubPhotoLinksStatement,attachVisibleHubPhotos,hubPhotoMediaId,remapHubPhotoLinksStatement} from "./hub-photos.js";
 import {deviceStageConfigured,deviceFamilyAllowed,handleDeviceStage} from "./hub-device-runtime.mjs";
@@ -91,10 +91,24 @@ async function clearFamilyMediaCache(request, familyId, mediaId) {
     ]);
   } catch (_) {}
 }
+const PRIVATE_CACHE_RUNTIME=()=>typeof globalThis.caches?.default==="object"||typeof globalThis.WebSocketPair==="function";
+const MEMORIES_LIST_CACHE_TTL_MS=15000;
+const ALBUMS_LIST_CACHE_TTL_MS=30000;
+const memoriesListCache=new Map();
+const albumsListCache=new Map();
+function clearPrivateMemoryCaches(familyId){
+  invalidateFeaturedMemoryCache(familyId);
+  if(!familyId){memoriesListCache.clear();albumsListCache.clear();return;}
+  const p=familyId+":";
+  for(const k of memoriesListCache.keys()){if(k.startsWith(p))memoriesListCache.delete(k);}
+  for(const k of albumsListCache.keys()){if(k.startsWith(p))albumsListCache.delete(k);}
+}
 async function clearFamilyMemoryListCaches(request, familyId) {
+  clearPrivateMemoryCaches(familyId);
   try {
     await Promise.all([
       caches.default.delete(familyMediaCacheKey(request, familyId, "all", "gallery-list-v2")),
+      caches.default.delete(familyMediaCacheKey(request, familyId, "all", "gallery-list-canonical-v1")),
       caches.default.delete(familyMediaCacheKey(request, familyId, "all", "album-list"))
     ]);
   } catch (_) {}
@@ -2076,7 +2090,10 @@ function memoryLiveChange(env,session,ctx){
  })().catch(()=>console.warn("Memory live invalidation deferred to reconnect")));
 }
 async function memoryMutationResponse(env,session,ctx,result){
- if(result.ok)memoryLiveChange(env,session,ctx);
+ if(result.ok){
+  clearPrivateMemoryCaches(session?.family_id);
+  memoryLiveChange(env,session,ctx);
+ }
  return result;
 }
 // Explicit, same-album duplicate consolidation. Drive checks happen before the atomic D1 batch.
@@ -2221,7 +2238,7 @@ async function handleListApprovedMemories(request, env, session, anniversary=nul
   const mediaType = mediaTypeParam === "image" || mediaTypeParam === "video" ? mediaTypeParam : null;
   const sort = params.get("sort") === "date" ? "date" : "created";
   const rawOffset = Number(params.get("offset") || 0);
-  const rawLimit = params.has("limit") ? Number(params.get("limit")) : 200;
+  const rawLimit = params.has("limit") ? Number(params.get("limit")) : 48;
   if (!Number.isSafeInteger(rawOffset) || rawOffset < 0) return json({ error: "Invalid archive offset." }, 400);
   if (!Number.isSafeInteger(rawLimit) || rawLimit < 1 || rawLimit > 200) return json({ error: "Invalid archive limit." }, 400);
   if (albumId && !/^[A-Za-z0-9_-]{1,128}$/.test(albumId)) return json({ error: "Invalid album ID." }, 400);
@@ -3111,12 +3128,26 @@ export default {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
         if(session.role==="guest")return json({error:"Forbidden."},403);
-        const filtered = url.searchParams.has("mediaId") || url.searchParams.has("albumId") || url.searchParams.has("mediaType") || url.searchParams.has("sort") || url.searchParams.has("limit");
+        const reqLimit = url.searchParams.get("limit");
+        const filtered = url.searchParams.has("mediaId") || url.searchParams.has("albumId") || url.searchParams.has("mediaType") || url.searchParams.has("sort") || (reqLimit !== null && reqLimit !== "48");
         const firstPage = !filtered && (!url.searchParams.has("offset") || url.searchParams.get("offset") === "0");
-        const cached = firstPage && url.searchParams.get("fresh")!=="1" ? await readFamilyMediaCache(request, session.family_id, "all", "gallery-list-canonical-v1") : null;
-        if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, no-store"); return new Response(cached.body, { status: cached.status, headers }); }
+        const usePrivateCache = PRIVATE_CACHE_RUNTIME() && firstPage && url.searchParams.get("fresh") !== "1";
+        const ck = session.family_id + ":" + session.role + ":48";
+        if (usePrivateCache) {
+          const hit = memoriesListCache.get(ck);
+          if (hit && hit.until > Date.now()) {
+            return new Response(hit.body, { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-store" } });
+          }
+        }
         const result = await handleListApprovedMemories(request, env, session);
-        if (firstPage && result.ok) await writeFamilyMediaCache(request, session.family_id, "all", "gallery-list-canonical-v1", result, 15);
+        if (usePrivateCache && result.ok) {
+          const bodyText = await result.clone().text();
+          if (memoriesListCache.size >= 300) {
+            const t = Date.now();
+            for (const [k, v] of memoriesListCache) { if (v.until <= t) memoriesListCache.delete(k); }
+          }
+          memoriesListCache.set(ck, { body: bodyText, until: Date.now() + MEMORIES_LIST_CACHE_TTL_MS });
+        }
         return result;
       }
 
@@ -3181,10 +3212,43 @@ export default {
         const session = await getSession(request, env);
         if (!session) return json({ error: "Unauthorized." }, 401);
         if (session.role === "guest") return json({error:"Forbidden."},403);
-        const cached = null; // Ownership metadata must not come from a stale family-wide cache.
-        if (cached) { const headers = new Headers(cached.headers); headers.set("Cache-Control", "private, no-store"); return new Response(cached.body, { status: cached.status, headers }); }
-        const rows = await env.DB.prepare("SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate, a.book_style AS bookStyle, a.created_by AS creatorId, EXISTS (SELECT 1 FROM family_media m WHERE m.family_id=a.family_id AND m.album_id=a.id AND m.uploaded_by IS NOT a.created_by) AS hasOtherContributors, EXISTS (SELECT 1 FROM memory_upload_sessions u WHERE u.family_id=a.family_id AND u.album_id=a.id AND u.status='pending') AS hasPendingUploads, a.created_at AS createdAt, a.updated_at AS updatedAt FROM family_memory_albums a WHERE a.family_id = ? AND a.deletion_state=\'active\' AND NOT EXISTS (SELECT 1 FROM memory_delete_jobs j WHERE j.family_id = a.family_id AND j.album_id = a.id AND j.job_type = 'album' AND j.status IN ('pending','retry')) ORDER BY a.name COLLATE NOCASE")
-          .bind(session.family_id).all();
+        const usePrivateCache = PRIVATE_CACHE_RUNTIME() && url.searchParams.get("fresh") !== "1";
+        const ck = session.family_id + ":" + session.role;
+        if (usePrivateCache) {
+          const hit = albumsListCache.get(ck);
+          if (hit && hit.until > Date.now()) {
+            return new Response(hit.body, { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-store" } });
+          }
+        }
+        const rows = await env.DB.prepare(`
+          SELECT a.id, a.name, a.about_notes AS aboutNotes, a.moment_date AS momentDate,
+                 a.book_style AS bookStyle, a.created_by AS creatorId,
+                 CASE WHEN oc.album_id IS NOT NULL THEN 1 ELSE 0 END AS hasOtherContributors,
+                 CASE WHEN pu.album_id IS NOT NULL THEN 1 ELSE 0 END AS hasPendingUploads,
+                 a.created_at AS createdAt, a.updated_at AS updatedAt
+          FROM family_memory_albums a
+          LEFT JOIN (
+            SELECT m.album_id, 1 AS flag
+            FROM family_media m
+            JOIN family_memory_albums aa ON aa.id = m.album_id AND aa.family_id = m.family_id
+            WHERE m.family_id = ? AND m.uploaded_by IS NOT aa.created_by
+            GROUP BY m.album_id
+          ) oc ON oc.album_id = a.id
+          LEFT JOIN (
+            SELECT u.album_id, 1 AS flag
+            FROM memory_upload_sessions u
+            WHERE u.family_id = ? AND u.status = 'pending'
+            GROUP BY u.album_id
+          ) pu ON pu.album_id = a.id
+          LEFT JOIN (
+            SELECT j.album_id, 1 AS flag
+            FROM memory_delete_jobs j
+            WHERE j.family_id = ? AND j.job_type = 'album' AND j.status IN ('pending','retry')
+            GROUP BY j.album_id
+          ) dj ON dj.album_id = a.id
+          WHERE a.family_id = ? AND a.deletion_state = 'active' AND dj.album_id IS NULL
+          ORDER BY a.name COLLATE NOCASE
+        `).bind(session.family_id, session.family_id, session.family_id, session.family_id).all();
         const configPrefix = "memory_album_config:" + session.family_id + ":";
         const albumBookPrefix = "memory_album_book:" + session.family_id + ":";
         const coverPrefix = "album_cover:" + session.family_id + ":";
@@ -3221,7 +3285,14 @@ export default {
         });
         const enrichedAlbums = await enrichCanonicalAlbums(env, request, session, albums);
         const result = json({ albums: enrichedAlbums });
-        // Do not cache ownership-sensitive album metadata across family members.
+        if (usePrivateCache && result.ok) {
+          const bodyText = await result.clone().text();
+          if (albumsListCache.size >= 300) {
+            const t = Date.now();
+            for (const [k, v] of albumsListCache) { if (v.until <= t) albumsListCache.delete(k); }
+          }
+          albumsListCache.set(ck, { body: bodyText, until: Date.now() + ALBUMS_LIST_CACHE_TTL_MS });
+        }
         return result;
       }
       if (url.pathname === "/api/memories/moderation" && request.method === "POST") {

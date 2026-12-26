@@ -56,6 +56,11 @@ function normalizeRow(row){
   };
 }
 
+const WHITEBOARD_CACHE_TTL_MS=30000;
+const whiteboardCache=new Map();
+const inWorkersRuntime=()=>typeof globalThis.caches?.default==="object"||typeof globalThis.WebSocketPair==="function";
+const invalidateWhiteboardCache=family=>whiteboardCache.delete(family);
+
 export async function handleFamilyWhiteboard(req,env,session,ctx,retried=false){
   if(!session)return json({error:"Unauthorized."},401);
   if(session.role==="guest")return json({error:"Whiteboard is private to family members."},403);
@@ -78,10 +83,20 @@ export async function handleFamilyWhiteboard(req,env,session,ctx,retried=false){
 
   try{
     if(method==="GET"&&!itemId){
+      const useCache=inWorkersRuntime(),nowMs=Date.now();
+      if(useCache){
+        const hit=whiteboardCache.get(family);
+        if(hit&&hit.until>nowMs)return json({items:hit.items});
+      }
       const rows=await db.prepare(
         "SELECT "+fields+" FROM family_whiteboard_items w LEFT JOIN users u ON u.id=w.created_by WHERE w.family_id=? AND w.deleted_at IS NULL ORDER BY w.pinned DESC, w.created_at DESC LIMIT 100"
       ).bind(family).all();
-      return json({items:(rows.results||[]).map(normalizeRow)});
+      const items=(rows.results||[]).map(normalizeRow);
+      if(useCache){
+        if(whiteboardCache.size>=500){for(const [k,v] of whiteboardCache){if(v.until<=nowMs)whiteboardCache.delete(k);}}
+        whiteboardCache.set(family,{items,until:nowMs+WHITEBOARD_CACHE_TTL_MS});
+      }
+      return json({items});
     }
 
     if(method==="POST"&&!itemId){
@@ -105,6 +120,7 @@ export async function handleFamilyWhiteboard(req,env,session,ctx,retried=false){
       const created=await db.prepare(
         "SELECT "+fields+" FROM family_whiteboard_items w LEFT JOIN users u ON u.id=w.created_by WHERE w.id=? AND w.family_id=?"
       ).bind(id,family).first();
+      invalidateWhiteboardCache(family);
       signal();
       return json({id,item:normalizeRow(created)},201);
     }
@@ -156,6 +172,7 @@ export async function handleFamilyWhiteboard(req,env,session,ctx,retried=false){
       const updated=await db.prepare(
         "SELECT "+fields+" FROM family_whiteboard_items w LEFT JOIN users u ON u.id=w.created_by WHERE w.id=? AND w.family_id=?"
       ).bind(itemId,family).first();
+      invalidateWhiteboardCache(family);
       signal();
       return json({ok:true,item:normalizeRow(updated)});
     }
@@ -171,6 +188,7 @@ export async function handleFamilyWhiteboard(req,env,session,ctx,retried=false){
       await db.prepare(
         "UPDATE family_whiteboard_items SET deleted_at=?,updated_at=? WHERE id=? AND family_id=? AND deleted_at IS NULL"
       ).bind(now,now,itemId,family).run();
+      invalidateWhiteboardCache(family);
       signal();
       return json({ok:true});
     }

@@ -32,7 +32,7 @@
 
  // Shared notification interface, also usable from the waiting lobby.
  function watchInbox(host,inline,load,panel){
-  let socket,key,deadline,retry,heartbeat,refresh,hiddenTimer,delay=2000,lastRead=0,expired=false;
+  let socket,key,deadline,retry,heartbeat,refresh,hiddenTimer,delayResetTimer,delay=2000,lastRead=0,lastSyncAllAt=0,expired=false;
   const identity=()=>{
    if(inline)return "waiting";
    const u=window.currentJoyfulnestUser;
@@ -43,12 +43,21 @@
   const active=()=>!expired&&host.isConnected&&identity()&&!document.hidden&&navigator.onLine!==false;
   function stop(){
    if(!inline)window.JoyfulnestHubLiveHealth=null;
-   clearTimeout(deadline);clearTimeout(retry);retry=null;clearTimeout(refresh);clearTimeout(hiddenTimer);clearInterval(heartbeat);
+   clearTimeout(deadline);clearTimeout(retry);retry=null;clearTimeout(refresh);clearTimeout(hiddenTimer);clearTimeout(delayResetTimer);clearInterval(heartbeat);
    const old=socket;socket=null;key=null;old?.close();
   }
   function update(){
    clearTimeout(refresh);
    refresh=setTimeout(()=>{if(active()){lastRead=Date.now();load()}},250);
+  }
+  function syncAll(minIntervalMs=60000){
+   const now=Date.now();
+   if(now-lastRead>=15000)update();
+   if(!inline&&now-lastSyncAllAt>=minIntervalMs){
+    lastSyncAllAt=now;
+    window.dispatchEvent(new Event("jn-live-hub"));
+    window.dispatchEvent(new CustomEvent("jn-live-room",{detail:"all"}));
+   }
   }
   function reconnect(){
    stop();if(!active())return;
@@ -74,9 +83,12 @@
    deadline=setTimeout(()=>{if(socket===ws)reconnect()},12000);
    ws.onopen=()=>{
     if(socket!==ws)return;
-    clearTimeout(deadline);delay=2000;pong=Date.now();
+    clearTimeout(deadline);clearTimeout(delayResetTimer);
+    // Only reset backoff after the socket stays healthy for 15s (stops 2s-12s reconnect storms).
+    delayResetTimer=setTimeout(()=>{if(socket===ws)delay=2000;},15000);
+    pong=Date.now();
     try{ws.send("ping")}catch{}
-    update();if(!inline){window.dispatchEvent(new Event("jn-live-hub"));window.dispatchEvent(new CustomEvent("jn-live-room",{detail:"all"}));}
+    syncAll(60000);
     heartbeat=setInterval(()=>{
      if(document.hidden)return;
      if(!active()||key!==identity()){start();return}
@@ -131,14 +143,14 @@
    ws.onerror=()=>{if(socket===ws)reconnect()};ws.onclose=e=>{if(socket===ws){if(e.code!==1000&&e.code!==1001)console.debug("Live connection closed",e.code);reconnect()}};
   }
   function changed(){
-   stop();closeAndClear();lastRead=0;start();
+   stop();closeAndClear();lastRead=0;lastSyncAllAt=0;start();
   }
   function closeAndClear(){
    panel.hidden=true;panel.querySelector(".registration-form")?.replaceChildren();
    const bell=host.querySelector(".jn-notification-launch");
    if(bell){bell.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>';delete bell.dataset.unread;bell.setAttribute("aria-label",T("Notifications","အသိပေးချက်များ"));bell.setAttribute("aria-expanded","false")}
   }
-  function visibility(){clearTimeout(hiddenTimer);if(document.hidden){hiddenTimer=setTimeout(stop,30000);return}if(socket?.readyState===WebSocket.OPEN){try{socket.send("ping")}catch{reconnect();return}update();if(!inline){window.dispatchEvent(new Event("jn-live-hub"));window.dispatchEvent(new CustomEvent("jn-live-room",{detail:"all"}));}}else start()}
+  function visibility(){clearTimeout(hiddenTimer);if(document.hidden){hiddenTimer=setTimeout(stop,30000);return}if(socket?.readyState===WebSocket.OPEN){try{socket.send("ping")}catch{reconnect();return}syncAll(60000);}else start()}
   const events=[[document,"visibilitychange",visibility],[window,"online",start],[window,"offline",stop],[window,"pageshow",start],[window,"pagehide",stop]];
   function sessionExpired(){
    expired=true;

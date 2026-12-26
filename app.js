@@ -2435,7 +2435,8 @@ function scheduleMemoryLive(){
  if(!memoryLivePending)return;
  memoryLiveTimer=setTimeout(async()=>{
   const u=window.currentJoyfulnestUser;
-  if(!u||u.role==="guest"||document.hidden||document.getElementById("memoriesPage").hidden){memoryLivePending=false;return;}
+  const memPage=document.getElementById("memoriesPage");
+  if(!u||u.role==="guest"||document.hidden||memPage.hidden||memPage.classList.contains("jn-mem-v2-mounted")){memoryLivePending=false;return;}
   if(document.getElementById("memoryAlbumsGallery")?.classList.contains("is-collection-loading")){scheduleMemoryLive();return;}
   if(memoryLiveRunning||document.querySelector("dialog[open],.memory-lightbox.is-editing-memory")||document.body.classList.contains("memory-composer-open")||!document.getElementById("memory-book-modal").hidden)return;
   memoryLivePending=false;memoryLiveRunning=true;

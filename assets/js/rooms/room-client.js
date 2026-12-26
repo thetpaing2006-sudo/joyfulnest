@@ -182,18 +182,22 @@ async function loadHub(){const u=user(),seq=++hubToken;if(!u||u.role==="guest")r
  if(kitchen.status==="fulfilled"){const plans=kitchen.value.items.filter(i=>i.kind==="meal"&&i.dueDate===today);meal.replaceChildren(...(plans.length?plans.map(i=>button(i.title,()=>open("kitchen"),"room-hub-row")):[status(T("No meal plan for tonight.","ညစာအစီအစဉ် မရှိသေးပါ။"))]))}else meal.replaceChildren(status(T("Kitchen data not connected.","စားသောက်ရေး data မချိတ်ဆက်ရသေးပါ။")))
 }
 // Only refresh visible content, coalesce bursts, and never replace an open editor.
-let liveTimer, pending=new Set();
+let liveTimer, pending=new Set(), lastHubAllAt=0;
 function flushLive(){
  clearTimeout(liveTimer);
  if(document.hidden||!user()||user().role==="guest"){pending.clear();return}
  const scopes=new Set(pending);pending.clear();
  const roomVisible=active&&!page().hidden;
+ const explicitHub=scopes.has("calendar")||scopes.has("calendar-private")||scopes.has("personal")||scopes.has("kitchen");
  const relevant=roomVisible&&(scopes.has("all")||scopes.has(active)||active==="calendar"&&scopes.has("calendar-private"));
  if(relevant){
   if(document.getElementById("roomDialog")?.open){for(const scope of scopes)pending.add(scope);return}
   load(active,{silent:true});
  }
- if(!document.getElementById("dashboard").hidden&&(scopes.has("all")||scopes.has("calendar")||scopes.has("calendar-private")||scopes.has("personal")||scopes.has("kitchen")))loadHub();
+ if(!document.getElementById("dashboard").hidden){
+  if(explicitHub){loadHub();}
+  else if(scopes.has("all")&&Date.now()-lastHubAllAt>=30000){lastHubAllAt=Date.now();loadHub();}
+ }
 }
 window.addEventListener("jn-live-room",e=>{pending.add(e.detail);clearTimeout(liveTimer);liveTimer=setTimeout(flushLive,350)});
 document.getElementById("roomDialog")?.addEventListener("close",()=>{if(pending.size){clearTimeout(liveTimer);liveTimer=setTimeout(flushLive,350)}});

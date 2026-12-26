@@ -91,7 +91,7 @@ async function checkMetadataTable(db) {
   return work;
 }
 
-async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = null, maxRows = null, verifySchema = verifyPhotoV2Schema } = {}) {
+async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = null, anniversary = null, maxRows = null, verifySchema = verifyPhotoV2Schema } = {}) {
   if (!PRIMARY_ROLES.has(session?.role) || !validId(session?.family_id) || !validId(session?.user_id) || !validId(session?.session_id)) {
     return [];
   }
@@ -111,6 +111,11 @@ async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = n
     extraFilters.push("p.id=?");
     extraBinds.push(mediaId);
   }
+  if (anniversary) {
+    if (!hasMetadataTable) return [];
+    extraFilters.push("substr(m.captured_at,6,5)=?", "substr(m.captured_at,1,4)<?");
+    extraBinds.push(anniversary.slice(5), anniversary.slice(0, 4));
+  }
 
   const metaSelect = hasMetadataTable
     ? `m.captured_at AS capturedAt, m.camera_make AS cameraMake, m.camera_model AS cameraModel,
@@ -122,7 +127,7 @@ async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = n
     ? `LEFT JOIN photo_v2_metadata m ON m.photo_id=p.id AND m.family_id=p.family_id AND m.archive_sha256=p.archive_sha256 AND m.metadata_status='extracted'`
     : "";
 
-  const v2Limit = mediaId ? 1 : (Number.isSafeInteger(maxRows) && maxRows >= 1 ? maxRows : null);
+  const v2Limit = mediaId ? 1 : anniversary ? 12 : (Number.isSafeInteger(maxRows) && maxRows >= 1 ? maxRows : null);
   const sql = `${IDENTITY_CTE}, ${BATCH_COUNTS_CTE}
     SELECT p.id, al.id AS albumId, p.caption, p.position, p.viewer_mime AS mimeType,
            b.created_at AS createdAt, b.user_id AS contributorId,
@@ -235,12 +240,66 @@ function compareCanonicalItems(a, b, sort = "created") {
   return String(b.id || "").localeCompare(String(a.id || ""));
 }
 
+async function queryAuthorizedV2AlbumStats(env, session, { verifySchema = verifyPhotoV2Schema } = {}) {
+  const stats = new Map();
+  if (!PRIMARY_ROLES.has(session?.role) || !validId(session?.family_id) || !validId(session?.user_id) || !validId(session?.session_id)) {
+    return stats;
+  }
+  let schemaOk = false;
+  try { schemaOk = await verifySchema(env.DB); } catch { schemaOk = false; }
+  if (!schemaOk) return stats;
+
+  const hasMetadataTable = await checkMetadataTable(env.DB);
+  const dateExpr = hasMetadataTable
+    ? "COALESCE(CASE WHEN length(m.captured_at)>=10 THEN substr(m.captured_at,1,10) ELSE NULL END, substr(b.created_at,1,10))"
+    : "substr(b.created_at,1,10)";
+  const metaJoin = hasMetadataTable
+    ? "LEFT JOIN photo_v2_metadata m ON m.photo_id=p.id AND m.family_id=p.family_id AND m.archive_sha256=p.archive_sha256 AND m.metadata_status='extracted'"
+    : "";
+
+  const sql = `${IDENTITY_CTE}, ${BATCH_COUNTS_CTE}
+    SELECT al.id AS albumId,
+           COUNT(DISTINCT p.id) AS photoCount,
+           MIN(${dateExpr}) AS earliestDate,
+           MAX(${dateExpr}) AS latestDate,
+           MAX(COALESCE(b.created_at,'') || '|' || p.id) AS coverKey
+    FROM actor a
+    JOIN photo_v2_batches b ON b.family_id=a.f
+    JOIN batch_counts bc ON bc.batch_id=b.id AND bc.actual_count=b.photo_count
+    JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
+    JOIN family_memory_albums al ON al.family_id=a.f
+      AND ((b.destination='memory' AND b.album_id=al.id AND b.archive_folder_id=al.drive_folder_id)
+           OR EXISTS(SELECT 1 FROM photo_v2_album_refs ar WHERE ar.family_id=a.f AND ar.album_id=al.id AND ar.photo_id=p.id AND ar.album_folder_id=al.drive_folder_id))
+    ${metaJoin}
+    WHERE ${ROUTE_SQL} AND ${ALBUM_SCOPE_SQL}
+    GROUP BY al.id
+    LIMIT 200`;
+
+  const res = await env.DB.prepare(sql)
+    .bind(session.family_id, session.user_id, session.session_id, session.role, session.family_id)
+    .all();
+  if (res?.success === false || !Array.isArray(res?.results)) return stats;
+  for (const row of res.results) {
+    if (!validId(row.albumId)) continue;
+    const ck = typeof row.coverKey === "string" ? row.coverKey : "";
+    const sep = ck.lastIndexOf("|");
+    const coverId = sep >= 0 ? ck.slice(sep + 1) : "";
+    stats.set(row.albumId, {
+      photoCount: Number(row.photoCount || 0),
+      earliestDate: row.earliestDate || null,
+      latestDate: row.latestDate || null,
+      thumbnailUrl: validId(coverId) ? v2MediaUrl(row.albumId, coverId, "thumbnail") : null
+    });
+  }
+  return stats;
+}
+
 export async function listCanonicalMemories(env, request, session, {
   albumId = null,
   mediaId = null,
   anniversary = null,
   offset = 0,
-  limit = 200,
+  limit = 48,
   mediaType = null,
   sort = "created",
   signingKey = null,
@@ -248,7 +307,7 @@ export async function listCanonicalMemories(env, request, session, {
   verifySchema = verifyPhotoV2Schema
 } = {}) {
   const safeOffset = Number.isSafeInteger(offset) && offset >= 0 ? offset : 0;
-  const safeLimit = Number.isSafeInteger(limit) && limit >= 1 && limit <= 200 ? limit : 200;
+  const safeLimit = Number.isSafeInteger(limit) && limit >= 1 && limit <= 200 ? limit : 48;
 
   const legacyFilters = ["m.family_id = ?", "m.moderation_status = 'approved'"];
   const legacyBinds = [session.family_id];
@@ -284,9 +343,9 @@ export async function listCanonicalMemories(env, request, session, {
   `).bind(...legacyBinds, legacyLimit).all();
 
   const v2Allowed = !mediaType || mediaType === "image";
-  const v2MaxRows = anniversary ? null : safeOffset + safeLimit + 1;
+  const v2MaxRows = anniversary ? 12 : safeOffset + safeLimit + 1;
   const v2Query = v2Allowed
-    ? queryAuthorizedV2Rows(env, session, { albumId, mediaId, maxRows: v2MaxRows, verifySchema }).catch(() => [])
+    ? queryAuthorizedV2Rows(env, session, { albumId, mediaId, anniversary, maxRows: v2MaxRows, verifySchema }).catch(() => [])
     : Promise.resolve([]);
 
   const [legacyRes, v2Rows] = await Promise.all([legacyQuery, v2Query]);
@@ -374,7 +433,7 @@ export async function enrichCanonicalAlbums(env, request, session, albums, { ver
   if (!Array.isArray(albums) || !albums.length) return albums;
   const familyId = session.family_id;
 
-  const [legacyStatsRes, v2Rows] = await Promise.all([
+  const [legacyStatsRes, v2Stats] = await Promise.all([
     env.DB.prepare(`
       SELECT album_id AS albumId,
              SUM(CASE WHEN media_type='image' THEN 1 ELSE 0 END) AS photoCount,
@@ -385,7 +444,7 @@ export async function enrichCanonicalAlbums(env, request, session, albums, { ver
       WHERE family_id=? AND moderation_status='approved'
       GROUP BY album_id
     `).bind(familyId).all(),
-    queryAuthorizedV2Rows(env, session, { verifySchema }).catch(() => [])
+    queryAuthorizedV2AlbumStats(env, session, { verifySchema }).catch(() => new Map())
   ]);
 
   const legacyStats = new Map();
@@ -398,32 +457,21 @@ export async function enrichCanonicalAlbums(env, request, session, albums, { ver
     });
   }
 
-  const v2ByAlbum = new Map();
-  for (const row of v2Rows) {
-    if (!v2ByAlbum.has(row.albumId)) v2ByAlbum.set(row.albumId, []);
-    v2ByAlbum.get(row.albumId).push(row);
-  }
-
   return albums.map(album => {
     const leg = legacyStats.get(album.id) || { photoCount: 0, videoCount: 0, earliestDate: null, latestDate: null };
-    const v2List = v2ByAlbum.get(album.id) || [];
-    const dates = [leg.earliestDate, leg.latestDate];
-    for (const item of v2List) {
-      const dk = effectiveDateKey(item);
-      if (dk) dates.push(dk);
-    }
-    const validDates = dates.filter(Boolean).sort();
+    const v2 = v2Stats.get(album.id) || { photoCount: 0, earliestDate: null, latestDate: null, thumbnailUrl: null };
+    const validDates = [leg.earliestDate, leg.latestDate, v2.earliestDate, v2.latestDate].filter(Boolean).sort();
     const earliestDate = validDates[0] || null;
     const latestDate = validDates[validDates.length - 1] || null;
-    const photoCount = leg.photoCount + v2List.length;
+    const photoCount = leg.photoCount + v2.photoCount;
     const videoCount = leg.videoCount;
     const totalCount = photoCount + videoCount;
 
     let coverUrl = null;
     if (album.coverMediaId) {
       coverUrl = "/api/memories/" + encodeURIComponent(album.coverMediaId) + "/thumbnail";
-    } else if (v2List.length && leg.photoCount === 0) {
-      coverUrl = v2List[0].thumbnailUrl;
+    } else if (v2.photoCount > 0 && leg.photoCount === 0) {
+      coverUrl = v2.thumbnailUrl;
     }
 
     return {
@@ -431,7 +479,7 @@ export async function enrichCanonicalAlbums(env, request, session, albums, { ver
       photoCount,
       videoCount,
       totalCount,
-      photoV2Count: v2List.length,
+      photoV2Count: v2.photoCount,
       earliestDate,
       latestDate,
       coverUrl

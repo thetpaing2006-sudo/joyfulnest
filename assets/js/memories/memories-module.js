@@ -862,7 +862,7 @@ function renderAlbumDetailView(host){
     moreBtn.style.width = "auto";
     moreBtn.onclick = async () => {
       moreBtn.disabled = true;
-      await store().loadAlbum(album.id, { offset: page.nextOffset, limit: 60 });
+      await store().loadAlbum(album.id, { offset: page.nextOffset, limit: 48 });
       renderStageBody();
     };
     moreWrap.append(moreBtn);
@@ -952,7 +952,7 @@ async function openAlbum(albumId, { photoId = null, mode = null, replace = false
   try {
     await Promise.allSettled([
       store().loadOverview({ fresh: false }),
-      store().loadAlbum(albumId, { offset: 0, limit: 60, fresh: false })
+      store().loadAlbum(albumId, { offset: 0, limit: 48, fresh: false })
     ]);
     if (ui.albumId !== albumId) return;
     const page = store().state.albumPages.get(albumId);
@@ -1016,7 +1016,7 @@ window.JNMemoriesApp = {
     const targetAlbumId = albumId || ui.albumId;
     try {
       const jobs = [store()?.loadOverview({ fresh: true })];
-      if (targetAlbumId) jobs.push(store()?.loadAlbum(targetAlbumId, { offset: 0, limit: 60, fresh: true }));
+      if (targetAlbumId) jobs.push(store()?.loadAlbum(targetAlbumId, { offset: 0, limit: 48, fresh: true }));
       await Promise.allSettled(jobs);
     } finally {
       render();

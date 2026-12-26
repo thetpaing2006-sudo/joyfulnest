@@ -11,9 +11,9 @@ if(!dashboard||!home)return;
 const mq=matchMedia("(min-width:1200px)"),user=()=>window.currentJoyfulnestUser;
 const identity=(u=user())=>u?.id&&u?.familyId&&u.role!=="guest"?JSON.stringify([u.id,u.familyId,u.role]):"";
 const eligible=()=>!!identity()&&!dashboard.hidden&&!home.hidden&&!$("familyHomePrivate").hidden&&$("familySettingsPage").hidden&&$("loginPage").hidden&&$("publicContent").hidden;
-let frame=null,frameIdentity="",knownIdentity="",frameVisible=false,data={},scheduled=false,weekRequest=0,postRequest=0,wbRequest=0,weatherRequest=0,weatherFetchedAt=0,postSignature="",pendingWeek="",frameRequest=0,frameRefreshTimer;
+let frame=null,frameIdentity="",knownIdentity="",frameVisible=false,data={},scheduled=false,weekRequest=0,postRequest=0,wbRequest=0,wbInFlight=false,lastRoomAllAt=0,weatherRequest=0,weatherFetchedAt=0,postSignature="",pendingWeek="",frameRequest=0,frameRefreshTimer;
 const oldBodyOverflow={};
-function resetData(){knownIdentity=identity();data={validated:false,featured:null,memoryFrame:null,activity:[],posts:[],postsStatus:"loading",notes:[],notesStatus:"loading",whiteboard:[],whiteboardStatus:"loading",weather:null,weatherStatus:"idle",weatherKey:"",weatherLocation:null,events:[],mealNames:[],mealStatus:"loading",calendarLoaded:false,calendarRanges:[],failedCalendarRanges:[],calendarStatus:'loading',personalTasks:[],personalLoaded:false,calendarMembers:[]};weekRequest++;postRequest++;wbRequest++;weatherRequest++;weatherFetchedAt=0;frameRequest++;clearTimeout(frameRefreshTimer);postSignature="";pendingWeek=""}
+function resetData(){knownIdentity=identity();data={validated:false,featured:null,memoryFrame:null,activity:[],posts:[],postsStatus:"loading",notes:[],notesStatus:"loading",whiteboard:[],whiteboardStatus:"loading",weather:null,weatherStatus:"idle",weatherKey:"",weatherLocation:null,events:[],mealNames:[],mealStatus:"loading",calendarLoaded:false,calendarRanges:[],failedCalendarRanges:[],calendarStatus:'loading',personalTasks:[],personalLoaded:false,calendarMembers:[]};weekRequest++;postRequest++;wbRequest++;wbInFlight=false;lastRoomAllAt=0;weatherRequest++;weatherFetchedAt=0;frameRequest++;clearTimeout(frameRefreshTimer);postSignature="";pendingWeek=""}
 function checkIdentity(){if(knownIdentity!==identity())resetData()}
 function park(){
  clearTimeout(frameRefreshTimer);
@@ -158,9 +158,11 @@ function sortWhiteboard(items){
 }
 function requestWhiteboard(force=false){
  if(!eligible()||!window.JoyfulnestAPI?.request)return;
+ if(wbInFlight)return;
  if(!force&&data.whiteboardStatus==="ready")return;
  const seq=++wbRequest,key=identity();
- data.whiteboardStatus="loading";
+ wbInFlight=true;
+ if(data.whiteboardStatus!=="ready")data.whiteboardStatus="loading";
  window.JoyfulnestAPI.request("/family/whiteboard").then(result=>{
   if(seq!==wbRequest||key!==identity()||!eligible())return;
   data.whiteboard=sortWhiteboard(Array.isArray(result?.items)?result.items:[]);
@@ -170,7 +172,7 @@ function requestWhiteboard(force=false){
   if(seq!==wbRequest||key!==identity())return;
   data.whiteboardStatus=err?.payload?.code==="WHITEBOARD_MIGRATION_REQUIRED"?"migration_required":"unavailable";
   enqueue();
- });
+ }).finally(()=>{if(seq===wbRequest)wbInFlight=false;});
 }
 const calendarDay=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 function validDay(date){if(typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;const d=new Date(date+"T12:00:00");return Number.isFinite(d.getTime())&&calendarDay(d)===date}
@@ -219,7 +221,7 @@ function invalidateMemoryFrame(){
  clearTimeout(frameRefreshTimer);frameRefreshTimer=setTimeout(refreshMemoryFrame,450);
 }
 window.JoyfulnestApprovedHome={
- ready(win){if(allowed(win)){enqueue();requestPosts();requestWhiteboard(true)}},
+ ready(win){if(allowed(win)){enqueue();requestPosts();requestWhiteboard(false)}},
  receiveHome(u,value){if(identity(u)!==identity()||!identity())return;checkIdentity();data.validated=true;frameRequest++;clearTimeout(frameRefreshTimer);data.featured=value?.featured||null;data.memoryFrame=normalizeMemoryFrame(value?.memoryFrame);data.activity=value?.activity||[];enqueue();requestPosts();requestWhiteboard()},
  receiveActivity(u,activity){if(identity(u)!==identity()||!identity())return;checkIdentity();data.activity=activity||[];enqueue();requestPosts()},
  receiveRooms(u,events,kitchen,personal,calendarRange,members){
@@ -397,7 +399,17 @@ const header=$("jnHomeHeaderGroup");if(header)dataObs.observe(header,{childList:
 mq.addEventListener("change",enqueue);
 window.addEventListener("jn-session-change",()=>{dispose();resetData();enqueue()});
 window.addEventListener("jn-session-expired",()=>{dispose();resetData();enqueue()});
-window.addEventListener("jn-live-room",e=>{if(e.detail==="memories"||e.detail==="all")invalidateMemoryFrame();if(e.detail==="whiteboard"||e.detail==="all")requestWhiteboard(true)});
+window.addEventListener("jn-live-room",e=>{
+ if(e.detail==="memories")invalidateMemoryFrame();
+ else if(e.detail==="whiteboard")requestWhiteboard(true);
+ else if(e.detail==="all"){
+  const now=Date.now();
+  if(now-lastRoomAllAt<30000)return;
+  lastRoomAllAt=now;
+  invalidateMemoryFrame();
+  requestWhiteboard(true);
+ }
+});
 window.addEventListener("pagehide",()=>{clearTimeout(frameRefreshTimer);frameRequest++;dispose()});
 enqueue();
 })();
