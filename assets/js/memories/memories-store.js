@@ -198,9 +198,29 @@ const store = {
     emit();
     try {
       const today = localDay();
+      // Progressive render: show Albums and Library immediately as each resolves
+      // instead of blocking behind all 5 endpoints in Promise.all.
+      const albumsReq = apiGet("/memory-albums", controller.signal).then(res => {
+        if (myEpoch === state.epoch && who === currentIdentity()) {
+          state.albums = Array.isArray(res?.albums) ? res.albums : [];
+          emit();
+        }
+        return res;
+      });
+      const memReq = apiGet("/memories?offset=0&limit=200" + (fresh ? "&fresh=1" : ""), controller.signal).then(res => {
+        if (myEpoch === state.epoch && who === currentIdentity()) {
+          const items = Array.isArray(res?.memories) ? res.memories.map(normalizeItem).filter(Boolean) : [];
+          state.library = items;
+          state.libraryTotal = Number.isFinite(res?.total) ? res.total : items.length;
+          state.libraryNextOffset = res?.nextOffset ?? null;
+          state.libraryLoaded = true;
+          emit();
+        }
+        return res;
+      });
       const [albumsRes, memRes, otdRes, homeRes, metaRes] = await Promise.all([
-        apiGet("/memory-albums", controller.signal),
-        apiGet("/memories?offset=0&limit=200" + (fresh ? "&fresh=1" : ""), controller.signal),
+        albumsReq,
+        memReq,
         apiGet("/memories/on-this-day?date=" + encodeURIComponent(today), controller.signal).catch(() => ({ memories: [] })),
         apiGet("/family/home?frame=2&date=" + encodeURIComponent(today), controller.signal).catch(() => null),
         apiGet("/memories/metadata-access", controller.signal).catch(() => ({ enabled: false }))

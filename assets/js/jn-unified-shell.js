@@ -450,6 +450,9 @@ function syncDock(){
   // Top header bar shows on ALL inner pages (Mobile, Tablet & Desktop).
   // Bottom dock (#jn-unified-dock) ONLY shows on Mobile/Tablet (<=1023px) — NEVER on Desktop!
   const onInnerPage=!!u&&u.role!=='guest'&&!!page&&!homeIframeVisible();
+  if(!homeIframeVisible()&&!modalOpen&&document.body.style.overflow==='hidden'){
+    document.body.style.overflow='';
+  }
   const showDock=onInnerPage&&mq.matches&&!modalOpen;
   dock.hidden=!showDock;
   syncTopbar(u,page,onInnerPage&&!modalOpen);
