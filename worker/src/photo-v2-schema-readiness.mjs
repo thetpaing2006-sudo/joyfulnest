@@ -15,9 +15,11 @@ const baselineManifest = Object.freeze({
 
 const historyManifest = Object.freeze({...baselineManifest,...photoV2HistoryManifest});
 const encode = new TextEncoder();
-const SCHEMA_CACHE_TTL_MS = 300000;
-const verifiedManifests = new Map();
-const inWorkersRuntime = () => typeof globalThis.caches?.default === 'object';
+const verifiedManifests = new Set();
+const inFlightManifests = new Map();
+const inWorkersRuntime = () =>
+  typeof globalThis.caches?.default === 'object' ||
+  typeof globalThis.WebSocketPair === 'function';
 
 const hex = bytes =>
   Array.from(
@@ -25,20 +27,10 @@ const hex = bytes =>
     n => n.toString(16).padStart(2, '0')
   ).join('');
 
-async function verify(db, manifest) {
+async function runVerify(db, manifest) {
   const names = Object.keys(manifest).sort();
   const queryNames = Object.keys(historyManifest).sort();
   try {
-    if (!db || typeof db.prepare !== 'function') {
-      return false;
-    }
-
-    const useCache = inWorkersRuntime();
-    if (useCache) {
-      const hit = verifiedManifests.get(manifest);
-      if (hit && hit.until > Date.now()) return true;
-    }
-
     const response = await db.prepare(`
       SELECT type, name, tbl_name, sql
       FROM sqlite_schema
@@ -75,15 +67,30 @@ async function verify(db, manifest) {
       if (digest !== manifest[row.name]) return false;
     }
 
-    const ok = seen.size === names.length;
-    if (ok && useCache) {
-      verifiedManifests.set(manifest, { until: Date.now() + SCHEMA_CACHE_TTL_MS });
-    }
-    return ok;
-
+    return seen.size === names.length;
   } catch {
     return false;
   }
+}
+
+async function verify(db, manifest) {
+  if (!db || typeof db.prepare !== 'function') return false;
+  const useCache = inWorkersRuntime();
+  if (useCache && verifiedManifests.has(manifest)) return true;
+  if (useCache && inFlightManifests.has(manifest)) return inFlightManifests.get(manifest);
+
+  const pending = runVerify(db, manifest).then(ok => {
+    if (ok && useCache) {
+      verifiedManifests.add(manifest);
+      if (manifest === historyManifest) verifiedManifests.add(baselineManifest);
+    }
+    return ok;
+  }).finally(() => {
+    if (useCache) inFlightManifests.delete(manifest);
+  });
+
+  if (useCache) inFlightManifests.set(manifest, pending);
+  return pending;
 }
 
 export const verifyPhotoV2Schema = db => verify(db, historyManifest);

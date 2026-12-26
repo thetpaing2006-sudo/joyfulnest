@@ -8,10 +8,11 @@ export function validatePolicy(input){
  if(out.familyMB>out.r2MB||out.thumbnailMB>=out.r2MB||out.familyMinute>out.globalMinute||out.familyDay>out.globalDay||out.familyMinute>out.familyDay||out.globalMinute>out.globalDay)throw Error("Family and partition limits must fit within global limits.");
  return out;
 }
-const POLICY_CACHE_TTL_MS=60000;
+const POLICY_CACHE_TTL_MS=120000;
 let cachedPolicy=null;
 let cachedPolicyUntil=0;
-const inWorkersRuntime=()=>typeof globalThis.caches?.default==="object";
+let cachedPolicyInFlight=null;
+const inWorkersRuntime=()=>typeof globalThis.caches?.default==="object"||typeof globalThis.WebSocketPair==="function";
 export function parseStoragePolicyRow(row){
  if(!row)return {...defaults};
  const saved=JSON.parse(row.value_json);
@@ -22,14 +23,20 @@ export function parseStoragePolicyRow(row){
 export function invalidateStoragePolicyCache(){
  cachedPolicy=null;
  cachedPolicyUntil=0;
+ cachedPolicyInFlight=null;
 }
 export async function storagePolicy(env){
  const useCache=inWorkersRuntime();
  if(useCache&&cachedPolicy&&cachedPolicyUntil>Date.now())return {...cachedPolicy};
- const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform' AND family_id IS NULL").bind(KEY).first();
- const result=parseStoragePolicyRow(row);
- if(useCache){cachedPolicy={...result};cachedPolicyUntil=Date.now()+POLICY_CACHE_TTL_MS;}
- return result;
+ if(useCache&&cachedPolicyInFlight)return {...(await cachedPolicyInFlight)};
+ const work=(async()=>{
+  const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform' AND family_id IS NULL").bind(KEY).first();
+  const result=parseStoragePolicyRow(row);
+  if(useCache){cachedPolicy={...result};cachedPolicyUntil=Date.now()+POLICY_CACHE_TTL_MS;}
+  return result;
+ })().finally(()=>{if(useCache)cachedPolicyInFlight=null;});
+ if(useCache)cachedPolicyInFlight=work;
+ return {...(await work)};
 }
 // UTC calendar-month counters, conservative attempted operations; no provider billing claims.
 export function r2MonthBucket(now=Date.now()){const d=new Date(now);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1);}

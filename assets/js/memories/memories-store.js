@@ -207,7 +207,7 @@ const store = {
         }
         return res;
       });
-      const memReq = apiGet("/memories?offset=0&limit=200" + (fresh ? "&fresh=1" : ""), controller.signal).then(res => {
+      const memReq = apiGet("/memories?offset=0&limit=60" + (fresh ? "&fresh=1" : ""), controller.signal).then(res => {
         if (myEpoch === state.epoch && who === currentIdentity()) {
           const items = Array.isArray(res?.memories) ? res.memories.map(normalizeItem).filter(Boolean) : [];
           state.library = items;
@@ -259,7 +259,7 @@ const store = {
     state.loading = true;
     emit();
     try {
-      const res = await apiGet("/memories?offset=" + encodeURIComponent(state.libraryNextOffset) + "&limit=200", controller.signal);
+      const res = await apiGet("/memories?offset=" + encodeURIComponent(state.libraryNextOffset) + "&limit=60", controller.signal);
       if (myEpoch !== state.epoch || who !== currentIdentity()) return [];
       const incoming = Array.isArray(res?.memories) ? res.memories.map(normalizeItem).filter(Boolean) : [];
       state.library = mergeUnique(state.library, incoming);

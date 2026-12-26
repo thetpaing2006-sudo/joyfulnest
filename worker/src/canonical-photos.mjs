@@ -57,28 +57,38 @@ function v2MediaUrl(albumId, photoId, kind) {
 }
 
 let metadataTableVerified = false;
-const inWorkersRuntime = () => typeof globalThis.caches?.default === "object";
+let metadataTableInFlight = null;
+const inWorkersRuntime = () =>
+  typeof globalThis.caches?.default === "object" ||
+  typeof globalThis.WebSocketPair === "function";
 
 async function checkMetadataTable(db) {
   if (!db || typeof db.prepare !== "function") return false;
   const useCache = inWorkersRuntime();
   if (useCache && metadataTableVerified) return true;
-  let exists = false;
-  try {
-    const stmt = db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name='photo_v2_metadata'");
-    const target = typeof stmt.bind === "function" ? stmt.bind() : stmt;
-    if (typeof target.first === "function") {
-      const metaCheck = await target.first();
-      exists = metaCheck?.ok === 1;
-    } else if (typeof target.all === "function") {
-      const metaRes = await target.all();
-      exists = metaRes?.results?.[0]?.ok === 1;
+  if (useCache && metadataTableInFlight) return metadataTableInFlight;
+  const work = (async () => {
+    let exists = false;
+    try {
+      const stmt = db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name='photo_v2_metadata'");
+      const target = typeof stmt.bind === "function" ? stmt.bind() : stmt;
+      if (typeof target.first === "function") {
+        const metaCheck = await target.first();
+        exists = metaCheck?.ok === 1;
+      } else if (typeof target.all === "function") {
+        const metaRes = await target.all();
+        exists = metaRes?.results?.[0]?.ok === 1;
+      }
+    } catch {
+      exists = false;
     }
-  } catch {
-    exists = false;
-  }
-  if (useCache && exists) metadataTableVerified = true;
-  return exists;
+    if (useCache && exists) metadataTableVerified = true;
+    return exists;
+  })().finally(() => {
+    if (useCache) metadataTableInFlight = null;
+  });
+  if (useCache) metadataTableInFlight = work;
+  return work;
 }
 
 async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = null, maxRows = null, verifySchema = verifyPhotoV2Schema } = {}) {
