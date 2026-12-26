@@ -24,11 +24,20 @@ function makeClient({origin,request,identity,authorize=null}){
  async function send(path,options={},context=null){
   guard();
   if(production){check(await authorize(path,context)===true,'photo-v2-not-ready');guard();}
-  const response=await request(origin+BASE+path,{...options,credentials:'same-origin',cache:'no-store',redirect:'error',signal:controller.signal});
+  let response;
+  try{
+   response=await request(origin+BASE+path,{...options,credentials:'same-origin',cache:'no-store',redirect:'error',signal:controller.signal});
+  }catch(err){
+   guard();
+   if(err?.name==='AbortError')throw Object.assign(new Error('photo-v2-cancelled'),{code:'photo-v2-cancelled'});
+   throw Object.assign(new Error('photo-v2-network-error'),{code:'photo-v2-network-error',cause:err});
+  }
   guard();
   if(production&&path==='publish'&&response.status===409){
    const data=await response.json().catch(()=>null);guard();
    if(data?.code==='duplicate-publication-archive'&&Array.isArray(data.duplicateIndices)&&data.duplicateIndices.length>0&&Number.isInteger(context?.photoCount)&&data.duplicateIndices.every(i=>Number.isInteger(i)&&i>=0&&i<context.photoCount))throw Object.assign(Error(data.code),{code:data.code,duplicateIndices:[...new Set(data.duplicateIndices)],draftUnlockAllowed:data.draftUnlockAllowed===true});
+   const serverCode=typeof data?.code==='string'&&/^[a-z][a-z0-9_-]{0,79}$/.test(data.code)?data.code:null;
+   throw Object.assign(new Error(serverCode||'photo-v2-request-failed'),{code:serverCode||'photo-v2-request-failed',httpStatus:response.status,serverCode});
   }
   if(production&&path==='publish'&&(
    response.status===202||
@@ -52,8 +61,15 @@ function makeClient({origin,request,identity,authorize=null}){
      rejection
     );
    }
+   const serverCode=typeof data?.code==='string'&&/^[a-z][a-z0-9_-]{0,79}$/.test(data.code)?data.code:null;
+   throw Object.assign(new Error(serverCode||'photo-v2-request-failed'),{code:serverCode||'photo-v2-request-failed',httpStatus:response.status,serverCode});
   }
-  check(response.ok,'photo-v2-request-failed');return response;
+  if(!response.ok){
+   const data=await response.json().catch(()=>null);guard();
+   const serverCode=typeof data?.code==='string'&&/^[a-z][a-z0-9_-]{0,79}$/.test(data.code)?data.code:null;
+   throw Object.assign(new Error(serverCode||'photo-v2-request-failed'),{code:serverCode||'photo-v2-request-failed',httpStatus:response.status,serverCode});
+  }
+  return response;
  }
  const qs=q=>new URLSearchParams(q).toString();
  async function json(path,options,context){

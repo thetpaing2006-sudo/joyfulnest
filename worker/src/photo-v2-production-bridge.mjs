@@ -397,23 +397,27 @@ if(action==='save'){
   return unavailable();
  }catch(e){
   const code=e?.code;
+  const safeCode=typeof code==='string'&&(/^[a-z][a-z0-9-]{0,79}$/.test(code)||['drive_reconnect_required','drive_unavailable'].includes(code))?code:null;
   if(provisioning){
    console.warn('[JN-7M-PROVISION]', {
     action,
-    code: typeof code==='string' &&
-      (/^[a-z][a-z0-9-]{0,79}$/.test(code) ||
-       ['drive_reconnect_required','drive_unavailable'].includes(code))
-      ? code : 'unclassified-error'
+    code: safeCode || 'unclassified-error'
+   });
+  }else if(action==='publish'&&code!=='archive-moderation-required'&&code!=='duplicate-publication-archive'){
+   console.warn('[JN-PHOTO-V2-PUBLISH-ERR]', {
+    name: typeof e?.name==='string'?e.name.slice(0,40):'Error',
+    code: safeCode || 'unclassified-error',
+    message: typeof e?.message==='string'?e.message.slice(0,120):''
    });
   }
   if(code==='provision-denied')return denied();
-  if(code==='provision-conflict')return json({error:'Drive route or registry changed. Review the same plan before retrying.'},409);
-  if(code==='wire-byte-limit'||code==='batch-byte-limit')return json({error:'Upload too large.'},413);
-  if(forbidden.has(code))return json({error:'Photo upload not permitted.'},403);
+  if(code==='provision-conflict')return json({error:'Drive route or registry changed. Review the same plan before retrying.',code},409);
+  if(code==='wire-byte-limit'||code==='batch-byte-limit')return json({error:'Upload too large.',code},413);
+  if(forbidden.has(code))return json({error:'Photo upload not permitted.',code},403);
   if(conflicts.has(code)){
    if(action==='publish')console.warn('[JN-PHOTO-V2-CONFLICT]',{action:'publish',code});
    if(action==='publish'&&code==='duplicate-publication-archive'&&Array.isArray(e.duplicateIndices)&&e.duplicateIndices.length>0&&e.duplicateIndices.length<=9&&e.duplicateIndices.every(i=>Number.isInteger(i)&&i>=0&&i<9))return json({error:'Photos already saved in this family.',code,duplicateIndices:[...new Set(e.duplicateIndices)],draftUnlockAllowed:e?.draftUnlockAllowed===true},409);
-   return json({error:'Upload conflict. Retry the same request safely.'},409);
+   return json({error:'Upload conflict. Retry the same request safely.',code},409);
   }
   if(code==='archive-moderation-required'){
    const reasons=new Set([
@@ -439,7 +443,8 @@ if(action==='save'){
     if(moderationStatus==='review')return json({error:'This image is waiting for a same-family Owner Review decision; it remains private.',code:'photo-owner-review-pending',photoIndex,reason,moderationStatus,ownerReviewPending:true,...(e?.ownerReviewRequestId?{ownerReviewRequestId:e.ownerReviewRequestId}:{}),draftUnlockAllowed:e?.draftUnlockAllowed===true},202);
    return json({error:'Photo moderation rejected this image.',code:'photo-moderation-rejected',photoIndex,reason,moderationStatus,draftUnlockAllowed:e?.draftUnlockAllowed===true},422);
   }
-  if(typeof code==='string'&&(code.startsWith('invalid-')||code.startsWith('wire-')||code==='unexpected-wire-part'))return json({error:'Invalid photo upload.'},400);
+  if(typeof code==='string'&&(code.startsWith('invalid-')||code.startsWith('wire-')||code==='unexpected-wire-part'))return json({error:'Invalid photo upload.',code},400);
+  if(safeCode)return json({error:'Photo V2 not ready. Retry safely.',code:safeCode},503);
   return notReady();
  }
 }

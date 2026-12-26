@@ -606,7 +606,7 @@ let productionPhotoUILoad=null;
 async function ensureProductionPhotoUI(){
  if(location.origin!=="https://joyfulnest.life"||!["owner","family_admin","parent","child"].includes(window.currentJoyfulnestUser?.role))return null;
  if(window.JNPhotoV2UI?.mode==="production")return window.JNPhotoV2UI;
- productionPhotoUILoad||=import("/assets/js/v8/photo-ui-v2.production.mjs?v=jn-gallery-20261225c").then(m=>{if(window.JNPhotoV2UI?.mode!=="production"){const runtime=m.installProductionPhotoV2UI();if(runtime)window.JNPhotoV2UI=runtime;}}).catch(()=>{productionPhotoUILoad=null;});
+ productionPhotoUILoad||=import("/assets/js/v8/photo-ui-v2.production.mjs?v=jn-upload-err-20261226").then(m=>{if(window.JNPhotoV2UI?.mode!=="production"){const runtime=m.installProductionPhotoV2UI();if(runtime)window.JNPhotoV2UI=runtime;}}).catch(()=>{productionPhotoUILoad=null;});
  await productionPhotoUILoad;
  return window.JNPhotoV2UI?.mode==="production"?window.JNPhotoV2UI:null;
 }
@@ -4626,7 +4626,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
     const meter=document.createElement("progress");meter.className="memory-transfer-progress";meter.max=files.length;meter.value=0;meter.setAttribute("aria-label",homeText("Photo preparation progress","ပုံပြင်ဆင်မှု တိုးတက်မှု"));status.parentElement.before(meter);
     const cancel=document.createElement("button");cancel.type="button";cancel.className="memory-composer-secondary-btn";cancel.textContent=homeText("Cancel preparation","ပြင်ဆင်မှု ပယ်ဖျက်ရန်");meter.after(cancel);cancel.onclick=()=>runtime.memory.cancel();
     try{
-      await runtime.memory.upload({albumId,drafts:memoryDrafts,onProgress:p=>{if(who!==runtime.identity())return;cancel.disabled=p.phase!=="preparing";if(p.phase==="preparing"){meter.value=p.completed;status.textContent=homeText("Preparing photos…","ဓာတ်ပုံများ ပြင်ဆင်နေပါသည်…");}else{meter.removeAttribute("value");status.textContent=homeText("Saving memories…","အမှတ်တရများ သိမ်းနေပါသည်…");}}});
+      await runtime.memory.upload({albumId,drafts:memoryDrafts,onProgress:p=>{if(who!==runtime.identity())return;cancel.disabled=p.phase!=="preparing";if(p.phase==="preparing"){meter.value=p.completed;status.textContent=homeText(`Preparing photos (${p.completed+1} / ${p.total})…`,`ဓာတ်ပုံများ ပြင်ဆင်နေပါသည် (${p.completed+1} / ${p.total})…`);}else{meter.removeAttribute("value");status.textContent=homeText("Saving memories…","အမှတ်တရများ သိမ်းနေပါသည်…");}}});
       if(who!==runtime.identity())return;
       pausedUploadForOwnerReview=null;
       clearMemoryReviewJump();
@@ -4642,7 +4642,7 @@ async function uploadAlbumMedia(editorStatus,lockedAlbumName){
       if(who===runtime.identity()){
        const isPendingReview=error.code==="photo-owner-review-pending"||(error.code==="photo-owner-review-unavailable"&&!!error.ownerReviewRequestId);
        const message=error.code==="duplicate-publication-archive"&&Array.isArray(error.duplicateIndices)?homeText("Already saved in your family: photo(s) ","မိသားစုထဲတွင် သိမ်းထားပြီးသော ပုံနံပါတ်များ - ")+error.duplicateIndices.map(i=>i+1).join(", ")+(error.draftUnlockAllowed===true&&!runtime.memory.locked?homeText(". Remove the marked photos and retry.","။ အမှတ်အသားပြထားသော ပုံများကို ဖယ်ပြီး ပြန်တင်နိုင်ပါသည်။"):homeText(". Upload recovery is still pending.","။ တင်ခြင်း ပြန်လည်စစ်ဆေးရန် ကျန်ရှိပါသည်။")):runtime.error(
-        isPendingReview?"photo-owner-review-pending":error.code,
+        isPendingReview?"photo-owner-review-pending":error,
         homeText
        );
        if(isPendingReview){

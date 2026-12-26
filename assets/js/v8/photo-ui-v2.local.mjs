@@ -126,8 +126,14 @@ export function createV2MemoryUpload({identity=photoV2Identity,prepare=prepareLo
      const items=[],seen=new Set();let size=0;
      for(let i=0;i<snapshot.length;i++){
       guard();const d=snapshot[i];report({phase:'preparing',completed:i,total:snapshot.length});
-      const result=await prepare(d.file,{signal:controller.signal,allowMetadataReview,allowJpegFallback,onProgress:e=>report({phase:'preparing',completed:i,total:snapshot.length,stage:e.stage})});
-      guard();const hash=result.privateAssets.sourceHash;check(!seen.has(hash),'duplicate-local');seen.add(hash);size+=bytesOf(result);check(size<=MAX,'photo-v2-batch-limit');
+      let result;
+      try{
+       result=await prepare(d.file,{signal:controller.signal,allowMetadataReview,allowJpegFallback,onProgress:e=>report({phase:'preparing',completed:i,total:snapshot.length,stage:e.stage})});
+       guard();const hash=result.privateAssets.sourceHash;check(!seen.has(hash),'duplicate-local');seen.add(hash);size+=bytesOf(result);check(size<=MAX,'photo-v2-batch-limit');
+      }catch(prepErr){
+       if(prepErr&&typeof prepErr==='object'&&!Number.isInteger(prepErr.photoIndex))try{prepErr.photoIndex=i;}catch{}
+       throw prepErr;
+      }
       items.push({id:newId(),caption:d.caption,result});
      }
      guard();pending={who,albumId,snapshot,items,publication:createV2Publication({client:clientFactory(),identity,newId})};

@@ -1,7 +1,7 @@
 import {cropPosition,faceUnion} from './hub-framing.mjs';
 import {createHubPhotoQueue} from './hub-photo-queue.mjs';
 import {installLocalPhotoV2UI,photoV2UiEnabled,primaryRole,photoV2Error,createV2DraftQueue} from './photo-ui-v2.local.mjs';
-import {installProductionPhotoV2UI} from './photo-ui-v2.production.mjs?v=jn-stability-20261225b';
+import {installProductionPhotoV2UI} from './photo-ui-v2.production.mjs?v=jn-upload-err-20261226';
 if(!window.JNHubPhotos){
 const fixtureV2=installLocalPhotoV2UI(),productionV2=installProductionPhotoV2UI(),galleryRuntime=fixtureV2||productionV2;
 let v2=fixtureV2,refreshSequence=0;
@@ -273,7 +273,7 @@ async function publish(body,audience){
       'Duplicate photos detected. Upload recovery is still pending.',
       'ထပ်နေသောပုံများ တွေ့ရှိပါသည်။ တင်ခြင်း ပြန်လည်စစ်ဆေးရန် ကျန်ရှိပါသည်။'));
   }
-  throw Error(runtime.error(error.code,localized));}
+  throw Error(runtime.error(error,localized));}
   finally{if(operation===epoch){busy=false;draw();}}
  }
 
