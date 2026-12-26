@@ -15,7 +15,7 @@
 .jn8-photo-gallery[open]{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;display:flex;flex-direction:column;padding:0;border:0;margin:0;background:#0c1016;color:#f4f1ea;overflow:hidden;isolation:isolate;box-sizing:border-box}
 .jn8-photo-gallery::backdrop{background:#0c1016}
 .jn8-gallery-head{flex:0 0 auto;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;padding:max(12px,env(safe-area-inset-top)) 14px 10px;gap:8px;box-sizing:border-box;z-index:5}
-.jn8-photo-counter{position:static;transform:none;justify-self:center;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-size:13px;font-weight:500;letter-spacing:.03em;color:#f4f1ea}
+.jn8-photo-counter{position:static;transform:none;grid-column:2;justify-self:center;white-space:nowrap;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);font-size:13px;font-weight:500;letter-spacing:.03em;color:#f4f1ea}
 .jn8-photo-gallery .jn8-gallery-close{position:static!important;grid-column:3;justify-self:end;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;border-radius:50%!important;background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.18)!important;color:#fff!important;padding:0!important;backdrop-filter:blur(14px)}
 .jn8-photo-stage{position:relative;flex:1 1 auto;min-height:0;width:100%;display:grid;place-items:center;touch-action:none;overflow:hidden;padding:4px 10px;box-sizing:border-box}
 .jn8-photo-stage img{width:100%;height:100%;object-fit:contain;max-width:100%;max-height:100%;user-select:none;touch-action:none;display:block}

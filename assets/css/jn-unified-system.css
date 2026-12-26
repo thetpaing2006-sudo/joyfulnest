@@ -1634,16 +1634,21 @@ html:root body dialog.jn8-photo-gallery[open]{
   padding:0!important;
   border:0!important;
   border-radius:0!important;
+  display:flex!important;
+  flex-direction:column!important;
   background:#0e1217!important;
   color:#f4f2ec!important;
   box-shadow:none!important;
   overflow:hidden!important;
 }
 html:root body dialog.jn8-photo-gallery[open] .jn8-photo-stage{
-  position:absolute!important;
-  inset:0!important;
+  position:relative!important;
+  inset:auto!important;
+  flex:1 1 auto!important;
+  min-height:0!important;
+  width:100%!important;
   box-sizing:border-box!important;
-  padding:max(56px,calc(env(safe-area-inset-top) + 44px)) max(12px,env(safe-area-inset-right)) max(64px,calc(env(safe-area-inset-bottom) + 56px)) max(12px,env(safe-area-inset-left))!important;
+  padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))!important;
   display:grid!important;
   place-items:center!important;
   overflow:hidden!important;

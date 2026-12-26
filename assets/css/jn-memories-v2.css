@@ -1398,13 +1398,28 @@ html:lang(my) .jn-mem-story-text{line-height:1.95;font-size:14.5px}
   margin-top:2px;
 }
 .jn-mem-edit-check{
-  display:flex;
-  gap:8px;
-  align-items:center;
-  font-size:12.5px;
-  color:rgba(242,236,225,.86);
+  display:inline-flex!important;
+  gap:10px!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  width:auto!important;
+  font-size:13px;
+  color:rgba(242,236,225,.92);
+  cursor:pointer;
 }
+.jn-mem-edit-check input[type="checkbox"]{
+  width:18px!important;
+  height:18px!important;
+  min-width:18px!important;
+  flex:0 0 18px!important;
+  margin:0!important;
+  accent-color:#d0ae69;
+}
+.jn-mem-edit-check span{white-space:nowrap}
 .jn-mem-edit-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.jn-mem-edit-sheet .jn-mem-btn.is-primary{background:#d0ae69!important;color:#171c24!important;border:0!important;font-weight:600!important}
+.jn-mem-edit-sheet .jn-mem-btn.is-ghost{background:rgba(255,255,255,.08)!important;color:#f4f1ea!important;border:1px solid rgba(255,255,255,.20)!important}
+.jn-mem-edit-sheet .jn-mem-btn.is-danger{background:rgba(190,64,64,.22)!important;color:#ffadad!important;border:1px solid rgba(255,130,130,.34)!important}
 .jn-mem-viewer-edit-form input,.jn-mem-viewer-edit-form textarea{
   width:100%;
   box-sizing:border-box;
