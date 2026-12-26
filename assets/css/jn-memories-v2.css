@@ -952,6 +952,8 @@ html:root body #memoriesPage.jn-mem-v2-mounted .jn-mem-mode-btn.is-active{
   grid-auto-flow:column;
   grid-auto-columns:minmax(148px,196px);
   gap:12px;
+  max-width:100%;
+  min-width:0;
   overflow-x:auto;
   padding-bottom:6px;
   scrollbar-width:thin;

@@ -2008,12 +2008,14 @@ html:root body dialog.jn-owner-review-preview[open] .jn-owner-review-actions[hid
     height:auto!important;
     min-height:100dvh!important;
     max-height:none!important;
-    overflow:visible!important;
+    overflow-y:visible!important;
+    overflow-x:clip!important;
   }
   html:root body .page-shell :is(#familyHubPage,#memoriesPage):not([hidden]){
     height:auto!important;
     max-height:none!important;
-    overflow:visible!important;
+    overflow-y:visible!important;
+    overflow-x:clip!important;
   }
   html:root body .page-shell #familyHubPage .hub-layout{
     overflow:visible!important;
