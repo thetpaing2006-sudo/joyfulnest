@@ -36,16 +36,47 @@ async function detectFrame(im,p){if(framing.has(p.id)){applyFrame(im,p);return;}
 function clearDrag(){dragId=null;dragPreview?.remove();dragPreview=null;list?.querySelectorAll('.jn8-drag-source,.jn8-drop-target').forEach(n=>n.classList.remove('jn8-drag-source','jn8-drop-target'));}
 function startDrag(e,card,p){clearDrag();if(!p.url||!e.dataTransfer){e.preventDefault();return;}dragId=p.id;const ghost=E('div','jn8-drag-preview'),im=E('img');im.src=p.url;im.alt='';ghost.append(im);document.body.append(ghost);dragPreview=ghost;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',p.id);e.dataTransfer.setDragImage(ghost,48,48);card.classList.add('jn8-drag-source');}
 
-let queue=null,host=null,pick=null,list=null,notice=null,owner=null,busy=false,requestId=null,locked=false,enabled=false,signature='',publication=null,epoch=0;
+let queue=null,host=null,pick=null,list=null,notice=null,owner=null,busy=false,converting=false,requestId=null,locked=false,enabled=false,signature='',publication=null,epoch=0;
+const MULTI_ACCEPT='image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif';
 const moderationWarnings=new Map();
 const update=()=>window.updateHubPostButton?.();
 function ensure(){if(host)return true;const editor=document.querySelector('#hubComposeEditor');if(!editor||!v2&&!productionV2&&typeof window.JN726Compress!=='function')return false;
  host=E('section','jn8-photo-composer');host.hidden=true;const top=E('div','jn8-photo-top'),add=action(localized('Add photos','ပုံထည့်ရန်'),glyph.photo,()=>pick.click()),label=E('span','',localized('Add photos','ပုံထည့်ရန်'));
- pick=E('input');pick.type='file';pick.multiple=true;pick.accept='image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';if(v2)pick.accept='image/jpeg,.jpg,.jpeg';pick.hidden=true;
+ pick=E('input');pick.type='file';pick.multiple=true;pick.accept=fixtureV2?'image/jpeg,.jpg,.jpeg':MULTI_ACCEPT;pick.hidden=true;
  notice=E('small','jn8-photo-notice');notice.setAttribute('role','status');list=E('div','jn8-photo-list');add.classList.add('jn8-add-photos');add.append(label);top.append(add,notice);host.append(top,pick,list);
  editor.querySelector('#hubPostDraft')?.after(host);
  if(!v2&&typeof window.JN726Compress==='function')queue=createHubPhotoQueue({compress:f=>window.JN726Compress(f,'living'),onChange:draw});
- pick.addEventListener('change',()=>{if(queue&&!busy&&!locked&&identity()===owner){const r=queue.add(pick.files);if(r.rejected)notice.textContent=v2?v2.error('photo-v2-jpeg-only',localized):localized('Some files were not accepted. Maximum nine supported photos.','ပုံ ၉ ပုံအထိသာ ထည့်နိုင်ပါသည်။');}pick.value='';});
+ pick.addEventListener('change',async()=>{
+  const raw=[...(pick.files||[])];pick.value='';
+  if(!raw.length||!queue||busy||locked||converting||identity()!==owner)return;
+  if(v2===productionV2&&typeof window.JN726ToJpeg==='function'){
+   const who=owner,op=epoch,room=Math.max(0,9-queue.snapshot().length);
+   if(!room){notice.textContent=localized('Maximum nine photos per post.','တစ်ပို့စ်လျှင် ပုံ ၉ ပုံအထိသာ ထည့်နိုင်ပါသည်။');return;}
+   const slice=raw.slice(0,room),overflow=raw.length>room;
+   const converted=[];let failed=0;
+   converting=true;notice.textContent=localized('Preparing selected photos…','ရွေးထားသောပုံများ ပြင်ဆင်နေသည်…');draw();
+   try{
+    for(const f of slice){
+     if(who!==identity()||op!==epoch||busy||locked)return;
+     try{
+      if(!f||!f.size||f.size>40*1024*1024)throw Error('size');
+      converted.push(await window.JN726ToJpeg(f));
+     }catch{failed++;}
+    }
+   }finally{converting=false;}
+   if(who!==identity()||op!==epoch||busy||locked)return;
+   const r=converted.length?queue.add(converted):{accepted:0,rejected:0};
+   draw();
+   if(failed||r.rejected||overflow){
+    notice.textContent=failed
+     ?localized('Some selected photos could not be opened. Supported: JPG, PNG, WebP, HEIC.','ရွေးထားသော အချို့ပုံများ ဖွင့်၍မရပါ။ JPG, PNG, WebP, HEIC ပုံများ ထည့်နိုင်ပါသည်။')
+     :localized('Some files were not accepted. Maximum nine supported photos.','ပုံ ၉ ပုံအထိသာ ထည့်နိုင်ပါသည်။');
+   }
+   return;
+  }
+  const r=queue.add(raw);
+  if(r.rejected)notice.textContent=v2?v2.error('photo-v2-jpeg-only',localized):localized('Some files were not accepted. Maximum nine supported photos.','ပုံ ၉ ပုံအထိသာ ထည့်နိုင်ပါသည်။');
+ });
  return true;}
 let pendingReviewLink=null;
 function syncPendingReviewLink(show){
@@ -67,9 +98,9 @@ function draw(items=queue?.snapshot()||[]){if(!host)return;
  }const key=JSON.stringify(items.map(({id,state,url})=>[id,state,url]))+String(busy)+String(locked)+
  JSON.stringify([...moderationWarnings])+
  document.documentElement.lang;
- notice.textContent=items.length?items.length+' / 9 · '+Math.round(items.reduce((n,p)=>n+p.bytes,0)/1000)+' KB':'';
- if(v2){const failure=items.find(p=>p.error);if(failure)notice.textContent=v2.error(failure.error,localized);}
- host.querySelector('button').disabled=busy||locked||items.length>=9;
+ notice.textContent=converting?localized('Preparing selected photos…','ရွေးထားသောပုံများ ပြင်ဆင်နေသည်…'):(items.length?items.length+' / 9 · '+Math.round(items.reduce((n,p)=>n+p.bytes,0)/1000)+' KB':'');
+ if(v2&&!converting){const failure=items.find(p=>p.error);if(failure)notice.textContent=v2.error(failure.error,localized);}
+ host.querySelector('button').disabled=busy||locked||converting||items.length>=9;
  if(key!==signature){clearDrag();signature=key;list.dataset.count=String(items.length);list.replaceChildren();items.forEach((p,i)=>{
   const card=E('div','jn8-photo-draft'),thumb=E('button','jn8-photo-thumb');thumb.type='button';thumb.setAttribute('aria-label',localized('Edit photo','ပုံပြင်ရန်')+' '+(i+1));thumb.disabled=busy||locked||!p.url;
   if(p.url){const im=E('img');im.src=p.url;im.alt='';im.draggable=false;const orient=()=>{if(im.naturalWidth&&im.naturalHeight){const ratio=im.naturalWidth/im.naturalHeight;card.dataset.orientation=ratio<.85?'portrait':ratio>1.25?'landscape':'square';card.style.setProperty('--photo-ratio',String(Math.min(2.4,Math.max(.42,ratio))));}};const loaded=()=>{orient();detectFrame(im,p);};im.addEventListener('load',loaded,{once:true});thumb.append(im);if(im.complete&&im.naturalWidth)loaded();thumb.onclick=()=>openDetail(p.id);}else thumb.append(E('small','',p.state==='failed'?localized('Retry','ပြန်ကြိုးစားပါ'):localized('Preparing…','ပြင်ဆင်နေသည်…')));
@@ -122,7 +153,7 @@ async function refresh(){
   // Do not change a draft's transport after file selection or ambiguous publish.
   if(!has()&&!busy&&!locked){const selected=cap.livingUpload?productionV2:null;if(selected!==v2){queue?.dispose();queue=null;v2=selected;}}
   if(v2===productionV2){
-   pick.accept='image/jpeg,.jpg,.jpeg';queue||=v2.createQueue({onChange:draw});
+   pick.accept=MULTI_ACCEPT;queue||=v2.createQueue({onChange:draw});
    enabled=cap.livingUpload;host.hidden=!enabled&&!has();draw();
    if(!enabled&&has())notice.textContent=v2.error('photo-v2-not-ready',localized);
    return;

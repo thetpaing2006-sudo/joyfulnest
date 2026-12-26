@@ -108,6 +108,49 @@ const PHOTO_PROFILES=Object.freeze({
 
 window.JN726PhotoProfiles=PHOTO_PROFILES;
 
+async function isJpegBytes(file){
+ try{
+  const head=new Uint8Array(await file.slice(0,4).arrayBuffer());
+  return head.length>=2&&head[0]===0xff&&head[1]===0xd8;
+ }catch{return false;}
+}
+function toJpegName(name){
+ const base=String(name||'photo').replace(/\.[^./\\]+$/,'').trim()||'photo';
+ return base+'.jpg';
+}
+window.JN726ToJpeg=async file=>{
+ if(!(file instanceof Blob)||!file.size)throw Error('Invalid image file');
+ if(await isJpegBytes(file)){
+  if(file.type==='image/jpeg'&&file instanceof File&&file.name)return file;
+  return new File([file],toJpegName(file.name),{type:'image/jpeg',lastModified:file.lastModified||Date.now()});
+ }
+ const bitmap=await decodePhoto(file);
+ const canvas=document.createElement('canvas');
+ try{
+  if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>80000000)throw Error('Image dimensions');
+  const maxEdge=4096;
+  const scale=Math.min(1,maxEdge/Math.max(bitmap.width,bitmap.height));
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+  canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext('2d');
+  if(!ctx)throw Error('Canvas unavailable');
+  ctx.fillStyle='#ffffff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  for(const quality of [.92,.85,.78]){
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+   if(!blob||blob.type!=='image/jpeg')throw Error('JPEG conversion unavailable');
+   if(blob.size<=24*1024*1024||quality===.78){
+    return new File([blob],toJpegName(file.name),{type:'image/jpeg',lastModified:file.lastModified||Date.now()});
+   }
+  }
+  throw Error('Image exceeds JPEG size limit');
+ }finally{
+  canvas.width=canvas.height=1;
+  bitmap.close();
+ }
+};
+
 window.JN726Compress=async (file,profileName='living')=>{
  if(!Object.hasOwn(PHOTO_PROFILES,profileName))
   throw Error('Unknown photo profile');

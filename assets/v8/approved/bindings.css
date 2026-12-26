@@ -191,7 +191,7 @@ html[data-jn-mobile-screen=home] #jn-mobile-dock .jn-hm-notif-wrap{
 }
 html[data-jn-mobile-screen=home] #jn-mobile-dock .jn-hm-notif-head{
   font-size:14px;font-weight:500;color:var(--text);padding:2px 2px 8px;
-  border-bottom:1px solid color-mix(in srgb,var(--line) 90%,transparent);text-align:left;
+  border-bottom:1px solid color-mix(in srgb,var(--text) 14%,transparent);text-align:left;
 }
 html[data-jn-mobile-screen=home] #jn-mobile-dock .jn-hm-notif-list{
   display:flex;flex-direction:column-reverse;gap:0;max-height:368px;overflow-y:auto;
@@ -212,9 +212,9 @@ html[data-jn-mobile-screen=home] #jn-mobile-dock .jn-hm-notif-list.jn-notif-fade
 }
 html[data-jn-mobile-screen=home] #jn-mobile-dock .jn-hm-notif-row{
   display:block!important;width:100%!important;text-align:left!important;
-  border:0!important;border-bottom:1px solid color-mix(in srgb,var(--line) 85%,transparent)!important;
+  border:0!important;border-bottom:1px solid color-mix(in srgb,var(--text) 12%,transparent)!important;
   border-radius:0!important;background:transparent!important;box-shadow:none!important;
-  padding:10px 4px!important;min-height:0!important;
+  padding:11px 4px!important;min-height:0!important;
   font-size:12.5px!important;line-height:1.55!important;color:var(--text)!important;
   opacity:1!important;font-weight:400!important;
 }
