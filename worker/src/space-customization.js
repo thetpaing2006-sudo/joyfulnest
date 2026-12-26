@@ -7,13 +7,28 @@ const sharedFields=["familyPhoto","coverPhoto","lightPalette","darkPalette","sur
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 const owns=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 function canManage(s){return ["owner","family_admin","admin"].includes(s.role)}
+const SETTING_CACHE_TTL_MS=60000;
+const settingCache=new Map();
+const inWorkersRuntime=()=>typeof globalThis.caches?.default==="object"||typeof globalThis.WebSocketPair==="function";
 async function readSetting(env,key,familyId=null){
+ const useCache=inWorkersRuntime(),ck=(familyId===null?"platform":familyId)+":"+key,now=Date.now();
+ if(useCache){
+  const hit=settingCache.get(ck);
+  if(hit&&hit.until>now)return hit.value;
+ }
  const row=await env.DB.prepare(familyId===null?"SELECT value_json FROM app_settings WHERE key=? AND scope='platform' AND family_id IS NULL":"SELECT value_json FROM app_settings WHERE key=? AND scope='family' AND family_id=?").bind(...(familyId===null?[key]:[key,familyId])).first();
- try{return JSON.parse(row?.value_json||"{}")||{}}catch{return {}}
+ let val={};
+ try{val=JSON.parse(row?.value_json||"{}")||{}}catch{val={}}
+ if(useCache){
+  if(settingCache.size>1000){for(const [k,v] of settingCache){if(v.until<=now)settingCache.delete(k);}}
+  settingCache.set(ck,{value:val,until:now+SETTING_CACHE_TTL_MS});
+ }
+ return val;
 }
 async function saveSetting(env,key,value,s,familyId=null){
  const scope=familyId===null?"platform":"family";
  await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_by,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,scope=excluded.scope,family_id=excluded.family_id,updated_by=excluded.updated_by,updated_at=excluded.updated_at").bind(key,JSON.stringify(value),scope,familyId,s.user_id,new Date().toISOString()).run();
+ settingCache.delete((familyId===null?"platform":familyId)+":"+key);
 }
 const familyKey=f=>"family.appearance."+f;
 const memberKey=(f,u)=>"family.member.appearance."+f+"."+u;

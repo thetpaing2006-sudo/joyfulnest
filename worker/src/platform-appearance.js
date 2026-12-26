@@ -47,23 +47,30 @@ export async function isAppearanceAdmin(env,session){
  const ownerId=await getInitialOwnerUserId(env.DB);
  return Boolean(ownerId&&session.user_id===ownerId);
 }
-async function readPalette(env){
- const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key = ? AND scope = 'platform' AND family_id IS NULL").bind(KEY).first();
- try{const id=JSON.parse(row?.value_json||"null");return PALETTES.has(id)?id:DEFAULT;}catch{return DEFAULT;}
-}
-async function readLightPalette(env){
- const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='platform' AND family_id IS NULL").bind(LIGHT_KEY).first();
- try{const id=JSON.parse(row?.value_json||"null");return LIGHT_PALETTES.has(id)?id:LIGHT_DEFAULT;}catch{return LIGHT_DEFAULT}
+const APPEARANCE_CACHE_TTL_MS=60000;
+let cachedAppearance=null;
+async function readAllAppearance(env,force=false){
+ const useCache=inWorkersRuntime()&&!force,now=Date.now();
+ if(useCache&&cachedAppearance&&cachedAppearance.until>now)return cachedAppearance.value;
+ const res=await env.DB.prepare("SELECT key,value_json FROM app_settings WHERE scope='platform' AND family_id IS NULL AND key IN (?,?,?)").bind(KEY,LIGHT_KEY,FONT_KEY).all();
+ const map=new Map((res?.results||[]).map(r=>[r.key,r.value_json]));
+ let darkPalette=DEFAULT,lightPalette=LIGHT_DEFAULT,typography=null;
+ try{const id=JSON.parse(map.get(KEY)||"null");if(PALETTES.has(id))darkPalette=id;}catch{}
+ try{const id=JSON.parse(map.get(LIGHT_KEY)||"null");if(LIGHT_PALETTES.has(id))lightPalette=id;}catch{}
+ try{typography=validateTypography(JSON.parse(map.get(FONT_KEY)||"null"));}catch{}
+ const value={darkPalette,lightPalette,typography};
+ if(inWorkersRuntime())cachedAppearance={value,until:now+APPEARANCE_CACHE_TTL_MS};
+ return value;
 }
 export async function handlePlatformAppearance(request,env,session=null){
  const path=new URL(request.url).pathname;
  if(path==="/api/platform/appearance"){
   if(request.method!=="GET")return response({error:"Method not allowed."},405);
-  return response({darkPalette:await readPalette(env),lightPalette:await readLightPalette(env),typography:await readTypography(env)});
+  return response(await readAllAppearance(env));
  }
  if(!session)return response({error:"Sign in to the platform owner account."},401);
  if(!await isAppearanceAdmin(env,session))return response({error:"Platform appearance is restricted to the Global Admin."},403);
- if(request.method==="GET")return response({darkPalette:await readPalette(env),lightPalette:await readLightPalette(env),typography:await readTypography(env),canPublish:true});
+ if(request.method==="GET")return response({...(await readAllAppearance(env)),canPublish:true});
  if(request.method!=="POST")return response({error:"Method not allowed."},405);
  if(request.headers.get("Origin")!==new URL(request.url).origin)return response({error:"Invalid request origin."},403);
  if(Number(request.headers.get("Content-Length")||0)>1024)return response({error:"Request too large."},400);
@@ -84,5 +91,6 @@ export async function handlePlatformAppearance(request,env,session=null){
  if(hasLight)queue(LIGHT_KEY,body.lightPalette,"platform_light_palette_updated");
  if(hasType)queue(FONT_KEY,typography,"platform_typography_updated");
  await env.DB.batch(statements);
- return response({darkPalette:await readPalette(env),lightPalette:await readLightPalette(env),typography:await readTypography(env),canPublish:true});
+ cachedAppearance=null;
+ return response({...(await readAllAppearance(env,true)),canPublish:true});
 }

@@ -102,7 +102,7 @@ async function clearFamilyMediaCache(request, familyId, mediaId) {
 }
 const PRIVATE_CACHE_RUNTIME=()=>typeof globalThis.caches?.default==="object"||typeof globalThis.WebSocketPair==="function";
 const MEMORIES_LIST_CACHE_TTL_MS=15000;
-const ALBUMS_LIST_CACHE_TTL_MS=30000;
+const ALBUMS_LIST_CACHE_TTL_MS=60000;
 const memoriesListCache=new Map();
 const albumsListCache=new Map();
 function clearPrivateMemoryCaches(familyId){
@@ -2283,6 +2283,7 @@ async function handleListApprovedMemories(request, env, session, anniversary=nul
     limit: rawLimit,
     mediaType,
     sort,
+    fresh: params.get("fresh") === "1",
     signingKey,
     signFamilyMediaPath
   });
@@ -3301,13 +3302,17 @@ export default {
         const configPrefix = "memory_album_config:" + session.family_id + ":";
         const albumBookPrefix = "memory_album_book:" + session.family_id + ":";
         const coverPrefix = "album_cover:" + session.family_id + ":";
-        const settingRows = await env.DB.prepare("SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND ((key >= ? AND key < ?) OR (key >= ? AND key < ?) OR (key >= ? AND key < ?))")
-          .bind(
-            session.family_id,
-            configPrefix, configPrefix.slice(0, -1) + ";",
-            albumBookPrefix, albumBookPrefix.slice(0, -1) + ";",
-            coverPrefix, coverPrefix.slice(0, -1) + ";"
-          ).all();
+        const settingRows = await env.DB.prepare(`
+          SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND key >= ? AND key < ?
+          UNION ALL
+          SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND key >= ? AND key < ?
+          UNION ALL
+          SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND key >= ? AND key < ?
+        `).bind(
+          session.family_id, configPrefix, configPrefix.slice(0, -1) + ";",
+          session.family_id, albumBookPrefix, albumBookPrefix.slice(0, -1) + ";",
+          session.family_id, coverPrefix, coverPrefix.slice(0, -1) + ";"
+        ).all();
         const bookConfigs = new Map();
         const preparations = new Map();
         const covers = new Map();

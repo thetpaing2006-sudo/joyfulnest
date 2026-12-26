@@ -91,9 +91,18 @@ async function checkMetadataTable(db) {
   return work;
 }
 
-async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = null, anniversary = null, maxRows = null, verifySchema = verifyPhotoV2Schema } = {}) {
+const V2_ROWS_CACHE_TTL_MS = 60000;
+const v2RowsCache = new Map();
+
+async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = null, anniversary = null, maxRows = null, fresh = false, verifySchema = verifyPhotoV2Schema } = {}) {
   if (!PRIMARY_ROLES.has(session?.role) || !validId(session?.family_id) || !validId(session?.user_id) || !validId(session?.session_id)) {
     return [];
+  }
+  const useCache = inWorkersRuntime() && !mediaId && !fresh;
+  const cacheKey = useCache ? `${session.family_id}:${session.role}:${albumId || "all"}:${anniversary || "none"}:${maxRows || "all"}` : "";
+  if (useCache) {
+    const hit = v2RowsCache.get(cacheKey);
+    if (hit && hit.until > Date.now()) return hit.value;
   }
   let schemaOk = false;
   try { schemaOk = await verifySchema(env.DB); } catch { schemaOk = false; }
@@ -219,6 +228,13 @@ async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = n
     });
   }
   if (totalCount !== null) Object.defineProperty(mapped, "totalCount", { value: totalCount, enumerable: false });
+  if (useCache) {
+    const nowMs = Date.now();
+    if (v2RowsCache.size >= 400) {
+      for (const [k, v] of v2RowsCache) { if (v.until <= nowMs) v2RowsCache.delete(k); }
+    }
+    v2RowsCache.set(cacheKey, { value: mapped, until: nowMs + V2_ROWS_CACHE_TTL_MS });
+  }
   return mapped;
 }
 
@@ -302,6 +318,7 @@ export async function listCanonicalMemories(env, request, session, {
   limit = 48,
   mediaType = null,
   sort = "created",
+  fresh = false,
   signingKey = null,
   signFamilyMediaPath = null,
   verifySchema = verifyPhotoV2Schema
@@ -345,7 +362,7 @@ export async function listCanonicalMemories(env, request, session, {
   const v2Allowed = !mediaType || mediaType === "image";
   const v2MaxRows = anniversary ? 12 : safeOffset + safeLimit + 1;
   const v2Query = v2Allowed
-    ? queryAuthorizedV2Rows(env, session, { albumId, mediaId, anniversary, maxRows: v2MaxRows, verifySchema }).catch(() => [])
+    ? queryAuthorizedV2Rows(env, session, { albumId, mediaId, anniversary, maxRows: v2MaxRows, fresh, verifySchema }).catch(() => [])
     : Promise.resolve([]);
 
   const [legacyRes, v2Rows] = await Promise.all([legacyQuery, v2Query]);
@@ -433,10 +450,11 @@ const ALBUM_STATS_CACHE_TTL_MS = 60000;
 const legacyStatsCache = new Map();
 const v2StatsCache = new Map();
 export function invalidateCanonicalAlbumStatsCache(familyId) {
-  if (!familyId) { legacyStatsCache.clear(); v2StatsCache.clear(); return; }
+  if (!familyId) { legacyStatsCache.clear(); v2StatsCache.clear(); v2RowsCache.clear(); return; }
   legacyStatsCache.delete(familyId);
   const p = familyId + ":";
   for (const k of v2StatsCache.keys()) { if (k.startsWith(p)) v2StatsCache.delete(k); }
+  for (const k of v2RowsCache.keys()) { if (k.startsWith(p)) v2RowsCache.delete(k); }
 }
 
 export async function enrichCanonicalAlbums(env, request, session, albums, { verifySchema = verifyPhotoV2Schema } = {}) {
