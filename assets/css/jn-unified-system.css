@@ -525,9 +525,11 @@ html[data-jn-unified-theme="night"] #jn-unified-dock .jn-ud-track button svg{col
 }
 #jn-unified-dock .jn-ud-notif-row{
   display:block!important;width:100%!important;text-align:left!important;
+  flex:0 0 auto!important;flex-shrink:0!important;height:auto!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
   border:0!important;border-bottom:1px solid color-mix(in srgb,var(--jn-u-ink) 12%,transparent)!important;
   border-radius:0!important;background:transparent!important;box-shadow:none!important;
-  padding:11px 4px!important;min-height:0!important;
+  padding:11px 4px!important;min-height:0!important;box-sizing:border-box!important;
   font-size:12.5px!important;line-height:1.55!important;color:var(--jn-u-ink)!important;
   opacity:1!important;font-weight:400!important;cursor:pointer;outline:none!important;
 }
@@ -1539,6 +1541,8 @@ html:root body .jn-notification-inbox.jn-inbox-docked > div.jn-notif-fade-top.jn
 }
 html:root body .jn-notification-inbox.jn-inbox-docked > div::-webkit-scrollbar{display:none!important}
 html:root body .jn-notification-inbox.jn-inbox-docked > div > button.auth-secondary{
+  flex:0 0 auto!important;flex-shrink:0!important;height:auto!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;box-sizing:border-box!important;
   border:0!important;border-bottom:1px solid var(--jn-u-line)!important;
   border-radius:0!important;background:transparent!important;box-shadow:none!important;
   color:var(--jn-u-ink)!important;text-align:left!important;

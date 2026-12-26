@@ -212,6 +212,8 @@ html[data-jn-mobile-screen=home] #jn-mobile-dock .jn-hm-notif-list.jn-notif-fade
 }
 html[data-jn-mobile-screen=home] #jn-mobile-dock .jn-hm-notif-row{
   display:block!important;width:100%!important;text-align:left!important;
+  flex:0 0 auto!important;flex-shrink:0!important;height:auto!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;box-sizing:border-box!important;
   border:0!important;border-bottom:1px solid color-mix(in srgb,var(--text) 12%,transparent)!important;
   border-radius:0!important;background:transparent!important;box-shadow:none!important;
   padding:11px 4px!important;min-height:0!important;

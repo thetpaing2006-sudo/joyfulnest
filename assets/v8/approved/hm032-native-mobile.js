@@ -13,7 +13,7 @@ names.kitchen=['Kitchen','မီးဖိုချောင်'];
 names.finance=['Finance','ငွေကြေး'];
 icons.viewMemo=icons.memories;
 
-const my=()=>/^my/i.test(root.lang), label=k=>names[k][my()?1:0];
+const my=()=>/^my/i.test(root.lang), label=k=>names[k]?.[my()?1:0]||k||'';
 const act=(k)=>parent.JoyfulnestApprovedHome?.action(window,k);
 const dock=document.createElement('nav');dock.id='jn-mobile-dock';dock.setAttribute('aria-label','Mobile navigation');
 const slider=document.createElement('div');slider.className='jn-hm-slider';slider.hidden=true;const track=document.createElement('div');track.className='jn-hm-track';slider.append(track);const bar=document.createElement('div');bar.className='jn-hm-bar';dock.append(slider,bar);document.body.append(dock);
@@ -21,7 +21,7 @@ const controls=document.querySelector('.jn-header-controls'),controlsAnchor=docu
 const moves=new Map();let opened=null;
 const groups={memories:['addMemo','viewMemo'],rooms:['living','private','kitchen','finance']};
 function button(k,room=false){const el=document.createElement('button');el.type='button';el.dataset.key=k;el.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[k]}</svg>`;if(room)el.append(document.createElement('span'));return el;}
-function paint(){for(const el of dock.querySelectorAll('button')){const k=el.dataset.key;el.setAttribute('aria-label',label(k));if(el.querySelector('span'))el.querySelector('span').textContent=label(k);if(groups[k]||k==='notifications'){el.setAttribute('aria-expanded',String(opened===k));el.classList.toggle('is-open',opened===k);}}const homeBtn=bar.querySelector('[data-key="home"]');if(homeBtn){if(opened)homeBtn.removeAttribute('aria-current');else homeBtn.setAttribute('aria-current','page');}root.dataset.jnMobileLang=my()?'my':'en';}
+function paint(){for(const el of dock.querySelectorAll('button')){const k=el.dataset.key;if(!k||!names[k])continue;el.setAttribute('aria-label',label(k));if(el.querySelector('span'))el.querySelector('span').textContent=label(k);if(groups[k]||k==='notifications'){el.setAttribute('aria-expanded',String(opened===k));el.classList.toggle('is-open',opened===k);}}const homeBtn=bar.querySelector('[data-key="home"]');if(homeBtn){if(opened)homeBtn.removeAttribute('aria-current');else homeBtn.setAttribute('aria-current','page');}root.dataset.jnMobileLang=my()?'my':'en';}
 function close(){opened=null;slider.hidden=true;slider.dataset.group='';paint();}
 function formatNotifTitle(n){
   if(n.type==='family_post')return (n.familyName?n.familyName+' · ':'')+(n.actorName||'')+' · '+(my()?'မိသားစု ပို့စ်အသစ်':'New family post');
