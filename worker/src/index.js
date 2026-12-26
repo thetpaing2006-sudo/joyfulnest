@@ -43,6 +43,7 @@ import {PHOTO_V2_FIXTURE_BASE,handleLocalPhotoV2Fixture} from "./photo-v2-fixtur
 import {photoV2UiConfigured} from "./photo-v2-ui-readiness.mjs";
 import {attachPhotoV2Feed,photoV2AlbumCounts} from "./photo-v2-gallery.mjs";
 import {listCanonicalMemories,enrichCanonicalAlbums,invalidateCanonicalAlbumStatsCache} from "./canonical-photos.mjs";
+import {setAssumeSchemaReady,isAssumeSchemaReady} from "./schema-ready-flag.mjs";
 import {PHOTO_V2_PRODUCTION_ORIGIN,handleProductionPhotoV2} from "./photo-v2-production-bridge.mjs";
 import {handleRecoveryHistoryReview} from "./photo-v2-history-review.mjs";
 import {handleRecoveryReconciliation} from "./photo-v2-recovery-cleanup.mjs";
@@ -2624,6 +2625,7 @@ let ownerReviewTablesReady=false;
 let ownerReviewTablesFailedUntil=0;
 let ownerReviewTablesInFlight=null;
 async function checkOwnerReviewTables(db){
+  if(isAssumeSchemaReady())return true;
   const useCache=PRIVATE_CACHE_RUNTIME();
   if(useCache&&ownerReviewTablesReady)return true;
   if(useCache&&ownerReviewTablesFailedUntil>Date.now())return false;
@@ -2827,6 +2829,7 @@ async function processOwnerReviewCleanup(env){
 
 export default {
   async scheduled(controller, env, ctx) {
+    setAssumeSchemaReady(env.JN_ASSUME_SCHEMA_READY === "true");
     if (env.JN_MAINTENANCE_MODE === "true") return;
     // Keep deletion retries responsive; disposable cache and old budget rows need less frequent maintenance.
     const minute = Math.floor(controller.scheduledTime / 60000);
@@ -2849,6 +2852,7 @@ export default {
     for (const result of results) if (result.status === "rejected") console.warn("Scheduled maintenance job failed");
   },
   async fetch(request, env, ctx) {
+    setAssumeSchemaReady(env.JN_ASSUME_SCHEMA_READY === "true");
     if (env.JN_MAINTENANCE_MODE === "true") {
       const path = new URL(request.url).pathname;
       if (request.method === "GET" && path === "/api/health") {

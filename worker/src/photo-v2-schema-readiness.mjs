@@ -7,6 +7,7 @@ import {
 } from './photo-v2-dependency-manifest.mjs';
 
 import {photoV2HistoryManifest} from "./photo-v2-history-manifest.mjs";
+import {isAssumeSchemaReady} from "./schema-ready-flag.mjs";
 
 const baselineManifest = Object.freeze({
   ...photoV2DependencyManifest,
@@ -76,6 +77,7 @@ async function runVerify(db, manifest) {
 }
 
 async function verify(db, manifest) {
+  if (isAssumeSchemaReady()) return true;
   if (!db || typeof db.prepare !== 'function') return false;
   const useCache = inWorkersRuntime();
   if (useCache && verifiedManifests.has(manifest)) return true;

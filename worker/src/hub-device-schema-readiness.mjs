@@ -2,6 +2,7 @@
 // Reads only. Exact SQL is intentional: any different definition requires review,
 // even if it is functionally similar. This is not a migration or approval.
 import {sharedSchemaManifest} from './hub-device-schema-manifest.mjs';
+import {isAssumeSchemaReady} from './schema-ready-flag.mjs';
 const names=Object.keys(sharedSchemaManifest);
 const encode=new TextEncoder();
 const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
@@ -11,6 +12,7 @@ let sharedSchemaVerified=false;
 let sharedSchemaFailedUntil=0;
 let sharedSchemaInFlight=null;
 export async function verifySharedSchema(db){
+ if(isAssumeSchemaReady())return true;
  const useCache=inWorkersRuntime();
  if(useCache&&sharedSchemaVerified)return true;
  if(useCache&&sharedSchemaFailedUntil>Date.now())return false;

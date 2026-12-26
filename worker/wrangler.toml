@@ -20,6 +20,7 @@ enabled = true
 
 [vars]
 MODERATION_POLICY_MODE = "uat_family"
+JN_ASSUME_SCHEMA_READY = "true"
 # Pre-release UAT switch: skip automated image moderation for Admin-enabled (Advanced Sharing ON) families.
 # Set to "false" before Public Release.
 UAT_SKIP_MODERATION_FOR_BETA_FAMILIES = "true"

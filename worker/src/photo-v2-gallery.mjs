@@ -4,6 +4,7 @@ import {automaticMetadataStatement,metadataBindings} from './photo-v2-metadata-p
 // 08H.4.2: internal, explicit local-fixture canonical D1 gallery adapter.
 // No production routes, provider mutation, legacy media alias or migration.
 import {verifyPhotoV2Schema} from './photo-v2-schema-readiness.mjs';
+import {isAssumeSchemaReady,readFamilyV2Gate} from './schema-ready-flag.mjs';
 import {photoKey} from './photo-r2-pilot.js';
 import {validV2DisplayProof} from './photo-v2-edge-cache.mjs';
 import {parseStoragePolicyRow} from './storage-policy.js';
@@ -71,12 +72,40 @@ export function createPhotoV2Gallery({enabled=false,db,familyId,readCache,readRe
  const proof=async(s,q,allowExpired=false)=>{
   if(!['post','album'].includes(q?.scope)||!id(q.scopeId)||!id(q.photoId)||!['viewer','thumbnail'].includes(q.kind)||!await ready(s))return null;
   const kind=q.kind;
-  const row=await first(`${identity} SELECT p.id AS photoId,p.archive_ref AS driveFileId,p.${kind}_ref AS key,p.${kind}_mime AS mime,p.${kind}_sha256 AS sha256,
-   CASE WHEN ?=1 OR o.expires_at>? THEN o.bytes ELSE NULL END AS size,
-   o.expires_at AS expiresAt
-   FROM actor a JOIN photo_v2_batches b ON b.family_id=a.f JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
-   LEFT JOIN photo_r2_pilot_objects o ON o.object_key=p.${kind}_ref AND o.family_id=p.family_id AND o.media_id=p.id AND o.kind=? AND o.drive_file_id=p.archive_ref AND o.state='ready'
-   WHERE ${route} AND ${full} AND ${q.scope==='album'?albumScope:postScope} AND p.id=?`,...args(s),allowExpired?1:0,Date.now(),kind,q.scopeId,q.photoId);
+  let row;
+  if(!allowExpired&&isAssumeSchemaReady()&&inWorkersRuntime()){
+   // Production hot read path: 60s family-level gate replaces 10-table per-photo JOINs.
+   if(!await readFamilyV2Gate(db,familyId))return null;
+   if(q.scope==='album'){
+    if(!primary(s.role))return null;
+    row=await first(`SELECT p.id AS photoId,p.archive_ref AS driveFileId,p.${kind}_ref AS key,p.${kind}_mime AS mime,p.${kind}_sha256 AS sha256,
+     CASE WHEN o.expires_at>? THEN o.bytes ELSE NULL END AS size,o.expires_at AS expiresAt
+     FROM photo_v2_photos p
+     JOIN photo_v2_batches b ON b.id=p.batch_id AND b.family_id=p.family_id
+     JOIN family_memory_albums al ON al.id=? AND al.family_id=p.family_id AND al.deletion_state='active'
+     LEFT JOIN photo_r2_pilot_objects o ON o.object_key=p.${kind}_ref AND o.family_id=p.family_id AND o.media_id=p.id AND o.kind=? AND o.drive_file_id=p.archive_ref AND o.state='ready'
+     WHERE p.family_id=? AND p.id=?
+      AND ((b.destination='memory' AND b.album_id=al.id) OR EXISTS(SELECT 1 FROM photo_v2_album_refs ar WHERE ar.family_id=p.family_id AND ar.album_id=al.id AND ar.photo_id=p.id))
+     LIMIT 1`,Date.now(),q.scopeId,kind,familyId,q.photoId);
+   }else{
+    row=await first(`SELECT p.id AS photoId,p.archive_ref AS driveFileId,p.${kind}_ref AS key,p.${kind}_mime AS mime,p.${kind}_sha256 AS sha256,
+     CASE WHEN o.expires_at>? THEN o.bytes ELSE NULL END AS size,o.expires_at AS expiresAt
+     FROM photo_v2_photos p
+     JOIN photo_v2_batches b ON b.id=p.batch_id AND b.family_id=p.family_id
+     JOIN family_hub_posts h ON h.id=b.post_id AND h.family_id=b.family_id AND h.deleted_at IS NULL AND h.visibility='family'
+     LEFT JOIN photo_r2_pilot_objects o ON o.object_key=p.${kind}_ref AND o.family_id=p.family_id AND o.media_id=p.id AND o.kind=? AND o.drive_file_id=p.archive_ref AND o.state='ready'
+     WHERE p.family_id=? AND p.id=? AND b.destination='living' AND b.post_id=?
+      AND (?<>'guest' OR b.audience='guests')
+     LIMIT 1`,Date.now(),kind,familyId,q.photoId,q.scopeId,s.role);
+   }
+  }else{
+   row=await first(`${identity} SELECT p.id AS photoId,p.archive_ref AS driveFileId,p.${kind}_ref AS key,p.${kind}_mime AS mime,p.${kind}_sha256 AS sha256,
+    CASE WHEN ?=1 OR o.expires_at>? THEN o.bytes ELSE NULL END AS size,
+    o.expires_at AS expiresAt
+    FROM actor a JOIN photo_v2_batches b ON b.family_id=a.f JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
+    LEFT JOIN photo_r2_pilot_objects o ON o.object_key=p.${kind}_ref AND o.family_id=p.family_id AND o.media_id=p.id AND o.kind=? AND o.drive_file_id=p.archive_ref AND o.state='ready'
+    WHERE ${route} AND ${full} AND ${q.scope==='album'?albumScope:postScope} AND p.id=?`,...args(s),allowExpired?1:0,Date.now(),kind,q.scopeId,q.photoId);
+  }
   if(!row)return null;
   const p={...row,familyId,kind};
   return validV2DisplayProof(p)&&(allowExpired||p.expiresAt>Date.now())&&p.key===photoKey(familyId,p.photoId,kind,p.driveFileId)?p:null;

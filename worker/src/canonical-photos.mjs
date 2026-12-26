@@ -2,6 +2,7 @@
 // Photo V2 (photo_v2_photos / photo_v2_batches / photo_v2_album_refs) behind
 // one authorized DTO without deleting or mutating any stored records.
 import { verifyPhotoV2Schema } from "./photo-v2-schema-readiness.mjs";
+import { isAssumeSchemaReady, readFamilyV2Gate, invalidateFamilyV2Gate } from "./schema-ready-flag.mjs";
 import { readMemoryMetadataMap, publicMemoryLocation } from "./memory-metadata.js";
 
 const PRIMARY_ROLES = new Set(["owner", "family_admin", "parent", "child"]);
@@ -63,6 +64,7 @@ const inWorkersRuntime = () =>
   typeof globalThis.WebSocketPair === "function";
 
 async function checkMetadataTable(db) {
+  if (isAssumeSchemaReady()) return true;
   if (!db || typeof db.prepare !== "function") return false;
   const useCache = inWorkersRuntime();
   if (useCache && metadataTableVerified) return true;
@@ -137,26 +139,47 @@ async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = n
     : "";
 
   const v2Limit = mediaId ? 1 : anniversary ? 12 : (Number.isSafeInteger(maxRows) && maxRows >= 1 ? maxRows : null);
-  const sql = `${IDENTITY_CTE}, ${BATCH_COUNTS_CTE}
-    SELECT p.id, al.id AS albumId, p.caption, p.position, p.viewer_mime AS mimeType,
-           b.created_at AS createdAt, b.user_id AS contributorId,
-           COALESCE(uu.display_name, '') AS contributorName,
-           ${metaSelect}
-    FROM actor a
-    JOIN photo_v2_batches b ON b.family_id=a.f
-    JOIN batch_counts bc ON bc.batch_id=b.id AND bc.actual_count=b.photo_count
-    JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
-    JOIN family_memory_albums al ON al.family_id=a.f
-      AND ((b.destination='memory' AND b.album_id=al.id AND b.archive_folder_id=al.drive_folder_id)
-           OR EXISTS(SELECT 1 FROM photo_v2_album_refs ar WHERE ar.family_id=a.f AND ar.album_id=al.id AND ar.photo_id=p.id AND ar.album_folder_id=al.drive_folder_id))
-    LEFT JOIN users uu ON uu.id=b.user_id
-    ${metaJoin}
-    WHERE ${ROUTE_SQL} AND ${ALBUM_SCOPE_SQL}
-    ${extraFilters.length ? "AND " + extraFilters.join(" AND ") : ""}
-    ORDER BY b.created_at DESC, b.id ASC, p.position ASC, p.id ASC${v2Limit !== null ? "\n    LIMIT ?" : ""}`;
-
-  const binds = [session.family_id, session.user_id, session.session_id, session.role, session.family_id, ...extraBinds];
-  if (v2Limit !== null) binds.push(v2Limit);
+  const fastRead = isAssumeSchemaReady() && inWorkersRuntime();
+  let sql, binds;
+  if (fastRead) {
+    if (!await readFamilyV2Gate(env.DB, session.family_id)) return [];
+    sql = `SELECT p.id, al.id AS albumId, p.caption, p.position, p.viewer_mime AS mimeType,
+             b.created_at AS createdAt, b.user_id AS contributorId,
+             COALESCE(uu.display_name, '') AS contributorName,
+             ${metaSelect}
+      FROM photo_v2_batches b
+      JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
+      JOIN family_memory_albums al ON al.family_id=b.family_id AND al.deletion_state='active'
+        AND ((b.destination='memory' AND b.album_id=al.id)
+             OR EXISTS(SELECT 1 FROM photo_v2_album_refs ar WHERE ar.family_id=b.family_id AND ar.album_id=al.id AND ar.photo_id=p.id))
+      LEFT JOIN users uu ON uu.id=b.user_id
+      ${metaJoin}
+      WHERE b.family_id=?
+      ${extraFilters.length ? "AND " + extraFilters.join(" AND ") : ""}
+      ORDER BY b.created_at DESC, b.id ASC, p.position ASC, p.id ASC${v2Limit !== null ? "\n      LIMIT ?" : ""}`;
+    binds = [session.family_id, ...extraBinds];
+    if (v2Limit !== null) binds.push(v2Limit);
+  } else {
+    sql = `${IDENTITY_CTE}, ${BATCH_COUNTS_CTE}
+      SELECT p.id, al.id AS albumId, p.caption, p.position, p.viewer_mime AS mimeType,
+             b.created_at AS createdAt, b.user_id AS contributorId,
+             COALESCE(uu.display_name, '') AS contributorName,
+             ${metaSelect}
+      FROM actor a
+      JOIN photo_v2_batches b ON b.family_id=a.f
+      JOIN batch_counts bc ON bc.batch_id=b.id AND bc.actual_count=b.photo_count
+      JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
+      JOIN family_memory_albums al ON al.family_id=a.f
+        AND ((b.destination='memory' AND b.album_id=al.id AND b.archive_folder_id=al.drive_folder_id)
+             OR EXISTS(SELECT 1 FROM photo_v2_album_refs ar WHERE ar.family_id=a.f AND ar.album_id=al.id AND ar.photo_id=p.id AND ar.album_folder_id=al.drive_folder_id))
+      LEFT JOIN users uu ON uu.id=b.user_id
+      ${metaJoin}
+      WHERE ${ROUTE_SQL} AND ${ALBUM_SCOPE_SQL}
+      ${extraFilters.length ? "AND " + extraFilters.join(" AND ") : ""}
+      ORDER BY b.created_at DESC, b.id ASC, p.position ASC, p.id ASC${v2Limit !== null ? "\n      LIMIT ?" : ""}`;
+    binds = [session.family_id, session.user_id, session.session_id, session.role, session.family_id, ...extraBinds];
+    if (v2Limit !== null) binds.push(v2Limit);
+  }
   const res = await env.DB.prepare(sql)
     .bind(...binds)
     .all();
@@ -165,20 +188,29 @@ async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = n
   let totalCount = null;
   if (v2Limit !== null && res.results.length === v2Limit && !mediaId) {
     try {
-      const cntSql = `${IDENTITY_CTE}, ${BATCH_COUNTS_CTE}
-        SELECT COUNT(*) AS n
-        FROM actor a
-        JOIN photo_v2_batches b ON b.family_id=a.f
-        JOIN batch_counts bc ON bc.batch_id=b.id AND bc.actual_count=b.photo_count
-        JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
-        JOIN family_memory_albums al ON al.family_id=a.f
-          AND ((b.destination='memory' AND b.album_id=al.id AND b.archive_folder_id=al.drive_folder_id)
-               OR EXISTS(SELECT 1 FROM photo_v2_album_refs ar WHERE ar.family_id=a.f AND ar.album_id=al.id AND ar.photo_id=p.id AND ar.album_folder_id=al.drive_folder_id))
-        WHERE ${ROUTE_SQL} AND ${ALBUM_SCOPE_SQL}
-        ${extraFilters.length ? "AND " + extraFilters.join(" AND ") : ""}`;
-      const cnt = await env.DB.prepare(cntSql)
-        .bind(session.family_id, session.user_id, session.session_id, session.role, session.family_id, ...extraBinds)
-        .first();
+      const cntSql = fastRead
+        ? `SELECT COUNT(*) AS n
+           FROM photo_v2_batches b
+           JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
+           JOIN family_memory_albums al ON al.family_id=b.family_id AND al.deletion_state='active'
+             AND ((b.destination='memory' AND b.album_id=al.id)
+                  OR EXISTS(SELECT 1 FROM photo_v2_album_refs ar WHERE ar.family_id=b.family_id AND ar.album_id=al.id AND ar.photo_id=p.id))
+           WHERE b.family_id=? ${extraFilters.length ? "AND " + extraFilters.join(" AND ") : ""}`
+        : `${IDENTITY_CTE}, ${BATCH_COUNTS_CTE}
+           SELECT COUNT(*) AS n
+           FROM actor a
+           JOIN photo_v2_batches b ON b.family_id=a.f
+           JOIN batch_counts bc ON bc.batch_id=b.id AND bc.actual_count=b.photo_count
+           JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
+           JOIN family_memory_albums al ON al.family_id=a.f
+             AND ((b.destination='memory' AND b.album_id=al.id AND b.archive_folder_id=al.drive_folder_id)
+                  OR EXISTS(SELECT 1 FROM photo_v2_album_refs ar WHERE ar.family_id=a.f AND ar.album_id=al.id AND ar.photo_id=p.id AND ar.album_folder_id=al.drive_folder_id))
+           WHERE ${ROUTE_SQL} AND ${ALBUM_SCOPE_SQL}
+           ${extraFilters.length ? "AND " + extraFilters.join(" AND ") : ""}`;
+      const cntBinds = fastRead
+        ? [session.family_id, ...extraBinds]
+        : [session.family_id, session.user_id, session.session_id, session.role, session.family_id, ...extraBinds];
+      const cnt = await env.DB.prepare(cntSql).bind(...cntBinds).first();
       if (Number.isSafeInteger(cnt?.n) && cnt.n > res.results.length) totalCount = cnt.n;
     } catch {}
   }
@@ -273,27 +305,47 @@ async function queryAuthorizedV2AlbumStats(env, session, { verifySchema = verify
     ? "LEFT JOIN photo_v2_metadata m ON m.photo_id=p.id AND m.family_id=p.family_id AND m.archive_sha256=p.archive_sha256 AND m.metadata_status='extracted'"
     : "";
 
-  const sql = `${IDENTITY_CTE}, ${BATCH_COUNTS_CTE}
-    SELECT al.id AS albumId,
-           COUNT(DISTINCT p.id) AS photoCount,
-           MIN(${dateExpr}) AS earliestDate,
-           MAX(${dateExpr}) AS latestDate,
-           MAX(COALESCE(b.created_at,'') || '|' || p.id) AS coverKey
-    FROM actor a
-    JOIN photo_v2_batches b ON b.family_id=a.f
-    JOIN batch_counts bc ON bc.batch_id=b.id AND bc.actual_count=b.photo_count
-    JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
-    JOIN family_memory_albums al ON al.family_id=a.f
-      AND ((b.destination='memory' AND b.album_id=al.id AND b.archive_folder_id=al.drive_folder_id)
-           OR EXISTS(SELECT 1 FROM photo_v2_album_refs ar WHERE ar.family_id=a.f AND ar.album_id=al.id AND ar.photo_id=p.id AND ar.album_folder_id=al.drive_folder_id))
-    ${metaJoin}
-    WHERE ${ROUTE_SQL} AND ${ALBUM_SCOPE_SQL}
-    GROUP BY al.id
-    LIMIT 200`;
-
-  const res = await env.DB.prepare(sql)
-    .bind(session.family_id, session.user_id, session.session_id, session.role, session.family_id)
-    .all();
+  const fastRead = isAssumeSchemaReady() && inWorkersRuntime();
+  let res;
+  if (fastRead) {
+    if (!await readFamilyV2Gate(env.DB, session.family_id)) return stats;
+    const sql = `SELECT al.id AS albumId,
+             COUNT(DISTINCT p.id) AS photoCount,
+             MIN(${dateExpr}) AS earliestDate,
+             MAX(${dateExpr}) AS latestDate,
+             MAX(COALESCE(b.created_at,'') || '|' || p.id) AS coverKey
+      FROM photo_v2_batches b
+      JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
+      JOIN family_memory_albums al ON al.family_id=b.family_id AND al.deletion_state='active'
+        AND ((b.destination='memory' AND b.album_id=al.id)
+             OR EXISTS(SELECT 1 FROM photo_v2_album_refs ar WHERE ar.family_id=b.family_id AND ar.album_id=al.id AND ar.photo_id=p.id))
+      ${metaJoin}
+      WHERE b.family_id=?
+      GROUP BY al.id
+      LIMIT 200`;
+    res = await env.DB.prepare(sql).bind(session.family_id).all();
+  } else {
+    const sql = `${IDENTITY_CTE}, ${BATCH_COUNTS_CTE}
+      SELECT al.id AS albumId,
+             COUNT(DISTINCT p.id) AS photoCount,
+             MIN(${dateExpr}) AS earliestDate,
+             MAX(${dateExpr}) AS latestDate,
+             MAX(COALESCE(b.created_at,'') || '|' || p.id) AS coverKey
+      FROM actor a
+      JOIN photo_v2_batches b ON b.family_id=a.f
+      JOIN batch_counts bc ON bc.batch_id=b.id AND bc.actual_count=b.photo_count
+      JOIN photo_v2_photos p ON p.batch_id=b.id AND p.family_id=b.family_id
+      JOIN family_memory_albums al ON al.family_id=a.f
+        AND ((b.destination='memory' AND b.album_id=al.id AND b.archive_folder_id=al.drive_folder_id)
+             OR EXISTS(SELECT 1 FROM photo_v2_album_refs ar WHERE ar.family_id=a.f AND ar.album_id=al.id AND ar.photo_id=p.id AND ar.album_folder_id=al.drive_folder_id))
+      ${metaJoin}
+      WHERE ${ROUTE_SQL} AND ${ALBUM_SCOPE_SQL}
+      GROUP BY al.id
+      LIMIT 200`;
+    res = await env.DB.prepare(sql)
+      .bind(session.family_id, session.user_id, session.session_id, session.role, session.family_id)
+      .all();
+  }
   if (res?.success === false || !Array.isArray(res?.results)) return stats;
   for (const row of res.results) {
     if (!validId(row.albumId)) continue;
@@ -450,6 +502,7 @@ const ALBUM_STATS_CACHE_TTL_MS = 60000;
 const legacyStatsCache = new Map();
 const v2StatsCache = new Map();
 export function invalidateCanonicalAlbumStatsCache(familyId) {
+  invalidateFamilyV2Gate(familyId);
   if (!familyId) { legacyStatsCache.clear(); v2StatsCache.clear(); v2RowsCache.clear(); return; }
   legacyStatsCache.delete(familyId);
   const p = familyId + ":";

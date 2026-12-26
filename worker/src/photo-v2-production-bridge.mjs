@@ -21,6 +21,7 @@ import {createGuardedPhotoV2StorageRuntime} from './photo-v2-guarded-runtime.mjs
 import {createPhotoV2Publication} from './photo-v2-publication.mjs';
 import {createPhotoV2Gallery} from './photo-v2-gallery.mjs';
 import {verifyPhotoV2Schema} from './photo-v2-schema-readiness.mjs';
+import {isAssumeSchemaReady} from './schema-ready-flag.mjs';
 import {photoV2UiConfigured,photoV2UiCapability} from './photo-v2-ui-readiness.mjs';
 import {createPhotoV2FolderProvisioner} from './photo-v2-folder-provision.mjs';
 import {createPhotoV2GeoReceipt,safePhotoV2GeoPlaces} from './photo-v2-geo-receipt.mjs';
@@ -307,7 +308,7 @@ const activeFamilyId=familyId||session.family_id;
      const requestId=ownerReviewId(reviewInput.requestId,photoIndex),identity={destination:destination==='memory'?'photo-v2':'living-room',stagedBatchId,stagedPhotoId:'photo-'+photoIndex,position,archiveSha256,archiveBytes,mimeType,policyVersion:'photo-v2-moderation-v1',routeHash,manifestHash,payloadHash:await rejectionPayloadHash(reviewInput,body)};
      const enabled=env.OWNER_REVIEW_ENABLED==='true';
      const useSchemaCache=typeof globalThis.caches?.default==='object'||typeof globalThis.WebSocketPair==='function';
-     const schema=useSchemaCache&&ownerReviewSchemaCount===2?{n:2}:await env.DB.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('owner_review_requests','owner_review_staging_intents')").bind().first();
+     const schema=isAssumeSchemaReady()?{n:2}:(useSchemaCache&&ownerReviewSchemaCount===2?{n:2}:await env.DB.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('owner_review_requests','owner_review_staging_intents')").bind().first());
      if(useSchemaCache&&schema?.n===2)ownerReviewSchemaCount=2;
      if(!enabled&&schema?.n===0)return {state:'absent',approved:false};
      if(schema?.n!==2)return {state:'invalid',approved:false};
