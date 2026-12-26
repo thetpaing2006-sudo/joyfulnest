@@ -154,9 +154,28 @@ export function createPhotoV2Gallery({enabled=false,db,familyId,readCache,readRe
    const scope=metadataScope(q)+" AND a.role IN ('owner','family_admin')";
    const proof=await first(scope,...args(s),q.scopeId,q.photoId);
    if(!proof)return false;
-   const bindings=metadataEditBindings(proof,edit,new Date().toISOString());
-   const result=await stmt(metadataEditStatement(scope),...args(s),q.scopeId,q.photoId,...bindings).run();
-   return result?.success===true&&result.meta?.changes===1;
+   const now=new Date().toISOString();
+   const bindings=metadataEditBindings(proof,edit,now);
+   let ok=true;
+   if('placeName' in edit||'hidden' in edit){
+    const result=await stmt(metadataEditStatement(scope),...args(s),q.scopeId,q.photoId,...bindings).run();
+    if(result?.success!==true||result.meta?.changes!==1)ok=false;
+   }
+   if(ok&&'caption' in edit){
+    const cap=edit.caption.trim();
+    const res=await stmt(`UPDATE photo_v2_photos SET caption=? WHERE id=? AND family_id=?`,cap,proof.photoId,proof.familyId).run();
+    if(res?.success!==true||res.meta?.changes!==1)ok=false;
+   }
+   if(ok&&'story' in edit){
+    const story=edit.story.trim();
+    const key='memory_v2_story:'+proof.familyId+':'+proof.photoId;
+    if(story){
+     await stmt(`INSERT INTO app_settings(key,value_json,scope,family_id,updated_at) VALUES (?,?,'family',?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at WHERE scope='family' AND family_id=excluded.family_id`,key,JSON.stringify({story}),proof.familyId,now).run();
+    }else{
+     await stmt(`DELETE FROM app_settings WHERE key=? AND scope='family' AND family_id=?`,key,proof.familyId).run();
+    }
+   }
+   return ok;
   },
   async persistedMetadata(s,q){
    if(!await metadataReady(s,q))return null;

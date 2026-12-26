@@ -210,6 +210,16 @@ html[data-jn-mobile-screen=home] #jn-mobile-dock .jn-hm-notif-list.jn-notif-fade
   -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.35) 9%,#000 22%,#000 78%,rgba(0,0,0,.35) 91%,transparent 100%);
   mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.35) 9%,#000 22%,#000 78%,rgba(0,0,0,.35) 91%,transparent 100%);
 }
+html[data-jn-mobile-screen=home] #jn-mobile-dock:has(.jn-hm-slider[data-group="notifications"]:not([hidden])){
+  background:rgba(244,240,232,.92)!important;
+  backdrop-filter:blur(28px) saturate(165%)!important;-webkit-backdrop-filter:blur(28px) saturate(165%)!important;
+}
+html[data-theme="night"][data-jn-mobile-screen=home] #jn-mobile-dock:has(.jn-hm-slider[data-group="notifications"]:not([hidden])){
+  background:rgba(23,28,36,.92)!important;
+}
+html[data-jn-mobile-screen=home] #jn-mobile-dock .jn-hm-notif-row::after{
+  content:none!important;display:none!important;
+}
 html[data-jn-mobile-screen=home] #jn-mobile-dock .jn-hm-notif-row{
   display:block!important;width:100%!important;text-align:left!important;
   flex:0 0 auto!important;flex-shrink:0!important;height:auto!important;

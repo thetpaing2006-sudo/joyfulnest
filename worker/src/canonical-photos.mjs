@@ -215,6 +215,29 @@ async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = n
     } catch {}
   }
 
+  const storyMap = new Map();
+  if (res.results.length > 0 && res.results.length <= 200) {
+    try {
+      const uniqueIds = [...new Set(res.results.map(r => r.id).filter(validId))];
+      if (uniqueIds.length) {
+        const storyKeys = uniqueIds.map(pid => "memory_v2_story:" + session.family_id + ":" + pid);
+        const placeholders = storyKeys.map(() => "?").join(",");
+        const sRes = await env.DB.prepare(
+          `SELECT key, value_json FROM app_settings WHERE family_id = ? AND scope = 'family' AND key IN (${placeholders})`
+        ).bind(session.family_id, ...storyKeys).all();
+        const pfx = "memory_v2_story:" + session.family_id + ":";
+        for (const sr of sRes?.results || []) {
+          if (typeof sr.key === "string" && sr.key.startsWith(pfx)) {
+            try {
+              const parsed = JSON.parse(sr.value_json || "{}");
+              if (typeof parsed?.story === "string" && parsed.story) storyMap.set(sr.key.slice(pfx.length), parsed.story);
+            } catch {}
+          }
+        }
+      }
+    } catch {}
+  }
+
   const seen = new Set();
   const canEditV2 = ["owner", "family_admin"].includes(session.role) && env.PHOTO_V2_METADATA_EDIT_ENABLED === "true";
   const mapped = [];
@@ -232,7 +255,7 @@ async function queryAuthorizedV2Rows(env, session, { albumId = null, mediaId = n
       albumId: row.albumId,
       fileName: row.caption || row.id,
       caption: row.caption || "",
-      story: "",
+      story: storyMap.get(row.id) || "",
       photoDate,
       photoTime,
       mimeType: row.mimeType || "image/webp",

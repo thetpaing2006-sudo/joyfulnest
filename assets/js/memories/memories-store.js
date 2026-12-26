@@ -453,9 +453,11 @@ const store = {
   async updatePhotoMetadata(item, patch){
     if (item.storageAdapter === "v2") {
       const edit = {};
+      if (typeof patch.caption === "string") edit.caption = patch.caption.trim();
+      if (typeof patch.story === "string") edit.story = patch.story.trim();
       if (typeof patch.photoLocation === "string" && patch.photoLocation.trim()) edit.placeName = patch.photoLocation.trim();
       if (typeof patch.locationHidden === "boolean") edit.hidden = patch.locationHidden;
-      if (!Object.keys(edit).length) throw new Error("Only location metadata can be edited for this item.");
+      if (!Object.keys(edit).length) throw new Error("Nothing to update.");
       await apiMutate("/family/photo-v2/metadata-edit", "POST", {
         scope: "album",
         scopeId: item.albumId,

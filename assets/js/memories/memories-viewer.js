@@ -53,8 +53,8 @@ function formatTime(t){
   if (!Number.isFinite(hh) || !Number.isFinite(mm)) return "";
   try {
     const d = new Date(2026, 0, 1, hh, mm);
-    return new Intl.DateTimeFormat(isMM() ? "my-MM" : "en-US", {
-      hour: "numeric", minute: "2-digit"
+    return new Intl.DateTimeFormat("en-US", {
+      hour: "numeric", minute: "2-digit", hour12: true
     }).format(d);
   } catch { return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`; }
 }
@@ -132,22 +132,20 @@ function open({ items = [], startIndex = 0, album = null, onChanged = null, onCl
     form.append(head);
 
     let capInput = null, storyInput = null;
-    if (isLegacy) {
-      form.append(el("label", "jn-mem-edit-label", T("Caption", "ပုံစာ")));
-      capInput = el("input");
-      capInput.maxLength = 500;
-      capInput.value = item.caption || "";
-      capInput.placeholder = T("A short title for this memory…", "ပုံလေးရဲ့ ခေါင်းစဉ်တိုလေး…");
-      form.append(capInput);
+    form.append(el("label", "jn-mem-edit-label", T("Caption", "ပုံစာ")));
+    capInput = el("input");
+    capInput.maxLength = isLegacy ? 500 : 300;
+    capInput.value = item.caption || "";
+    capInput.placeholder = T("A short title for this memory…", "ပုံလေးရဲ့ ခေါင်းစဉ်တိုလေး…");
+    form.append(capInput);
 
-      form.append(el("label", "jn-mem-edit-label", T("Story", "ဇာတ်လမ်း")));
-      storyInput = el("textarea");
-      storyInput.rows = 4;
-      storyInput.maxLength = 5000;
-      storyInput.value = item.story || "";
-      storyInput.placeholder = T("Write the moment behind this photo…", "ဒီပုံလေးရဲ့ အမှတ်တရ ဇာတ်လမ်းလေး ရေးထားပါ…");
-      form.append(storyInput);
-    }
+    form.append(el("label", "jn-mem-edit-label", T("Story", "ဇာတ်လမ်း")));
+    storyInput = el("textarea");
+    storyInput.rows = 4;
+    storyInput.maxLength = 5000;
+    storyInput.value = item.story || "";
+    storyInput.placeholder = T("Write the moment behind this photo…", "ဒီပုံလေးရဲ့ အမှတ်တရ ဇာတ်လမ်းလေး ရေးထားပါ…");
+    form.append(storyInput);
 
     form.append(el("label", "jn-mem-edit-label", T("Location", "တည်နေရာ")));
     const locInput = el("input");

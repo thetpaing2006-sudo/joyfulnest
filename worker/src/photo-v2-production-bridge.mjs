@@ -1,3 +1,4 @@
+import {invalidateCanonicalAlbumStatsCache} from './canonical-photos.mjs';
 import { uatModerationSkipped } from './family-beta-access.mjs';
 import {
  inspectOwnerReviewState
@@ -70,10 +71,10 @@ async function authorized(db,s){
 const forbidden=new Set(['save-not-authorized','save-photo-not-authorized','publication-not-authorized','publication-recovery-lock','invalid-storage-scope','primary-membership-required','verified-primary-write-required','album-scope-mismatch','guest-audience-not-authorized','verified-drive-routing-required']);
 const conflicts=new Set(['save-account-mismatch','save-album-unavailable','publication-payload-changed','duplicate-publication-archive','reservation-busy','session-lease-lost','reservation-payload-changed','publication-receipt-conflict','drive-routing-changed','sealed-asset-missing','duplicate-archive-in-batch']);
 const ownerReviewId=(requestId,index)=>'or-'+requestId.slice(0,120)+'-'+index;
-async function boundedJson(request){
+async function boundedJson(request,maxBytes=4096){
  if(request.headers.get('content-type')?.split(';')[0]!=='application/json'||!request.body)throw Object.assign(Error('Invalid JSON'),{code:'invalid-save-request'});
  const reader=request.body.getReader(),parts=[];let size=0;
- try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>4096)throw Object.assign(Error('Invalid JSON'),{code:'invalid-save-request'});parts.push(value);}
+ try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>maxBytes)throw Object.assign(Error('Invalid JSON'),{code:'invalid-save-request'});parts.push(value);}
  return JSON.parse(await new Blob(parts).text());
  }catch{throw Object.assign(Error('Invalid JSON'),{code:'invalid-save-request'});}
  finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
@@ -355,12 +356,13 @@ if(action==='save'){
    return json({saved:true,added:saved.added,reused:saved.reused,photoIds:saved.photoIds,earlyAccess:true,productionReady:false});
   }
   if(editing){
-   const payload=await boundedJson(request);
+   const payload=await boundedJson(request,16384);
    if(!payload||typeof payload!=='object'||Array.isArray(payload)||Object.keys(payload).length!==4||!['scope','scopeId','photoId','edit'].every(k=>Object.hasOwn(payload,k)))return json({error:'Invalid metadata edit.'},400);
    const {scope,scopeId,photoId,edit}=payload;
    if(!['album','post'].includes(scope)||!id(scopeId)||!id(photoId))return json({error:'Invalid metadata scope.'},400);
    try{metadataEditBindings({photoId,familyId:activeFamilyId,archiveSha256:'0'.repeat(64)},edit,new Date().toISOString());}catch{return json({error:'Invalid metadata edit.'},400);}
    if(!await service.editMetadata(session,{scope,scopeId,photoId},edit)||!await authorized(env.DB,session))return unavailable();
+   invalidateCanonicalAlbumStatsCache(activeFamilyId);
    return json({saved:true});
   }
   if(action==='metadata'){

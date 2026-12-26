@@ -523,6 +523,9 @@ html[data-jn-unified-theme="night"] #jn-unified-dock .jn-ud-track button svg{col
   -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.35) 9%,#000 22%,#000 78%,rgba(0,0,0,.35) 91%,transparent 100%);
   mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.35) 9%,#000 22%,#000 78%,rgba(0,0,0,.35) 91%,transparent 100%);
 }
+#jn-unified-dock .jn-ud-notif-row::after{
+  content:none!important;display:none!important;
+}
 #jn-unified-dock .jn-ud-notif-row{
   display:block!important;width:100%!important;text-align:left!important;
   flex:0 0 auto!important;flex-shrink:0!important;height:auto!important;

@@ -391,8 +391,10 @@ function formatFamilyHubPostDate(value){
  const date=new Date(value);
  if(!Number.isFinite(date.getTime()))return "";
  try{
-  return new Intl.DateTimeFormat(language==="my"?"my-MM":"en-US",{dateStyle:"medium",timeStyle:"short"}).format(date);
- }catch(error){return date.toLocaleString();}
+  const datePart=new Intl.DateTimeFormat(language==="my"?"my-MM":"en-US",{dateStyle:"medium"}).format(date);
+  const timePart=new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",hour12:true}).format(date);
+  return datePart+" · "+timePart;
+ }catch(error){return date.toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short",hour12:true});}
 }
 const hubCommentDrafts=new Map();
 window.addEventListener("jn-session-change",()=>hubCommentDrafts.clear());

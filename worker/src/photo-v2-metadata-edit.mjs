@@ -7,9 +7,11 @@ export function metadataEditStatement(scopeSQL){
 }
 export function metadataEditBindings(proof,edit,now){
  const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
- if(!id(proof?.photoId)||!id(proof?.familyId)||!/^[a-f0-9]{64}$/.test(proof?.archiveSha256)||!edit||typeof edit!=='object'||Array.isArray(edit)||!Object.keys(edit).length||Object.keys(edit).some(k=>!['placeName','hidden'].includes(k))||typeof now!=='string'||!Number.isFinite(Date.parse(now)))throw Error('invalid edit');
+ if(!id(proof?.photoId)||!id(proof?.familyId)||!/^[a-f0-9]{64}$/.test(proof?.archiveSha256)||!edit||typeof edit!=='object'||Array.isArray(edit)||!Object.keys(edit).length||Object.keys(edit).some(k=>!['placeName','hidden','caption','story'].includes(k))||typeof now!=='string'||!Number.isFinite(Date.parse(now)))throw Error('invalid edit');
  const place=edit.placeName,hidden=edit.hidden;
  if(('placeName' in edit)&&(typeof place!=='string'||!place.length||place.length>250||place.trim()!==place||/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(place)))throw Error('invalid place');
  if(('hidden' in edit)&&typeof hidden!=='boolean')throw Error('invalid privacy');
+ if(('caption' in edit)&&(typeof edit.caption!=='string'||edit.caption.length>300||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(edit.caption)))throw Error('invalid caption');
+ if(('story' in edit)&&(typeof edit.story!=='string'||edit.story.length>5000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(edit.story)))throw Error('invalid story');
  return [proof.photoId,proof.familyId,proof.archiveSha256,place??null,hidden===undefined?null:Number(hidden),now];
 }

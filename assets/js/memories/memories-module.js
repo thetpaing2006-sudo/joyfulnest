@@ -93,7 +93,7 @@ function formatTimeLabel(t){
   const [hh, mm] = t.split(":").map(Number);
   if (!Number.isFinite(hh) || !Number.isFinite(mm)) return "";
   try {
-    return new Intl.DateTimeFormat(isMM() ? "my-MM" : "en-US", { hour: "numeric", minute: "2-digit" })
+    return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true })
       .format(new Date(2026, 0, 1, hh, mm));
   } catch { return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`; }
 }
