@@ -306,7 +306,7 @@ const activeFamilyId=familyId||session.family_id;
     ownerReviewApproval:async({session:reviewSession,photoIndex,archiveSha256,archiveBytes,mimeType,manifestHash,routeHash,destination,stagedBatchId,position,input:reviewInput,allowApproval=true})=>{
      const requestId=ownerReviewId(reviewInput.requestId,photoIndex),identity={destination:destination==='memory'?'photo-v2':'living-room',stagedBatchId,stagedPhotoId:'photo-'+photoIndex,position,archiveSha256,archiveBytes,mimeType,policyVersion:'photo-v2-moderation-v1',routeHash,manifestHash,payloadHash:await rejectionPayloadHash(reviewInput,body)};
      const enabled=env.OWNER_REVIEW_ENABLED==='true';
-     const useSchemaCache=typeof globalThis.caches?.default==='object';
+     const useSchemaCache=typeof globalThis.caches?.default==='object'||typeof globalThis.WebSocketPair==='function';
      const schema=useSchemaCache&&ownerReviewSchemaCount===2?{n:2}:await env.DB.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('owner_review_requests','owner_review_staging_intents')").bind().first();
      if(useSchemaCache&&schema?.n===2)ownerReviewSchemaCount=2;
      if(!enabled&&schema?.n===0)return {state:'absent',approved:false};
@@ -384,7 +384,7 @@ if(action==='save'){
     if(!['post','album'].includes(q.scope)||!id(q.scopeId)||!id(q.photoId)||!['viewer','thumbnail'].includes(q.kind))return json({error:'Invalid media scope.'},400);
     const blob=await service.readMedia(session,q);
     if(!(blob instanceof Blob)||!['image/jpeg','image/webp'].includes(blob.type)||!blob.size||blob.size>(q.kind==='viewer'?600000:80000))return unavailable();
-    return new Response(blob,{headers:{'Content-Type':blob.type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'}});
+    return new Response(blob,{headers:{'Content-Type':blob.type,'Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'}});
    }
    const offset=params.get('offset')??'0';
    if(!/^\d{1,4}$/.test(offset)||Number(offset)>5000)return json({error:'Invalid gallery offset.'},400);

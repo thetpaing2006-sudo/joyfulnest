@@ -44,6 +44,10 @@ const permission=`(a.role NOT IN ('parent','child') OR NOT EXISTS(SELECT 1 FROM 
  ELSE 1 END))`;
 const saveSource=`${identity} SELECT al.drive_folder_id ${from.replace(' WHERE ', ' JOIN family_memory_albums al ON al.family_id=a.f WHERE ')}
  AND a.role IN ${roleSQL} AND ${permission} AND ${postScope} AND p.id=? AND al.id=? AND al.deletion_state='active' AND al.drive_account_id IS b.drive_account_id AND al.drive_folder_id=?`;
+const V2_PROOF_CACHE_TTL_MS=60000;
+const v2ProofCache=new Map();
+const inWorkersRuntime=()=>typeof globalThis.caches?.default==='object'||typeof globalThis.WebSocketPair==='function';
+
 export function createPhotoV2Gallery({enabled=false,db,familyId,readCache,readRetainedCache=null}={}){
  check(enabled===true&&id(familyId)&&typeof db?.prepare==='function'&&typeof db?.batch==='function'&&typeof readCache==='function','gallery-disabled');
  check(readRetainedCache===null||typeof readRetainedCache==='function','gallery-renewal-disabled');
@@ -169,9 +173,27 @@ export function createPhotoV2Gallery({enabled=false,db,familyId,readCache,readRe
    return {saved:true,added,reused:photoIds.length-added,photoIds:[...photoIds]};
   },
   async readMedia(s,q){
-   const p=await proof(s,q);if(!p)return renew(s,q);
+   const useCache=inWorkersRuntime()&&primary(s?.role)&&['post','album'].includes(q?.scope)&&id(q.scopeId)&&id(q.photoId)&&['viewer','thumbnail'].includes(q.kind);
+   const ck=useCache?`${familyId}:${q.scope}:${q.scopeId}:${q.photoId}:${q.kind}:${s.role}:${s.user_id}`:'';
+   const now=Date.now();
+   let p=null,fromCache=false;
+   if(useCache){
+    const hit=v2ProofCache.get(ck);
+    if(hit&&hit.until>now&&hit.proof.expiresAt>now){p=hit.proof;fromCache=true;}
+   }
+   if(!p){
+    p=await proof(s,q);
+    if(!p)return renew(s,q);
+    if(useCache){
+     if(v2ProofCache.size>=2000){for(const [k,v] of v2ProofCache){if(v.until<=now)v2ProofCache.delete(k);}}
+     v2ProofCache.set(ck,{proof:p,until:now+V2_PROOF_CACHE_TTL_MS});
+    }
+   }
    const b=await readCache(Object.freeze({...p}));
-   if(!await verified(b,p))return null;
+   if(!await verified(b,p)){if(useCache)v2ProofCache.delete(ck);return null;}
+   if(fromCache)return b;
+   // First verified hit already checked proof immediately before cache read; re-check only if expired.
+   if(p.expiresAt>Date.now())return b;
    const fresh=await proof(s,q);return fresh&&same(p,fresh)?b:null;
   }
  });

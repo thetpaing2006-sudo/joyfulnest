@@ -429,33 +429,68 @@ export async function listCanonicalMemories(env, request, session, {
   };
 }
 
+const ALBUM_STATS_CACHE_TTL_MS = 60000;
+const legacyStatsCache = new Map();
+const v2StatsCache = new Map();
+export function invalidateCanonicalAlbumStatsCache(familyId) {
+  if (!familyId) { legacyStatsCache.clear(); v2StatsCache.clear(); return; }
+  legacyStatsCache.delete(familyId);
+  const p = familyId + ":";
+  for (const k of v2StatsCache.keys()) { if (k.startsWith(p)) v2StatsCache.delete(k); }
+}
+
 export async function enrichCanonicalAlbums(env, request, session, albums, { verifySchema = verifyPhotoV2Schema } = {}) {
   if (!Array.isArray(albums) || !albums.length) return albums;
   const familyId = session.family_id;
+  const useCache = inWorkersRuntime();
+  const now = Date.now();
+  const v2Key = familyId + ":" + session.role;
 
-  const [legacyStatsRes, v2Stats] = await Promise.all([
-    env.DB.prepare(`
-      SELECT album_id AS albumId,
-             SUM(CASE WHEN media_type='image' THEN 1 ELSE 0 END) AS photoCount,
-             SUM(CASE WHEN media_type='video' THEN 1 ELSE 0 END) AS videoCount,
-             MIN(COALESCE(photo_date, substr(created_at,1,10))) AS earliestDate,
-             MAX(COALESCE(photo_date, substr(created_at,1,10))) AS latestDate
-      FROM family_media
-      WHERE family_id=? AND moderation_status='approved'
-      GROUP BY album_id
-    `).bind(familyId).all(),
-    queryAuthorizedV2AlbumStats(env, session, { verifySchema }).catch(() => new Map())
+  const legHit = useCache ? legacyStatsCache.get(familyId) : null;
+  const v2Hit = useCache ? v2StatsCache.get(v2Key) : null;
+
+  const [legacyStats, v2Stats] = await Promise.all([
+    (legHit && legHit.until > now)
+      ? Promise.resolve(legHit.value)
+      : env.DB.prepare(`
+          SELECT album_id AS albumId,
+                 SUM(CASE WHEN media_type='image' THEN 1 ELSE 0 END) AS photoCount,
+                 SUM(CASE WHEN media_type='video' THEN 1 ELSE 0 END) AS videoCount,
+                 MIN(COALESCE(photo_date, substr(created_at,1,10))) AS earliestDate,
+                 MAX(COALESCE(photo_date, substr(created_at,1,10))) AS latestDate
+          FROM family_media
+          WHERE family_id=? AND moderation_status='approved'
+          GROUP BY album_id
+        `).bind(familyId).all().then(res => {
+          const m = new Map();
+          for (const row of res?.results || []) {
+            m.set(row.albumId, {
+              photoCount: Number(row.photoCount || 0),
+              videoCount: Number(row.videoCount || 0),
+              earliestDate: row.earliestDate || null,
+              latestDate: row.latestDate || null
+            });
+          }
+          if (useCache) {
+            if (legacyStatsCache.size >= 300) {
+              for (const [k, v] of legacyStatsCache) { if (v.until <= now) legacyStatsCache.delete(k); }
+            }
+            legacyStatsCache.set(familyId, { value: m, until: now + ALBUM_STATS_CACHE_TTL_MS });
+          }
+          return m;
+        }),
+    (v2Hit && v2Hit.until > now)
+      ? Promise.resolve(v2Hit.value)
+      : queryAuthorizedV2AlbumStats(env, session, { verifySchema }).then(m => {
+          if (useCache) {
+            if (v2StatsCache.size >= 600) {
+              for (const [k, v] of v2StatsCache) { if (v.until <= now) v2StatsCache.delete(k); }
+            }
+            v2StatsCache.set(v2Key, { value: m, until: now + ALBUM_STATS_CACHE_TTL_MS });
+          }
+          return m;
+        }).catch(() => new Map())
   ]);
-
-  const legacyStats = new Map();
-  for (const row of legacyStatsRes?.results || []) {
-    legacyStats.set(row.albumId, {
-      photoCount: Number(row.photoCount || 0),
-      videoCount: Number(row.videoCount || 0),
-      earliestDate: row.earliestDate || null,
-      latestDate: row.latestDate || null
-    });
-  }
 
   return albums.map(album => {
     const leg = legacyStats.get(album.id) || { photoCount: 0, videoCount: 0, earliestDate: null, latestDate: null };

@@ -38,13 +38,44 @@ export function parseLinks(raw){
   return arr.map(({photoId,memoryId,caption})=>({photoId,memoryId,caption:caption??""}));
  }catch{return null;}
 }
+const HUB_PHOTOS_CACHE_TTL_MS=60000;
+const hubPhotosCache=new Map();
+const inWorkersRuntime=()=>typeof globalThis.caches?.default==="object"||typeof globalThis.WebSocketPair==="function";
+export function invalidateHubPhotosCache(familyId,postId=null){
+ if(!familyId){hubPhotosCache.clear();return;}
+ if(postId){hubPhotosCache.delete(familyId+":"+postId);return;}
+ const p=familyId+":";
+ for(const k of hubPhotosCache.keys()){if(k.startsWith(p))hubPhotosCache.delete(k);}
+}
 // A bounded batch reads link envelopes and approved media in the active family only.
 export async function attachVisibleHubPhotos(db,session,posts){
  if(!posts.length)return posts;
- const rows=await db.prepare(`SELECT key,value_json FROM app_settings
-  WHERE family_id=? AND scope='family' AND key IN (SELECT value FROM json_each(?))`)
-  .bind(session.family_id,JSON.stringify(posts.map(p=>keyPrefix+p.id))).all();
- const links=new Map((rows.results||[]).map(x=>[x.key.slice(keyPrefix.length),parseLinks(x.value_json)]));
+ const useCache=inWorkersRuntime(),now=Date.now(),links=new Map(),missing=[];
+ for(const p of posts){
+  const ck=session.family_id+":"+p.id;
+  if(useCache){
+   const hit=hubPhotosCache.get(ck);
+   if(hit&&hit.until>now){if(hit.value!==null)links.set(p.id,hit.value);continue;}
+  }
+  missing.push(p.id);
+ }
+ if(missing.length){
+  const rows=await db.prepare(`SELECT key,value_json FROM app_settings
+   WHERE family_id=? AND scope='family' AND key IN (SELECT value FROM json_each(?))`)
+   .bind(session.family_id,JSON.stringify(missing.map(id=>keyPrefix+id))).all();
+  const found=new Set();
+  for(const x of rows.results||[]){
+   const pid=x.key.slice(keyPrefix.length);
+   const parsed=parseLinks(x.value_json);
+   found.add(pid);
+   links.set(pid,parsed);
+   if(useCache)hubPhotosCache.set(session.family_id+":"+pid,{value:parsed,until:now+HUB_PHOTOS_CACHE_TTL_MS});
+  }
+  if(useCache){
+   for(const pid of missing){if(!found.has(pid))hubPhotosCache.set(session.family_id+":"+pid,{value:null,until:now+HUB_PHOTOS_CACHE_TTL_MS});}
+   if(hubPhotosCache.size>2000){for(const [k,v] of hubPhotosCache){if(v.until<=now)hubPhotosCache.delete(k);}}
+  }
+ }
  if(!links.size)return posts;
  const ids=[...new Set([...links.values()].flatMap(a=>(a||[]).map(p=>p.memoryId)))];
  let allowed=new Set();

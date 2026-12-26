@@ -23,13 +23,29 @@ async function readTypography(env){
  try{return validateTypography(JSON.parse(row?.value_json||"null"));}catch{return null}
 }
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
+const inWorkersRuntime=()=>typeof globalThis.caches?.default==="object"||typeof globalThis.WebSocketPair==="function";
+let cachedInitialOwnerUserId=null;
+let initialOwnerInFlight=null;
+async function getInitialOwnerUserId(db){
+ const useCache=inWorkersRuntime();
+ if(useCache&&cachedInitialOwnerUserId)return cachedInitialOwnerUserId;
+ if(useCache&&initialOwnerInFlight)return initialOwnerInFlight;
+ const work=(async()=>{
+  const row=await db.prepare("SELECT actor_user_id FROM audit_logs WHERE action = 'initial_owner_created' AND target_type = 'user' AND actor_user_id = target_id ORDER BY created_at ASC LIMIT 1").first();
+  const uid=row?.actor_user_id||null;
+  if(useCache&&uid)cachedInitialOwnerUserId=uid;
+  return uid;
+ })().finally(()=>{if(useCache)initialOwnerInFlight=null;});
+ if(useCache)initialOwnerInFlight=work;
+ return work;
+}
 export async function isAppearanceAdmin(env,session){
  if(!session||session.role!=="owner")return false;
  const designated=String(env.GLOBAL_ADMIN_USER_ID||"").trim();
  if(designated)return session.user_id===designated;
  // The platform's one-time authenticated initial owner, not subsequent family owners.
- const initial=await env.DB.prepare("SELECT actor_user_id FROM audit_logs WHERE action = 'initial_owner_created' AND target_type = 'user' AND actor_user_id = target_id ORDER BY created_at ASC LIMIT 1").first();
- return Boolean(initial?.actor_user_id&&session.user_id===initial.actor_user_id);
+ const ownerId=await getInitialOwnerUserId(env.DB);
+ return Boolean(ownerId&&session.user_id===ownerId);
 }
 async function readPalette(env){
  const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key = ? AND scope = 'platform' AND family_id IS NULL").bind(KEY).first();

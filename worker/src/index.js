@@ -37,12 +37,12 @@ import {handlePortalCopy,handleSpaceCustomization,memberProfilePhotos,readProfil
 import { cleanLocation,validDate,validTime,readMemoryMetadata,writeMemoryMetadata,readMemoryMetadataMap,importDriveMetadata,memoryIntelligenceEnabled,getAdminMemoryAccess,publicMemoryLocation,setManualPhotoLocation,resolvePhotoPlace } from "./memory-metadata.js";
 import {pickFamilyFeaturedMemory,invalidateFeaturedMemoryCache} from "./featured-memory.js";
 import {pickMemoryFrameV2} from "./memory-election-v2.js";
-import {hubPhotosEnabled,prepareHubPhotoLinks,hubPhotoLinksStatement,attachVisibleHubPhotos,hubPhotoMediaId,remapHubPhotoLinksStatement} from "./hub-photos.js";
+import {hubPhotosEnabled,prepareHubPhotoLinks,hubPhotoLinksStatement,attachVisibleHubPhotos,hubPhotoMediaId,remapHubPhotoLinksStatement,invalidateHubPhotosCache} from "./hub-photos.js";
 import {deviceStageConfigured,deviceFamilyAllowed,handleDeviceStage} from "./hub-device-runtime.mjs";
 import {PHOTO_V2_FIXTURE_BASE,handleLocalPhotoV2Fixture} from "./photo-v2-fixture-bridge.mjs";
 import {photoV2UiConfigured} from "./photo-v2-ui-readiness.mjs";
 import {attachPhotoV2Feed,photoV2AlbumCounts} from "./photo-v2-gallery.mjs";
-import {listCanonicalMemories,enrichCanonicalAlbums} from "./canonical-photos.mjs";
+import {listCanonicalMemories,enrichCanonicalAlbums,invalidateCanonicalAlbumStatsCache} from "./canonical-photos.mjs";
 import {PHOTO_V2_PRODUCTION_ORIGIN,handleProductionPhotoV2} from "./photo-v2-production-bridge.mjs";
 import {handleRecoveryHistoryReview} from "./photo-v2-history-review.mjs";
 import {handleRecoveryReconciliation} from "./photo-v2-recovery-cleanup.mjs";
@@ -82,7 +82,16 @@ async function readFamilyMediaCache(request, familyId, mediaId, kind) {
   try { return await caches.default.match(familyMediaCacheKey(request, familyId, mediaId, kind)); }
   catch (_) { return null; }
 }
+const MEDIA_ROW_CACHE_TTL_MS=60000;
+const mediaRowCache=new Map();
+function invalidateMediaRowCache(familyId,mediaId){
+  if(!familyId){mediaRowCache.clear();return;}
+  if(mediaId){mediaRowCache.delete(familyId+":"+mediaId);return;}
+  const p=familyId+":";
+  for(const k of mediaRowCache.keys()){if(k.startsWith(p))mediaRowCache.delete(k);}
+}
 async function clearFamilyMediaCache(request, familyId, mediaId) {
+  invalidateMediaRowCache(familyId, mediaId);
   try {
     await Promise.all([
       caches.default.delete(familyMediaCacheKey(request, familyId, mediaId, "content")),
@@ -98,6 +107,9 @@ const memoriesListCache=new Map();
 const albumsListCache=new Map();
 function clearPrivateMemoryCaches(familyId){
   invalidateFeaturedMemoryCache(familyId);
+  invalidateCanonicalAlbumStatsCache(familyId);
+  invalidateMediaRowCache(familyId,null);
+  invalidateHubPhotosCache(familyId,null);
   if(!familyId){memoriesListCache.clear();albumsListCache.clear();return;}
   const p=familyId+":";
   for(const k of memoriesListCache.keys()){if(k.startsWith(p))memoriesListCache.delete(k);}
@@ -523,10 +535,26 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
       return json({ error: "Invalid private media link." }, 403);
     }
   }
-  const media = verifiedMedia || await env.DB.prepare(`
-    SELECT album_id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, mime_type, file_name, moderation_status, media_type
-    FROM family_media WHERE id = ? AND family_id = ?
-  `).bind(mediaId, familyId).first();
+  const useRowCache = !verifiedMedia && PRIVATE_CACHE_RUNTIME();
+  const rowCacheKey = useRowCache ? familyId + ":" + mediaId : "";
+  let media = verifiedMedia;
+  if (!media && useRowCache) {
+    const hit = mediaRowCache.get(rowCacheKey);
+    if (hit && hit.until > Date.now()) media = hit.row;
+  }
+  if (!media) {
+    media = await env.DB.prepare(`
+      SELECT album_id, drive_file_id, thumbnail_drive_file_id, viewer_drive_file_id, mime_type, file_name, moderation_status, media_type
+      FROM family_media WHERE id = ? AND family_id = ?
+    `).bind(mediaId, familyId).first();
+    if (useRowCache && media?.moderation_status === "approved") {
+      if (mediaRowCache.size >= 2000) {
+        const nowMs = Date.now();
+        for (const [k, v] of mediaRowCache) { if (v.until <= nowMs) mediaRowCache.delete(k); }
+      }
+      mediaRowCache.set(rowCacheKey, { row: media, until: Date.now() + MEDIA_ROW_CACHE_TTL_MS });
+    }
+  }
   if (!media || media.moderation_status !== "approved") return json({ error: "Memory not found or not available." }, 404);
   if (kind !== "thumbnail" && kind !== "viewer" && kind !== media.media_type) return json({ error: "Media type does not match this link." }, 404);
   if(kind==="video"){
@@ -539,7 +567,7 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     const edgeHit = await readFamilyMediaCache(request, familyId, mediaId, kind);
     if (edgeHit) {
       const h = new Headers(edgeHit.headers);
-      h.set("Cache-Control", "private, no-store");
+      h.set("Cache-Control", "private, max-age=300");
       return new Response(edgeHit.body, { status: edgeHit.status, headers: h });
     }
   }
@@ -593,7 +621,7 @@ async function handleServeSignedFamilyMedia(request, env, familyId, mediaId, kin
     const value = response.headers.get(name);
     if (value) headers.set(name, value);
   }
-  headers.set("Cache-Control", "private, no-store");
+  headers.set("Cache-Control", ["thumbnail","viewer"].includes(kind) ? "private, max-age=300" : "private, no-store");
   const result=new Response(response.body,{status:response.status,headers});
   if(canonicalVariant&&response.status===200&&!range){
     await writeFamilyMediaCache(request, familyId, mediaId, kind, result, 3600);
@@ -2591,16 +2619,40 @@ async function runRecoveryPipeline(env, options = {}) {
   }, options);
 }
 
+let ownerReviewTablesReady=false;
+let ownerReviewTablesFailedUntil=0;
+let ownerReviewTablesInFlight=null;
+async function checkOwnerReviewTables(db){
+  const useCache=PRIVATE_CACHE_RUNTIME();
+  if(useCache&&ownerReviewTablesReady)return true;
+  if(useCache&&ownerReviewTablesFailedUntil>Date.now())return false;
+  if(useCache&&ownerReviewTablesInFlight)return ownerReviewTablesInFlight;
+  const work=(async()=>{
+    try{
+      const ready=await db.prepare(
+        "SELECT CASE WHEN COUNT(*)=2 THEN 1 ELSE 0 END AS ok FROM sqlite_schema WHERE type='table' AND name IN ('owner_review_requests','owner_review_staging_intents')"
+      ).first();
+      const ok=ready?.ok===1;
+      if(useCache){
+        if(ok){ownerReviewTablesReady=true;ownerReviewTablesFailedUntil=0;}
+        else ownerReviewTablesFailedUntil=Date.now()+300000;
+      }
+      return ok;
+    }catch{
+      if(useCache)ownerReviewTablesFailedUntil=Date.now()+300000;
+      return false;
+    }
+  })().finally(()=>{if(useCache)ownerReviewTablesInFlight=null;});
+  if(useCache)ownerReviewTablesInFlight=work;
+  return work;
+}
 async function handleSecureOwnerReview(request,env,session){
   if(env.OWNER_REVIEW_ENABLED!=='true')
     return json({error:'Owner Review is not enabled.'},503);
   if(!session)return json({error:"Unauthorized."},401);
   const url=new URL(request.url),parts=url.pathname.split('/').filter(Boolean),requestId=parts[3]||null;
   try {
-    const ready=await env.DB.prepare(
-      "SELECT CASE WHEN COUNT(*)=2 THEN 1 ELSE 0 END AS ok FROM sqlite_schema WHERE type='table' AND name IN ('owner_review_requests','owner_review_staging_intents')"
-    ).first();
-    if(ready?.ok!==1)return json({error:'Owner Review is not ready.'},503);
+    if(!await checkOwnerReviewTables(env.DB))return json({error:'Owner Review is not ready.'},503);
     if(parts.length>4){
       if(parts.length!==5||parts[4]!=='preview'||
          !requestId||request.method!=='GET')
@@ -2758,10 +2810,7 @@ async function handleSecureOwnerReview(request,env,session){
 
 async function processOwnerReviewCleanup(env){
   if(env.OWNER_REVIEW_ENABLED!=='true'||!env.DB||!env.PHOTOS)return;
-  const ready=await env.DB.prepare(
-    "SELECT CASE WHEN COUNT(*)=2 THEN 1 ELSE 0 END AS ok FROM sqlite_schema WHERE type='table' AND name IN ('owner_review_requests','owner_review_staging_intents')"
-  ).first();
-  if(ready?.ok!==1)return;
+  if(!await checkOwnerReviewTables(env.DB))return;
   await expireOwnerReviewRequests({db:env.DB,limit:50});
   const rows=await env.DB.prepare(
     "SELECT request_id FROM owner_review_requests WHERE (status IN ('rejected','expired') AND cleaned_at IS NULL) OR (status='cleaned' AND EXISTS(SELECT 1 FROM owner_review_staging_intents i WHERE i.request_id=owner_review_requests.request_id AND i.state='cleanup_pending' AND i.writer_token IS NULL)) ORDER BY expires_at ASC LIMIT 20"

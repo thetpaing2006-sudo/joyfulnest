@@ -40,9 +40,19 @@ export function extractDriveMetadata(raw){
 const META_CACHE_TTL_MS=120000;
 const metaCache=new Map();
 const inWorkersRuntime=()=>typeof globalThis.caches?.default==="object"||typeof globalThis.WebSocketPair==="function";
+let cachedInitialOwnerFamilyId=null;
+let initialOwnerFamilyInFlight=null;
 async function getSetting(env,family,key){
+ const useCache=inWorkersRuntime(),ck=family+":"+key,now=Date.now();
+ if(useCache&&key.startsWith("feature:")){
+  const hit=metaCache.get(ck);
+  if(hit&&hit.until>now)return hit.value;
+ }
  const row=await env.DB.prepare("SELECT value_json FROM app_settings WHERE key=? AND scope='family' AND family_id=?").bind(key,family).first();
- try{return JSON.parse(row?.value_json||"null")}catch{return null}
+ let val=null;
+ try{val=JSON.parse(row?.value_json||"null")}catch{val=null}
+ if(useCache&&key.startsWith("feature:"))metaCache.set(ck,{value:val,until:now+META_CACHE_TTL_MS});
+ return val;
 }
 async function writeSetting(env,family,key,value){
  await env.DB.prepare("INSERT INTO app_settings(key,value_json,scope,family_id,updated_at) VALUES (?,?,'family',?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at WHERE scope='family' AND family_id=excluded.family_id").bind(key,JSON.stringify(value),family,new Date().toISOString()).run();
@@ -58,8 +68,18 @@ export function invalidateMemoryMetadataCache(family,kind,id){
 export async function memoryIntelligenceEnabled(env,family){
  const flag=await getSetting(env,family,featureKey(family));
  if(typeof flag==="boolean")return flag;
- const initial=await env.DB.prepare("SELECT family_id FROM audit_logs WHERE action='initial_owner_created' AND target_type='user' AND actor_user_id=target_id ORDER BY created_at ASC LIMIT 1").first();
- return Boolean(initial?.family_id&&initial.family_id===family);
+ const useCache=inWorkersRuntime();
+ if(useCache&&cachedInitialOwnerFamilyId)return cachedInitialOwnerFamilyId===family;
+ if(useCache&&initialOwnerFamilyInFlight){const fid=await initialOwnerFamilyInFlight;return Boolean(fid&&fid===family);}
+ const work=(async()=>{
+  const initial=await env.DB.prepare("SELECT family_id FROM audit_logs WHERE action='initial_owner_created' AND target_type='user' AND actor_user_id=target_id ORDER BY created_at ASC LIMIT 1").first();
+  const fid=initial?.family_id||null;
+  if(useCache&&fid)cachedInitialOwnerFamilyId=fid;
+  return fid;
+ })().finally(()=>{if(useCache)initialOwnerFamilyInFlight=null;});
+ if(useCache)initialOwnerFamilyInFlight=work;
+ const ownerFamilyId=await work;
+ return Boolean(ownerFamilyId&&ownerFamilyId===family);
 }
 export async function readMemoryMetadata(env,family,kind,id){return await getSetting(env,family,prefix(kind,family)+id)||{}}
 export async function writeMemoryMetadata(env,family,kind,id,value){await writeSetting(env,family,prefix(kind,family)+id,value)}

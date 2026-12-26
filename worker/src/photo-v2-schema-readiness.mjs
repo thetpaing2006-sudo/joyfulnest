@@ -16,6 +16,8 @@ const baselineManifest = Object.freeze({
 const historyManifest = Object.freeze({...baselineManifest,...photoV2HistoryManifest});
 const encode = new TextEncoder();
 const verifiedManifests = new Set();
+const failedManifests = new Map();
+const NEGATIVE_CACHE_MS = 300000;
 const inFlightManifests = new Map();
 const inWorkersRuntime = () =>
   typeof globalThis.caches?.default === 'object' ||
@@ -77,12 +79,18 @@ async function verify(db, manifest) {
   if (!db || typeof db.prepare !== 'function') return false;
   const useCache = inWorkersRuntime();
   if (useCache && verifiedManifests.has(manifest)) return true;
+  if (useCache && (failedManifests.get(manifest) || 0) > Date.now()) return false;
   if (useCache && inFlightManifests.has(manifest)) return inFlightManifests.get(manifest);
 
   const pending = runVerify(db, manifest).then(ok => {
-    if (ok && useCache) {
-      verifiedManifests.add(manifest);
-      if (manifest === historyManifest) verifiedManifests.add(baselineManifest);
+    if (useCache) {
+      if (ok) {
+        failedManifests.delete(manifest);
+        verifiedManifests.add(manifest);
+        if (manifest === historyManifest) verifiedManifests.add(baselineManifest);
+      } else {
+        failedManifests.set(manifest, Date.now() + NEGATIVE_CACHE_MS);
+      }
     }
     return ok;
   }).finally(() => {
